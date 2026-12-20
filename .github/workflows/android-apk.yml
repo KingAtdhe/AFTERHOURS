@@ -1,0 +1,52 @@
+name: Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: '4.8-stable'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.1.0"
+      - name: Install Godot and templates
+        run: |
+          set -eux
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION"
+          curl -fL --retry 3 "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip
+          sudo install "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          curl -fL --retry 3 "$base/Godot_v${GODOT_VERSION}_export_templates.tpz" -o templates.zip
+          unzip -q templates.zip
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv templates "$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+      - name: Configure Android export
+        run: |
+          mkdir -p "$HOME/.android" "$HOME/.config/godot" build
+          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.8.tres"
+      - name: Export and verify APK
+        run: |
+          godot --headless --path client --import
+          godot --headless --path client --export-debug Android "$PWD/build/AFTERHOURS.apk"
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose build/AFTERHOURS.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AFTERHOURS-APK
+          path: build/AFTERHOURS.apk
+      - name: Publish playtest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="android-${GITHUB_RUN_ID}"
+          gh release create "$tag" build/AFTERHOURS.apk --target "$GITHUB_SHA" --title "AFTERHOURS Android playtest" --notes "Development APK, debug signed. Device testing pending." --prerelease
