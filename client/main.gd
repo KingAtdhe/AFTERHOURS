@@ -242,7 +242,31 @@ func _album(index:int):
 	if shots.size()>1:
 		sheet.button(r,"Previous",_album.bind(photo_index-1))
 		sheet.button(r,"Next",_album.bind(photo_index+1))
+	sheet.button(r,"Delete photo",_confirm_photo_delete.bind(shots[photo_index]))
 	sheet.button(r,"Close",_play,true)
+
+func _confirm_photo_delete(filename:String):
+	sheet.open("Delete this photo?")
+	sheet.label("This permanently removes the local image.")
+	sheet.button(sheet.column,"Delete permanently",_delete_photo.bind(filename))
+	sheet.button(sheet.column,"Cancel",_album.bind(photo_index),true)
+
+func _delete_photo(filename:String):
+	if filename not in shots or filename.get_file()!=filename or not filename.begins_with("Afterhours-") or not filename.ends_with(".png"):
+		_album(photo_index)
+		return
+	var err:=DirAccess.remove_absolute(ProjectSettings.globalize_path("user://"+filename))
+	if err!=OK:
+		_album(photo_index)
+		sheet.flash("Photo could not be deleted")
+		return
+	shots.remove_at(shots.find(filename))
+	if shots.is_empty():
+		screen="quests"
+		_journal()
+	else:
+		_album(mini(photo_index,shots.size()-1))
+	sheet.flash("Photo deleted")
 
 func _sit():
 	_pause("sit")
