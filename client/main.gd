@@ -2,7 +2,7 @@ extends Node3D
 const City=preload("res://world/city.gd")
 const Home=preload("res://world/home.gd")
 const Avatar=preload("res://actor/avatar.gd")
-const SPOTS={"Café Sol":Vector3(-9,0,-8),"Luma":Vector3(10,0,-8),"West Pier":Vector3(-11,0,6)}
+const SPOTS={"Café Sol":Vector3(-9,0,-8),"Luma":Vector3(10,0,-8),"West Pier":Vector3(-11,0,6),"After Dark":Vector3(0,0,-14)}
 const BEACH={"Tide Club":Vector3(-10,0,-4),"Coral Beach":Vector3(10,0,-5),"Sun Deck":Vector3(0,0,-11)}
 var district:="downtown"
 var atlas
@@ -187,7 +187,7 @@ func _track():
 			if place not in profile.stamps and dist<best:
 				best=dist
 				hint="%s   ·   %d m"%[place,ceili(dist)]
-		if best==INF: hint="City passport   ·   3 / 3"
+		if best==INF: hint="City passport   ·   %d / %d"%[stops.size(),stops.size()]
 		if nearby: hint=nearby+"   ·   Discovered"
 	var area:="Atelier 06  /  Home" if home else ("Downtown   ·   Online" if net.connected else "Downtown   ·   Solo")
 	if district=="coast": area="Coastline   ·   Solo"
@@ -207,8 +207,10 @@ func _journal():
 			var v:Vector3=stops[place]-player.position
 			var direction:=("East" if v.x>0 else "West") if abs(v.x)>abs(v.z) else ("South" if v.z>0 else "North")
 			sheet.label(place+"     /     "+("Collected" if place in profile.stamps else "%s · %d m"%[direction,ceili(v.length())]))
-		sheet.label("Title   /   "+("City guide" if profile.stamps.size()==6 else ("Local" if profile.stamps.size()>=3 else "New arrival")),20,sheet.LIME)
+		sheet.label("Title   /   "+("City guide" if profile.stamps.size()>=SPOTS.size()+BEACH.size() else ("Local" if profile.stamps.size()>=3 else "New arrival")),20,sheet.LIME)
 	if not home:
+		if district=="downtown" and player.position.distance_to(SPOTS["After Dark"])<3.0:
+			sheet.button(sheet.column,"After Dark / Dance floor",_club_dance,true)
 		sheet.button(sheet.column,"Dance challenge   /   Best %d"%profile.best_score,_dance_game,true)
 	shots=PackedStringArray()
 	for f in DirAccess.get_files_at("user://"):
@@ -277,6 +279,10 @@ func _sit():
 	stage.make_current()
 	sheet.open("",true)
 	sheet.button(sheet.row(),"Stand up",_play,true)
+
+func _club_dance():
+	_play()
+	action="dance"
 
 func _dance_game():
 	_pause("rhythm")
