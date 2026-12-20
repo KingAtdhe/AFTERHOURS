@@ -5,6 +5,9 @@ const WALK := 2.15
 const RUN := 4.65
 const MIN_BOOM := 1.5
 const MAX_BOOM := 7.0
+const ACCELERATION := 12.0
+const BRAKING := 18.0
+const ORBIT_RESPONSE := 20.0
 
 class Stick extends Control:
 	const RADIUS := 74.0
@@ -40,6 +43,8 @@ var _finger := -1
 var _orbit := {}
 var _mouse_drag := false
 var _distance := 3.95
+var _orbit_yaw := 0.0
+var _orbit_pitch := -0.19
 var active := false:
 	set(value):
 		active = value
@@ -160,8 +165,8 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _turn(offset: Vector2) -> void:
-	_boom.rotation.y = wrapf(_boom.rotation.y - offset.x * 0.005, -PI, PI)
-	_boom.rotation.x = clampf(_boom.rotation.x - offset.y * 0.004, -1.05, 0.21)
+	_orbit_yaw = wrapf(_orbit_yaw - offset.x * 0.005, -PI, PI)
+	_orbit_pitch = clampf(_orbit_pitch - offset.y * 0.004, -1.05, 0.21)
 
 func _zoom(change: float) -> void:
 	_distance = clampf(_distance + change, MIN_BOOM, MAX_BOOM)
@@ -169,6 +174,9 @@ func _zoom(change: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not active:
 		return
+	var orbit_weight := 1.0 - exp(-ORBIT_RESPONSE * delta)
+	_boom.rotation.y = lerp_angle(_boom.rotation.y, _orbit_yaw, orbit_weight)
+	_boom.rotation.x = lerpf(_boom.rotation.x, _orbit_pitch, orbit_weight)
 	_boom.spring_length = lerpf(_boom.spring_length, _distance, 1 - exp(-15 * delta))
 	var motion := _stick.axis
 	var speed := lerpf(WALK, RUN, smoothstep(0.73, 1.0, motion.length()))
@@ -188,6 +196,7 @@ func _physics_process(delta: float) -> void:
 	var target := Vector3(motion.x, 0, motion.y).rotated(Vector3.UP, _boom.rotation.y) * speed
 	if motion != Vector2.ZERO:
 		facing = lerp_angle(facing, atan2(-target.x, -target.z), 1 - exp(-16 * delta))
-	var planar := Vector3(velocity.x, 0, velocity.z).move_toward(target, 22 * delta)
+	var rate := BRAKING if motion == Vector2.ZERO else ACCELERATION
+	var planar := Vector3(velocity.x, 0, velocity.z).move_toward(target, rate * delta)
 	velocity = Vector3(planar.x, 0 if is_on_floor() else maxf(-30, velocity.y - 16 * delta), planar.z)
 	move_and_slide()
