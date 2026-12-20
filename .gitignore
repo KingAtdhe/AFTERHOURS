@@ -1,0 +1,12 @@
+.codex/
+.godot/
+*.sqlite*
+*.db*
+*.key
+*.keystore
+__pycache__/
+.venv/
+build/
+*.apk
+*.aab
+.env
