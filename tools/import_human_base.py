@@ -43,6 +43,24 @@ p.inputs["Roughness"].default_value=.48
 p.inputs["Subsurface Weight"].default_value=.08
 o.data.materials.clear(); o.data.materials.append(m)
 for p in o.data.polygons: p.material_index=0
+# Preserve a portable skin texture using the source UV layout when available.
+# Bake a subtle deterministic tonal variation into an embedded image.
+if o.data.uv_layers:
+    import numpy as np
+    rng=np.random.default_rng(42)
+    size=512
+    noise=rng.normal(0,.009,(size,size,1)).astype(np.float32)
+    y,x=np.mgrid[0:size,0:size]
+    tone=(.012*np.sin(x*.043)*np.sin(y*.037))[...,None]
+    pixels=np.ones((size,size,4),dtype=np.float32)
+    pixels[:,:,:3]=np.clip(np.array([.70,.48,.37],dtype=np.float32)+noise+tone,0,1)
+    img=bpy.data.images.new("Skin tonal base",width=size,height=size,alpha=False)
+    img.pixels.foreach_set(pixels.ravel())
+    img.pack()
+    nodes=m.node_tree.nodes
+    tex=nodes.new("ShaderNodeTexImage"); tex.image=img
+    m.node_tree.links.new(tex.outputs["Color"],nodes.get("Principled BSDF").inputs["Base Color"])
+
 # Assign a fitted prototype outfit directly to the deforming body surface.
 # This is a material-based outfit, not separate garment geometry.
 def fabric(name,color,roughness):
