@@ -16,6 +16,8 @@ def finish(o,name,m,bevel):
     o.name=name; o.data.materials.append(m)
     if bevel:
         b=o.modifiers.new("Machined edges","BEVEL"); b.width=bevel; b.segments=3
+        if hasattr(o.data, "use_auto_smooth"):
+            o.data.use_auto_smooth = True
         o.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
     return o
 def box(name,loc,dim,m,b=.015):
