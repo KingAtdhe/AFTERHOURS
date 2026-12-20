@@ -1,21 +1,31 @@
-name: Discover human base geometry
+name: Generate human prototype
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'tools/import_human_base.py'
+      - '.github/workflows/human-source.yml'
 permissions:
   contents: read
 jobs:
-  discover:
+  generate:
     runs-on: ubuntu-24.04
     steps:
-      - name: Fetch upstream MakeHuman source
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Fetch human geometry
         run: |
           git clone --depth 1 https://github.com/makehumancommunity/makehuman.git /tmp/makehuman
           git -C /tmp/makehuman rev-parse HEAD > source-revision.txt
-          find /tmp/makehuman -iname '*.obj' -o -iname '*license*' -o -iname '*.mhskel' -o -iname '*.target' > source-inventory.txt
-          cat source-inventory.txt
+          find /tmp/makehuman -iname '*license*' -o -iname '*copying*' > source-license-inventory.txt
+          base="$(find /tmp/makehuman -iname base.obj -print -quit)"
+          test -n "$base"
+          blender -b --python-exit-code 1 --python tools/import_human_base.py -- "$base"
+          test -s art/characters/human_prototype.glb
       - uses: actions/upload-artifact@v4
         with:
-          name: human-source-inventory
+          name: human-prototype-review
           path: |
+            art/characters/human_prototype.glb
             source-revision.txt
-            source-inventory.txt
+            source-license-inventory.txt
