@@ -345,10 +345,19 @@ func _landscape() -> void:
 			_palm(p,_rng.randf_range(4.9,6.1))
 			var seat := p+Vector3(0,0,1.1)
 			_block(seat+Vector3.UP*.24,Vector3(2.9,.48,.7))
-			for j in 5:
-				_box(seat+Vector3(0,.46,(j-2)*.14),Vector3(2.9,.085,.126),"c4875f")
-			for j in [-1,1]:
-				_box(seat+Vector3(j,.22,0),Vector3(.14,.44,.63),INK)
+			var asset_path := "res://assets/authored/walnut_bench.glb"
+			if ResourceLoader.exists(asset_path):
+				var packed := load(asset_path) as PackedScene
+				if packed:
+					var bench := packed.instantiate() as Node3D
+					bench.position = seat
+					bench.scale.x = 1.35
+					add_child(bench)
+			else:
+				for j in 5:
+					_box(seat+Vector3(0,.46,(j-2)*.14),Vector3(2.9,.085,.126),"c4875f")
+				for j in [-1,1]:
+					_box(seat+Vector3(j,.22,0),Vector3(.14,.44,.63),INK)
 			var lamp := p+Vector3(-side*1.6,0,0)
 			_rod(lamp,lamp+Vector3.UP*2.7,.085,INK)
 			_rod(lamp+Vector3.UP*2.7,lamp+Vector3.UP*3.35,.17,CREAM,true)
