@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       GODOT_VERSION: '4.8-stable'
     steps:
@@ -18,8 +18,14 @@ jobs:
           java-version: '21'
       - name: Install Android SDK
         run: |
-          sdkmanager --version
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0"
+          set -eu
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          manager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
+          test -x "$manager"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          "$manager" --sdk_root="$sdk" --version
+          "$manager" --sdk_root="$sdk" "platform-tools" "platforms;android-36" "build-tools;36.1.0"
       - name: Install Godot and templates
         run: |
           set -eux
