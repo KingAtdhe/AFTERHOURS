@@ -43,6 +43,25 @@ p.inputs["Roughness"].default_value=.48
 p.inputs["Subsurface Weight"].default_value=.08
 o.data.materials.clear(); o.data.materials.append(m)
 for p in o.data.polygons: p.material_index=0
+# Assign a fitted prototype outfit directly to the deforming body surface.
+# This is a material-based outfit, not separate garment geometry.
+def fabric(name,color,roughness):
+    mat=bpy.data.materials.new(name); mat.use_nodes=True
+    shader=mat.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value=(*color,1)
+    shader.inputs["Roughness"].default_value=roughness
+    o.data.materials.append(mat)
+    return len(o.data.materials)-1
+shirt=fabric("Charcoal fitted shirt",(.035,.045,.06),.82)
+pants=fabric("Indigo denim",(.025,.065,.13),.86)
+shoes=fabric("Ivory sneakers",(.72,.72,.68),.65)
+for face in o.data.polygons:
+    c=face.center
+    x,z=abs(c.x),c.z
+    if z<.095: face.material_index=shoes
+    elif z<.99 and x<.24: face.material_index=pants
+    elif .99<=z<1.40 and x<.30: face.material_index=shirt
+
 # Prototype skeleton: normalized anatomical landmarks; inspect deformation before production.
 arm=bpy.data.armatures.new("HumanSkeleton")
 rig=bpy.data.objects.new("HumanRig",arm)
