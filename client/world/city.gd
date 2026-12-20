@@ -250,6 +250,9 @@ func _sign(title: String,p: Vector3,color: String) -> void:
 
 
 func _store(x: float, title: String, accent: String, cafe: bool) -> void:
+	if cafe:
+		_cafe_interior(x)
+		return
 	var facade := "935851" if cafe else "394664"
 	var base := Vector3(x,0,-11)
 	_box(base+Vector3(0,4,-3),Vector3(10,8,6),facade)
@@ -426,3 +429,48 @@ func _street_detail() -> void:
 			light.omni_range = 4.5
 			light.shadow_enabled = false
 			add_child(light)
+
+# Open-front café, with a continuous floor beyond the promenade.
+func _cafe_interior(x: float) -> void:
+	var origin := Vector3(x,0,-11)
+	_box(origin+Vector3(0,-.12,-3),Vector3(10,.24,6),"a87859")
+	_block(origin+Vector3(0,-.12,-3),Vector3(10,.24,6))
+	for side in [-1,1]:
+		var wall := origin+Vector3(side*4.85,1.8,-3)
+		_box(wall,Vector3(.3,3.6,6),"935851")
+		_block(wall,Vector3(.3,3.6,6))
+		var front := origin+Vector3(side*3.1,1.8,0)
+		_box(front,Vector3(3.8,3.6,.25),"935851")
+		_block(front,Vector3(3.8,3.6,.25))
+		_box(front+Vector3(0,.1,.15),Vector3(3.1,2.4,.05),"704052")
+	var back := origin+Vector3(0,1.8,-5.85)
+	_box(back,Vector3(10,3.6,.3),"935851")
+	_block(back,Vector3(10,3.6,.3))
+	_box(origin+Vector3(0,5.8,-3),Vector3(10,4.4,6),"935851")
+	_block(origin+Vector3(0,5.8,-3),Vector3(10,4.4,6))
+	_sign("CAFÉ  SOL",origin+Vector3(0,4,.3),PEACH)
+	for i in 18:
+		_box(origin+Vector3((i-8.5)*.51,3.15,.8),Vector3(.51,.12,1.6),"e76d50" if i%2==0 else CREAM)
+	var counter := origin+Vector3(0,.55,-4.65)
+	_box(counter,Vector3(5,1.1,.85),"563643")
+	_box(counter+Vector3.UP*.57,Vector3(5.15,.12,1),STONE)
+	_block(counter,Vector3(5,1.2,.9))
+	for side in [-1,1]:
+		var table := origin+Vector3(side*3.1,0,-2.4)
+		_rod(table,table+Vector3.UP*.76,.12,BRASS)
+		_rod(table+Vector3.UP*.76,table+Vector3.UP*.84,1.05,STONE)
+		_block(table+Vector3.UP*.42,Vector3(1.05,.84,1.05))
+		for z in [-.85,.85]:
+			var chair := table+Vector3(0,0,z)
+			_box(chair+Vector3.UP*.46,Vector3(.48,.12,.48),PEACH)
+			_box(chair+Vector3(0,.72,signf(z)*.22),Vector3(.48,.48,.08),PEACH)
+			_block(chair+Vector3.UP*.4,Vector3(.48,.8,.48))
+			for a in [-1,1]:
+				for b in [-1,1]:
+					_rod(chair+Vector3(a*.18,0,b*.18),chair+Vector3(a*.18,.42,b*.18),.045,INK)
+	var light := OmniLight3D.new()
+	light.position = origin+Vector3(0,3,-3)
+	light.light_color = Color("ffd8a4")
+	light.light_energy = 1.4
+	light.omni_range = 7
+	add_child(light)
