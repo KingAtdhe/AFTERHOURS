@@ -8,7 +8,7 @@ const LIME:=Color("d5ff61")
 const MILK:=Color("fff9eb")
 const NAMES:={"downtown":"Downtown", "home":"Atelier 06", "coast":"Coastline"}
 const PINS:={"downtown":Vector2(460,408), "home":Vector2(850,224), "coast":Vector2(968,560)}
-const STOPS:={"downtown":["Café Sol","Luma","West Pier"], "coast":["Tide Club","Coral Beach","Sun Deck"]}
+const STOPS:={"downtown":["Café Sol","Luma","West Pier","After Dark"], "coast":["Tide Club","Coral Beach","Sun Deck"]}
 var _panel:=Control.new()
 var _current:=""
 var _buttons:={}
@@ -71,7 +71,7 @@ func configure(current:String,stamps:Array):
 				if stop in stamps:
 					n+=1
 			_count+=n
-			subtitle="%d / 3 stamps"%n
+			subtitle="%d / %d stamps"%[n,STOPS[id].size()]
 		var active:bool=id==current
 		var btn:Button=_buttons[id]
 		btn.text=NAMES[id]+"\n"+("You are here" if active else subtitle+"   ›")
@@ -121,6 +121,6 @@ func _paint():
 	_panel.draw_style_box(_style(INK),Rect2(38,36,327,111))
 	_caption(Vector2(60,73),"A F T E R H O U R S     /     01",16,LIME)
 	_caption(Vector2(58,121),"City map",35,MILK)
-	_caption(Vector2(50,665),"Passport     %d / 6"%_count,23,MILK)
+	_caption(Vector2(50,665),"Passport     %d / %d"%[_count,STOPS["downtown"].size()+STOPS["coast"].size()],23,MILK)
 	_caption(Vector2(49,693),"Tap a destination to travel",17,Color("aed7de"))
 	_caption(Vector2(1014,682),"A Z U R E    B A Y",17,Color("77acbb"))
