@@ -1,0 +1,23 @@
+name: Generate street assets
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/model_street_assets.py'
+      - '.github/workflows/street-assets.yml'
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender
+      - run: blender -b --python-exit-code 1 --python tools/model_street_assets.py
+      - run: |
+          test -s client/assets/generated/teak_bench.glb
+          test -s client/assets/generated/modern_streetlamp.glb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: afterhours-street-models
+          path: client/assets/generated/*.glb
