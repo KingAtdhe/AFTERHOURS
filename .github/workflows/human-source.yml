@@ -1,0 +1,21 @@
+name: Discover human base geometry
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Fetch upstream MakeHuman source
+        run: |
+          git clone --depth 1 https://github.com/makehumancommunity/makehuman.git /tmp/makehuman
+          git -C /tmp/makehuman rev-parse HEAD > source-revision.txt
+          find /tmp/makehuman -iname '*.obj' -o -iname '*license*' -o -iname '*.mhskel' -o -iname '*.target' > source-inventory.txt
+          cat source-inventory.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-source-inventory
+          path: |
+            source-revision.txt
+            source-inventory.txt
