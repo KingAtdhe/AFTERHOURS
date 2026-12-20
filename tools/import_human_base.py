@@ -43,6 +43,51 @@ p.inputs["Roughness"].default_value=.48
 p.inputs["Subsurface Weight"].default_value=.08
 o.data.materials.clear(); o.data.materials.append(m)
 for p in o.data.polygons: p.material_index=0
+# Prototype skeleton: normalized anatomical landmarks; inspect deformation before production.
+arm=bpy.data.armatures.new("HumanSkeleton")
+rig=bpy.data.objects.new("HumanRig",arm)
+bpy.context.collection.objects.link(rig)
+bpy.ops.object.select_all(action="DESELECT")
+rig.select_set(True); bpy.context.view_layer.objects.active=rig
+bpy.ops.object.mode_set(mode="EDIT")
+def bone(name,head,tail,parent=None):
+    b=arm.edit_bones.new(name); b.head=head; b.tail=tail
+    if parent: b.parent=arm.edit_bones[parent]
+    return b
+bone("Hips",(0,0,.84),(0,0,.99))
+bone("Spine",(0,0,.99),(0,0,1.19),"Hips")
+bone("Chest",(0,0,1.19),(0,0,1.40),"Spine")
+bone("Neck",(0,0,1.40),(0,0,1.51),"Chest")
+bone("Head",(0,0,1.51),(0,0,1.70),"Neck")
+for s,label in [(1,"L"),(-1,"R")]:
+    bone("Clavicle."+label,(0,0,1.38),(s*.18,0,1.39),"Chest")
+    bone("UpperArm."+label,(s*.18,0,1.39),(s*.40,0,1.23),"Clavicle."+label)
+    bone("Forearm."+label,(s*.40,0,1.23),(s*.59,0,1.09),"UpperArm."+label)
+    bone("Hand."+label,(s*.59,0,1.09),(s*.69,0,1.02),"Forearm."+label)
+    bone("Thigh."+label,(s*.09,0,.88),(s*.10,0,.46),"Hips")
+    bone("Shin."+label,(s*.10,0,.46),(s*.10,0,.09),"Thigh."+label)
+    bone("Foot."+label,(s*.10,0,.09),(s*.10,-.13,.04),"Shin."+label)
+bpy.ops.object.mode_set(mode="OBJECT")
+# Deterministic distance-based initial weights; no heat-solver dependency.
+from mathutils.geometry import intersect_point_line
+bones=list(arm.bones)
+o.vertex_groups.clear()
+vg=[o.vertex_groups.new(name=b.name) for b in bones]
+for v in o.data.vertices:
+    distances=[]
+    for i,b in enumerate(bones):
+        a,c=b.head_local,b.tail_local
+        q,t=intersect_point_line(v.co,a,c)
+        q=a+(c-a)*max(0,min(1,t))
+        distances.append(((v.co-q).length,i))
+    nearest=sorted(distances)[:4]
+    weights=[1/(d+.025)**4 for d,i in nearest]
+    total=sum(weights)
+    for (d,i),w in zip(nearest,weights): vg[i].add([v.index],w/total,"REPLACE")
+mod=o.modifiers.new("Human skin","ARMATURE"); mod.object=rig
+o.parent=rig
+assert len(arm.bones)==19
+
 bpy.ops.export_scene.gltf(filepath=str(out),export_format="GLB")
 assert out.stat().st_size>0
 print("Human prototype:",len(o.data.vertices),"vertices",len(o.data.polygons),"faces")
