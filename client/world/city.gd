@@ -14,6 +14,8 @@ const DAY_SECONDS := 1200.0
 var hour := 17.5
 var cycling := true
 var _tick := 0.0
+var _club_phase := 0.0
+var _club_lights: Array[OmniLight3D] = []
 var gradient := ShaderMaterial.new()
 var bay := ShaderMaterial.new()
 var sun := DirectionalLight3D.new()
@@ -34,6 +36,7 @@ func _ready() -> void:
 	_skyline()
 	_store(-10, "CAFÉ  SOL", PEACH, true)
 	_luma_interior()
+	_nightclub()
 	_east_wall()
 	_terrace()
 	_landscape()
@@ -43,6 +46,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_club_phase = fmod(_club_phase+delta,TAU)
+	for i in _club_lights.size():
+		_club_lights[i].light_energy = .85+.25*sin(_club_phase*2.0+i*PI)
 	if not cycling:
 		return
 	_tick += delta
@@ -196,7 +202,8 @@ func _promenade() -> void:
 			_box(Vector3(2*side,.008,z),Vector3(.085,.012,.82),CREAM,true)
 	_rail(Vector3(-13.7,0,-11.7),Vector3(-13.7,0,11.7),12)
 	_rail(Vector3(-13.7,0,11.7),Vector3(13.7,0,11.7),14)
-	_rail(Vector3(-4.8,0,-11.7),Vector3(4.8,0,-11.7),5)
+	_rail(Vector3(-4.8,0,-11.7),Vector3(-2.3,0,-11.7),2)
+	_rail(Vector3(2.3,0,-11.7),Vector3(4.8,0,-11.7),2)
 
 
 func _rail(a: Vector3, b: Vector3, count: int) -> void:
@@ -515,3 +522,45 @@ func _luma_interior() -> void:
 	light.light_energy = 1.3
 	light.omni_range = 7
 	add_child(light)
+
+# Central venue fits between the existing storefronts.
+func _nightclub() -> void:
+	var o := Vector3(0,0,-12)
+	_box(o+Vector3(0,-.12,-3),Vector3(8.8,.24,6),INK)
+	_block(o+Vector3(0,-.12,-3),Vector3(8.8,.24,6))
+	for side in [-1,1]:
+		var wall := o+Vector3(side*4.25,1.8,-3)
+		_box(wall,Vector3(.3,3.6,6),"30243f")
+		_block(wall,Vector3(.3,3.6,6))
+		var front := o+Vector3(side*3.35,1.8,0)
+		_box(front,Vector3(2.1,3.6,.25),"30243f")
+		_block(front,Vector3(2.1,3.6,.25))
+		_box(front+Vector3(0,0,.16),Vector3(.08,3.2,.08),ROSE,true)
+		var sofa := o+Vector3(side*3.35,0,-2.8)
+		_box(sofa+Vector3.UP*.25,Vector3(.95,.5,2.4),"653951")
+		_box(sofa+Vector3(side*.4,.65,0),Vector3(.18,.65,2.4),"82476a")
+		_block(sofa+Vector3.UP*.4,Vector3(.95,.8,2.4))
+		var light := OmniLight3D.new()
+		light.position = o+Vector3(side*2.4,2.8,-3)
+		light.light_color = Color(ROSE if side<0 else CYAN)
+		light.omni_range = 5
+		light.shadow_enabled = false
+		add_child(light)
+		_club_lights.append(light)
+	var back := o+Vector3(0,1.8,-5.85)
+	_box(back,Vector3(8.8,3.6,.3),"30243f")
+	_block(back,Vector3(8.8,3.6,.3))
+	_box(o+Vector3(0,3.7,-3),Vector3(8.8,.2,6),INK)
+	_sign("AFTER DARK",o+Vector3(0,3.35,.2),ROSE)
+	for x in range(-2,3):
+		for z in range(4):
+			_box(o+Vector3(x*.85,.012,-.85-z*.85),Vector3(.81,.024,.81),"51395e" if (x+z)%2==0 else "32475e")
+	var booth := o+Vector3(0,.55,-4.95)
+	_box(booth,Vector3(3.2,1.1,.85),INK)
+	_box(booth+Vector3.UP*.56,Vector3(3.3,.12,.95),"72627c")
+	_box(booth+Vector3(0,.15,.44),Vector3(2.9,.08,.04),CYAN,true)
+	_block(booth,Vector3(3.2,1.2,.9))
+	for side in [-1,1]:
+		_rod(booth+Vector3(side*.8,.62,0),booth+Vector3(side*.8,.66,0),.48,INK)
+		_box(o+Vector3(side*2.2,1.1,-5.45),Vector3(.55,1.6,.5),INK)
+		_block(o+Vector3(side*2.2,1.1,-5.45),Vector3(.55,1.6,.5))
