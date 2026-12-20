@@ -37,6 +37,7 @@ func _ready() -> void:
 	_east_wall()
 	_terrace()
 	_landscape()
+	_street_detail()
 	_submit()
 	set_hour(hour)
 
@@ -132,6 +133,9 @@ func _submit() -> void:
 		mat.vertex_color_use_as_albedo = true
 		mat.vertex_color_is_srgb = true
 		mat.roughness = .78
+		if key == "paving":
+			mat.albedo_texture = _paving_texture()
+			mat.roughness = .92
 		var distant := key.ends_with("far") or key.ends_with("lit")
 		if distant:
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -185,7 +189,7 @@ func _promenade() -> void:
 			var color: String = ["ad9993","b29d95","bfa69b","b59e95"][_rng.randi_range(0,3)]
 			if abs(x+.5)<1:
 				color = "776975"
-			_box(Vector3(2*x+1,-.052,2*z+1),Vector3(1.982,.1,1.982),color)
+			_piece("paving",Vector3(2*x+1,-.052,2*z+1),Vector3(1.982,.1,1.982),color)
 	for side in [-1,1]:
 		_box(Vector3(2*side,.001,0),Vector3(.06,.008,24),BRASS)
 		for z in range(-11,12,2):
@@ -371,3 +375,45 @@ func _palm(p: Vector3, height: float) -> void:
 			var hue: String = ["306751","19545a","49835e"][i%3]
 			_piece("leaf",(prev+point)*.5,Vector3(.86*(1.-u*.83),.105,slope.length()+.21),hue,rot)
 			prev = point
+
+# Small deterministic material texture, shared by every paving instance.
+func _paving_texture() -> ImageTexture:
+	var image := Image.create(128,128,false,Image.FORMAT_RGB8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 42018
+	noise.frequency = .18
+	for y in 128:
+		for x in 128:
+			var grain := noise.get_noise_2d(x,y)*.12
+			var edge := mini(mini(x,127-x),mini(y,127-y))
+			var value := clampf(.91+grain-(.13 if edge<2 else 0.0),0.0,1.0)
+			image.set_pixel(x,y,Color(value,value,value))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+func _street_detail() -> void:
+	# Keep new details outside the main travel corridor and discovery stops.
+	for side in [-1,1]:
+		for z in [-2.0,8.0]:
+			var p := Vector3(side*9.5,0,z)
+			_box(p+Vector3.UP*.055,Vector3(1.25,.11,.7),"726c70")
+			_box(p+Vector3.UP*.42,Vector3(1.15,.62,.56),"333b43")
+			_box(p+Vector3.UP*.77,Vector3(1.24,.12,.65),"b18b67")
+			_block(p+Vector3.UP*.42,Vector3(1.25,.84,.7))
+			for j in 7:
+				var stem := p+Vector3((j-3)*.14,.83,0)
+				_rod(stem,stem+Vector3.UP*.24,.025,"547453")
+				_piece("leaf",stem+Vector3.UP*.25,Vector3(.22,.22,.26),["66845a","8caa71","d6b1a1"][j%3])
+		for z in [-1.0,6.0]:
+			var p := Vector3(side*3.4,0,z)
+			_rod(p,p+Vector3.UP*2.65,.095,"333b43")
+			_rod(p+Vector3.UP*2.65,p+Vector3.UP*2.77,.32,CREAM,true)
+			_block(p+Vector3.UP*1.3,Vector3(.15,2.6,.15))
+			var light := OmniLight3D.new()
+			light.position = p+Vector3.UP*2.55
+			light.light_color = Color("ffd8a4")
+			light.light_energy = .65
+			light.omni_range = 4.5
+			light.shadow_enabled = false
+			add_child(light)
