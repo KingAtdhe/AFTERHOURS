@@ -88,6 +88,32 @@ mod=o.modifiers.new("Human skin","ARMATURE"); mod.object=rig
 o.parent=rig
 assert len(arm.bones)==19
 
-bpy.ops.export_scene.gltf(filepath=str(out),export_format="GLB")
+# Prototype looping locomotion actions, exported as separate glTF animations.
+import math
+scene=bpy.context.scene
+scene.render.fps=30
+for name,frames,leg,arm_swing in [("Idle",90,.025,.02),("Walk",30,.42,.30),("Run",20,.75,.55)]:
+    action=bpy.data.actions.new(name)
+    rig.animation_data_create()
+    rig.animation_data.action=action
+    for frame in range(1,frames+2, max(1,frames//10)):
+        phase=2*math.pi*(frame-1)/frames
+        for side,sign in [("L",1),("R",-1)]:
+            wave=math.sin(phase)*sign
+            for part,angle in [("Thigh",leg*wave),("Shin",max(0,-wave)*leg*.85),("UpperArm",-arm_swing*wave),("Forearm",.08+max(0,wave)*arm_swing*.5)]:
+                p=rig.pose.bones[part+"."+side]
+                p.rotation_mode="XYZ"; p.rotation_euler=(angle,0,0)
+                p.keyframe_insert(data_path="rotation_euler",frame=frame,group=p.name)
+        p=rig.pose.bones["Chest"]; p.rotation_mode="XYZ"
+        p.rotation_euler=(.012*math.sin(phase),0,.025*math.sin(phase))
+        p.keyframe_insert(data_path="rotation_euler",frame=frame,group=p.name)
+    track=rig.animation_data.nla_tracks.new(); track.name=name
+    track.strips.new(name,1,action)
+    track.mute=True
+    rig.animation_data.action=None
+for p in rig.pose.bones: p.rotation_euler=(0,0,0)
+scene.frame_set(1)
+
+bpy.ops.export_scene.gltf(filepath=str(out),export_format="GLB",export_animation_mode="NLA_TRACKS")
 assert out.stat().st_size>0
 print("Human prototype:",len(o.data.vertices),"vertices",len(o.data.polygons),"faces")
