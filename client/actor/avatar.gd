@@ -37,6 +37,8 @@ var _knees: Array[Joint] = []
 var _clock := 0.0
 var _stride := 0.0
 var _walk := 0.0
+var _run := 0.0
+var _gait_speed := 0.0
 var _wave := 0.0
 var _dance := 0.0
 var _sit := 0.0
@@ -359,18 +361,21 @@ func _leg(s: int) -> void:
 func animate(speed: float, action: String, delta: float) -> void:
 	_clock = fmod(_clock+delta,TAU*20)
 	var blend := 1.0-exp(-12.0*delta)
-	var running := clampf((speed-2.0)/3.0,0,1) * _walk
 	var moving := speed > 0.1
-	_walk = lerpf(_walk,clampf(speed/1.6,0,1),blend)
+	_gait_speed = lerpf(_gait_speed,maxf(speed,0.0),blend)
+	_walk = lerpf(_walk,clampf(_gait_speed/1.6,0,1),blend)
+	_run = lerpf(_run,smoothstep(2.15,4.65,_gait_speed),blend)
+	var running := _run * _walk
 	_wave = lerpf(_wave,float(action == "wave"),blend)
 	_dance = lerpf(_dance,float(action == "dance" and not moving),blend)
 	_sit = lerpf(_sit,float(action == "sit" and not moving),blend)
-	_stride = fmod(_stride + delta*(4.7+speed*1.35),TAU)
+	var cycle_length := lerpf(1.38,2.25,running)
+	_stride = fmod(_stride + delta*TAU*_gait_speed/cycle_length,TAU)
 	var step := sin(_stride)*_walk
 	var sway := cos(_stride)*_walk
 	var beat := sin(_clock*6.0)*_dance
 	var breath := sin(_clock*2.15)
-	_hips.position = Vector3(beat*0.07+sway*0.018,0.915+step*step*0.022-0.412*_sit-absf(beat)*0.05,0)
+	_hips.position = Vector3(beat*0.07+sway*0.018,0.915+step*step*lerpf(0.018,0.036,running)-0.412*_sit-absf(beat)*0.05,0)
 	_hips.rotation = Vector3(0,-0.115*step+0.24*beat,0.086*beat+0.035*sway)
 	_chest.rotation = Vector3(0.011*breath-0.17*running+_sit*0.035,0.19*step-0.53*beat,-0.18*beat-0.028*sway)
 	_head.rotation = Vector3(0.025*breath+0.119*running+beat*0.15,0.07*sin(_clock*1.1)-0.125*step,0.05*_wave)
@@ -380,7 +385,7 @@ func animate(speed: float, action: String, delta: float) -> void:
 		_skirt.scale.x = 1.0+0.13*_dance
 	for i in 2:
 		var s := float(i*2-1)
-		var lift := maxf(0,s*cos(_stride))*_walk
+		var lift := pow(maxf(0.0,s*cos(_stride)),1.35)*_walk
 		_legs[i].rotation = Vector3(s*step*(0.39+0.37*running)+lift*0.32+_sit*1.51+absf(beat)*0.3,0,s*(0.026+_dance*0.11)-beat*0.16)
 		_knees[i].rotation.x = -lift*(0.59+0.74*running)-_sit*1.51-absf(beat)*0.6
 		var raise_hand := _wave if i == 1 else 0.0
