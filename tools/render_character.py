@@ -15,7 +15,10 @@ size = max(hi-lo)
 if size <= 0:
     raise RuntimeError("Invalid bounds")
 scene.render.engine = "CYCLES"
-scene.cycles.samples = 32
+scene.cycles.samples = 64
+scene.cycles.use_denoising = False
+for layer in scene.view_layers:
+    layer.cycles.use_denoising = False
 scene.render.resolution_x = 900
 scene.render.resolution_y = 1200
 scene.render.resolution_percentage = 100
