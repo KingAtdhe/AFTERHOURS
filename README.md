@@ -1,0 +1,41 @@
+# AFTERHOURS · 0.2.0
+
+A playable Godot 4.8 Android-first development build. Downtown with a 20-minute day cycle, a daytime beach district, a private studio apartment, optional multiplayer through a separately operated test server. No purchase service or public deployment.
+
+## Play
+
+Open client/project.godot in Godot 4.8 and press F5, or run `godot --path client`. The separately supplied APK is a debug build for Android ARM devices. Solo play works without a server.
+
+- Enter world. Move with the left stick and drag the view to turn. Pinch to zoom. Desktop controls are WASD, Shift, drag and wheel.
+- Walk within 2.1 m of West Pier, Café Sol and Luma to stamp the city passport and earn the local title. North faces the initial sunset. Stores are exterior scenery.
+- Tap the location strip for the passport, graphics settings, photo album and Night Shift. Tap the four lanes in time or use D F J K. Each round has 32 beats and a maximum score of 3,200. Exit records the best completed round locally.
+- Wardrobe has seven categories. Face & hair opens a portrait view for skin, face shape, eye color and hair. Save look keeps the newest three presets. Turn rotates the preview. Done applies and saves changes. Wave is temporary. Dance toggles or ends with movement.
+- Photo captures the scene without controls. Open the location strip to view saved pictures. PNGs stay in app storage and consume disk space until removed. They can include other players’ avatars and display names.
+- Home disconnects the shared room. Tap the apartment name to sit on the sofa or arrange furniture. Cycle pieces using their name. Move by half a metre with compass buttons, rotate by quarter turns and press Done to save.
+- Social connects to a trusted playtest server. See [server setup](server/README.md). Never use a real name or an untrusted endpoint. The game has no built-in public hosting.
+
+## New in 0.2.0
+
+Map opens a three-stop travel screen. Coastline and Home run locally. Leaving Downtown disconnects its multiplayer session. Coastline has three additional passport stops at Tide Club, Coral Beach and Sun Deck. Collect all six stamps for the City guide title. Swimming and beach commerce are outside this build. Downtown time is local and pauses while away. See [lighting](docs/daylight.md).
+
+In Downtown, join the supplied server and use Social → Friends to message an online mutual friend. The server can read these messages. They have no offline delivery. Use the updated backend for new appearance fields and messaging. Existing local looks default to Oval and Cocoa.
+
+## Code and assets
+
+The entry scene loads main.gd, which coordinates camera modes, room replacement, emotes, the passport and UI. The controller handles motion and the orbit camera. World scripts assemble original architecture using instanced geometry. Avatar meshes are generated at runtime. UI scripts provide the HUD, sheets, social controls and synthesized rhythm track. The network client sends throttled poses and interpolates nearby actors through the session. See [controls](docs/controls.md), [avatar](docs/avatar.md), [apartment](docs/home.md), [Android builds](docs/android.md) and [economy](docs/economy.md).
+
+Local profile.gd stores a versioned JSON file with a previous-save fallback. It holds creative preferences, discoveries, apartment arrangement and local scores. It cannot grant items or currency. Endpoint-specific guest keys are separate. The game loads the Downtown spawn on each launch.
+
+Run `godot --headless --path client -s ../tools/avatar_export.gd` to regenerate the four GLB samples in build/. Import in Blender as glTF 2.0. These are weighted skeletal references without animation clips. Changes in Blender do not automatically update the runtime generator.
+
+## Verification
+
+With Godot 4.8, Python 3.12, GNU timeout and the dependencies in server/requirements.txt installed, run `bash tests/check.sh` from the repository root. Tests use disposable state. For the visual test on a Linux desktop, run the following in a fresh shell.
+
+```bash
+export XDG_DATA_HOME="$(mktemp -d)"
+AFTERHOURS_TEST=1 godot --path client -s ../tests/session.gd
+ls "$XDG_DATA_HOME/godot/app_userdata/AFTERHOURS"
+```
+
+See [milestones and test evidence](docs/status.md). The source distribution includes Git history in history.bundle. To restore a working checkout, run `git clone history.bundle afterhours-work` from the extracted directory. The source files are also directly usable without Git.

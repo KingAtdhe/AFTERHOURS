@@ -1,0 +1,39 @@
+# 0.2.0 development checklist
+
+| Area | Verified in this build | Open work |
+|---|---|---|
+| Characters | Weighted limbs, portrait controls, legacy look migration, four GLB armatures imported into Blender 4.3.2 | Body sliders, seamless topology, authored animation and garment fit |
+| World | Map navigation, Coastline floor and clearances, six stamps, Downtown clock and lighting | Residential, Underground, Creative Quarter, accessible commercial interiors and swimming |
+| Social | Five network tests including mutual friend messaging, third-party exclusion and blocking | Account recovery, offline delivery, moderation, hosting and multiple rooms |
+| Regression | Desktop GL render through travel, seating, apartment edits, album and reload. Seven isolated ledger tests | Android installation, multitouch, frame times and thermal stability |
+
+The remaining property, economy, creator, business, activity and launch tasks from the previous checklist remain open. No public backend is deployed.
+
+## Archived 0.1.0 checklist and build record
+
+Each stage stays open until integration, regression, mobile performance and release checks pass. No physical phone was available for this build.
+
+| Milestone | Implemented and exercised | Remaining |
+|---|---|---|
+| 1 · Foundation | Landscape menu, controller, camera, plaza, touch input tests, local save round trip | Device lifecycle, safe areas, frame pacing, endurance |
+| 2 · Character | Five appearance slots, three outfit presets, idle, walk, run, wave, dance, seated pose | Weighted skeleton, facial and body editor, authored motion, garment fitting |
+| 3 · Social | Guest sessions, real socket exchange, chat, peer views, reconnect, contacts, reports and blocking | Durable accounts, private chat, groups, consent, moderation and age protections |
+| 4 · World | Downtown waterfront and transition to apartment | Four additional districts, interiors, time cycle, multiple room instances |
+| 5 · Homes | Local starter home, furniture collisions and movement, sofa, saved arrangement | Server ownership, inventory, materials, multiple layouts, hosting |
+| 6 · Economy | Isolated SQLite Credits module and idempotency tests | Authenticated shop integration, abuse controls, premium receipts |
+| 7 · Businesses | Isolated boutique permits and sales totals | Commercial properties, operations, staff and reputation |
+| 8 · Creators | Reviewed metadata-only products and commission tests | Storefront UI, validated asset pipeline, rights and moderation tooling |
+| 9 · Activities | Discovery passport, local photos, synthesized four-lane rhythm challenge | Event scheduling, competitions, car meets, shared progression |
+| 10 · Polish | Instanced world meshes, two quality settings and Android debug export | Profiling, LODs, production art, accessibility, security review, release signing and store readiness |
+
+## Build record
+
+- Godot 4.8 stable Linux on Mesa software OpenGL rendered the menu, plaza, wardrobe, passport, rhythm board, social panel, apartment, seating, placement editor and photo album. Headless checks covered controls, collision-free discovery points, 16 appearance combinations, seating rotations, home constraints and profile restoration. The integrated rhythm test exercises opening and leaving. Full score, replay and first-beat touch were separately exercised during implementation.
+- Four room tests passed with loopback WebSockets including two Godot network clients, plus seven independent ledger tests. No internet-hosted server, production load or payment test was performed.
+- Blender 4.3.2 imported all four reference GLBs. These assets remain prototypes.
+- Android package org.afterhours.world targets API 36 with ARM64 and ARMv7 libraries. apksigner verified v2 and v3. aapt2 warned about a missing optional themed icon resource. No device installation or 30/60 FPS claim. The preview is a desktop capture.
+- APK SHA-256 for the supplied debug build is b4f6a4138b0f3f79e3b43a3fd55035c26047b3816b7db75011a8675c41bd8bea. Signing keys are excluded.
+
+## Limits
+
+Local photos have no quota or deletion UI. Changing rooms returns to spawn. Apartment furniture can restrict traversal. Other players can appear inside scenery because server movement checks enforce speed and bounds only. Guest identities can be reset. Real-money purchases and arbitrary user uploads are disabled by design. Limit access to trusted testers.
