@@ -1,0 +1,36 @@
+name: Character asset preview
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'art/characters/**'
+      - '.github/workflows/character-preview.yml'
+      - 'tools/render_character.py'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender
+      - name: Validate and render character candidates
+        shell: bash
+        run: |
+          mkdir -p previews
+          shopt -s nullglob
+          assets=(art/characters/*.glb)
+          if [ ${#assets[@]} -eq 0 ]; then
+            echo "::error::No character candidates supplied"
+            exit 1
+          fi
+          for asset in "${assets[@]}"; do
+            blender -b --python-exit-code 1 --python tools/validate_character.py -- "$asset"
+            blender -b --python-exit-code 1 --python tools/render_character.py -- "$asset" previews
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: character-previews
+          path: previews/
