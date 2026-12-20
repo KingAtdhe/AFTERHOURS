@@ -1,0 +1,27 @@
+name: Headless 3D tools
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/headless-tools.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --background --factory-startup --python-expr "import bpy; print(bpy.app.version_string)"
+      - name: Install Godot
+        run: |
+          curl -fL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --version
+      - name: Import project
+        run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path client --editor --import
