@@ -359,7 +359,7 @@ func _leg(s: int) -> void:
 func animate(speed: float, action: String, delta: float) -> void:
 	_clock = fmod(_clock+delta,TAU*20)
 	var blend := 1.0-exp(-12.0*delta)
-	var running := clampf((speed-2.0)/3.0,0,1)
+	var running := clampf((speed-2.0)/3.0,0,1) * _walk
 	var moving := speed > 0.1
 	_walk = lerpf(_walk,clampf(speed/1.6,0,1),blend)
 	_wave = lerpf(_wave,float(action == "wave"),blend)
@@ -367,11 +367,12 @@ func animate(speed: float, action: String, delta: float) -> void:
 	_sit = lerpf(_sit,float(action == "sit" and not moving),blend)
 	_stride = fmod(_stride + delta*(4.7+speed*1.35),TAU)
 	var step := sin(_stride)*_walk
+	var sway := cos(_stride)*_walk
 	var beat := sin(_clock*6.0)*_dance
 	var breath := sin(_clock*2.15)
-	_hips.position = Vector3(beat*0.07,0.915+step*step*0.031-0.412*_sit-absf(beat)*0.05,0)
-	_hips.rotation = Vector3(0,-0.115*step+0.24*beat,0.086*beat)
-	_chest.rotation = Vector3(0.011*breath-0.17*running+_sit*0.035,0.25*step-0.53*beat,-0.18*beat)
+	_hips.position = Vector3(beat*0.07+sway*0.018,0.915+step*step*0.022-0.412*_sit-absf(beat)*0.05,0)
+	_hips.rotation = Vector3(0,-0.115*step+0.24*beat,0.086*beat+0.035*sway)
+	_chest.rotation = Vector3(0.011*breath-0.17*running+_sit*0.035,0.19*step-0.53*beat,-0.18*beat-0.028*sway)
 	_head.rotation = Vector3(0.025*breath+0.119*running+beat*0.15,0.07*sin(_clock*1.1)-0.125*step,0.05*_wave)
 	if _skirt:
 		_skirt.rotation.x = _sit*1.51+absf(beat)*0.25
@@ -384,6 +385,6 @@ func animate(speed: float, action: String, delta: float) -> void:
 		_knees[i].rotation.x = -lift*(0.59+0.74*running)-_sit*1.51-absf(beat)*0.6
 		var raise_hand := _wave if i == 1 else 0.0
 		_arms[i].rotation = Vector3(-s*step*(0.36+0.35*running)-0.09+0.27*_sit+0.44*_dance,0,s*(0.149+0.014*breath+raise_hand*1.22+_dance*1.04+beat*s*0.58))
-		_elbows[i].rotation = Vector3(0.21+running*0.89+0.68*_sit+_dance*0.76,0,s*(raise_hand*(1.71+0.32*sin(_clock*10.0))+_dance*1.08))
+		_elbows[i].rotation = Vector3(0.21+running*0.70+0.10*maxf(0.0,-s*step)+0.68*_sit+_dance*0.76,0,s*(raise_hand*(1.71+0.32*sin(_clock*10.0))+_dance*1.08))
 	for joint in _joints:
 		_rig.set_bone_pose(joint.index,joint.transform())
