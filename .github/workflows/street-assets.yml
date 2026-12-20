@@ -12,7 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y blender
+      - run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - run: blender -b --python-exit-code 1 --python-expr 'import numpy; print(numpy.__version__)'
       - run: blender -b --python-exit-code 1 --python tools/model_street_assets.py
       - run: |
           test -s client/assets/generated/teak_bench.glb
