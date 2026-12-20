@@ -33,7 +33,7 @@ func _ready() -> void:
 	_promenade()
 	_skyline()
 	_store(-10, "CAFÉ  SOL", PEACH, true)
-	_store(10, "L U M A", CYAN, false)
+	_luma_interior()
 	_east_wall()
 	_terrace()
 	_landscape()
@@ -472,5 +472,46 @@ func _cafe_interior(x: float) -> void:
 	light.position = origin+Vector3(0,3,-3)
 	light.light_color = Color("ffd8a4")
 	light.light_energy = 1.4
+	light.omni_range = 7
+	add_child(light)
+
+# Accessible fashion showroom with a central circulation aisle.
+func _luma_interior() -> void:
+	var o := Vector3(9,0,-11)
+	_box(o+Vector3(0,-.12,-3),Vector3(8,.24,6),"777486")
+	_block(o+Vector3(0,-.12,-3),Vector3(8,.24,6))
+	for side in [-1,1]:
+		var wall := o+Vector3(side*3.85,1.8,-3)
+		_box(wall,Vector3(.3,3.6,6),"394664")
+		_block(wall,Vector3(.3,3.6,6))
+		var front := o+Vector3(side*2.65,1.8,0)
+		_box(front,Vector3(2.7,3.6,.25),"394664")
+		_block(front,Vector3(2.7,3.6,.25))
+		_box(front+Vector3(0,.15,.15),Vector3(2.2,2.4,.05),"33516b")
+		var rack := o+Vector3(side*2.75,0,-2.5)
+		for z in [-1.1,1.1]:
+			_rod(rack+Vector3(0,0,z),rack+Vector3(0,1.65,z),.075,BRASS)
+		_rod(rack+Vector3(0,1.65,-1.1),rack+Vector3(0,1.65,1.1),.065,BRASS)
+		for i in 6:
+			var p := rack+Vector3(0,1.22,(i-2.5)*.34)
+			var hue: String = [ROSE,CYAN,CREAM,"a47cd8","ba374e","127a80"][i]
+			_box(p,Vector3(.43,.58,.13),hue)
+			_box(p+Vector3(0,.19,0),Vector3(.65,.2,.13),hue)
+		_block(rack+Vector3.UP*.8,Vector3(.8,1.6,2.4))
+	var back := o+Vector3(0,1.8,-5.85)
+	_box(back,Vector3(8,3.6,.3),"394664")
+	_block(back,Vector3(8,3.6,.3))
+	_box(o+Vector3(0,5.8,-3),Vector3(8,4.4,6),"394664")
+	_block(o+Vector3(0,5.8,-3),Vector3(8,4.4,6))
+	_sign("L U M A",o+Vector3(0,4,.3),CYAN)
+	_box(o+Vector3(0,3.4,.2),Vector3(8,.08,.08),CYAN,true)
+	var desk := o+Vector3(0,.55,-4.8)
+	_box(desk,Vector3(2.8,1.1,.8),INK)
+	_box(desk+Vector3.UP*.57,Vector3(2.9,.12,.9),STONE)
+	_block(desk,Vector3(2.9,1.2,.9))
+	var light := OmniLight3D.new()
+	light.position = o+Vector3(0,3,-3)
+	light.light_color = Color("c9e8ff")
+	light.light_energy = 1.3
 	light.omni_range = 7
 	add_child(light)
