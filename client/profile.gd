@@ -36,7 +36,7 @@ func restore() -> void:
 		if data.get("layout") is Array:
 			layout=data.layout
 		if data.get("stamps") is Array:
-			for id in ["Café Sol","Luma","West Pier","Tide Club","Coral Beach","Sun Deck"]:
+			for id in ["Café Sol","Luma","West Pier","After Dark","Tide Club","Coral Beach","Sun Deck"]:
 				if id in data.stamps:
 					stamps.append(id)
 		if typeof(data.get("best")) in [TYPE_FLOAT,TYPE_INT]:
