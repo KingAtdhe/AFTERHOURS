@@ -22,10 +22,13 @@ jobs:
           test -n "$base"
           blender -b --python-exit-code 1 --python tools/import_human_base.py -- "$base"
           test -s art/characters/human_prototype.glb
+      - name: Render character review views
+        run: blender -b --python-exit-code 1 --python tools/render_character.py -- art/characters/human_prototype.glb art/characters/previews
       - uses: actions/upload-artifact@v4
         with:
           name: human-prototype-review
           path: |
             art/characters/human_prototype.glb
+            art/characters/previews/
             source-revision.txt
             source-license-inventory.txt
