@@ -23,6 +23,22 @@ jobs:
           test -n "$base"
           blender -b --python-exit-code 1 --python tools/import_human_base.py -- "$base"
           test -s art/characters/human_prototype.glb
+      - name: Verify GLB skeleton and animation clips
+        run: |
+          python3 - <<'PY'
+          import json, struct
+          from pathlib import Path
+          data = Path("art/characters/human_prototype.glb").read_bytes()
+          magic, version, length, chunk_size, chunk_type = struct.unpack_from("<4sIIII", data)
+          assert magic == b"glTF" and version == 2 and length == len(data)
+          assert chunk_type == 0x4E4F534A
+          model = json.loads(data[20:20+chunk_size])
+          assert model.get("skins"), "No exported skin"
+          assert len(model["skins"][0]["joints"]) >= 19
+          clips = {a["name"]: len(a["channels"]) for a in model.get("animations", [])}
+          print("Exported clips:", clips)
+          assert all(clips.get(n, 0) > 0 for n in ("Idle", "Walk", "Run")), clips
+          PY
       - name: Render character review views
         run: blender -b --python-exit-code 1 --python tools/render_character.py -- art/characters/human_prototype.glb art/characters/previews
       - uses: actions/upload-artifact@v4
