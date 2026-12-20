@@ -125,6 +125,34 @@ mod=o.modifiers.new("Human skin","ARMATURE"); mod.object=rig
 o.parent=rig
 assert len(arm.bones)==19
 
+# Prototype scalp shell derived from the actual head surface.
+# Retain the upper scalp only; the hairline is a height-based approximation.
+import bmesh
+hairmesh=o.data.copy()
+hair=bpy.data.objects.new("Short scalp hairstyle",hairmesh)
+bpy.context.collection.objects.link(hair)
+bm=bmesh.new(); bm.from_mesh(hairmesh)
+bm.verts.ensure_lookup_table()
+remove=[v for v in bm.verts if v.co.z<1.625 or abs(v.co.x)>.145]
+bmesh.ops.delete(bm,geom=remove,context="VERTS")
+for v in bm.verts:
+    v.co += v.normal*.009
+bm.to_mesh(hairmesh); bm.free()
+if len(hairmesh.polygons):
+    hm=bpy.data.materials.new("Dark brown hair"); hm.use_nodes=True
+    shader=hm.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value=(.045,.022,.012,1)
+    shader.inputs["Roughness"].default_value=.58
+    hairmesh.materials.clear(); hairmesh.materials.append(hm)
+    for p in hairmesh.polygons: p.material_index=0; p.use_smooth=True
+    hair.vertex_groups.clear()
+    group=hair.vertex_groups.new(name="Head")
+    group.add(list(range(len(hairmesh.vertices))),1.0,"REPLACE")
+    hair.parent=rig
+    hmod=hair.modifiers.new("Hair skin","ARMATURE"); hmod.object=rig
+else:
+    bpy.data.objects.remove(hair,do_unlink=True)
+
 # Prototype looping locomotion actions, exported as separate glTF animations.
 import math
 scene=bpy.context.scene
