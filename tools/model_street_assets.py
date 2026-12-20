@@ -61,3 +61,39 @@ rod("Cantilever",(0,0,3.2),(0,.7,3.2),.035,metal)
 box("Luminaire",(0,.72,3.19),(.24,.52,.09),metal,.04)
 box("Diffuser",(0,.72,3.135),(.19,.44,.025),light,.01)
 export("modern_streetlamp")
+
+reset()
+concrete=mat("Warm architectural concrete",(.38,.34,.29),0,.8)
+soil=mat("Potting soil",(.055,.032,.018),0,.95)
+leaf=mat("Olive foliage",(.12,.25,.055),0,.65)
+bark=mat("Tree bark",(.16,.085,.035),0,.85)
+for x in [-.48,.48]:
+    box("Planter wall",(x,0,.32),(.10,1.05,.64),concrete,.035)
+for y in [-.48,.48]:
+    box("Planter wall",(0,y,.32),(.86,.10,.64),concrete,.035)
+box("Planter base",(0,0,.07),(.86,.86,.14),concrete)
+box("Soil",(0,0,.53),(.85,.85,.08),soil,.005)
+rod("Trunk",(0,0,.55),(.04,0,1.65),.055,bark)
+for i in range(7):
+    a=i*2.39996
+    tip=(.43*math.cos(a),.43*math.sin(a),1.55+i*.075)
+    rod("Branch",(.02,0,1.15+i*.06),tip,.016,bark)
+    for j in range(9):
+        t=j*2.39996
+        pos=Vector(tip)+Vector((.18*math.cos(t),.18*math.sin(t),.055*j))
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1,location=pos)
+        o=bpy.context.object; o.scale=(.14,.085,.035)
+        o.rotation_euler=(.3*math.sin(t),.6*math.cos(t),t)
+        finish(o,"Leaf cluster",leaf,0)
+export("urban_planter")
+reset()
+metal=mat("Graphite steel",(.055,.06,.065),.7,.35)
+diffuser=mat("Opal glass",(.8,.75,.62),0,.3)
+p=diffuser.node_tree.nodes.get("Principled BSDF")
+p.inputs["Emission Color"].default_value=(1,.8,.55,1)
+p.inputs["Emission Strength"].default_value=2
+rod("Mounting plate",(0,0,.01),(0,0,.045),.14,metal)
+rod("Body",(0,0,.045),(0,0,.78),.085,metal)
+rod("Light band",(0,0,.78),(0,0,.86),.078,diffuser)
+rod("Cap",(0,0,.86),(0,0,.90),.087,metal)
+export("illuminated_bollard")
