@@ -355,7 +355,9 @@ func _landscape() -> void:
 			_palm(p,_rng.randf_range(4.9,6.1))
 			var seat := p+Vector3(0,0,1.1)
 			_block(seat+Vector3.UP*.24,Vector3(2.9,.48,.7))
-			var asset_path := "res://assets/authored/walnut_bench.glb"
+			var asset_path := "res://assets/generated/teak_bench.glb"
+			if not ResourceLoader.exists(asset_path):
+				asset_path = "res://assets/authored/walnut_bench.glb"
 			if ResourceLoader.exists(asset_path):
 				var packed := load(asset_path) as PackedScene
 				if packed:
@@ -416,6 +418,9 @@ func _street_detail() -> void:
 	for side in [-1,1]:
 		for z in [-2.0,8.0]:
 			var p := Vector3(side*9.5,0,z)
+			if _generated_prop("urban_planter",p,0.0):
+				_block(p+Vector3.UP*.42,Vector3(1.05,.84,1.05))
+				continue
 			_box(p+Vector3.UP*.055,Vector3(1.25,.11,.7),"726c70")
 			_box(p+Vector3.UP*.42,Vector3(1.15,.62,.56),"333b43")
 			_box(p+Vector3.UP*.77,Vector3(1.24,.12,.65),"b18b67")
@@ -426,8 +431,9 @@ func _street_detail() -> void:
 				_piece("leaf",stem+Vector3.UP*.25,Vector3(.22,.22,.26),["66845a","8caa71","d6b1a1"][j%3])
 		for z in [-1.0,6.0]:
 			var p := Vector3(side*3.4,0,z)
-			_rod(p,p+Vector3.UP*2.65,.095,"333b43")
-			_rod(p+Vector3.UP*2.65,p+Vector3.UP*2.77,.32,CREAM,true)
+			if not _generated_prop("modern_streetlamp",p,side*PI/2):
+				_rod(p,p+Vector3.UP*2.65,.095,"333b43")
+				_rod(p+Vector3.UP*2.65,p+Vector3.UP*2.77,.32,CREAM,true)
 			_block(p+Vector3.UP*1.3,Vector3(.15,2.6,.15))
 			var light := OmniLight3D.new()
 			light.position = p+Vector3.UP*2.55
@@ -564,3 +570,19 @@ func _nightclub() -> void:
 		_rod(booth+Vector3(side*.8,.62,0),booth+Vector3(side*.8,.66,0),.48,INK)
 		_box(o+Vector3(side*2.2,1.1,-5.45),Vector3(.55,1.6,.5),INK)
 		_block(o+Vector3(side*2.2,1.1,-5.45),Vector3(.55,1.6,.5))
+
+
+func _generated_prop(asset: String, p: Vector3, yaw: float) -> bool:
+	var path := "res://assets/generated/" + asset + ".glb"
+	if not ResourceLoader.exists(path):
+		return false
+	var packed := load(path) as PackedScene
+	if not packed:
+		return false
+	var prop := packed.instantiate() as Node3D
+	if not prop:
+		return false
+	prop.position = p
+	prop.rotation.y = yaw
+	add_child(prop)
+	return true
