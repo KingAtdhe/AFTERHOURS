@@ -47,6 +47,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy
           blender -b --python-exit-code 1 --python tools/model_street_assets.py
+          blender -b --python-exit-code 1 --python tools/refine_street_character.py
           for model in teak_bench modern_streetlamp urban_planter illuminated_bollard; do
             test -s "client/assets/generated/$model.glb"
           done
