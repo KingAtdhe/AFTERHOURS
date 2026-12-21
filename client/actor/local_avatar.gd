@@ -12,6 +12,11 @@ func set_street(enabled: bool) -> void:
 		add_child(street)
 		street.rotation.y = PI
 		skeleton = street.find_children("*","Skeleton3D",true,false)[0]
+		var body: MeshInstance3D = street.find_children("*","MeshInstance3D",true,false)[0]
+		var portrait := body.mesh.surface_get_material(1) as StandardMaterial3D
+		_expression.shader = preload("res://actor/expression.gdshader")
+		_expression.set_shader_parameter("atlas",portrait.albedo_texture)
+		body.set_surface_override_material(1,_expression)
 		for i in skeleton.get_bone_count():
 			var key := skeleton.get_bone_name(i)
 			indices[key] = i
@@ -84,6 +89,7 @@ func animate(speed: float, action: String, delta: float) -> void:
 	left = left.lerp(chair,_sit)
 	right = right.lerp(chair,_sit)
 	var beat := sin(_clock*6.0)*_dance
+	_details(delta,jog,beat)
 	var shift := 0.048*beat+0.016*_walk*sin(TAU*phase)
 	var bob := 0.5+0.5*cos(2.0*TAU*(phase-0.005+0.10*jog))
 	var hip_y := HIP-0.005-0.0015*sin(breath_time)-(_walk*(0.031+0.053*bob))-0.033*_dance-0.042*beat*beat
@@ -145,3 +151,44 @@ func _arm_pose(suffix: String, side: float, reach: float, jog: float, wave: floa
 	_axis_pose("UpperArm"+suffix,upper*Basis(Vector3.BACK,-side*shoulder_rest))
 	_axis_pose("Forearm"+suffix,Basis(Vector3.BACK,side*shoulder_rest)*lower*Basis(Vector3.BACK,-side*elbow_rest))
 	_axis_pose("Hand"+suffix,Basis(Vector3.BACK,side*elbow_rest)*Basis(Vector3.RIGHT,-wrist)*Basis(Vector3.BACK,-side*0.12))
+
+var _expression := ShaderMaterial.new()
+var _blink_time := 2.4
+var _blink_index := 0
+var _sway := Vector2.ZERO
+var _sway_velocity := Vector2.ZERO
+var _last_heading := 0.0
+const DIGITS := ["Index","Middle","Ring","Little","Thumb"]
+
+func _details(delta: float, jog: float, beat: float) -> void:
+	_blink_time -= delta
+	if _blink_time < -0.19:
+		_blink_index = (_blink_index+1)%5
+		_blink_time = [3.8,2.7,4.2,0.22,3.3][_blink_index]
+	var blink := smoothstep(0.0,0.073,-_blink_time)*(1.0-smoothstep(0.082,0.19,-_blink_time))
+	_expression.set_shader_parameter("blink",blink)
+	_expression.set_shader_parameter("smile",clampf(0.09+0.07*sin(breath_time)+0.72*_wave+0.58*_dance,0,1))
+	# Short substeps keep the damped hair response stable on a stalled frame.
+	var turn_rate := clampf(angle_difference(_last_heading,rotation.y)/maxf(delta,0.001),-5,5)
+	_last_heading = rotation.y
+	var target := Vector2(0.064*_walk*sin(TAU*phase)+0.10*beat-0.022*turn_rate,
+		0.115*jog+0.034*_walk*sin(2.0*TAU*phase))
+	var remaining := minf(delta,0.1)
+	while remaining>0.0:
+		var dt := minf(remaining,1.0/120.0)
+		_sway_velocity += ((target-_sway)*265.0-_sway_velocity*17.0)*dt
+		_sway += _sway_velocity*dt
+		remaining -= dt
+	_axis_pose("Cascade",Basis.from_euler(Vector3(_sway.y,0,_sway.x)))
+	for side in [-1,1]:
+		var suffix := ".L" if side==1 else ".R"
+		_axis_pose("Lock"+suffix,Basis.from_euler(Vector3(-0.28*_sway.y,0,0.53*_sway.x+side*0.16*_sway.y)))
+		var open := _wave if side<0 else 0.0
+		for i in 5:
+			var curl := (0.054+0.026*i+0.06*_walk+0.27*jog+0.045*_dance+0.022*sin(breath_time+0.4*i))*(1.0-open)
+			var spread := open*(1.5-i)*0.062
+			if i==4:
+				curl *= 0.48
+				spread = 0.12*open-0.09*jog
+			_axis_pose(DIGITS[i]+suffix,Basis.from_euler(Vector3(-spread,0,-side*curl)))
+			_axis_pose(DIGITS[i]+"Tip"+suffix,Basis(Vector3.BACK,-side*curl*0.86))

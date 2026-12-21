@@ -9,6 +9,11 @@ func test():
 	actor.dress({})
 	actor.set_street(true)
 	var rig = actor.skeleton
+	var finger := int(rig.find_bone("Index.R"))
+	if finger<0 or rig.find_bone("Cascade")<0 or actor._expression.get_shader_parameter("atlas")==null:
+		return fail("import",0,"missing hand, hair or face data")
+	var blink_peak := 0.0
+	var hair_peak := 0.0
 	var feet = [rig.find_bone("Foot.L"),rig.find_bone("Foot.R")]
 	var modes = ["idle","walk","run","stop","dance","sit","wave","slow","walk","sit","idle"]
 	for mode in modes:
@@ -20,6 +25,8 @@ func test():
 		for frame in 120:
 			actor.animate(speed,mode,1.0/60)
 			rig.force_update_all_bone_transforms()
+			blink_peak = maxf(blink_peak,actor._expression.get_shader_parameter("blink"))
+			hair_peak = maxf(hair_peak,actor._sway.length())
 			for k in rig.get_bone_count():
 				if not rig.get_bone_global_pose(k).is_finite():
 					return fail(mode,frame,"invalid transform")
@@ -64,8 +71,17 @@ func test():
 		for i in 2:
 			if mode in ["walk","run"] and largest[i]-smallest[i]<deg_to_rad(8.0):
 				return fail(mode,119,"rigid elbow")
+		var curl: float = rig.get_bone_pose_rotation(finger).angle_to(rig.get_bone_rest(finger).basis.get_rotation_quaternion())
+		if mode=="wave" and (curl>0.12 or actor._expression.get_shader_parameter("smile")<0.5):
+			return fail(mode,0,"closed hand or missing smile")
+		if mode=="run" and curl<0.25:
+			return fail(mode,0,"finger curl missing")
+		if mode=="stop" and actor._sway.length()>0.01:
+			return fail(mode,0,"hair did not settle")
 		if contacts<20:
 			return fail(mode,119,"too few contact frames")
+	if blink_peak<0.9 or hair_peak<0.07 or hair_peak>0.35:
+		return fail("details",0,"blink or hair motion outside expected range")
 	actor.set_street(false)
 	if actor.street.visible or not actor._rig.visible:
 		return fail("wardrobe",0,"classic switch")
