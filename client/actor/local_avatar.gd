@@ -36,6 +36,8 @@ func _pose(key: String, angles: Vector3) -> void:
 
 var phase := 0.0
 var breath_time := 0.0
+var gesture_time := 0.0
+var gesture_active := false
 const FEMUR := 0.37485
 const CALF := 0.36975
 const ANKLE := 0.13515
@@ -104,8 +106,15 @@ func animate(speed: float, action: String, delta: float) -> void:
 	_pose("Hips",Vector3.ZERO)
 	_leg_pose(".L",1,hip_y,shift,left)
 	_leg_pose(".R",-1,hip_y,shift,right)
-	var turn := (left.x-right.x)*0.12
-	var torso := Vector3(-0.15*jog+0.012*sin(breath_time)-0.06*_sit,turn-0.29*beat,-0.10*beat)
+	if _wave > 0.01:
+		if not gesture_active:
+			gesture_time = 0.0
+		gesture_active = true
+		gesture_time += delta
+	else:
+		gesture_active = false
+	var turn := (left.x-right.x)*lerpf(0.12,0.22,jog)
+	var torso := Vector3(-0.20*jog+0.022*sin(breath_time)+0.035*jog*sin(2.0*TAU*phase)-0.06*_sit,turn-0.29*beat,-0.10*beat+0.045*jog*sin(TAU*phase))
 	_pose("Spine",torso*0.45)
 	_pose("Chest",torso*0.55)
 	_pose("Head",Vector3(0.020*sin(breath_time)+0.10*jog,0.055*sin(_clock*1.1)-turn,0.035*_wave))
@@ -125,9 +134,9 @@ func _arm_pose(suffix: String, side: float, reach: float, jog: float, wave: floa
 	var breath := sin(breath_time)
 	var swing := reach
 	var pitch := -0.10+0.27*swing+jog*(-0.24+0.14*swing)+0.014*breath
-	var spread := 0.235+0.012*breath+0.045*_walk+0.035*jog+0.38*_sit*(1.0-_sit)
+	var spread := 0.19+0.025*breath+0.018*side*sin(_clock*0.83)+0.045*_walk+0.035*jog+0.38*_sit*(1.0-_sit)
 	var twist := -0.075-0.06*jog
-	var bend := 0.24+_walk*(0.14+0.12*swing)+jog*(0.88+0.06*swing+0.075*side*cos(TAU*(phase-0.17)))
+	var bend := 0.29+0.035*sin(breath_time+side)+_walk*(0.14+0.12*swing)+jog*(0.88+0.06*swing+0.075*side*cos(TAU*(phase-0.17)))
 	var wrist := 0.045*sin(TAU*phase)*side*_walk+0.07*jog
 	var roll := 0.0
 	pitch = lerpf(pitch,0.46,_sit)
@@ -140,12 +149,12 @@ func _arm_pose(suffix: String, side: float, reach: float, jog: float, wave: floa
 	twist += (0.90+side*0.25*rhythm)*_dance
 	bend += (0.71+side*0.30*rhythm)*_dance
 	wrist += side*0.14*beat
-	var greeting := sin(_clock*8.0)
+	var greeting := sin(gesture_time*7.0+0.55*sin(gesture_time*2.1))*(0.78+0.22*cos(gesture_time*2.8))
 	pitch = lerpf(pitch,0.13,wave)
 	spread = lerpf(spread,1.26+0.042*greeting,wave)
 	twist = lerpf(twist,1.36,wave)
-	bend = lerpf(bend,1.57+0.20*greeting,wave)
-	wrist += wave*0.18*sin(_clock*8.0-0.55)
+	bend = lerpf(bend,1.40+0.16*greeting,wave)
+	wrist += wave*0.29*sin(gesture_time*7.0-0.55+0.55*sin(gesture_time*2.1))
 	var upper := Basis(Vector3.BACK,side*spread)*Basis(Vector3.RIGHT,-pitch)*Basis(Vector3.UP,side*twist)
 	var lower := Basis(Vector3.RIGHT,-bend)*Basis(Vector3.UP,side*roll)
 	_axis_pose("UpperArm"+suffix,upper*Basis(Vector3.BACK,-side*shoulder_rest))
@@ -167,12 +176,12 @@ func _details(delta: float, jog: float, beat: float) -> void:
 		_blink_time = [3.8,2.7,4.2,0.22,3.3][_blink_index]
 	var blink := smoothstep(0.0,0.073,-_blink_time)*(1.0-smoothstep(0.082,0.19,-_blink_time))
 	_expression.set_shader_parameter("blink",blink)
-	_expression.set_shader_parameter("smile",clampf(0.09+0.07*sin(breath_time)+0.72*_wave+0.58*_dance,0,1))
+	_expression.set_shader_parameter("smile",clampf(0.17+0.12*sin(breath_time)+0.72*_wave+0.58*_dance,0,1))
 	# Short substeps keep the damped hair response stable on a stalled frame.
 	var turn_rate := clampf(angle_difference(_last_heading,rotation.y)/maxf(delta,0.001),-5,5)
 	_last_heading = rotation.y
-	var target := Vector2(0.064*_walk*sin(TAU*phase)+0.10*beat-0.022*turn_rate,
-		0.115*jog+0.034*_walk*sin(2.0*TAU*phase))
+	var target := Vector2(0.095*_walk*sin(TAU*phase)+0.14*beat-0.032*turn_rate+0.018*sin(breath_time),
+		0.16*jog+0.065*_walk*sin(2.0*TAU*phase)+0.012*cos(breath_time))
 	var remaining := minf(delta,0.1)
 	while remaining>0.0:
 		var dt := minf(remaining,1.0/120.0)
