@@ -1,0 +1,15 @@
+{
+  "name": "afterhours-tripo-asset-tools",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare Tripo glTF exports for the AFTERHOURS Godot client",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "meshoptimizer": "1.2.0",
+    "gltf-validator": "2.0.0-dev.3.10"
+  }
+}

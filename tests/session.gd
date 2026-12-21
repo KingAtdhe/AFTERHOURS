@@ -25,6 +25,32 @@ func run():
 	await frame("plaza")
 	assert(game.player.active)
 	game.command("wardrobe")
+	if game.avatar.imported_model_available("female"):
+		game._select_model("female")
+		assert(game.avatar.get_imported_model()=="female")
+		await frame("studio-female")
+	if game.avatar.imported_model_available("male"):
+		game._select_model("male")
+		assert(game.avatar.get_imported_model()=="male")
+		var studio_profile=load("res://profile.gd").new()
+		studio_profile.restore()
+		assert(studio_profile.model_id=="male")
+		await frame("studio-male")
+		# Exercise the UI presentation switch only; the separate room tests use
+		# actual WebSocket sessions. No synthetic online state reaches the network.
+		game.net.connected=true
+		game._sync_avatar_model()
+		assert(game.avatar.get_imported_model()=="")
+		assert(game.profile.model_id=="male")
+		game.net.connected=false
+		game._sync_avatar_model()
+		assert(game.avatar.get_imported_model()=="male")
+	game._select_model("street")
+	assert(game.avatar.get_model()=="street" and game.avatar.get_imported_model()=="")
+	assert(not game.avatar._rig.visible)
+	await frame("street")
+	game._select_model("")
+	assert(game.avatar.get_model()=="" and game.avatar._rig.visible)
 	game._change("top",2)
 	game._store()
 	game._change("top",1)
@@ -39,7 +65,7 @@ func run():
 	for place in game.SPOTS:
 		game.player.position=game.SPOTS[place]
 		game._track()
-	assert(game.profile.stamps.size()==3)
+	assert(game.profile.stamps.size()==game.SPOTS.size())
 	game.command("quests")
 	await frame("journal")
 	game._play()
@@ -64,10 +90,21 @@ func run():
 		game._track()
 	game.command("home")
 	await frame("home")
+	if game.avatar.imported_model_available("female"):
+		game.command("wardrobe")
+		game._select_model("female")
+		game._play()
 	game.command("quests")
 	game._sit()
 	await frame("sofa")
+	if game.avatar.get_imported_model()=="female":
+		assert(game.avatar.imported_action_available("sit"))
+		assert(game.avatar.get_node("ImportedAvatar").visible)
 	game._play()
+	if game.avatar.get_imported_model()!="":
+		game.command("wardrobe")
+		game._select_model("")
+		game._play()
 	game.command("quests")
 	game._edit()
 	game._place("E")
@@ -88,6 +125,6 @@ func run():
 	await frame("return")
 	var loaded=load("res://profile.gd").new()
 	loaded.restore()
-	assert(loaded.stamps.size()==6 and loaded.look.eyes==2 and loaded.look.top==2)
+	assert(loaded.stamps.size()==game.SPOTS.size()+game.BEACH.size() and loaded.look.eyes==2 and loaded.look.top==2)
 	print("SESSION PASS")
 	quit()

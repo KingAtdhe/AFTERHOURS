@@ -11,6 +11,12 @@ const GOLD := Color("ffc165")
 const PEARL := Color("fff3db")
 const TRIM := Color("38405a")
 
+const ImportedModel = preload("res://actor/imported_model.gd")
+const MODEL_IDS := ["female", "male"]
+static var _imported_availability: Dictionary = {}
+var _imported: Node3D
+var _imported_id := ""
+
 class Joint:
 	var index: int
 	var parent_index: int
@@ -61,6 +67,57 @@ static var _fabric: StandardMaterial3D
 func _ready() -> void:
 	if _look.is_empty():
 		dress({})
+
+## Local presentation selection is deliberately independent of the seven-key
+## wardrobe and multiplayer look schemas. Imported assets have baked outfits.
+func imported_model_available(id: String) -> bool:
+	if not MODEL_IDS.has(id):
+		return false
+	if _imported_availability.has(id):
+		return _imported_availability[id]
+	if not ResourceLoader.exists(ImportedModel.PATHS[id], "PackedScene"):
+		return false
+	var candidate := ImportedModel.new()
+	var available := candidate.prepare(id)
+	candidate.free()
+	_imported_availability[id] = available
+	return available
+
+func get_imported_model() -> String:
+	return _imported_id
+
+func imported_action_available(action: String) -> bool:
+	return is_instance_valid(_imported) and _imported.has_action(action)
+
+## Empty ID restores the original customizable avatar. Failure leaves the
+## current actor valid and unchanged; there are no inert/missing asset modes.
+func set_imported_model(id: String) -> bool:
+	if id == _imported_id:
+		return true
+	if id.is_empty():
+		if is_instance_valid(_imported):
+			_imported.free()
+		_imported = null
+		_imported_id = ""
+		if is_instance_valid(_rig):
+			_rig.show()
+		return true
+	if not MODEL_IDS.has(id):
+		return false
+	var candidate := ImportedModel.new()
+	if not candidate.prepare(id):
+		candidate.free()
+		_imported_availability[id] = false
+		return false
+	if is_instance_valid(_imported):
+		_imported.free()
+	candidate.name = "ImportedAvatar"
+	add_child(candidate)
+	_imported = candidate
+	_imported_id = id
+	_imported_availability[id] = true
+	animate(0.0, "", 0.0)
+	return true
 
 func _joint(parent, label: String, offset: Vector3) -> Joint:
 	var part := Joint.new()
@@ -403,6 +460,15 @@ func _leg(s: int) -> void:
 	_finish(knee)
 
 func animate(speed: float, action: String, delta: float) -> void:
+	if is_instance_valid(_imported):
+		if _imported.drive(speed, action):
+			if is_instance_valid(_rig):
+				_rig.hide()
+			return
+		_imported.suspend()
+	if not is_instance_valid(_rig):
+		return
+	_rig.show()
 	_clock = fmod(_clock+delta,TAU*20)
 	var blend := 1.0-exp(-12.0*delta)
 	var moving := speed > 0.1

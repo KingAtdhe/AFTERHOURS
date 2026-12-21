@@ -3,10 +3,12 @@ extends RefCounted
 const FILE := "user://life.json"
 const DEFAULT := {"skin":0,"style":0,"hair":0,"top":0,"bottom":0,"eyes":0,"face":0}
 var look := DEFAULT.duplicate()
+## The authored character is a standalone local presentation, not an equipped outfit.
+## Old saves retain their existing editable avatar.
+var model_id := "female"
 var outfits := []
 var layout := []
 var stamps := []
-var street := true
 var low := false
 var best_score:=0
 
@@ -32,6 +34,10 @@ func restore() -> void:
 			continue
 		for k in DEFAULT:
 			look[k]=int(data.look[k])
+		# Builds before the merge stored Street 01 as a flag and showed it by default.
+		# Those saves move to the main character; older ones keep the editable avatar.
+		var saved_model:Variant=data.get("model_id", "female" if data.get("street")==true else "")
+		model_id=saved_model if saved_model is String and saved_model in ["", "female", "male", "street"] else ""
 		if data.get("outfits") is Array:
 			outfits=data.outfits.map(migrate).filter(valid).slice(0,3)
 		if data.get("layout") is Array:
@@ -42,7 +48,6 @@ func restore() -> void:
 					stamps.append(id)
 		if typeof(data.get("best")) in [TYPE_FLOAT,TYPE_INT]:
 			best_score=clampi(int(data.best),0,3200)
-		street=data.get("street",true)==true
 		low=data.get("low")==true
 		return
 
@@ -50,7 +55,7 @@ func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"street":street,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low}))
+	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low,"model_id":model_id}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()

@@ -12,6 +12,14 @@ func _initialize():
 	profile.restore()
 	assert(profile.look.face==0 and profile.look.eyes==0 and profile.look.hair==3)
 	assert(profile.outfits[0].eyes==0 and profile.stamps==["Luma"])
+	assert(profile.model_id=="") # Legacy profiles retain the editable avatar.
+	for saved in [[{"street":true},"female"],[{"street":false},""],[{"street":true,"model_id":"street"},"street"],[{"model_id":"../x"},""]]:
+		file=FileAccess.open("user://life.json",FileAccess.WRITE)
+		file.store_string(JSON.stringify({"schema":1,"look":before}.merged(saved[0])))
+		file.close()
+		profile=load("res://profile.gd").new()
+		profile.restore()
+		assert(profile.model_id==saved[1])
 	DirAccess.remove_absolute("user://life.json")
 	print("Legacy save migration passed")
 	quit()

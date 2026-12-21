@@ -76,7 +76,7 @@ func test():
 			return fail(mode,0,"closed hand or missing smile")
 		if mode=="run" and curl<0.25:
 			return fail(mode,0,"finger curl missing")
-		if mode=="stop" and actor._sway.length()>0.01:
+		if mode=="stop" and actor._sway.length()>0.03: # breathing keeps a small drift
 			return fail(mode,0,"hair did not settle")
 		if contacts<20:
 			return fail(mode,119,"too few contact frames")

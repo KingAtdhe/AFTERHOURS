@@ -1,0 +1,35 @@
+# AFTERHOURS asset pipeline
+
+## Master asset policy
+
+Use Tripo HD H3.5 (`v3.5-20261108`) with detailed geometry and 4096 × 4096 PBR textures for newly generated master assets. Use one original concept image per asset. Preserve a high-poly master and reference image independently from the game build. Do not use Smart Mesh as the master-generation model. Use Smart Low Poly only as a downstream retopology/baking operation when appropriate.
+
+## Batch 02: avatars and starter furniture
+
+The three 4K master GLBs were generated from the existing original reference images (no new variants). Tripo master IDs and authoritative triangle counts:
+
+| Asset | Tripo model ID | Master triangles |
+|---|---|---:|
+| Female Studio character | `01a2994a-d425-757b-be5d-8692865fbbcb` | 4,940,522 |
+| Male Studio character | `01a2994a-8b63-7685-92d1-c937cfa89c05` | 4,985,928 |
+| Cloud sofa | `01a2994a-86a1-7d7b-a03c-1016fc2b9999` | 4,999,312 |
+
+Runtime derivatives use Tripo `P-v3.0-20260909` retopology with baked textures (10,000-quad request per avatar, 5,000-triangle request for sofa), then biped Mixamo-compatible auto-rig for the human meshes. The six motion presets (idle, walk, run, wave, dance, sit) are retargeted to each character; the export order is verified against the clip names from each GLB. The sofa is static. Runtime exported PBR texture maps are 2048 × 2048. The high-poly source meshes are deliberately excluded from the Android build.
+
+| Asset | Runtime triangles | Rig joints | Retarget clips |
+|---|---:|---:|---:|
+| Female Studio character | 18,010 | 66 | 6 |
+| Male Studio character | 18,451 | 65 | 6 |
+| Cloud sofa | 4,567 | — | — |
+
+The original GLB exports use meshopt compression and quantized attributes. See `tools/tripo-assets/README.md` for reproducible decoding, texture and rig validation, and animation-name conversion. Keep the provider originals untouched. Treat all generated art as an asset requiring visual QA. Imported model roots are aligned to the actor's −Z direction and normalized in scale. Local gameplay's controller owns translation rather than animation root motion. Godot retains generated `.import` settings for mobile ETC2 and desktop S3TC compression. The `.godot/` cache is not source.
+
+## Integration boundaries
+
+Studio characters are local, fixed-outfit presentations. The previous modular avatar system remains available in the wardrobe under Custom and for all online sessions. Existing profile saves keep their original customizable look. New profiles select the female Studio character when available; the player can switch models. The imported outfits do not support separate clothing, face morphs, or character proportions yet. The multiplayer protocol does not sync Studio model IDs in this version. Never claim these as finished character customization or online character systems.
+
+The sofa retains the old collision envelope, editable placement and local save layout. No property purchase or ownership service was added. The existing apartment visual serves as a fallback if the imported prop is unavailable.
+
+## Release gates
+
+Before releasing a build, run `bash tests/check.sh`, validate both real imported avatar scenes and all six clips, and confirm the sofa interaction. Test the APK on physical Android hardware, including memory, frame rate, touch input, lighting, animation deformation and collisions. A signed local test APK is not a production or Play Store release. A production signing key, public backend, moderation, creator-content rights review, and commercial use/distribution checks remain separate requirements. Preserve keys and private data outside source control. Provider credit charges are not reported by the connected Studio service; do not infer actual charges from reference prices.

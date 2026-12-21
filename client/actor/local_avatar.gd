@@ -6,6 +6,22 @@ var indices := {}
 var frames := {}
 const FLIP := Basis(Vector3.UP, PI)
 
+## One selection for the local player: "" is the editable avatar, "street" is
+## Street 01, "female" and "male" are the Studio characters.
+func get_model() -> String:
+	return "street" if street and street.visible else get_imported_model()
+
+func model_available(id: String) -> bool:
+	return id in ["", "street"] or imported_model_available(id)
+
+func set_model(id: String) -> bool:
+	if id != "street" and not set_imported_model(id):
+		return false
+	if id == "street":
+		set_imported_model("")
+	set_street(id == "street")
+	return true
+
 func set_street(enabled: bool) -> void:
 	if enabled and not street:
 		street = preload("res://actor/street.glb").instantiate()
@@ -24,7 +40,6 @@ func set_street(enabled: bool) -> void:
 			frames[key] = Basis.IDENTITY if parent < 0 else skeleton.get_bone_global_rest(parent).basis.orthonormalized()
 	if street:
 		street.visible = enabled
-	_rig.visible = not enabled
 	animate(0,"",0)
 
 # Express a character-space rotation in each imported bone's parent rest frame.
@@ -80,6 +95,7 @@ func animate(speed: float, action: String, delta: float) -> void:
 	super.animate(speed,action,delta)
 	if not street or not street.visible:
 		return
+	_rig.hide()
 	breath_time = fposmod(breath_time+2.15*delta,TAU)
 	var jog := smoothstep(2.15,4.65,_gait_speed)
 	var length := lerpf(1.24,2.0,jog)*minf(_gait_speed/1.48,1.0)
@@ -133,7 +149,7 @@ func _arm_pose(suffix: String, side: float, reach: float, jog: float, wave: floa
 	var elbow_rest := atan2(0.05865,0.2295)
 	var breath := sin(breath_time)
 	var swing := reach
-	var pitch := -0.10+0.27*swing+jog*(-0.24+0.14*swing)+0.014*breath
+	var pitch := -0.10+0.27*swing+jog*(-0.24+0.08*swing)+0.014*breath
 	var spread := 0.19+0.025*breath+0.018*side*sin(_clock*0.83)+0.045*_walk+0.035*jog+0.38*_sit*(1.0-_sit)
 	var twist := -0.075-0.06*jog
 	var bend := 0.29+0.035*sin(breath_time+side)+_walk*(0.14+0.12*swing)+jog*(0.88+0.06*swing+0.075*side*cos(TAU*(phase-0.17)))

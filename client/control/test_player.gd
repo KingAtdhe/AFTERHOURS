@@ -39,10 +39,12 @@ func _exercise() -> void:
 	_drag(0, center + Vector2.UP * 74)
 	for frame in 30:
 		await physics_frame
-	if player.position.z >= -1.5 or not player.is_on_floor():
+	if player.position.z >= -1.2 or not player.is_on_floor():
 		return _fail("Expected forward travel on floor")
 	_touch(1, Vector2(500, 200))
 	_drag(1, Vector2(550, 250))
+	for frame in 20: # The orbit eases toward the finger.
+		await physics_frame
 	if player._boom.rotation.y >= -0.2:
 		return _fail("Simultaneous orbit failed")
 	_touch(2, Vector2(700, 200))

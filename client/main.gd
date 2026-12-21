@@ -45,11 +45,12 @@ func _ready():
 	add_child(player)
 	player.add_child(avatar)
 	avatar.dress(profile.look)
-	avatar.set_street(profile.street)
 	add_child(stage)
 	add_child(hud)
 	add_child(sheet)
 	add_child(net)
+	net.link_changed.connect(_sync_avatar_model)
+	_sync_avatar_model()
 	hud.command.connect(command)
 	net.notice.connect(sheet.flash)
 	net.snapshot.connect(_snapshot)
@@ -304,18 +305,54 @@ func _focus_face(value:bool):
 	turn=0
 	_wardrobe()
 
-func _set_street(enabled:bool):
-	profile.street=enabled
-	avatar.set_street(enabled)
+func _sync_avatar_model():
+	# The existing server protocol only supports the modular look dictionary.
+	# Authored characters are limited to solo play until model IDs are synchronized.
+	var desired: String = "" if net.connected else profile.model_id
+	if avatar.get_model()!=desired:
+		if not avatar.set_model(desired):
+			avatar.set_model("")
+	if screen=="wardrobe":
+		_wardrobe()
+
+func _select_model(id:String):
+	if id!="" and (net.connected or not avatar.model_available(id)):
+		sheet.flash("This character is unavailable")
+		return
+	if not avatar.set_model(id):
+		sheet.flash("Character could not be loaded")
+		return
+	profile.model_id=id
+	portrait=false
+	turn=0
 	_save()
 	_wardrobe()
 
 func _wardrobe():
 	sheet.open("Personal style")
+	var imported: String=avatar.get_model()
+	if not net.connected:
+		var model_row=sheet.row()
+		for choice in [["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]:
+			if avatar.model_available(choice[0]):
+				sheet.button(model_row,choice[1],_select_model.bind(choice[0]),imported==choice[0])
+	if not imported.is_empty():
+		var base:=Vector3(0,0,2 if home else 4)
+		stage.position=base+Vector3(0,1.42,2.85)
+		stage.fov=43
+		stage.look_at(base+Vector3(0,1,0))
+		sheet.label("Studio character · fixed outfit")
+		sheet.label("Custom mode unlocks editable outfits and face.",16)
+		sheet.label("Studio characters are local-only for now.",16)
+		var imported_row=sheet.row()
+		sheet.button(imported_row,"Turn",func():turn+=PI/2)
+		sheet.button(imported_row,"Done",_play,true)
+		return
+	if net.connected and profile.model_id!="":
+		sheet.label("Online mode uses the customizable avatar.",16)
 	var tabs=sheet.row()
 	sheet.button(tabs,"Outfit",_focus_face.bind(false),not portrait)
 	sheet.button(tabs,"Face & hair",_focus_face.bind(true),portrait)
-	sheet.button(tabs,"Street 01",_set_street.bind(not profile.street),profile.street)
 	var base:=Vector3(0,0,2 if home else 4)
 	if portrait:
 		stage.position=base+Vector3(.51,1.66,1.15)
@@ -325,12 +362,6 @@ func _wardrobe():
 		stage.position=base+Vector3(0,1.42,2.85)
 		stage.fov=43
 		stage.look_at(base+Vector3(0,1,0))
-	if profile.street:
-		var tools=sheet.row()
-		sheet.button(tools,"Customize classic",_set_street.bind(false))
-		sheet.button(tools,"Turn",func():turn+=PI/2)
-		sheet.button(tools,"Done",_play,true)
-		return
 	for key in (["skin","face","eyes","style","hair"] if portrait else ["top","bottom"]):
 		var r=sheet.row()
 		sheet.button(r,"−",_change.bind(key,-1))
