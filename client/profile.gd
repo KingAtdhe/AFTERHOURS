@@ -6,6 +6,7 @@ var look := DEFAULT.duplicate()
 var outfits := []
 var layout := []
 var stamps := []
+var street := true
 var low := false
 var best_score:=0
 
@@ -41,6 +42,7 @@ func restore() -> void:
 					stamps.append(id)
 		if typeof(data.get("best")) in [TYPE_FLOAT,TYPE_INT]:
 			best_score=clampi(int(data.best),0,3200)
+		street=data.get("street",true)==true
 		low=data.get("low")==true
 		return
 
@@ -48,7 +50,7 @@ func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low}))
+	file.store_string(JSON.stringify({"schema":1,"street":street,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()

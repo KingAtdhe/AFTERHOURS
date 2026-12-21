@@ -19,7 +19,7 @@ const OPTIONS={
 	"bottom":["Cargo","Leggings","Pleats","Flared jeans"]}
 var profile=preload("res://profile.gd").new()
 var player=preload("res://control/player.gd").new()
-var avatar=Avatar.new()
+var avatar=preload("res://actor/local_avatar.gd").new()
 var hud=preload("res://ui/hud.gd").new()
 var sheet=preload("res://ui/sheet.gd").new()
 var net=preload("res://net.gd").new()
@@ -45,6 +45,7 @@ func _ready():
 	add_child(player)
 	player.add_child(avatar)
 	avatar.dress(profile.look)
+	avatar.set_street(profile.street)
 	add_child(stage)
 	add_child(hud)
 	add_child(sheet)
@@ -303,11 +304,18 @@ func _focus_face(value:bool):
 	turn=0
 	_wardrobe()
 
+func _set_street(enabled:bool):
+	profile.street=enabled
+	avatar.set_street(enabled)
+	_save()
+	_wardrobe()
+
 func _wardrobe():
 	sheet.open("Personal style")
 	var tabs=sheet.row()
 	sheet.button(tabs,"Outfit",_focus_face.bind(false),not portrait)
 	sheet.button(tabs,"Face & hair",_focus_face.bind(true),portrait)
+	sheet.button(tabs,"Street 01",_set_street.bind(not profile.street),profile.street)
 	var base:=Vector3(0,0,2 if home else 4)
 	if portrait:
 		stage.position=base+Vector3(.51,1.66,1.15)
@@ -317,6 +325,12 @@ func _wardrobe():
 		stage.position=base+Vector3(0,1.42,2.85)
 		stage.fov=43
 		stage.look_at(base+Vector3(0,1,0))
+	if profile.street:
+		var tools=sheet.row()
+		sheet.button(tools,"Customize classic",_set_street.bind(false))
+		sheet.button(tools,"Turn",func():turn+=PI/2)
+		sheet.button(tools,"Done",_play,true)
+		return
 	for key in (["skin","face","eyes","style","hair"] if portrait else ["top","bottom"]):
 		var r=sheet.row()
 		sheet.button(r,"−",_change.bind(key,-1))
