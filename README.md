@@ -1,4 +1,4 @@
-# AFTERHOURS · 0.2.0
+# AFTERHOURS · 0.3.0
 
 A playable Godot 4.8 Android-first development build. Downtown with a 20-minute day cycle, a daytime beach district, a private studio apartment, optional multiplayer through a separately operated test server. No purchase service or public deployment.
 
@@ -13,6 +13,10 @@ Open client/project.godot in Godot 4.8 and press F5, or run `godot --path client
 - Photo captures the scene without controls. Open the location strip to view saved pictures. PNGs stay in app storage and consume disk space until removed. They can include other players’ avatars and display names.
 - Home disconnects the shared room. Tap the apartment name to sit on the sofa or arrange furniture. Cycle pieces using their name. Move by half a metre with compass buttons, rotate by quarter turns and press Done to save.
 - Social connects to a trusted playtest server. See [server setup](server/README.md). Never use a real name or an untrusted endpoint. The game has no built-in public hosting.
+
+## New in 0.3.0
+
+Two locally selectable Studio characters use original H3.5 detailed master meshes, retopologized and baked to 2K textures with six skeletal motions per character. Their outfits are baked; choose Custom in Wardrobe for the existing modular face and clothing controls. Online play uses the customizable avatar until the network protocol supports Studio characters. The apartment sofa uses an optimized H3.5 mesh with the existing placement, collision and seating interactions. See [asset pipeline](docs/asset_pipeline.md).
 
 ## New in 0.2.0
 

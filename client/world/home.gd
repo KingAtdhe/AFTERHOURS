@@ -14,6 +14,8 @@ const OAK = "8d503c"
 const IVORY = "f9e1c4"
 const GOLD = "d9a158"
 const RUST = "cb583d"
+const SOFA_ASSET = "res://assets/furniture/cloud-sofa-mobile.glb"
+const SofaVisual = preload("res://world/sofa_visual.gd")
 var _layout: Array = DEFAULT.duplicate(true)
 var _pieces: Array[Node3D] = []
 var _index := 0
@@ -22,6 +24,7 @@ var _outline := Node3D.new()
 var _ceiling := Node3D.new()
 var _batches := {}
 var _meshes := {}
+var _seat_raise := 0.0
 
 func _ready() -> void:
 	_lighting()
@@ -68,7 +71,7 @@ func _ready() -> void:
 
 # The avatar faces -Z. Sofa front is +Z. The center cushion takes one sitter.
 func seat_transform() -> Transform3D:
-	return _pieces[0].transform * Transform3D(Basis(Vector3.UP,PI),Vector3(0,.026,.172))
+	return _pieces[0].transform * Transform3D(Basis(Vector3.UP,PI),Vector3(0,.026+_seat_raise,.172))
 
 func seat_camera() -> Transform3D:
 	var seat := seat_transform()
@@ -343,6 +346,13 @@ func _kitchen() -> void:
 		_disc(self,Vector3(-5.69,1.28,2.6+i*.29),Vector3(.21,.045,.21),OAK)
 
 func _sofa(p:Node3D) -> void:
+	var fitted := SofaVisual.load_visual(SOFA_ASSET)
+	if not fitted.is_empty():
+		p.add_child(fitted.visual)
+		_seat_raise = fitted.seat_height-SofaVisual.ORIGINAL_CUSHION_HEIGHT
+		return
+	# Preserve the starter layout and interaction when an optimized GLB is absent
+	# or cannot be fitted safely. The procedural visual is only a fallback.
 	_box(p,Vector3(0,.093,0),Vector3(2.84,.15,.85),OAK)
 	_box(p,Vector3(0,.219,0),Vector3(2.97,.16,.95),"c6997e")
 	_box(p,Vector3(0,.48,-.39),Vector3(2.97,.66,.2),"deb796")

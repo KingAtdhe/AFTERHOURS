@@ -1,6 +1,6 @@
 # Android debug package
 
-The Android preset targets ARMv7 and ARM64, landscape, package `org.afterhours.world`, version 0.2.0, with internet access for the multiplayer client. The Godot template declares minimum Android API 24 and target API 36. Hardware compatibility needs device testing.
+The Android preset targets ARMv7 and ARM64, landscape, package `org.afterhours.world`, version 0.3.0, with internet access for the multiplayer client. The Godot template declares minimum Android API 24 and target API 36. Hardware compatibility needs device testing.
 
 ## Rebuild on Linux
 

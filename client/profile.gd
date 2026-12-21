@@ -3,6 +3,9 @@ extends RefCounted
 const FILE := "user://life.json"
 const DEFAULT := {"skin":0,"style":0,"hair":0,"top":0,"bottom":0,"eyes":0,"face":0}
 var look := DEFAULT.duplicate()
+## The authored character is a standalone local presentation, not an equipped outfit.
+## Old saves retain their existing editable avatar.
+var model_id := "female"
 var outfits := []
 var layout := []
 var stamps := []
@@ -31,6 +34,8 @@ func restore() -> void:
 			continue
 		for k in DEFAULT:
 			look[k]=int(data.look[k])
+		var saved_model:Variant=data.get("model_id", "")
+		model_id=saved_model if saved_model is String and saved_model in ["", "female", "male"] else ""
 		if data.get("outfits") is Array:
 			outfits=data.outfits.map(migrate).filter(valid).slice(0,3)
 		if data.get("layout") is Array:
@@ -48,7 +53,7 @@ func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low}))
+	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low,"model_id":model_id}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()

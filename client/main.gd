@@ -49,6 +49,8 @@ func _ready():
 	add_child(hud)
 	add_child(sheet)
 	add_child(net)
+	net.link_changed.connect(_sync_avatar_model)
+	_sync_avatar_model()
 	hud.command.connect(command)
 	net.notice.connect(sheet.flash)
 	net.snapshot.connect(_snapshot)
@@ -273,8 +275,55 @@ func _focus_face(value:bool):
 	turn=0
 	_wardrobe()
 
+func _sync_avatar_model():
+	# The existing server protocol only supports the modular look dictionary.
+	# Authored characters are limited to solo play until model IDs are synchronized.
+	var desired: String = "" if net.connected else profile.model_id
+	if avatar.get_imported_model()!=desired:
+		if not avatar.set_imported_model(desired):
+			avatar.set_imported_model("")
+	if screen=="wardrobe":
+		_wardrobe()
+
+func _select_model(id:String):
+	if id!="" and (net.connected or not avatar.imported_model_available(id)):
+		sheet.flash("This character is unavailable")
+		return
+	if not avatar.set_imported_model(id):
+		sheet.flash("Character could not be loaded")
+		return
+	profile.model_id=id
+	portrait=false
+	turn=0
+	_save()
+	_wardrobe()
+
 func _wardrobe():
 	sheet.open("Personal style")
+	var imported: String=avatar.get_imported_model()
+	var female_available:bool=not net.connected and avatar.imported_model_available("female")
+	var male_available:bool=not net.connected and avatar.imported_model_available("male")
+	if female_available or male_available:
+		var model_row=sheet.row()
+		sheet.button(model_row,"Custom",_select_model.bind(""),imported=="")
+		if female_available:
+			sheet.button(model_row,"Woman",_select_model.bind("female"),imported=="female")
+		if male_available:
+			sheet.button(model_row,"Man",_select_model.bind("male"),imported=="male")
+	if not imported.is_empty():
+		var base:=Vector3(0,0,2 if home else 4)
+		stage.position=base+Vector3(0,1.42,2.85)
+		stage.fov=43
+		stage.look_at(base+Vector3(0,1,0))
+		sheet.label("Studio character · fixed outfit")
+		sheet.label("Custom mode unlocks editable outfits and face.",16)
+		sheet.label("Studio characters are local-only for now.",16)
+		var imported_row=sheet.row()
+		sheet.button(imported_row,"Turn",func():turn+=PI/2)
+		sheet.button(imported_row,"Done",_play,true)
+		return
+	if net.connected and profile.model_id!="":
+		sheet.label("Online mode uses the customizable avatar.",16)
 	var tabs=sheet.row()
 	sheet.button(tabs,"Outfit",_focus_face.bind(false),not portrait)
 	sheet.button(tabs,"Face & hair",_focus_face.bind(true),portrait)

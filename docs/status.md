@@ -1,4 +1,15 @@
-# 0.2.0 development checklist
+# 0.3.0 Studio asset playtest
+
+| Area | Verified | Remaining |
+|---|---|---|
+| Asset pipeline | All three H3.5 detailed masters retained at 4K. Runtime derivatives decoded; 18,010 and 18,451 avatar triangles, 4,567 sofa triangles; three 2K ETC2 maps per asset. Godot + Blender import checks passed. | Broad device memory and sustained frame-time measurements; commercial distribution rights review. |
+| Characters | Two selectable Studio presentations, persistent local selection, 66/65 bones and six timed skeletal clips per rig; standing wave adapted from authored upper-body motion, sit alignment calibrated. Legacy customizable looks preserved. | Studio wardrobe segmentation, face/body morphs, garment fitting, foot/cushion contact polish, synchronized Studio model IDs. |
+| Home | Imported sofa, calibrated seat and existing layout/collision tests. | Server-backed ownership, more furniture, other properties. |
+| Regression | Complete headless test suite: real asset import and compression, 16 modular looks, both Studio characters, local saves, navigation, seating, placement, five socket-room tests and seven economy tests. | Physical Android acceptance, production server and store release. |
+
+The playtest remains a development build. Studio characters are solo-only, fixed-outfit presentations; online sessions still use the modular avatar. The city environments, social systems and economy remain at the prototype level described below. No production service or purchases are enabled.
+
+## 0.2.0 development checklist
 
 | Area | Verified in this build | Open work |
 |---|---|---|

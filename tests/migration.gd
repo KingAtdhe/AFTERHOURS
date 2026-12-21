@@ -12,6 +12,7 @@ func _initialize():
 	profile.restore()
 	assert(profile.look.face==0 and profile.look.eyes==0 and profile.look.hair==3)
 	assert(profile.outfits[0].eyes==0 and profile.stamps==["Luma"])
+	assert(profile.model_id=="") # Legacy profiles retain the editable avatar.
 	DirAccess.remove_absolute("user://life.json")
 	print("Legacy save migration passed")
 	quit()

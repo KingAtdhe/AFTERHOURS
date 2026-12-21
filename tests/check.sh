@@ -2,9 +2,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 XDG_DATA_HOME="$(mktemp -d)"
-export AFTERHOURS_TEST=1 XDG_DATA_HOME
+export AFTERHOURS_TEST=1 AFTERHOURS_REQUIRE_STUDIO=1 XDG_DATA_HOME
 trap 'rm -rf -- "$XDG_DATA_HOME"' EXIT
-for script in control/test_player.gd world/test_city.gd ../tests/coast.gd ../tests/avatar.gd ../tests/home.gd ../tests/migration.gd ../tests/session.gd; do
+timeout 120 godot --headless --path client --import 2>&1 | tee "$XDG_DATA_HOME/import.log"
+if grep -q 'ERROR:' "$XDG_DATA_HOME/import.log"; then exit 1; fi
+for gender in female male; do
+  timeout 45 godot --headless --path client -s ../tests/tripo_asset.gd -- "$PWD/client/assets/avatars/$gender-avatar-mobile.glb" --rig --animation --mobile-textures 2>&1 | tee "$XDG_DATA_HOME/asset.log"
+  if grep -q 'ERROR:' "$XDG_DATA_HOME/asset.log"; then exit 1; fi
+done
+timeout 45 godot --headless --path client -s ../tests/tripo_asset.gd -- "$PWD/client/assets/furniture/cloud-sofa-mobile.glb" --mobile-textures 2>&1 | tee "$XDG_DATA_HOME/asset.log"
+if grep -q 'ERROR:' "$XDG_DATA_HOME/asset.log"; then exit 1; fi
+for script in control/test_player.gd world/test_city.gd ../tests/coast.gd ../tests/avatar.gd ../tests/avatar_import.gd ../tests/home.gd ../tests/migration.gd ../tests/session.gd; do
   timeout 45 godot --headless --path client --fixed-fps 60 -s "$script" 2>&1 | tee "$XDG_DATA_HOME/output.log"
   if grep -q 'ERROR:' "$XDG_DATA_HOME/output.log"; then exit 1; fi
 done
