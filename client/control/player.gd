@@ -178,6 +178,9 @@ func _physics_process(delta: float) -> void:
 	_boom.rotation.y = lerp_angle(_boom.rotation.y, _orbit_yaw, orbit_weight)
 	_boom.rotation.x = lerpf(_boom.rotation.x, _orbit_pitch, orbit_weight)
 	_boom.spring_length = lerpf(_boom.spring_length, _distance, 1 - exp(-15 * delta))
+	# Lift the focus toward the upper chest during a close orbit.
+	var close := 1.0 - smoothstep(MIN_BOOM, 2.85, _boom.spring_length)
+	_boom.position.y = lerpf(1.17, 1.44, close)
 	var motion := _stick.axis
 	var speed := lerpf(WALK, RUN, smoothstep(0.73, 1.0, motion.length()))
 	if motion.length() < 0.12:

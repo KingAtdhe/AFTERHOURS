@@ -30,6 +30,8 @@ func test():
 				var shoulder = rig.get_bone_global_pose(rig.find_bone("UpperArm"+suffix))
 				var elbow = rig.get_bone_global_pose(rig.find_bone("Forearm"+suffix))
 				var wrist = rig.get_bone_global_pose(rig.find_bone("Hand"+suffix))
+				if mode=="run" and atan2(shoulder.origin.z-elbow.origin.z,shoulder.origin.y-elbow.origin.y)>deg_to_rad(58.0):
+					return fail(mode,frame,"excessive rear arm swing")
 				var flex = (elbow.origin-shoulder.origin).angle_to(wrist.origin-elbow.origin)
 				smallest[i] = minf(smallest[i],flex)
 				largest[i] = maxf(largest[i],flex)

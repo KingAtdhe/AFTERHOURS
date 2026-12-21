@@ -106,7 +106,8 @@ func animate(speed: float, action: String, delta: float) -> void:
 	for i in 2:
 		var suffix := ".L" if i==0 else ".R"
 		var side := float(i*2-1)
-		var reach := left.x if i==0 else right.x
+		# Oppose the leg at mid-stance without copying the foot contact curve.
+		var reach := side*sin(TAU*(lerpf(0.255,0.145,jog)+0.025-phase))*_walk
 		var wave := _wave if i==1 else 0.0
 		_arm_pose(suffix,-side,reach,jog,wave,beat)
 
@@ -116,12 +117,12 @@ func _arm_pose(suffix: String, side: float, reach: float, jog: float, wave: floa
 	var shoulder_rest := atan2(0.08415,0.2397)
 	var elbow_rest := atan2(0.05865,0.2295)
 	var breath := sin(breath_time)
-	var swing := clampf(-reach/0.34,-1.25,1.25)
-	var pitch := -0.10+0.31*swing+jog*(-0.36+0.22*swing)+0.014*breath
-	var spread := 0.235+0.012*breath+0.045*_walk+0.060*jog+0.38*_sit*(1.0-_sit)
+	var swing := reach
+	var pitch := -0.10+0.27*swing+jog*(-0.24+0.14*swing)+0.014*breath
+	var spread := 0.235+0.012*breath+0.045*_walk+0.035*jog+0.38*_sit*(1.0-_sit)
 	var twist := -0.075-0.06*jog
-	var bend := 0.24+_walk*(0.14+0.12*swing)+jog*(0.99+0.08*swing)
-	var wrist := 0.045*sin(TAU*phase)*side*_walk
+	var bend := 0.24+_walk*(0.14+0.12*swing)+jog*(0.88+0.06*swing+0.075*side*cos(TAU*(phase-0.17)))
+	var wrist := 0.045*sin(TAU*phase)*side*_walk+0.07*jog
 	var roll := 0.0
 	pitch = lerpf(pitch,0.46,_sit)
 	bend = lerpf(bend,0.86,_sit)
