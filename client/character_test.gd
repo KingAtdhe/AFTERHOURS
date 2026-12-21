@@ -30,6 +30,8 @@ func test():
 				var sole: Vector3 = skin*Vector3((1-2*i)*0.1173,0,0.06375)
 				if mode=="sit":
 					sole.y += 0.026 # sofa seat origin above the room floor
+				if speed==0.0 and absf(sole.y)>0.001:
+					return fail(mode,frame,"stationary shoe off ground")
 				if sole.y < -0.001:
 					return fail(mode,frame,"floor penetration")
 				if absf(sole.y)<0.0001:

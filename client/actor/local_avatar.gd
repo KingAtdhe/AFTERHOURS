@@ -46,7 +46,8 @@ func _target(t: float, length: float, run_mix: float) -> Vector2:
 	var arc := sin(PI*u)
 	var reach := (smoothstep(0,1,u)-u*(1.0-contact)-0.5*contact)*length
 	reach += 0.038*length*sin(TAU*u)*sin(TAU*u)*cos(PI*u)
-	return Vector2(reach,arc*arc*lerpf(0.13,0.25,run_mix)*(1.3-0.6*u)+0.05*sin(TAU*u)**2)
+	var lift := arc*arc*lerpf(0.13,0.25,run_mix)*(1.3-0.6*u)+0.05*sin(TAU*u)**2
+	return Vector2(reach,lift*smoothstep(0.0,1.10,length))
 
 func _axis_pose(key: String, rot: Basis) -> void:
 	var i: int = indices[key]
