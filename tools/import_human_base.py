@@ -80,6 +80,41 @@ for face in o.data.polygons:
     elif z<.99 and x<.24: face.material_index=pants
     elif .99<=z<1.40 and x<.30: face.material_index=shirt
 
+# Preserve source face-group semantics for eye and lip materials.
+# OBJ group membership is read directly because Blender import may discard it.
+source_faces=[]
+active=[]
+for line in src.read_text(errors="replace").splitlines():
+    fields=line.split()
+    if not fields: continue
+    if fields[0]=="g": active=fields[1:]
+    elif fields[0]=="f": source_faces.append((tuple(active),[int(t.split("/")[0])-1 for t in fields[1:]]))
+def face_material(name,color,roughness):
+    mat=bpy.data.materials.new(name); mat.use_nodes=True
+    p=mat.node_tree.nodes.get("Principled BSDF")
+    p.inputs["Base Color"].default_value=(*color,1)
+    p.inputs["Roughness"].default_value=roughness
+    o.data.materials.append(mat)
+    return len(o.data.materials)-1
+eye=face_material("Eye sclera",(.76,.72,.68),.24)
+lip=face_material("Natural lips",(.38,.115,.095),.48)
+lash=face_material("Lash and brow",(.045,.024,.016),.66)
+# Match by original vertex indices only when topology remains unchanged.
+if len(source_faces)==len(o.data.polygons):
+    counts={"eyes":0,"lips":0,"lashes":0}
+    for p,(names,indices) in zip(o.data.polygons,source_faces):
+        if set(p.vertices)!=set(indices): continue
+        label=" ".join(names).lower()
+        if "eyelash" in label or "eyebrow" in label:
+            p.material_index=lash; counts["lashes"]+=1
+        elif "eyeball" in label or "eye-ball" in label:
+            p.material_index=eye; counts["eyes"]+=1
+        elif "lip" in label:
+            p.material_index=lip; counts["lips"]+=1
+    print("Source facial material assignments:",counts)
+else:
+    print("Facial group assignment skipped: topology changed")
+
 # Prototype skeleton: normalized anatomical landmarks; inspect deformation before production.
 arm=bpy.data.armatures.new("HumanSkeleton")
 rig=bpy.data.objects.new("HumanRig",arm)
