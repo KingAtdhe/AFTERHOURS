@@ -108,8 +108,39 @@ func animate(speed: float, action: String, delta: float) -> void:
 		var side := float(i*2-1)
 		var reach := left.x if i==0 else right.x
 		var wave := _wave if i==1 else 0.0
-		var arm := -0.10-reach*(1.0+0.32*jog)-0.25*jog+0.65*_sit+0.36*_dance
-		var raise := -0.07+0.009*sin(breath_time)+1.12*wave+0.76*_dance+side*beat*0.44
-		_pose("UpperArm"+suffix,Vector3(arm,0,side*raise))
-		_pose("Forearm"+suffix,Vector3(0.22+0.96*jog+0.53*_sit+0.62*_dance,0,side*(-0.055+wave*(1.56+0.19*sin(_clock*10))+_dance*0.84)))
-		_pose("Hand"+suffix,Vector3(0.05*_sit,0,side*wave*0.23*sin(_clock*10-0.5)))
+		_arm_pose(suffix,-side,reach,jog,wave,beat)
+
+# Rotate the full arm into the gesture plane before bending the elbow.
+# The arm and forearm rest angles differ in the imported A-pose.
+func _arm_pose(suffix: String, side: float, reach: float, jog: float, wave: float, beat: float) -> void:
+	var shoulder_rest := atan2(0.08415,0.2397)
+	var elbow_rest := atan2(0.05865,0.2295)
+	var breath := sin(breath_time)
+	var swing := clampf(-reach/0.34,-1.25,1.25)
+	var pitch := -0.10+0.31*swing+jog*(-0.36+0.22*swing)+0.014*breath
+	var spread := 0.235+0.012*breath+0.045*_walk+0.060*jog+0.38*_sit*(1.0-_sit)
+	var twist := -0.075-0.06*jog
+	var bend := 0.24+_walk*(0.14+0.12*swing)+jog*(0.99+0.08*swing)
+	var wrist := 0.045*sin(TAU*phase)*side*_walk
+	var roll := 0.0
+	pitch = lerpf(pitch,0.46,_sit)
+	bend = lerpf(bend,0.86,_sit)
+	twist = lerpf(twist,-0.38,_sit)
+	roll -= 0.85*_sit
+	var rhythm := cos(_clock*6.0)
+	pitch += 0.22*_dance+side*0.16*beat
+	spread += 0.64*_dance-side*0.32*beat
+	twist += (0.90+side*0.25*rhythm)*_dance
+	bend += (0.71+side*0.30*rhythm)*_dance
+	wrist += side*0.14*beat
+	var greeting := sin(_clock*8.0)
+	pitch = lerpf(pitch,0.13,wave)
+	spread = lerpf(spread,1.26+0.042*greeting,wave)
+	twist = lerpf(twist,1.36,wave)
+	bend = lerpf(bend,1.57+0.20*greeting,wave)
+	wrist += wave*0.18*sin(_clock*8.0-0.55)
+	var upper := Basis(Vector3.BACK,side*spread)*Basis(Vector3.RIGHT,-pitch)*Basis(Vector3.UP,side*twist)
+	var lower := Basis(Vector3.RIGHT,-bend)*Basis(Vector3.UP,side*roll)
+	_axis_pose("UpperArm"+suffix,upper*Basis(Vector3.BACK,-side*shoulder_rest))
+	_axis_pose("Forearm"+suffix,Basis(Vector3.BACK,side*shoulder_rest)*lower*Basis(Vector3.BACK,-side*elbow_rest))
+	_axis_pose("Hand"+suffix,Basis(Vector3.BACK,side*elbow_rest)*Basis(Vector3.RIGHT,-wrist)*Basis(Vector3.BACK,-side*0.12))

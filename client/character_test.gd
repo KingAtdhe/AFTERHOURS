@@ -13,6 +13,8 @@ func test():
 	var modes = ["idle","walk","run","stop","dance","sit","wave","slow","walk","sit","idle"]
 	for mode in modes:
 		var speed: float = {"slow":0.55,"walk":2.15,"run":4.65}.get(mode,0.0)
+		var smallest := [PI,PI]
+		var largest := [0.0,0.0]
 		var contacts := 0
 		var previous := [Vector3.UP,Vector3.UP]
 		for frame in 120:
@@ -23,6 +25,20 @@ func test():
 					return fail(mode,frame,"invalid transform")
 			if frame < 60:
 				continue
+			for i in 2:
+				var suffix := ".R" if i==0 else ".L"
+				var shoulder = rig.get_bone_global_pose(rig.find_bone("UpperArm"+suffix))
+				var elbow = rig.get_bone_global_pose(rig.find_bone("Forearm"+suffix))
+				var wrist = rig.get_bone_global_pose(rig.find_bone("Hand"+suffix))
+				var flex = (elbow.origin-shoulder.origin).angle_to(wrist.origin-elbow.origin)
+				smallest[i] = minf(smallest[i],flex)
+				largest[i] = maxf(largest[i],flex)
+				if flex>deg_to_rad(135.0):
+					return fail(mode,frame,"excessive elbow bend")
+				if mode=="wave" and i==0:
+					var palm = wrist*rig.get_bone_global_rest(rig.find_bone("Hand.R")).affine_inverse()
+					if palm.basis.x.z<0.7:
+						return fail(mode,frame,"palm turned away")
 			var planted := false
 			for i in 2:
 				var skin = rig.get_bone_global_pose(feet[i])*rig.get_bone_global_rest(feet[i]).affine_inverse()
@@ -43,6 +59,9 @@ func test():
 				contacts+=1
 			elif mode!="run":
 				return fail(mode,frame,"no ground contact")
+		for i in 2:
+			if mode in ["walk","run"] and largest[i]-smallest[i]<deg_to_rad(8.0):
+				return fail(mode,119,"rigid elbow")
 		if contacts<20:
 			return fail(mode,119,"too few contact frames")
 	actor.set_street(false)
