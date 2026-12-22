@@ -69,6 +69,9 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 75
+    env:
+      ANDROID_USER_HOME: /home/runner/.android
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     strategy:
       fail-fast: false
       matrix:
@@ -95,14 +98,17 @@ jobs:
           echo "$sdk/emulator" >> "$GITHUB_PATH"
           image="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes | "$tools/sdkmanager" --sdk_root="$sdk" platform-tools emulator "$image" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$tools/avdmanager" create avd -n phone -k "$image" --force
-          config="$(find "$HOME" -path '*phone.avd/config.ini' 2>/dev/null | head -1)"
+          config="$ANDROID_AVD_HOME/phone.avd/config.ini"
+          sed -i -E '/^(hw.lcd|hw.ramSize|hw.cpu.ncore|hw.keyboard|hw.gpu|disk.dataPartition|vm.heapSize)/d' "$config"
           printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.ramSize=4096\nhw.cpu.ncore=4\nhw.keyboard=no\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\ndisk.dataPartition.size=6G\nvm.heapSize=512\n' ${{ matrix.width }} ${{ matrix.height }} ${{ matrix.density }} >> "$config"
       - name: Start the phone
         run: |
           mkdir -p out
+          emulator -accel-check || true
           nohup emulator -avd phone -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > out/emulator.txt 2>&1 &
-          adb wait-for-device
+          if ! timeout 120 adb wait-for-device; then tail -50 out/emulator.txt; exit 1; fi
           timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
           sleep 15
       - name: Start a room server for the online page
