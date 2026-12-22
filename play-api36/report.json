@@ -1,0 +1,148 @@
+{
+ "steps": [
+  {
+   "step": "first_start",
+   "ok": true,
+   "problem": "",
+   "seconds": 89.4
+  },
+  {
+   "step": "people_in_view",
+   "ok": true,
+   "problem": "",
+   "seconds": 154.7
+  }
+ ],
+ "perf": {
+  "creator": {
+   "draw_calls": 182,
+   "frame_ms": {
+    "max": 1459.15,
+    "mean": 753.7,
+    "p50": 778.73,
+    "p95": 1459.15
+   },
+   "frames": 9,
+   "nodes": 586,
+   "objects": 3448,
+   "orphans": 0,
+   "over_100ms": 8,
+   "physics_ms": {
+    "max": 2.72,
+    "mean": 0.22,
+    "p50": 0.08,
+    "p95": 0.72
+   },
+   "pipelines": 0,
+   "process_ms": {
+    "max": 4.99,
+    "mean": 2.44,
+    "p50": 2.32,
+    "p95": 4.99
+   },
+   "render_cpu_ms": {
+    "max": 1560.83,
+    "mean": 916.88,
+    "p50": 795.09,
+    "p95": 1560.83
+   },
+   "static_mb": 104.3,
+   "texture_mb": 100.8,
+   "triangles": 177560,
+   "video_mb": 157.0,
+   "cpu_percent": 70.0
+  },
+  "people": {
+   "draw_calls": 185,
+   "frame_ms": {
+    "max": 4229.8,
+    "mean": 2142.69,
+    "p50": 4097.78,
+    "p95": 4229.8
+   },
+   "frames": 4,
+   "nodes": 534,
+   "objects": 3365,
+   "orphans": 0,
+   "over_100ms": 4,
+   "physics_ms": {
+    "max": 12.15,
+    "mean": 0.83,
+    "p50": 0.2,
+    "p95": 1.87
+   },
+   "pipelines": 0,
+   "process_ms": {
+    "max": 3.45,
+    "mean": 2.17,
+    "p50": 2.1,
+    "p95": 3.45
+   },
+   "render_cpu_ms": {
+    "max": 2099.02,
+    "mean": 552.4,
+    "p50": 60.12,
+    "p95": 2099.02
+   },
+   "static_mb": 108.4,
+   "texture_mb": 118.2,
+   "triangles": 297225,
+   "video_mb": 174.7,
+   "cpu_percent": 53.8
+  }
+ },
+ "memory": {
+  "creator": {
+   "pss_mb": 305.8,
+   "native_mb": 216.1,
+   "graphics_mb": 0.0,
+   "java_mb": 10.3
+  },
+  "people": {
+   "pss_mb": 317.3,
+   "native_mb": 227.5,
+   "graphics_mb": 0.0,
+   "java_mb": 9.9
+  }
+ },
+ "times": {
+  "install": 7.6,
+  "cold_start_empty_profile": 71.81,
+  "cold_start_empty_profile_activity": 3.821
+ },
+ "notes": [],
+ "device": {
+  "android": "16",
+  "api": "36",
+  "model": "sdk_gphone64_x86_64",
+  "abis": "x86_64,arm64-v8a",
+  "gl": "------------RE GLES (Ganesh)------------",
+  "size": "Physical size: 720x1600"
+ },
+ "screen": {
+  "view": [
+   1600.0,
+   720.0
+  ],
+  "window": [
+   1600,
+   720
+  ],
+  "screen_px": [
+   1600,
+   720
+  ],
+  "scale": 1.0,
+  "safe": [
+   0,
+   0,
+   1600,
+   720
+  ],
+  "cutouts": [],
+  "max_fps": 60,
+  "scale_3d": 0.75
+ },
+ "people_shown": 5,
+ "log_errors": 0
+}

@@ -1,0 +1,148 @@
+{
+ "steps": [
+  {
+   "step": "first_start",
+   "ok": true,
+   "problem": "",
+   "seconds": 48.1
+  },
+  {
+   "step": "people_in_view",
+   "ok": true,
+   "problem": "",
+   "seconds": 148.8
+  }
+ ],
+ "perf": {
+  "creator": {
+   "draw_calls": 178,
+   "frame_ms": {
+    "max": 1104.79,
+    "mean": 510.15,
+    "p50": 484.06,
+    "p95": 1104.79
+   },
+   "frames": 14,
+   "nodes": 587,
+   "objects": 3450,
+   "orphans": 0,
+   "over_100ms": 12,
+   "physics_ms": {
+    "max": 0.28,
+    "mean": 0.08,
+    "p50": 0.05,
+    "p95": 0.25
+   },
+   "pipelines": 0,
+   "process_ms": {
+    "max": 4.16,
+    "mean": 1.16,
+    "p50": 0.74,
+    "p95": 4.16
+   },
+   "render_cpu_ms": {
+    "max": 1148.69,
+    "mean": 512.51,
+    "p50": 477.19,
+    "p95": 1148.69
+   },
+   "static_mb": 104.2,
+   "texture_mb": 96.3,
+   "triangles": 175027,
+   "video_mb": 152.7,
+   "cpu_percent": 72.1
+  },
+  "people": {
+   "draw_calls": 153,
+   "frame_ms": {
+    "max": 2406.81,
+    "mean": 1145.7,
+    "p50": 1194.03,
+    "p95": 2406.81
+   },
+   "frames": 7,
+   "nodes": 534,
+   "objects": 3359,
+   "orphans": 0,
+   "over_100ms": 4,
+   "physics_ms": {
+    "max": 2.95,
+    "mean": 0.23,
+    "p50": 0.14,
+    "p95": 0.29
+   },
+   "pipelines": 0,
+   "process_ms": {
+    "max": 1.1,
+    "mean": 0.8,
+    "p50": 0.7,
+    "p95": 1.1
+   },
+   "render_cpu_ms": {
+    "max": 966.61,
+    "mean": 407.8,
+    "p50": 111.19,
+    "p95": 966.61
+   },
+   "static_mb": 108.3,
+   "texture_mb": 111.1,
+   "triangles": 240827,
+   "video_mb": 167.8,
+   "cpu_percent": 100.3
+  }
+ },
+ "memory": {
+  "creator": {
+   "pss_mb": 309.0,
+   "native_mb": 220.3,
+   "graphics_mb": 0.0,
+   "java_mb": 15.8
+  },
+  "people": {
+   "pss_mb": 316.1,
+   "native_mb": 234.5,
+   "graphics_mb": 0.0,
+   "java_mb": 8.7
+  }
+ },
+ "times": {
+  "install": 2.0,
+  "cold_start_empty_profile": 31.58,
+  "cold_start_empty_profile_activity": 2.335
+ },
+ "notes": [],
+ "device": {
+  "android": "11",
+  "api": "30",
+  "model": "sdk_gphone_x86_64",
+  "abis": "x86_64,x86,arm64-v8a,armeabi-v7a,armeabi",
+  "gl": "GLES: Google (Google Inc. (Google)), Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)), OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947))",
+  "size": "Physical size: 720x1280"
+ },
+ "screen": {
+  "view": [
+   1280.0,
+   720.0
+  ],
+  "window": [
+   1280,
+   720
+  ],
+  "screen_px": [
+   1280,
+   720
+  ],
+  "scale": 1.0,
+  "safe": [
+   0,
+   0,
+   1280,
+   720
+  ],
+  "cutouts": [],
+  "max_fps": 60,
+  "scale_3d": 0.75
+ },
+ "people_shown": 4,
+ "log_errors": 0
+}
