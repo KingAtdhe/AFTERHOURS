@@ -226,6 +226,8 @@ func _submit_props() -> void:
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = batch
 		node.layers = _layer(parts[1])
+		if parts[1]:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if parts[2]:
 			var paint := source.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
 			paint.albedo_color = Color(parts[2])
@@ -351,7 +353,7 @@ func _submit() -> void:
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = batch
 		node.layers = _layer(entry.get_slice("#",1))
-		if distant:
+		if distant or (node.layers > 2 and key in ["round","leaf","box:wood"]):
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 	_batches.clear()
@@ -516,7 +518,7 @@ func _terrace() -> void:
 	for center in [Vector3(-11.8,0,-8.6),Vector3(-6.5,0,-8.6)]:
 		_block(center+Vector3.UP*.43,Vector3(2.42,.86,1.05))
 		_prop("cafe_table",center)
-		_rod(center+Vector3.UP*.75,center+Vector3.UP*.86,.075,CREAM,true)
+		_rod(center+Vector3.UP*.75,center+Vector3.UP*.80,.07,"ffd59a",true)
 		for side in [-1,1]:
 			_prop("cafe_chair",center+Vector3.RIGHT*side*.78,-side*PI/2)
 			_seat(center+Vector3(side*.78,.465,0),side*PI/2,"terrace",center+Vector3(side*.78,0,1.0))
@@ -678,6 +680,7 @@ func _cafe_interior(x: float) -> void:
 	var counter := origin+Vector3(0,0,-4.4)
 	_prop("bar_counter",counter)
 	_prop("coffee_machine",counter+Vector3(1.15,COUNTER_TOP,-.05),0.0)
+	_block(counter+Vector3(1.15,1.45,-.05),Vector3(.7,.7,.75))
 	_box(counter+Vector3(0,1.07,-.24),Vector3(4.0,.055,.62),"a87859")
 	_block(counter+Vector3.UP*.6,Vector3(4.1,1.2,1.0))
 	for side in [-1,1]:

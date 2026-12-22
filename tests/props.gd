@@ -3,7 +3,9 @@ extends SceneTree
 const Wearables = preload("res://actor/accessories.gd")
 const PROPS := ["cafe_chair","cafe_table","dj_console","mannequin","palm","shrub","sunglasses","cap","headphones","backpack",
 	"coffee_machine","bar_counter","food_cart","scooter","fountain","arcade_machine",
-	"bed_platform","armchair","loveseat","bookshelf","record_console","paradise","vanity","dining_chair"]
+	"bed_platform","armchair","loveseat","bookshelf","record_console","paradise","vanity","dining_chair",
+	"sun_lounger","motor_boat","terrace_sofa","back_bar","clothes_rail","parasol","bar_stool","club_speaker","fire_pit","lounge_table","lantern","rattan_lamp",
+	"beach_rocks","surfboard","beach_towel","sail_boat","grass_planter","luma_desk","cocktail_bar","beach_bar"]
 
 func _initialize() -> void:
 	_run.call_deferred()

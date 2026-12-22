@@ -22,6 +22,15 @@
         16
       ],
       "title": "Downtown"
+    },
+    "roof": {
+      "bounds": [
+        -60,
+        -60,
+        60,
+        60
+      ],
+      "title": "Halcyon Roof"
     }
   },
   "home_bounds": [

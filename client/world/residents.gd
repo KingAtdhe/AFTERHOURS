@@ -10,6 +10,8 @@ const CELL := .35
 ## Clear radius around a walking path; the body itself is .27 m.
 const CLEAR := .41
 const MAX_VISIBLE := 5
+## The game lowers this in its battery mode.
+var limit := MAX_VISIBLE
 const BOUNDS := {"downtown":Rect2(-14,-22,28,34), "coast":Rect2(-20,-35,40,50), "roof":Rect2(-14,-12,28,25)}
 static var _grids := {}
 
@@ -23,6 +25,8 @@ var taken := {}
 var _spots: Array = []
 var _rng := RandomNumberGenerator.new()
 var _rank := 0.0
+## Name tags; off outside normal play (photos, menus).
+var tags := true
 
 
 func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
@@ -332,22 +336,35 @@ func _show_nearest() -> void:
 		return
 	var eye := camera.global_position
 	var ranked: Array = []
+	var talker: Resident
+	var closest: Resident
+	for one in people:
+		if one.busy:
+			talker = one
+		if player and one.shown and (not closest or one.global_position.distance_squared_to(player.global_position) < closest.global_position.distance_squared_to(player.global_position)):
+			closest = one
 	for one in people:
 		var gap := one.global_position.distance_to(eye)
 		var inside := false
 		for up in [.1,1.0,1.8]:
 			inside = inside or camera.is_position_in_frustum(one.global_position+Vector3.UP*up)
 		inside = inside or gap < 2.5
+		if talker and one != talker:
+			# Nobody stands between the camera and a conversation.
+			var middle := (talker.global_position+player.global_position)*.5+Vector3.UP if player else talker.global_position
+			var feet := one.global_position+Vector3.UP
+			if Geometry3D.get_closest_point_to_segment(feet,eye,middle).distance_to(feet) < 1.0 or gap < 1.6:
+				inside = false
 		one.every = 1 if gap < 6.0 else (2 if gap < 11.0 else 4)
 		if inside:
 			ranked.append([gap-(2.5 if one.shown else 0.0)-(100.0 if one.busy else 0.0),one,gap])
 		else:
 			one.shown = false
 		if player:
-			one.set_near(one.global_position.distance_to(player.global_position) < 4.5)
+			one.set_near(one == closest and not talker and tags and one.global_position.distance_to(player.global_position) < 4.5)
 	ranked.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for i in ranked.size():
-		ranked[i][1].shown = i < MAX_VISIBLE
+		ranked[i][1].shown = i < mini(limit,MAX_VISIBLE)
 		ranked[i][1].set_shadow(i < 2 and ranked[i][2] < 7.0)
 
 
