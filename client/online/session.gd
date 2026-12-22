@@ -27,7 +27,10 @@ func setup(game) -> void:
 	_net.look_changed.connect(_dress)
 	_net.layout_changed.connect(_rearrange)
 	_net.chat_line.connect(_spoken)
-	_net.duet_began.connect(func(info: Dictionary) -> void: _game.together.begin_online(info))
+	_net.duet_began.connect(func(info: Dictionary) -> void:
+		if _net.id in [info.a, info.b]:
+			_game.sheet.toast.hide()     # "Waiting for …" has its answer
+		_game.together.begin_online(info))
 	_net.duet_ended.connect(func(number: int) -> void: _game.together.end(number))
 	_net.photo_timer.connect(func(at: float) -> void: _game.together.timer(at))
 	_net.seat_refused.connect(func() -> void:

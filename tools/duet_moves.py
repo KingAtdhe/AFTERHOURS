@@ -114,8 +114,8 @@ alive = lambda t, ph=0.0: S(2 * PI * t / 5 + ph)
 HIP = ("world", (.03, 1.10, .215), (.72, -.42, -.30), (-.15, -.10, -1), dict(hand="soft", pole=(-.55, .0, 1)))
 CHEEK = ("eyes", (.02, -.13, .50), (-.05, .95, .25), (1, .05, -.05), dict(hand="peace", pole=(-.1, -1, .55)))
 AROUND = ("@shoulderR=", (-.010, .012, .02), (.55, -.35, .60), (-.25, -1, .1), dict(hand="soft", pole=(-1, .15, .2)))
-LOW = ("@waist=", (.040, .12, -.03), (.10, .15, -1), (1, 0, .1), dict(hand="flat", pole=(-1, -.55, .4)))
-duet("pose_friends", length=5.0, loop=True, gap=.44, way="side",
+LOW = ("@waist=", (.075, .12, -.03), (.10, .15, -1), (1, 0, .1), dict(hand="flat", pole=(-1, -.55, .4)))
+duet("pose_friends", length=5.0, loop=True, gap=.54, way="side",
      a=dict(Right=[(0,) + AROUND, (5.0,) + AROUND], Left=[(0,) + CHEEK, (5.0,) + CHEEK], pz=lambda t: .045 + .006 * alive(t), side=4, hiproll=3, cock=8, nod=-3, look=-3, bend=lambda t: .7 * alive(t, .5), shrugR=8, Lheel=7),
      b=dict(Left=[(0,) + LOW, (5.0,) + LOW], Right=[(0,) + HIP, (5.0,) + HIP], pz=lambda t: -.045 + .006 * alive(t), side=-4, hiproll=-3, cock=-8, nod=-3, look=3, bend=lambda t: .7 * alive(t, 1.4), Rheel=12))
 UPWARD = lambda k: ("mid", (0, 0, 0), (.10, 1, 0), (0, 0, k), dict(hand="grip", pole=(.25, -.4, -.8)))

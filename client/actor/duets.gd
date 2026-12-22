@@ -18,7 +18,7 @@ const ITEMS := {
 	"dance_boogie": {"title":"Boogie", "ask":"asks you to dance a boogie", "way":"", "gap":.92, "loop":true, "length":4.0, "bpm":120.0, "touch":[]},
 	"dance_slow": {"title":"Slow dance", "ask":"asks you for a slow dance", "way":"", "gap":.50, "loop":true, "length":4.0, "bpm":120.0, "touch":[]},
 	"hold_hands": {"title":"Walk hand in hand", "ask":"would like to walk hand in hand", "way":"side", "gap":.62, "loop":true, "length":5.0, "walk":true, "touch":[]},
-	"pose_friends": {"title":"Side by side", "ask":"would like a photo with you", "way":"side", "gap":.44, "loop":true, "length":5.0, "photo":true, "touch":[]},
+	"pose_friends": {"title":"Side by side", "ask":"would like a photo with you", "way":"side", "gap":.54, "loop":true, "length":5.0, "photo":true, "touch":[]},
 	"pose_cheer": {"title":"Hands up", "ask":"would like a photo with you", "way":"side", "gap":.76, "loop":true, "length":5.0, "photo":true, "touch":[]},
 	"pose_back": {"title":"Back to back", "ask":"would like a photo with you", "way":"back", "gap":.27, "loop":true, "length":5.0, "same":true, "photo":true, "touch":[]}}
 const LIBRARY := "res://assets/avatars/%s-duets.res"

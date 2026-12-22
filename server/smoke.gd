@@ -152,6 +152,7 @@ func social(one: bool) -> void:
 	await until(func() -> bool: return from.distance_to(game.player.global_position) > 2.0, "walking together")
 	check(absf(game.player.global_position.distance_to(person().root.global_position) - .62) < .15, "side by side, %.2f m" % game.player.global_position.distance_to(person().root.global_position))
 	check(person().avatar._imported.active_role().begins_with("hands_walk"), "in step")
+	check(game.player.camera.current, "seen by both")
 	await shot("stroll")
 	if one:
 		await create_timer(1).timeout
@@ -196,7 +197,7 @@ func social(one: bool) -> void:
 		await until(func() -> bool: return game.net.contacts[other].party == "house", "Ira's party is in the list")
 		game.net.visit(other, true)
 	await until(func() -> bool: return game.home and person() and person().dressed, "both at the party")
-	check(game.room.has_node("Party") and game.room.get_node("Party").mood == "lights", "with party light")
+	await until(func() -> bool: return game.room.has_node("Party") and game.room.get_node("Party").mood == "lights", "with party light")
 	await until(func() -> bool: return game.audio.music == "club", "and club music")
 	if one:
 		await create_timer(1).timeout
@@ -234,6 +235,9 @@ func social(one: bool) -> void:
 
 func shot_gift_list() -> void:
 	game.company.open_gifts(other)
+	if not shots.is_empty() and DisplayServer.get_name() != "headless":
+		RenderingServer.render_loop_enabled = true
+		await until(func() -> bool: return not game.company._thumbs._busy, "pictures of the gifts", 60)
 	await shot("gifts")
 	game._play()
 

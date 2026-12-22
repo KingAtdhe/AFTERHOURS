@@ -249,7 +249,7 @@
       "way": "side"
     },
     "pose_friends": {
-      "gap": 0.44,
+      "gap": 0.54,
       "length": 5.0,
       "loop": true,
       "way": "side"

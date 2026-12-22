@@ -40,7 +40,7 @@ func _ready() -> void:
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_count.add_theme_constant_override("outline_size",18)
 	_count.add_theme_color_override("font_outline_color",Kit.INK)
-	Kit.place(_count,Rect2(-100,60,200,150),Vector2(.5,0))
+	Kit.place(_count,Rect2(210,-190,200,150),Vector2(.5,.5))     # beside the two, clear of faces
 
 
 ## True while the player's own character is moved from here.
@@ -149,6 +149,7 @@ func _begin(pair: Dictionary) -> void:
 		game.player.limit = STROLL
 		game.player.turning = 4.5
 		game.player.active = pair.people[0].who == "me"
+		game.player.camera.make_current()     # also for the one who is led
 	else:
 		game._pause("together")
 		game.player.velocity = Vector3.ZERO

@@ -25,6 +25,9 @@ var _press_time := 0
 func _ready() -> void:
 	layer = 12
 	add_child(_thumbs)
+	_thumbs.ready_for.connect(func(key: String) -> void:
+		for rect: TextureRect in get_tree().get_nodes_in_group(key):
+			rect.texture = _thumbs.picture(key,{}))
 	_pill.hide()
 	_pill.custom_minimum_size = Vector2(190,64)
 	_pill.pressed.connect(func() -> void:
@@ -323,8 +326,7 @@ func _picture(item: String, model: String, size: float) -> TextureRect:
 	var request := {"kind":"garment","model":model,"id":item,"color":""} if garment else {"kind":"prop","id":item}
 	rect.texture = _thumbs.picture(key,request)
 	if not rect.texture:
-		_thumbs.ready_for.connect(func(done: String) -> void:
-			if done == key and is_instance_valid(rect): rect.texture = _thumbs.picture(key,request))
+		rect.add_to_group(key)
 	return rect
 
 

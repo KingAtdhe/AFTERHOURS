@@ -44,6 +44,7 @@ var _dirty := false
 var _staged := false
 var _part := ""        # section of the profile or places page that is open
 var _saved_copy := ""
+var _plan := {}        # the party being planned, before it starts
 
 
 func open(game) -> void:
@@ -676,7 +677,9 @@ func _guests_page() -> void:
 
 func _party_page() -> void:
 	var now: Dictionary = _net.home.get("party", {})
-	var plan: Dictionary = now.duplicate() if now else {"title": "house", "music": "club", "mood": "lights"}
+	if _plan.is_empty():
+		_plan = {"title": "house", "music": "club", "mood": "lights"}
+	var plan: Dictionary = now.duplicate() if now else _plan
 	_back_row("Your party", "Friends who may come see it in their list")
 	var list := _list()
 	for part: Array in [["title", "Title"], ["music", "Music"], ["mood", "Light"]]:
@@ -688,8 +691,10 @@ func _party_page() -> void:
 		for id: String in Protocol.PARTY[part[0]]:
 			_small(_ui.button(flow, Protocol.PARTY[part[0]][id], func() -> void:
 				plan[part[0]] = id
-				_game.link.share_home(true)
-				_net.throw_party(plan), plan[part[0]] == id and not now.is_empty()), 90)
+				if now:
+					_net.throw_party(plan)
+				else:
+					_fill(), plan[part[0]] == id), 90)
 	if now:
 		_note("Changes are heard and seen by everyone in your home at once. Remove a guest on their page under People.", list)
 		_ui.button(_body, "End the party", _net.throw_party.bind({}))
