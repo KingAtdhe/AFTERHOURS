@@ -165,8 +165,8 @@ jobs:
           for run in ../all/*; do
             to="$(basename "$run")"
             mkdir -p "$to"
-            cp "$run"/small/*.jpg "$run"/report.json "$run"/summary.md "$run"/errors.txt "$run"/exit_info.txt "$run"/state_*.json "$to"/ 2>/dev/null || true
-            grep -aE " godot|AndroidRuntime|DEBUG  |ActivityManager.*afterhours|lowmemorykiller" "$run/logcat.txt" | head -c 400000 > "$to/logcat_excerpt.txt" || true
+            cp "$run"/small/*.jpg "$run"/report.json "$run"/summary.md "$run"/errors.txt "$run"/exit_info.txt "$run"/state_*.json "$run"/stacks_*.txt "$to"/ 2>/dev/null || true
+            grep -aE " [Gg]odot|AndroidRuntime|DEBUG  |ActivityManager.*afterhours|lowmemorykiller" "$run/logcat.txt" | head -c 400000 > "$to/logcat_excerpt.txt" || true
           done
           git init -q -b agent/android-results
           git config user.name "github-actions[bot]"

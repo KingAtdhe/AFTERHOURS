@@ -31,6 +31,7 @@ func run() -> void:
 	await process_frame
 	levels(game)
 	await edges(game)
+	await fingers(game)
 	game.queue_free()
 	await process_frame
 	DirAccess.remove_absolute("user://life.json")
@@ -112,3 +113,18 @@ func edges(game) -> void:
 	safe.set_margins(0,0)
 	await process_frame
 	check(is_equal_approx(menu.global_position.x,before.x) and is_equal_approx(social.global_position.x,before.y),"HUD goes back when the phone is turned")
+
+
+## Two landings of one finger without a lift must not leave a camera finger behind:
+## it swallowed the lift of the next tap, so the first button after walking did nothing.
+func fingers(game) -> void:
+	game._play()
+	await process_frame
+	var stick = game.player._stick
+	for down in [true,true,false]:
+		var touch := InputEventScreenTouch.new()
+		touch.position = root.get_final_transform()*(stick.global_position+stick.size*.5)
+		touch.pressed = down
+		Input.parse_input_event(touch)
+		Input.flush_buffered_events()
+	check(game.player._finger == -1 and game.player._orbit.is_empty(),"no finger is left behind")

@@ -582,8 +582,7 @@ def online(p, server="10.0.2.2:8080"):
         time.sleep(1)
         p.shot("online_typing")
         d.key("ENTER")
-        time.sleep(1.5)
-        p.need(d.state()["fields"][0]["text"] == "", "the message was not sent")
+        d.until(lambda s: s["fields"][0]["text"] == "", "the message to be sent", 12)
         d.key("BACK")
         time.sleep(1)
         p.press("Account")
@@ -794,6 +793,9 @@ def main():
             if not d.pid() or not d.link:
                 print(d.last_words(), flush=True)
             failed += 1
+            if d.hang:
+                (out / ("stacks_%s.txt" % name)).write_text(d.hang)
+                d.hang = ""
             try:
                 p.shot("FAILED_" + name)
                 (out / ("state_%s.json" % name)).write_text(json.dumps(d.state(), indent=1))

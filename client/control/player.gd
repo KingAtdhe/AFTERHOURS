@@ -133,6 +133,15 @@ func _unhandled_input(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if not active:
 		return
+	# A finger that lands cannot still be holding something. Android may report two
+	# landings in a row; the leftover would swallow the next lift, and with it the first
+	# button pressed after walking.
+	if event is InputEventScreenTouch and event.pressed:
+		if _finger == event.index:
+			_finger = -1
+			_stick.reset()
+		_orbit.erase(event.index)
+		return
 	if event is InputEventScreenTouch and not event.pressed:
 		if _finger == event.index:
 			_finger = -1
