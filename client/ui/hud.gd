@@ -65,6 +65,15 @@ class Glyph extends Control:
 				_line([Vector2(8,7),Vector2(8,2),Vector2(12,2),Vector2(12,10)])
 				_line([Vector2(12,5),Vector2(16,5),Vector2(16,12),Vector2(19,9),Vector2(21,10),Vector2(20,12)])
 				_line([Vector2(1,15),Vector2(3,19),Vector2(7,22)])
+			"emotes":
+				draw_circle(Vector2(12,12),9.5,ink,false,1.9,true)
+				draw_arc(Vector2(12,12.5),5,0.35,PI-0.35,18,ink,1.9,true)
+				for x in [8.6,15.4]:
+					draw_circle(Vector2(x,9),1.35,ink,true,-1,true)
+			"settings":
+				for row: Array in [[5,8],[12,16],[19,10]]:
+					_line([Vector2(2,row[0]),Vector2(22,row[0])])
+					draw_circle(Vector2(row[1],row[0]),3.2,ink,true,-1,true)
 			"online":
 				for center in [Vector2(7,8),Vector2(17,8)]:
 					draw_circle(center,3.4,ink,false,1.9,true)
@@ -170,6 +179,9 @@ func _build_menu() -> void:
 	var play := _button(content,"play",Rect2(4,258,245,74))
 	_text(play,"Enter world",Rect2(26,0,170,74),23,INK,true)
 	_glyph(play,"play",188,24,26,INK)
+	var settings := _button(content,"settings",Rect2(265,258,170,74))
+	_glyph(settings,"settings",20,24,26,IVORY)
+	_text(settings,"Settings",Rect2(60,0,104,74),20,IVORY,true)
 
 func _build_game() -> void:
 	var menu := _button(_game,"menu",Rect2(24,22,66,66))
@@ -189,7 +201,7 @@ func _build_game() -> void:
 	_city.hide()
 	_tool("wardrobe","Wardrobe",1)
 	_tool("photo","Photo",2)
-	_tool("wave","Wave",3)
+	_tool("emotes","Emotes",3)
 	_tool("dance","Dance",4)
 
 func _tool(id: String, caption: String, index: int) -> Button:

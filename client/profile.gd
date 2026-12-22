@@ -18,6 +18,11 @@ var clothes := Garments.EMPTY.duplicate()
 ## Solo Credits, level and owned items.
 var life := preload("res://game/life.gd").new()
 var best_score:=0
+## Volumes and mute, and the emotes used last.
+const Audio := preload("res://game/audio.gd")
+var audio := Audio.DEFAULTS.duplicate()
+const Emotes := preload("res://actor/emotes.gd")
+var emotes := []
 
 func migrate(value:Variant):
 	if value is Dictionary:
@@ -58,6 +63,8 @@ func restore() -> void:
 		if typeof(data.get("best")) in [TYPE_FLOAT,TYPE_INT]:
 			best_score=clampi(int(data.best),0,3200)
 		low=data.get("low")==true
+		audio=Audio.sanitize(data.get("audio"))
+		emotes=Emotes.sanitize(data.get("emotes"))
 		worn=Accessories.sanitize(data.get("worn"))
 		clothes=Garments.sanitize(data.get("clothes"))
 		life.unpack(data.get("life"))
@@ -72,7 +79,7 @@ func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"homes":homes,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn,"clothes":clothes,"life":life.pack()}))
+	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"homes":homes,"audio":audio,"emotes":emotes,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn,"clothes":clothes,"life":life.pack()}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()
