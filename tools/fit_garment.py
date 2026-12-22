@@ -69,7 +69,7 @@ low_waist = lambda v: (v[:, 1] > .068) & (v[:, 1] < .562) & (abs(v[:, 2]) < .17)
 WAIST = ((0, .42, .575, 1), (0, .42, .527, 1))
 closed_top = lambda v: jacket_area(v) | (v[:, 1] > .60) & (v[:, 1] < .823) & (abs(v[:, 2]) < .17)  # his T-shirt reaches the neck
 MALE = {"varsity_jacket": dict(hide=closed_top), "oxford_shirt": dict(hide=closed_top), "joggers": dict(lift=WAIST, hide=low_waist), "straight_jeans": dict(lift=WAIST, hide=low_waist), "wide_trousers": dict(lift=WAIST, hide=low_waist), "cargo_trousers": dict(lift=WAIST, hide=low_waist),
-        "biker_jacket": dict(panel_top=(.015, .025), rough=.5, fine=1),
+        "biker_jacket": dict(panel_top=(.015, .025), fine=1),
         "hoodie": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1))), "knit_sweater": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1)))}
 
 def to_him(v, r):
@@ -419,7 +419,7 @@ def save(q, body, path):
     ibm = arr(f32(g.acc(j["skins"][0]["inverseBindMatrices"])), 5126, "MAT4")
     images = []
     for name, img in (("basecolor", q["base"]), ("normal", q["nm"]), ("rm", q["rm"])):
-        b = io.BytesIO(); img.save(b, "JPEG", quality=91); images.append(dict(name=name, mimeType="image/jpeg", bufferView=put(b.getvalue())))
+        file = path.with_name(f"{path.stem.split('_', 1)[1]}_{name}.jpg"); img.save(file, "JPEG", quality=91); images.append(dict(name=name, uri=file.name))  # shared by both fits
     j["skins"][0]["inverseBindMatrices"] = ibm
     j |= dict(accessors=acc, bufferViews=views, images=images, samplers=[{}], textures=[dict(source=i, sampler=0) for i in range(3)],
               materials=[dict(name=path.stem, doubleSided=True, normalTexture=dict(index=1), pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=2)))],
@@ -432,7 +432,7 @@ def save(q, body, path):
 
 def main(name, source, who="female"):
     him = who == "male"; r = RECIPES[name] | (MALE.get(name, {}) if him else {}); h = (lambda y: float(np.interp(y, *HIS_Y))) if him else (lambda y: y)
-    body = load(AVATARS / f"{who}-avatar-mobile.glb"); q = load(source); print(name)
+    body = load(AVATARS / f"{who}-avatar-mobile.glb"); q = load(source); whole = q["uv"], q["f"]; print(name)
     if r.get("back_panel"): add_back_panel(q, r.get("panel_top", (.055, .075)))
     if "smooth" in r:  # knit relief stays in the normal map; folded geometry does not survive fitting
         w, inv = np.unique(q["v"].round(5), axis=0, return_inverse=True); m = trimesh.Trimesh(w, inv.ravel()[q["f"]], process=False)
@@ -473,7 +473,8 @@ def main(name, source, who="female"):
     if "flatten" in r: q["base"] = flatten(q["base"], r["flatten"], r.get("tint"))
     m = trimesh.Trimesh(q["v"], q["f"], process=False); fixed = m.vertex_normals
     flip = np.einsum("ij,ij->i", fixed, q["n"]) < 0; q["n"] = np.where(flip[:, None], q["n"], fixed)
-    if fine: smooth_normals(q); q["base"] = pad(q["base"], q["uv"], q["f"])
+    if fine: smooth_normals(q)
+    q["base"] = pad(q["base"], *whole)
     weights(q, body, faces, len(body["g"].j["skins"][0]["joints"]), h(r["skirt"]) if "skirt" in r else None, h)
     if "sit" in r: seated(q, body, h(r["sit"]), h(.30) if r["slot"] == "bottom" else -1)
     hide = (covered(body, q) | r["hide"](from_him(v) if him else v)[body["f"]].all(1)) & faces
