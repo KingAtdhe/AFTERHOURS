@@ -7,7 +7,7 @@ Needs adb and the "Android test" export (docs/android.md). Every step saves a
 screenshot; a failed step is noted and the next one starts again from the world.
 Exit code 1 when a step failed, the game crashed or Godot reported an error.
 """
-import argparse, base64, io, json, math, re, subprocess, sys, time, traceback
+import argparse, json, math, re, subprocess, sys, time, traceback
 from pathlib import Path
 from device import ACTIVITY, PACKAGE, Device, Failed
 
@@ -615,26 +615,21 @@ def notch(p):
     time.sleep(3)
 
 
-def show(out):
-    """Small copies of the pictures in the job log, for readers who cannot open artifacts:
-    tests/android_steps/pictures.py turns a saved log back into files."""
+def small_copies(out):
+    """JPEG copies beside the full pictures, light enough to pass around."""
     try:
         from PIL import Image
     except ImportError:
         return
+    folder = out / "small"
+    folder.mkdir(exist_ok=True)
     for path in sorted(out.glob("*.png")):
         try:
             small = Image.open(path).convert("RGB")
         except OSError:
             continue
-        small.thumbnail((960, 960))
-        data = io.BytesIO()
-        small.save(data, "JPEG", quality=62)
-        text = base64.b64encode(data.getvalue()).decode()
-        print("PICTURE", path.stem)
-        for i in range(0, len(text), 2000):
-            print("P:" + text[i:i + 2000])
-    print("PICTURES END", flush=True)
+        small.thumbnail((1100, 1100))
+        small.save(folder / (path.stem + ".jpg"), quality=70)
 
 
 def small_targets(p, now, where):
@@ -649,7 +644,6 @@ def main():
     ask.add_argument("--out", default="android_run")
     ask.add_argument("--only", default="")
     ask.add_argument("--serial")
-    ask.add_argument("--log-pictures", action="store_true", help="print small copies of the pictures")
     ask.add_argument("--server", action="store_true", help="a room server listens on port 8080 of this computer")
     args = ask.parse_args()
     out = Path(args.out)
@@ -721,9 +715,7 @@ def main():
     (out / "report.json").write_text(json.dumps(p.report, indent=1))
     (out / "summary.md").write_text(summary(p.report, bad))
     print((out / "summary.md").read_text())
-    print("REPORT " + json.dumps(p.report))
-    if args.log_pictures:
-        show(out)
+    small_copies(out)
     sys.exit(1 if failed or bad else 0)
 
 

@@ -57,8 +57,16 @@ jobs:
       - name: Export the test APK
         run: |
           godot --headless --path client --import
-          godot --headless --path client --export-debug "Android test" "$PWD/build/test.apk"
-          ls -l build
+          godot --headless --path client --export-debug "Android test" "$PWD/build/large.apk"
+          shrink() { KEYSTORE_PASSWORD=android python3 tools/shrink_apk.py "$1" "$2" --build-tools "$ANDROID_HOME/build-tools/36.1.0" --keystore "$HOME/.android/debug.keystore"; }
+          shrink build/large.apk build/test.apk
+      - name: Check the player's APK
+        run: |
+          godot --headless --path client --export-debug Android "$PWD/build/player_large.apk"
+          KEYSTORE_PASSWORD=android python3 tools/shrink_apk.py build/player_large.apk build/player.apk --build-tools "$ANDROID_HOME/build-tools/36.1.0" --keystore "$HOME/.android/debug.keystore"
+          "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging build/player.apk | grep -E "^package|native-code|uses-permission|sdkVersion|targetSdk"
+          "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump xmltree --file AndroidManifest.xml build/player.apk | grep -iE "screenOrientation|configChanges|resizeable|windowSoftInput|cutout|enableOnBack" || true
+          if unzip -l build/player.apk | grep -q 'assets/probe'; then echo "::error::the probe is in the player's APK"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: test-apk
@@ -122,7 +130,7 @@ jobs:
         # On a branch, "[steps: first_start,home]" in the commit message shortens the course.
         run: |
           ONLY="${GIVEN:-$(printf '%s' "$MESSAGE" | sed -n 's/.*\[steps: *\([a-z_, ]*\)\].*/\1/p' | tr -d ' ')}"
-          python3 tests/android_steps/run.py --apk build/test.apk --out out --server --log-pictures --only "$ONLY"
+          python3 tests/android_steps/run.py --apk build/test.apk --out out --server --only "$ONLY"
       - name: Summary
         if: always()
         run: cat out/summary.md >> "$GITHUB_STEP_SUMMARY" || true
@@ -132,3 +140,34 @@ jobs:
           name: play-api${{ matrix.api }}
           path: out
           retention-days: 14
+  # Small pictures, log excerpts and numbers on a branch of their own, one commit,
+  # overwritten by every run. For readers who cannot reach the artifact storage.
+  results:
+    needs: play
+    if: always() && github.ref == 'refs/heads/agent/android' && needs.play.result != 'skipped' && needs.play.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: play-*
+          path: all
+      - name: Overwrite the results branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir results && cd results
+          for run in ../all/*; do
+            to="$(basename "$run")"
+            mkdir -p "$to"
+            cp "$run"/small/*.jpg "$run"/report.json "$run"/summary.md "$run"/errors.txt "$run"/exit_info.txt "$run"/state_*.json "$to"/ 2>/dev/null || true
+            grep -aE " godot|AndroidRuntime|DEBUG  |ActivityManager.*afterhours|lowmemorykiller" "$run/logcat.txt" | head -c 400000 > "$to/logcat_excerpt.txt" || true
+          done
+          git init -q -b agent/android-results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Android emulator run $GITHUB_RUN_ID"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/agent/android-results
