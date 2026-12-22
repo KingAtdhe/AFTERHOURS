@@ -462,7 +462,9 @@ func session() -> void:
 	play.did("wave")
 	game.command("shop")
 	play._process(0.01)
-	check(game.screen == "game" and life.credits == before and play.progress.value("wave") == 1 and not play.purse.visible, "solo progress rests online")
+	check(play.shop == null and game.social._tab == "Shop", "online the Shop button opens the online shop")
+	check(life.credits == before and play.progress.value("wave") == 1 and not play.purse.visible, "solo progress rests online")
+	game._play()
 	game.net.connected = false
 
 	game._save()
