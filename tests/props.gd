@@ -64,6 +64,11 @@ func _run() -> void:
 		if actor.find_children("Worn_necklace","BoneAttachment3D",true,false).size() != pair[1]:
 			return _fail("Necklace is wrong with %s"%[pair[0]])
 	actor.dress_studio({})
+	# The bodies kept out of sight must not bend the strap of the one in view.
+	actor.set_model("")
+	actor.wear({"back":"crossbody_bag"})
+	if (actor._rig.get_node("Strap") as MeshInstance3D).mesh.get_aabb().size.y < .42:
+		return _fail("The strap ends below the shoulder")
 	if Wearables.sanitize({"eyes":"cap","head":7,"back":"../x"}) != Wearables.EMPTY:
 		return _fail("Invalid wearables were accepted")
 	print("Props and wearables passed")
