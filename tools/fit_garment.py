@@ -35,7 +35,7 @@ jacket_area = lambda v: (v[:, 1] > .60) & (v[:, 1] < .778) & (abs(v[:, 2]) < .17
 RECIPES = {
     "wide_trousers": dict(slot="bottom", sit=.52, y0=.045, sy=.592, s=.66, x=-.010, gap=.004, one_layer=True, flatten=.35, hide=lambda v: (v[:, 1] > .068) & (v[:, 1] < .615) & (abs(v[:, 2]) < .17)),
     "biker_jacket": dict(slot="top", y0=.583, sy=.80, s=.84, x=0.0, gap=.007, over=["wide_trousers"],
-                         reach=(.125, .105, .499, .376), back_panel=True, rough=.42, under_hair=True,
+                         reach=(.125, .105, .499, .376), back_panel=True, panel_top=(.028, .042), unseen=.10, fine=1, rough=.42, under_hair=True,
                          hide=lambda v: (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .370) & (v[:, 1] > .70) | (v[:, 1] > .60) & (v[:, 1] < .68) & (abs(v[:, 2]) < .17)
                          | (v[:, 0] < -.005) & (v[:, 1] > .62) & (v[:, 1] < .835) & (abs(v[:, 2]) < .370)),
     "cargo_trousers": dict(slot="bottom", sit=.52, y0=.045, sy=.6, s=.52, sx=.70, x=-.010, gap=.004, one_layer=True, legs=.455, leg_width=.82,
@@ -443,9 +443,9 @@ def smooth_normals(q):
     for k in range(3): np.add.at(n, f[:, k], a)
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12; q["n"] = n[inv]
 
-def join_panel(q, lo, hi):
+def join_panel(q, mark):
     """The rim beside the back panel takes the panel's direction, or it glitters."""
-    a = trimesh.Trimesh(q["v"], q["f"], process=False); mine = ((q["f"] >= lo) & (q["f"] < hi)).all(1); f = q["f"][mine]; on = np.unique(f); n = np.zeros_like(q["v"]); np.add.at(n, f.ravel(), np.repeat(a.face_normals[mine], 3, 0)); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
+    a = trimesh.Trimesh(q["v"], q["f"], process=False); mine = mark[q["f"]].all(1); f = q["f"][mine]; on = np.unique(f); n = np.zeros_like(q["v"]); np.add.at(n, f.ravel(), np.repeat(a.face_normals[mine], 3, 0)); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
     d, i = cKDTree(q["v"][on]).query(q["v"]); w = np.clip(1.6 - d / .008, 0, 1)[:, None]; m = q["n"] * (1 - w) + n[on][i] * w; q["n"] = m / (np.linalg.norm(m, axis=1, keepdims=True) + 1e-9)
 
 def pad(img, uv, f):
@@ -605,6 +605,7 @@ def main(name, source, who="female"):
         q["n"] = np.asarray(m.vertex_normals)[inv.ravel()]
     if "cut" in r:  # a generated hand or anything else past the cuff
         q["f"] = q["f"][(np.abs(q["v"][q["f"]][..., 2]) < r["cut"]).all(1)]
+    if panel: q["uv"][panel[0]:, 0] += 10  # its mark: whole numbers do not change where a texture is read
     if "unseen" in r: drop_unseen(q, r["unseen"])  # less between the legs, where little is seen but all is needed
     her = load(AVATARS / "female-avatar-mobile.glb") if him else body
     place(q, r); onto_limbs(q, r, her)
@@ -661,7 +662,10 @@ def main(name, source, who="female"):
     m = trimesh.Trimesh(q["v"], q["f"], process=False); fixed = m.vertex_normals
     flip = np.einsum("ij,ij->i", fixed, q["n"]) < 0; q["n"] = np.where(flip[:, None], q["n"], fixed)
     if fine: smooth_normals(q)
-    if fine and panel: join_panel(q, *panel)
+    if panel:
+        mark = q["uv"][:, 0] > 5
+        if fine: join_panel(q, mark)
+        q["uv"][mark, 0] -= 10
     q["base"] = pad(q["base"], *whole)
     weights(q, body, faces, len(body["g"].j["skins"][0]["joints"]), h(r["skirt"]) if "skirt" in r else None, h, bool(fine) and r["slot"] == "top")
     if "sit" in r: seated(q, body, h(r["sit"]), h(.30) if r["slot"] == "bottom" else -1, .008 if r["slot"] == "bottom" else .020)
@@ -675,7 +679,7 @@ def main(name, source, who="female"):
         if not him: hide |= (v[body["f"]][..., 0] < -.028).all(1) & (v[body["f"]][..., 1] > .62).all(1) & (v[body["f"]][..., 1] < .84).all(1) & faces  # her hair falls over it
     pale = r["slot"] == "top" and not him and (v[body["f"]][..., 0] < -.028).all(1) & (v[body["f"]][..., 1] < .84).all(1) & (v[body["f"]][..., 1] > .62).all(1) & (sample(body["base"], body["uv"][body["f"]].mean(1)).mean(1) > 105)  # shirt between the strands
     if r["slot"] == "top" and faces.any():  # skin left out beside a collar ends in teeth, so the throat stays whole
-        c = sample(body["base"], body["uv"][body["f"]].mean(1)); t = v[body["f"]].mean(1); hide &= ~((him | (t[:, 0] > -.03)) & ((c[:, 0] > c[:, 2] + 24) & (c.mean(1) > 60) | (name not in SHIRTLESS) & (c.mean(1) > 70) & (t[:, 0] > (-.045 if him else -.02))) & (t[:, 1] > h(.79)) & (np.abs(t[:, 2]) < .085))
+        c = sample(body["base"], body["uv"][body["f"]].mean(1)); t = v[body["f"]].mean(1); hide &= ~((t[:, 0] > (np.where(t[:, 1] < h(.818), -.075, -1) if him and name == "biker_jacket" else -1 if him else -.03)) & ((c[:, 0] > c[:, 2] + 24) & (c.mean(1) > 60) | (name not in SHIRTLESS) & (c.mean(1) > 70) & (t[:, 0] > (-.045 if him else -.02))) & (t[:, 1] > h(.79)) & (np.abs(t[:, 2]) < .085))
     hide = hide | pale
     if name == "biker_jacket" and not him:  # its collar stands away from the back
         t = v[body["f"]]; hide |= (t[..., 0] < .006).all(1) & (t[..., 1] > .76).all(1) & (t[..., 1] < .845).all(1) & (np.abs(t[..., 2]) > .040).all(1) & (sample(body["base"], body["uv"][body["f"]].mean(1)).mean(1) > 105)
