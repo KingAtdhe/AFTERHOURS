@@ -1,3 +1,12 @@
+# 0.6.0 own people and being together
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| Character creator | tests/person.gd, rendered faces, figures and residents | Phone frame rate with several own people |
+| Moves for two, parties, gifts | tests/duets.gd, together.gd, server/test_room.py, two real clients | Real network delay; no public server |
+| Clothes in motion | tools/check_clipping | A few small overlaps, see docs/asset_pipeline.md |
+| Android | emulator course, docs/android.md | A real phone |
+
 # 0.5.0 full solo game
 
 | Area | Checked by | Not proven |
