@@ -33,11 +33,23 @@ def settle(v, f, label, turns=4):
 
 def main(work):
     work = Path(work); b = dict(np.load(work / "body.npz")); f = b["f"]; h = dict(np.load(work / "heads.npz"))
+    # The reduction left the cloth's edge folded over in places. Those patches are spread out flat again.
+    v = b["female"]; m = trimesh.Trimesh(v, f, process=False); n, c = m.face_normals, m.triangles_center
+    mid = np.column_stack([np.full(len(c), -.012), c[:, 1], np.where(c[:, 1] < .50, np.sign(c[:, 2]) * np.interp(c[:, 1], (.1, .3, .42, .5), (.098, .078, .064, .05)), 0)]); out = c - mid; out[:, 1] = 0; out /= np.linalg.norm(out, axis=1, keepdims=True) + 1e-9
+    fold = (np.einsum("ij,ij->i", n, out) < -.15) & (c[:, 1] > .53) & (c[:, 1] < .79) & (np.abs(c[:, 2]) < .058) & (np.abs(n[:, 1]) < .9); near = np.zeros(len(v), bool); near[f[fold]] = True
+    for _ in range(3): near[f[near[f].any(1)]] = True
+    near &= (v[:, 1] < .80) & (v[:, 1] > .10); print("folded faces", int(fold.sum()), "points spread out", int(near.sum()))
+    import scipy.sparse as sp
+    from scipy.sparse.linalg import spsolve
+    L = laplacian(len(v), f).tocsr(); i = np.flatnonzero(near); o = np.flatnonzero(~near)
+    for who in ("female", "male"): x = b[who].copy(); A = L[i]; x[i] = spsolve(A[:, i].tocsc(), -(A[:, o] @ x[o])); b[who] = x
     # Strap and hem edges of the generated base layer are smoothed away; the layer itself is painted.
     for who, crotch, neck, cut in (("female", .50, .824, .43), ("male", .425, .781, .345)):
         x = b[who]; L = laplacian(len(x), f); z = np.abs(x[:, 2]); up = np.clip((x[:, 1] - cut) / .03, 0, 1) * np.clip((neck - .004 - x[:, 1]) / .012, 0, 1) * np.clip((.135 - z) / .03, 0, 1); up[b["neck"]] = 0
         for _ in range(26):
             for by in (.55, -.50): x = x - (by * up)[:, None] * (L @ x)
+        fr = np.clip((x[:, 0] - .0) / .015, 0, 1) * np.clip((.055 - z) / .02, 0, 1) * np.clip(1 - np.abs(x[:, 1] - (.752 if who == "female" else .690)) / .045, 0, 1) ** .5  # the old neckline left a crease on the breastbone
+        for _ in range(40): x = x - (.5 * fr)[:, None] * (L @ x)
         print(who, "smoothed by up to %.4f" % np.linalg.norm(x - b[who], axis=1).max()); b[who] = x
     v = b["female"]; m = trimesh.Trimesh(v, f, process=False); n, c = m.face_normals, m.triangles_center; z = np.abs(c[:, 2]); side = (c[:, 2] > 0).astype(int)
     part = np.zeros(len(f), int); arm = (z > .115) & (c[:, 1] > .70); hand = arm & (z > .383); leg = (c[:, 1] < .505) & (z > .004) & ~arm; foot = c[:, 1] < .045

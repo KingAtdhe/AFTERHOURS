@@ -45,7 +45,32 @@ const ITEMS := {
 	"straight_jeans": {"slot":"bottom", "title":"Straight jeans", "price":140, "for":BOTH, "cloth":"4d7296", "keep":Vector2(.45,.85),
 		"colors":{"Indigo":"26365a","Washed black":"37383d","Ecru":"cfc5b0"}},
 	"cargo_trousers": {"slot":"bottom", "title":"Cargo trousers", "price":150, "level":2, "for":BOTH, "cloth":"5d6240",
-		"colors":{"Black":"2c2d2e","Khaki":"9b8a68","Steel":"5b656e"}}}
+		"colors":{"Black":"2c2d2e","Khaki":"9b8a68","Steel":"5b656e"}},
+	# What the Studio characters came with, for people of one's own (person.gd).
+	"white_tee": {"slot":"top", "title":"White T-shirt", "price":0, "person":true, "for":["female"], "tuck":{"female":.572}, "cloth":"e6e3e0",
+		"colors":{"Black":"2a2a2d","Rose":"d79aa0","Sky":"9fbcd8","Olive":"6d7250"}},
+	"teal_tee": {"slot":"top", "title":"Teal T-shirt", "price":0, "person":true, "for":["male"], "tuck":{"male":.50}, "cloth":"4b6b78",
+		"colors":{"White":"e6e3e0","Black":"2a2a2d","Rust":"9c4f31","Olive":"5f6446"}},
+	"black_jeans": {"slot":"bottom", "title":"Washed black jeans", "price":0, "person":true, "for":["female"], "cloth":"3a3b3e",
+		"colors":{"Indigo":"2c3d62","Light wash":"86a3bf","Ecru":"cfc5b0"}},
+	"indigo_jeans": {"slot":"bottom", "title":"Dark indigo jeans", "price":0, "person":true, "for":["male"], "cloth":"262a38",
+		"colors":{"Washed black":"37383d","Mid blue":"4d7296","Ecru":"cfc5b0"}},
+	"white_sneakers": {"slot":"shoes", "title":"White trainers", "price":0, "person":true, "for":["female"], "cloth":"dcdad8",
+		"colors":{"Black":"2b2b2e","Blush":"d9a6a4","Navy":"2a3a5e"}},
+	"court_sneakers": {"slot":"shoes", "title":"Court trainers", "price":0, "person":true, "for":["male"], "cloth":"d4d2d0",
+		"colors":{"Black":"2b2b2e","Forest":"33523f","Navy":"2a3a5e"}},
+	# The first clothes for bare arms and legs. bare: the legs show, so boots keep their shaft.
+	# lined: a dark lining instead of the light base layer. whole: worn without anything in the bottom slot.
+	"ribbed_top": {"slot":"top", "title":"Ribbed sleeveless top", "price":70, "person":true, "for":BOTH, "tuck":{"female":.585,"male":.520}, "cloth":"cfbfae",
+		"colors":{"White":"e9e6e1","Black":"29292c","Terracotta":"b0593d","Sage":"94a487"}},
+	"denim_shorts": {"slot":"bottom", "title":"Denim shorts", "price":80, "bare":true, "person":true, "for":BOTH, "cloth":"5f82a8", "keep":Vector2(.5,.9),
+		"colors":{"Indigo":"2a3a5c","Washed black":"3a3b40","Ecru":"d3cab6"}},
+	"chino_shorts": {"slot":"bottom", "title":"Chino shorts", "price":80, "bare":true, "person":true, "for":BOTH, "cloth":"c4b28e",
+		"colors":{"Navy":"2a3652","Olive":"62674a","Brick":"9a4f3c"}},
+	"pleated_skirt": {"slot":"bottom", "title":"Pleated skirt", "price":130, "bare":true, "lined":true, "person":true, "for":["female"], "cloth":"3a4a5c",
+		"colors":{"Black":"27272a","Camel":"b08a5c","Bordeaux":"64242f"}},
+	"summer_dress": {"slot":"top", "title":"Summer dress", "price":240, "lined":true, "level":2, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"c45448", "keep":Vector2(.45,.8),
+		"colors":{"Cornflower":"5673b4","Marigold":"d39a35","Forest":"33593f","Black":"2a2a2e"}}}
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}
@@ -88,12 +113,17 @@ static func dyed(id: String, original: Material, color: String) -> Material:
 		_dyed[key] = made
 	return _dyed[key]
 
-static func choices(slot: String, model: String) -> Array:
+## person: true for a person of one's own, who can wear everything made for the
+## body; the Studio characters keep to clothes that cover what is modelled in.
+static func choices(slot: String, model: String, person := false) -> Array:
 	var result := [""]
 	for id: String in ITEMS:
-		if ITEMS[id].slot == slot and model in ITEMS[id]["for"]:
+		if ITEMS[id].slot == slot and wearable(id,model,person):
 			result.append(id)
 	return result
+
+static func wearable(id: String, model: String, person: bool) -> bool:
+	return model in ITEMS[id]["for"] and (person or not ITEMS[id].has("person"))
 
 static func sanitize(value: Variant) -> Dictionary:
 	var result := EMPTY.duplicate()
@@ -104,10 +134,12 @@ static func sanitize(value: Variant) -> Dictionary:
 				result[slot] = id
 	return result
 
-static func worn_ids(model: String, wanted: Dictionary) -> Array[String]:
+static func worn_ids(model: String, wanted: Dictionary, person := false) -> Array[String]:
 	var worn: Array[String] = []
 	for slot: String in EMPTY:
-		if wanted.get(slot,"") in choices(slot,model) and wanted.get(slot,"") != "":
+		if wanted.get(slot,"") in choices(slot,model,person) and wanted.get(slot,"") != "":
+			if slot == "bottom" and not worn.is_empty() and ITEMS[worn[0]].has("whole"):
+				continue
 			worn.append(wanted[slot])
 	return worn
 
@@ -123,7 +155,7 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 			body = item
 	if not body:
 		return []
-	var worn := worn_ids(model,wanted)
+	var worn := worn_ids(model,wanted,body.has_meta("part"))
 	if not body.has_meta("part"): # a person of one's own is already undressed there by person.gd
 		if not body.has_meta("whole"):
 			body.set_meta("whole",body.mesh)
@@ -137,7 +169,7 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 		cloth.name = "Garment_"+id
 		cloth.set_meta("garment",id)
 		cloth.mesh = _tucked(source.mesh,id,ITEMS[worn[0]].tuck[model],model) if ITEMS[id].slot == "bottom" and ITEMS[worn[0]].slot == "top" else source.mesh
-		if ITEMS[id].slot == "shoes" and wanted.get("bottom","") in worn:
+		if ITEMS[id].slot == "shoes" and wanted.get("bottom","") in worn and not ITEMS[wanted.bottom].has("bare"):
 			cloth.mesh = _tucked(source.mesh,id,SHAFT[model],model,false)
 		cloth.skin = source.skin
 		cloth.material_override = dyed(id,source.mesh.surface_get_material(0),dyes.get(id,""))

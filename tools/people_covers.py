@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Which triangles of the shared body every garment hides.
+
+python tools/people_covers.py <work folder> <out.json>
+godot --headless --path client -s ../tools/build_covers.gd -- <out.json>
+Run it again after a garment was added or fitted anew. It is the counterpart of
+the *_mask.png files, which belong to the Studio characters with their own clothes.
+"""
+import json, sys
+from pathlib import Path
+import numpy as np, trimesh
+sys.path.insert(0, str(Path(__file__).parent))
+from fit_garment import OUT, RECIPES as BOUGHT, MALE, HIS_Y, from_him, load, covered
+
+from people_clothes import RECIPES as OWN
+RECIPES = BOUGHT | OWN
+
+def main(work, out):
+    result = {}
+    for who in ("female", "male"):
+        b = np.load(Path(work) / f"body_{who}.npz"); body = dict(v=b["v"], f=b["f"]); v, f = b["v"], b["f"]; him = who == "male"; h = (lambda y: float(np.interp(y, *HIS_Y))) if him else (lambda y: y); w, inv = np.unique(v.round(5), axis=0, return_inverse=True); adj = trimesh.Trimesh(w, inv.ravel()[f], process=False).face_adjacency
+        for path in sorted(OUT.glob(f"{who}_*.glb")):
+            name = path.stem[len(who) + 1:]; r = RECIPES.get(name, {}) | (MALE.get(name, {}) if him else {}); q = load(path); hide = covered(body, q)
+            if r.get("slot") == "shoes": hide = (v[f][..., 1] < h(.062)).all(1) | hide & (v[f][..., 1] < h(r["top"]) - .006).all(1)
+            else:
+                if "hide" in r: hide |= r["hide"](from_him(v) if him else v)[f].all(1)
+                if "bare" in r: hide &= (v[f][..., 1] > h(r["bare"])).all(1)
+                hide &= (v[f][..., 1].mean(1) < h(.775)) | covered(body, q, .016)  # inside an open collar the neck stays
+                hide &= (np.abs(v[f][..., 2]) < (.366 if him else .374)).all(1)
+            for _ in range(3): n = np.bincount(adj.ravel(), hide[adj[:, ::-1].ravel()], len(f)); hide = (hide | (n >= 2.9)) & ~(n < .5)  # no single triangles left over
+            bits = np.packbits(hide, bitorder="little"); result[f"{who}_{name}"] = bits.tolist(); print(who, name, int(hide.sum()), "of", len(f))
+    Path(out).write_text(json.dumps(result))
+
+if __name__ == "__main__": main(*sys.argv[1:3])

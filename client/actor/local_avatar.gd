@@ -92,7 +92,7 @@ func _apply_worn() -> void:
 	if id in ["female","male"]:
 		var custom := Person.sanitize(person,id) if _imported_person else {}
 		if not custom.is_empty():
-			Person.apply(_imported,id,custom,Garments.worn_ids(id,clothes))
+			Person.apply(_imported,id,custom,Garments.worn_ids(id,clothes,true))
 		_drapes = Garments.apply(_imported,id,clothes,dyes)
 	Accessories.apply(self,rig,id,worn)
 	_bag = null

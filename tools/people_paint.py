@@ -36,7 +36,7 @@ def spread(img, on):
     """Carry values past the edges of the islands."""
     i = distance_transform_edt(~on, return_distances=False, return_indices=True); return img[i[0], i[1]]
 
-def vertex_normals(v, f): return np.array(trimesh.Trimesh(v, f, process=False).vertex_normals)
+def vertex_normals(v, f): return np.nan_to_num(np.array(trimesh.Trimesh(v, f, process=False).vertex_normals))
 
 def tangents(v, f, uv, n):
     """Per corner, smoothed over each point; relief is stored against exactly these."""
@@ -141,8 +141,8 @@ def main(raw, work, quick=False):
             if name != "base": good *= 1 - ease((p[..., 1] - eyes[0][3][:, 1].max() - .001) / .003)  # above the lids only plain skin: hair hung there
         KEEP[name] = d.copy()
         if name in ("male", "female"):  # mouth and jaw of the Studio pictures are low and stained: take those of the clean heads
-            w = ease((eyes[0][1][:, 1].mean() - (eyes[0][1][:, 1].mean() - my) * (.60 if name == "male" else 1.30) - p[..., 1]) / .006); w = np.where(on, w, 0)[..., None]; d = d * (1 - w) + KEEP["base" if name == "male" else "asi"] * w / {"female": .72, "male": .62}[name]; good = np.maximum(good, w[..., 0] * ease((p[..., 1] - CUT[who] - .006) / .020))
-        calm = {"afr": .75, "female": .72, "male": .62}.get(name, 1.0); scale = .0 + good[..., None]; d = np.clip(d * calm, -1.6, .45) * scale; d = spread(d, on); rgb = np.clip(REF * np.exp(d), 0, 255); alpha = spread(brow * ((good > .3) | (name in BROWS)), on) * 255
+            w = ease((eyes[0][1][:, 1].mean() - (eyes[0][1][:, 1].mean() - my) * (.60 if name == "male" else 1.30) - p[..., 1]) / .006); w = np.where(on, w, 0)[..., None]; d = d * (1 - w) + KEEP["base" if name == "male" else "asi"] * w / {"female": .50, "male": .55}[name]; good = np.maximum(good, w[..., 0] * ease((p[..., 1] - CUT[who] - .006) / .020))
+        calm = {"afr": .75, "female": .50, "male": .55}.get(name, 1.0); scale = .0 + good[..., None]; d = np.clip(d * calm, -1.6, .45) * scale; d = spread(d, on); rgb = np.clip(REF * np.exp(d), 0, 255); alpha = spread(brow * ((good > .3) | (name in BROWS)), on) * 255
         out = np.dstack([rgb, alpha]).astype(np.uint8); Image.fromarray(out, "RGBA").save(OUT / f"face_{name}.png")
         crown = 1 if name == "afr" else ease((eyes[0][4][:, 1].max() + .022 - p[..., 1]) / .012); nm[..., :2] *= (good * crown * (1 - .6 * hole[..., 0]))[..., None]; nm = np.dstack([gaussian_filter(nm[..., c], .7) for c in range(3)]); nm /= np.linalg.norm(nm, axis=2, keepdims=True) + 1e-9; Image.fromarray(((spread(nm, on) * [1, 1, 1] * .5 + .5) * 255).astype(np.uint8)).save(OUT / f"face_{name}_n.png")
     b = dict(np.load(work / "body_uv.npz")); f, uv = b["f"], b["uv"]; T, B = texels(uv, f, size); on = T >= 0; p = np.zeros((*T.shape, 3)); p[on] = np.einsum("ij,ijk->ik", B[on], b["female"][f[T[on]]]); inside = np.full(T.shape, -.05); inside[on] = base_layer(p[on]); n = np.zeros_like(p); vn = vertex_normals(b["female"], f); n[on] = np.einsum("ij,ijk->ik", B[on], vn[f[T[on]]])
