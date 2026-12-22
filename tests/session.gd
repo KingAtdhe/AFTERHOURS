@@ -79,6 +79,12 @@ func run():
 	for spot in game.BEACH:
 		game.player.position=game.BEACH[spot]
 		game._track()
+	game.command("map")
+	game.atlas.travel.emit("roof")
+	await frame("roof")
+	for spot in game.ROOF:
+		game.player.position=game.ROOF[spot]
+		game._track()
 	game.command("home")
 	await frame("home")
 	if game.avatar.imported_model_available("female"):
@@ -127,6 +133,6 @@ func run():
 	await frame("return")
 	var loaded=load("res://profile.gd").new()
 	loaded.restore()
-	assert(loaded.stamps.size()==game.SPOTS.size()+game.BEACH.size() and loaded.look.eyes==2 and loaded.look.top==2)
+	assert(loaded.stamps.size()==game.SPOTS.size()+game.BEACH.size()+game.ROOF.size() and loaded.look.eyes==2 and loaded.look.top==2)
 	print("SESSION PASS")
 	quit()

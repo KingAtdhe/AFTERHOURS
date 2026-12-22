@@ -25,9 +25,12 @@ PROPS = {
     "food_cart": ("z", 2.3, None, .45), "scooter": ("y", 1.85, None, .3),
     "fountain": ("x", 3.1, 0, .75), "arcade_machine": ("z", 1.82, None, .35),
     "bed_platform": ("x", 2.08, 0, .5), "armchair": ("x", .88, 0, .5), "loveseat": ("x", 1.7, None, .35), "bookshelf": ("z", 2.0, None, .4),
-    "record_console": ("x", 2.0, 0, .35), "paradise": ("z", 1.5, 0, .4), "vanity": ("x", 1.05, None, .3), "dining_chair": ("z", .84, 0, .45)}
+    "record_console": ("x", 2.0, 0, .35), "paradise": ("z", 1.5, 0, .4), "vanity": ("x", 1.05, None, .3), "dining_chair": ("z", .84, 0, .45),
+    "sun_lounger": ("y", 2.0, 0, .55), "motor_boat": ("y", 5.2, None, .25),
+    "terrace_sofa": ("x", 1.9, None, .5), "back_bar": ("x", 3.0, None, .25),
+    "clothes_rail": ("x", 1.6, None, .5)}
 # Squeezed front to back to fit where it stands.
-DEPTH = {"bar_counter": .62}
+DEPTH = {"bar_counter": .62, "back_bar": .5, "clothes_rail": .7}
 # The crown is kept as modelled; only the bare trunk below this share of the
 # height is lengthened, so people and the camera fit underneath.
 TRUNK = {"palm": (.20, 4.6)}

@@ -1,0 +1,224 @@
+extends Node3D
+## One resident: a Studio character with their own clothes and colours, who
+## walks a given path, stays at a hangout, sits, dances and waves.
+
+const Avatar := preload("res://actor/local_avatar.gd")
+const PACE := 1.12
+## Mean brightness of the model's own top, trousers and hair (tools/region_mask.py).
+const USUAL := {"female":Vector3(.757,.192,.147), "male":Vector3(.350,.155,.153)}
+
+var person: Dictionary
+var avatar := Avatar.new()
+var body := StaticBody3D.new()
+var path := PackedVector3Array()
+var spot := {}
+var state := "stay"        # stay, walk, sitting, rising
+var action := ""
+var speed := 0.0
+var facing := 0.0
+var left := 3.0            # seconds left at this hangout
+var greet := 0.0           # seconds of waving left
+var greeted := 0.0         # seconds until the next greeting
+var stuck := 0.0
+var busy := false          # in conversation
+var look_at_player := false
+var shown := true
+var every := 1
+var _slide := 0.0
+var _from := Transform3D.IDENTITY
+var _seat := Transform3D.IDENTITY
+var _tag := Label3D.new()
+var _player: AnimationPlayer
+var _owed := 0.0
+var _frame := 0
+
+
+func setup(data: Dictionary) -> void:
+	person = data
+	name = data.name
+	add_child(avatar)
+	avatar.set_model(data.model)
+	_dress()
+	for player: AnimationPlayer in avatar.find_children("*","AnimationPlayer",true,false):
+		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		_player = player
+	var hull := CapsuleShape3D.new()
+	hull.radius = .27
+	hull.height = 1.7
+	var shape := CollisionShape3D.new()
+	shape.shape = hull
+	shape.position.y = .85
+	body.add_child(shape)
+	# Layer 2: the player is stopped, the camera arm and ground checks are not.
+	body.collision_layer = 2
+	body.collision_mask = 0
+	add_child(body)
+	_tag.text = "%s\nCity resident"%data.name
+	_tag.font_size = 40
+	_tag.pixel_size = .0032
+	_tag.outline_size = 10
+	_tag.outline_modulate = Color("10131dcc")
+	_tag.modulate = Color("fff9eb")
+	_tag.position.y = 2.0
+	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_tag.hide()
+	add_child(_tag)
+	_shadow()
+	_player.advance(randf()*3.0)
+
+
+func _dress() -> void:
+	var items := {}
+	for slot: String in ["top","bottom"]:
+		var wanted: String = person[slot]
+		items[slot] = wanted if wanted in Avatar.Garments.choices(slot,person.model) else ""
+	avatar.dress_studio(items)
+	avatar.wear(person.worn)
+	for mesh: MeshInstance3D in avatar.get_node("ImportedAvatar").find_children("*","MeshInstance3D",true,false):
+		if mesh.skin and not mesh.has_meta("garment"):
+			var original := mesh.mesh.surface_get_material(0) as BaseMaterial3D
+			var tint := ShaderMaterial.new()
+			tint.shader = preload("res://actor/region_tint.gdshader")
+			tint.set_shader_parameter("albedo",original.albedo_texture)
+			tint.set_shader_parameter("surface",original.roughness_texture)
+			tint.set_shader_parameter("relief",original.normal_texture)
+			tint.set_shader_parameter("regions",load("res://assets/avatars/%s_regions.png"%person.model))
+			tint.set_shader_parameter("usual",USUAL[person.model])
+			tint.set_shader_parameter("skin",person.skin)
+			for part: String in person.paint:
+				tint.set_shader_parameter(part,Color(person.paint[part]))
+			mesh.material_override = tint
+
+
+func _shadow() -> void:
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(0,0,0,.42),Color(0,0,0,0)])
+	var image := GradientTexture2D.new()
+	image.gradient = fade
+	image.fill = GradientTexture2D.FILL_RADIAL
+	image.fill_from = Vector2(.5,.5)
+	image.fill_to = Vector2(1,.5)
+	image.width = 48
+	image.height = 48
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = image
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(.95,.95)
+	plane.material = mat
+	var node := MeshInstance3D.new()
+	node.mesh = plane
+	node.position.y = .022
+	node.name = "Contact"
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+func grounded() -> bool:
+	return state in ["stay","walk"]
+
+
+func walk(points: PackedVector3Array, where: Dictionary) -> void:
+	path = points
+	spot = where
+	state = "walk"
+	action = ""
+	stuck = 0.0
+
+
+func sit(pose: Transform3D) -> void:
+	_from = global_transform
+	_seat = pose
+	_slide = 0.0
+	state = "sitting"
+	action = "sit"
+	speed = 0.0
+	body.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func rise() -> void:
+	state = "rising"
+	action = ""
+	_slide = 0.0
+
+
+## Moves and turns. Returns true when a walk has just ended.
+func step(delta: float, blocked: bool, player: Vector3) -> bool:
+	greet = maxf(0.0,greet-delta)
+	greeted = maxf(0.0,greeted-delta)
+	var arrived := false
+	match state:
+		"sitting":
+			_slide = minf(1.0,_slide+delta/.7)
+			global_transform = _from.interpolate_with(_seat,smoothstep(0.0,1.0,_slide))
+			facing = rotation.y
+		"rising":
+			_slide = minf(1.0,_slide+delta/.7)
+			global_transform = _seat.interpolate_with(_from,smoothstep(0.0,1.0,_slide))
+			if _slide >= 1.0:
+				state = "stay"
+				global_position.y = 0.0
+				facing = rotation.y
+				body.process_mode = Node.PROCESS_MODE_INHERIT
+		_:
+			var want := facing
+			var goal := 0.0
+			if busy or greet > 0.0 or look_at_player:
+				var to := player-global_position
+				if Vector2(to.x,to.z).length() > .1:
+					want = atan2(-to.x,-to.z)
+			elif state == "walk" and not path.is_empty():
+				var to := path[0]-global_position
+				to.y = 0.0
+				var gap := to.length()
+				if gap < .06:
+					path.remove_at(0)
+				if path.is_empty():
+					arrived = true
+				else:
+					want = atan2(-to.x,-to.z) if gap > .02 else facing
+					var off := absf(angle_difference(facing,want))
+					if not blocked and off < 1.0:
+						goal = PACE*(1.0-.6*off)
+						if path.size() == 1:
+							goal = minf(goal,.35+gap*1.6)
+			elif state == "stay" and spot.has("yaw"):
+				want = spot.yaw
+			facing = lerp_angle(facing,want,1.0-exp(-6.0*delta))
+			rotation.y = facing
+			speed = move_toward(speed,goal,3.2*delta)
+			if state == "walk" and not path.is_empty() and speed > 0.0 and not busy:
+				# Follow the checked line exactly; only the body turns smoothly.
+				var to := path[0]-global_position
+				to.y = 0.0
+				global_position += to.limit_length(speed*delta)
+			global_position.y = 0.0
+	return arrived
+
+
+## Runs the animation; far residents get fewer, longer steps.
+func animate(delta: float) -> void:
+	visible = shown
+	if not shown:
+		return
+	_owed += delta
+	_frame += 1
+	if _frame%every:
+		return
+	var doing := action
+	if greet > 0.0 and state != "sitting" and action != "dance":
+		doing = "wave"
+	avatar.animate(speed if speed > .16 else 0.0,"" if speed > .16 else doing,_owed)
+	_player.advance(_owed)
+	_owed = 0.0
+
+
+func set_near(near: bool) -> void:
+	_tag.visible = near and not busy
+
+
+func set_shadow(real: bool) -> void:
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if real else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for mesh: GeometryInstance3D in avatar.find_children("*","GeometryInstance3D",true,false):
+		mesh.cast_shadow = mode
