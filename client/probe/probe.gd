@@ -198,6 +198,7 @@ func _state() -> Dictionary:
 				entry.value = node.value
 			else:
 				entry.off = node.disabled
+				entry.held = node.is_pressed()
 			buttons.append(entry)
 	var labels: Array = []
 	for label: Label in get_tree().root.find_children("*","Label",true,false):

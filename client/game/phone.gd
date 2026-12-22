@@ -37,6 +37,15 @@ func _process(delta: float) -> void:
 		audio.apply(audio.settings)
 
 
+## Android 16 reports one press of Back twice, which closed two screens at once.
+var _back_at := -1000
+func first_back() -> bool:
+	var now := Time.get_ticks_msec()
+	var fresh := now-_back_at > 150
+	_back_at = now
+	return fresh
+
+
 func leave() -> void:
 	if _activity:
 		_activity.moveTaskToBack(true)

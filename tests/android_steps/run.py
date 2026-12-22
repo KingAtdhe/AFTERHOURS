@@ -73,9 +73,18 @@ class Play:
             time.sleep(.25)
         else:
             raise Failed("no button '%s'" % words)
+        self.d.ask("touches")
         self.d.tap(button["at"])
         if until:
-            return self.d.until(until, what or "'%s' to work" % words, wait)
+            try:
+                return self.d.until(until, what or "'%s' to work" % words, wait)
+            except Failed:
+                after = self.find(words) or {}
+                self.note("'%s' at %s did nothing; the game saw %s; button held %s" % (words, button["at"], self.d.ask("touches"), after.get("held")))
+                self.d.tap(button["at"])
+                time.sleep(4)
+                self.note("a second tap: %s, %s" % ("works" if until(self.d.state()) else "nothing", self.d.ask("touches")))
+                raise
         time.sleep(.6)
         return self.d.state()
 
@@ -795,7 +804,7 @@ def main():
                     p.world()
                 except Exception as again:
                     print("   no way back:", again, flush=True)
-        if name == "first_steps":
+        if fn is STEPS[0] or [name] == only[:1]:
             if d.link and d.screen_driver():
                 d.connect()
                 print("   touch screen driver:", d.driver, d.reach, d.size, d.turned)

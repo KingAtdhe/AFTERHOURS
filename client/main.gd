@@ -538,7 +538,7 @@ func _process(delta):
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_PAUSED and room:
 		_save()
-	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and phone.first_back():
 		if screen=="menu" and not cover.busy:
 			_save()
 			phone.leave()
