@@ -106,12 +106,19 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 		var visual := (load("res://assets/props/%s.glb"%item) as PackedScene).instantiate() as Node3D
 		holder.add_child(visual)
 		visual.transform = (to_rig*rig.get_bone_global_rest(bone)).affine_inverse()*place*visual.transform
+		if ITEMS[item].has("strap"):
+			# Lifted by lift_bag() while sitting, when the lap comes up to it.
+			holder.set_meta("rest",visual.transform)
+			holder.set_meta("lift",(to_rig*rig.get_bone_global_rest(bone)).affine_inverse().basis*Vector3(0,.075,-.085))
 		if not strap.is_empty():
 			var band := MeshInstance3D.new()
 			band.name = "Strap"
 			band.mesh = strap.mesh
 			band.transform = (to_rig*rig.get_bone_global_rest(bone)).affine_inverse()
 			holder.add_child(band)
+
+static func lift_bag(holder: Node3D, amount: float) -> void:
+	(holder.get_child(0) as Node3D).transform = (holder.get_meta("rest") as Transform3D).translated(holder.get_meta("lift")*amount)
 
 ## Hair inside a hat would show through it. Everything of the head above the
 ## brim is under the hat anyway, so it is left out while the hat is worn.
@@ -184,7 +191,7 @@ static func _strap(rig: Skeleton3D, to_rig: Transform3D, model: String, fit: Arr
 					var b := index[t+(e+1)%3]
 					if (side[a] > 0.0) != (side[b] > 0.0):
 						var p := points[a].lerp(points[b],side[a]/(side[a]-side[b]))
-						if absf(p.x) < .205 and p.y > low.y-.09 and p.y < top.y+reach:
+						if absf(p.x) < .205 and p.y > low.y-.03 and p.y < top.y+reach:
 							cut.append(Vector2(run.dot(Vector2(p.x,p.y)-top),p.z))
 	var hull := Geometry2D.convex_hull(cut)
 	var line: Array = Geometry2D.offset_polygon(hull,.007,Geometry2D.JOIN_ROUND)

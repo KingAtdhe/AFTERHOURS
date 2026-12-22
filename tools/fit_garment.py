@@ -41,22 +41,22 @@ RECIPES = {
     "hoodie": dict(slot="top", y0=.475, sy=.74, s=.74, sx=.70, x=-.018, gap=.006, one_layer=True, over=["wide_trousers", "cargo_trousers"], flatten=.75,
                    reach=(.155, .114, .499, .394), sleeves=.72, rough=.85, fine=3, bare=.535, hair_inside=.815, hide=pullover_area),
     "knit_sweater": dict(slot="top", y0=.488, sy=.655, s=.66, sx=.60, x=-.018, gap=.006, over=["wide_trousers", "cargo_trousers"],
-                         reach=(.185, .120, .499, .394), sleeves=.68, smooth=22, rough=.9, fine=4, unseen=True, bare=.545, hair_inside=.815, hide=pullover_area),
+                         reach=(.185, .120, .499, .394), sleeves=.68, smooth=22, rough=.9, fine=4, unseen=.14, bare=.545, hair_inside=.815, hide=pullover_area),
     "long_coat": dict(slot="top", y0=.300, sy=.619, s=.80, x=-.018, gap=.007, one_layer=True, over=["wide_trousers", "cargo_trousers"], flatten=.9, tint=(66, 67, 71),
-                      reach=(.150, .120, .499, .394), sleeves=1.0, rough=.85, under_hair=True, skirt=.50, flare=.12, fine=2, sit=.54,
+                      reach=(.150, .120, .499, .394), sleeves=1.0, rough=.85, under_hair=True, skirt=.50, flare=.18, fine=2, sit=.54,
                       hide=lambda v: (v[:, 1] > .325) & (v[:, 1] < .70) & (abs(v[:, 2]) < .17) | (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .389) & (v[:, 1] > .70)
                       | (v[:, 0] < -.005) & (v[:, 1] > .60) & (v[:, 1] < .835) & (abs(v[:, 2]) < .389)),
-    "denim_jacket": dict(slot="top", unseen=True, y0=.535, sy=.478, s=.62, sx=.60, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.57,
+    "denim_jacket": dict(slot="top", unseen=.14, y0=.535, sy=.478, s=.62, sx=.60, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.57,
                          reach=(.225, .130, .499, .394), sleeves=.85, rough=.75, under_hair=True, hide=jacket_area),
-    "varsity_jacket": dict(slot="top", unseen=True, y0=.545, sy=.60, s=.66, sx=.63, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.58,
+    "varsity_jacket": dict(slot="top", unseen=.14, y0=.545, sy=.60, s=.66, sx=.63, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.58,
                            reach=(.185, .125, .499, .394), sleeves=.95, rough=.7, under_hair=True, hide=jacket_area),
-    "blazer": dict(slot="top", unseen=True, y0=.500, sy=.42, s=.50, sx=.48, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.545,
+    "blazer": dict(slot="top", unseen=.14, y0=.500, sy=.42, s=.50, sx=.48, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.545,
                    reach=(.275, .130, .499, .394), sleeves=.80, rough=.85, under_hair=True, hide=jacket_area),
-    "oxford_shirt": dict(slot="top", unseen=True, y0=.508, sy=.585, s=.72, sx=.67, x=-.012, gap=.006, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.55,
+    "oxford_shirt": dict(slot="top", unseen=.14, y0=.508, sy=.585, s=.72, sx=.67, x=-.012, gap=.006, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.55,
                          reach=(.175, .118, .499, .394), sleeves=.80, rough=.8, flatten=.5, tint=(243, 242, 239), under_hair=True, hide=jacket_area),
-    "joggers": dict(slot="bottom", sit=.52, unseen=True, y0=.045, sy=.6, s=.60, sx=.62, x=-.006, gap=.004, legs=.455, fine=2,
+    "joggers": dict(slot="bottom", sit=.52, unseen=.04, y0=.045, sy=.6, s=.60, sx=.62, x=-.006, gap=.004, legs=.455, fine=2,
                     ymap=((0, .67, .998), (.050, .452, .637)), rough=.9, hide=trouser_area),
-    "straight_jeans": dict(slot="bottom", sit=.52, unseen=True, y0=.045, sy=.6, s=.62, sx=.66, x=-.006, gap=.004, legs=.455, fine=2,
+    "straight_jeans": dict(slot="bottom", sit=.52, unseen=.04, y0=.045, sy=.6, s=.62, sx=.66, x=-.006, gap=.004, legs=.455, fine=2,
                            ymap=((0, .70, .998), (.045, .452, .637)), rough=.8, hide=trouser_area)}
 
 # Heights on the woman and the same anatomy on the man; likewise along the arm.
@@ -274,14 +274,14 @@ def welded(q):
     w, inv = np.unique(q["v"].round(5), axis=0, return_inverse=True); inv = inv.ravel(); f = inv[q["f"]]
     return w, inv, f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
 
-def close_gaps(q, longest=.35):
+def close_gaps(q, longest=.35, within=(0, 1)):
     """Fill small holes the low-poly step or the lining left, never the neck, cuffs or hem."""
     w, inv, f = welded(q); e = np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, n = np.unique(e, axis=0, return_counts=True); rim = u[n == 1]
     first = np.full(len(w), -1); first[inv[::-1]] = np.arange(len(inv))[::-1]; made = 0
     for loop in trimesh.graph.connected_components(rim, min_len=3):
         own = rim[np.isin(rim, loop).all(1)]; size = np.linalg.norm(w[own[:, 0]] - w[own[:, 1]], axis=1).sum()
-        z = abs(w[loop].mean(0)[2])
-        if size > longest or z > .33 or z < .06 and size > .16: continue
+        z, y = abs(w[loop].mean(0)[2]), w[loop].mean(0)[1]
+        if size > longest or z > .33 or z < .06 and size > .16 or not within[0] < y < within[1]: continue
         mid = len(q["v"]); a = first[own[0, 0]]; at = np.arange(len(loop)) + mid + 1; where = dict(zip(loop, at)); src = first[loop]
         q["v"] = np.vstack([q["v"], w[loop].mean(0), w[loop]]); q["n"] = np.vstack([q["n"], q["n"][src].mean(0), q["n"][src]]); q["uv"] = np.vstack([q["uv"], np.tile(q["uv"][a], (len(loop) + 1, 1))])
         tri = np.array([[mid, where[i], where[j]] for i, j in own]); m = np.cross(q["v"][tri[:, 1]] - q["v"][tri[:, 0]], q["v"][tri[:, 2]] - q["v"][tri[:, 0]])
@@ -297,6 +297,9 @@ def ease_folds(q, push, rounds):
         still = deg == 0; still[u[n == 1]] = True; x = w.copy()
         for _ in range(3):
             for by in (.5, -.47): d = mean(x) - x; d[still] = 0; x = x + by * d
+        # Hems and cuffs: even out single points along the edge itself.
+        edge = u[n == 1]; edge = np.vstack([edge, edge[:, ::-1]]); num = np.bincount(edge[:, 0], minlength=len(w)); on = num == 2
+        along = np.column_stack([np.bincount(edge[:, 0], x[edge[:, 1], c], len(w)) for c in range(3)]) / np.maximum(num, 1)[:, None]; x[on] = .6 * x[on] + .4 * along[on]
         q["v"] = x[inv]; push()
 
 def smooth_normals(q):
@@ -375,7 +378,7 @@ def seated(q, body, top, low=0, near=.008, slack=.2):
     mean = lambda a: np.column_stack([np.bincount(e[:, 0], a[e[:, 1], k], len(w)) for k in range(3)]) / deg[:, None]
     for k in range(30):
         p, d, t = nearest(legs, x); out = np.einsum("ij,ij->i", x - p, legs.face_normals[t]) < 0; way = (x - p) / (d[:, None] + 1e-9)
-        goal = np.where(out, -d - near, np.maximum(d - near, 0) * (1 - slack) * .35); mv = -way * goal[:, None]; mv[out] = -way[out] * -(d[out] + near)[:, None]
+        goal = np.maximum(d - near, 0) * (1 - slack) * .35; mv = -way * goal[:, None]; mv[out] = -way[out] * (d[out] + near)[:, None]
         x = x + share[:, None] * (.3 * mv + .7 * mean(mv)); x = x + share[:, None] * .25 * (mean(x) - x)
     back = np.linalg.inv(m[:, :3, :3]); d = np.einsum("nij,nj->ni", back, x - start); d *= np.minimum(1, .12 / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9)); print("  seated shape moves up to %.3f" % np.linalg.norm(d, axis=1).max())
     q["sit"] = d[inv]
@@ -427,7 +430,7 @@ def main(name, source, who="female"):
         w, inv = np.unique(q["v"].round(5), axis=0, return_inverse=True); m = trimesh.Trimesh(w, inv.ravel()[q["f"]], process=False)
         trimesh.smoothing.filter_taubin(m, lamb=.5, nu=.51, iterations=r["smooth"]); q["v"] = np.asarray(m.vertices)[inv.ravel()]
         q["n"] = np.asarray(m.vertex_normals)[inv.ravel()]
-    if "unseen" in r: drop_unseen(q)
+    if "unseen" in r: drop_unseen(q, r["unseen"])  # less between the legs, where little is seen but all is needed
     her = load(AVATARS / "female-avatar-mobile.glb") if him else body
     place(q, r); onto_limbs(q, r, her)
     if "unseen" in r and r.get("under_hair") and not him:
@@ -453,7 +456,7 @@ def main(name, source, who="female"):
         push_out(q, solid, r["gap"], 25, free, find)
         for lift in layers: push_out(q, lift, .002, 25, free, find)
     fine = r.get("fine", 3 if him else 0); find = nearest if fine else trimesh.proximity.closest_point
-    if fine: close_gaps(q)
+    if fine: close_gaps(q, within=(h(.10), h(.58)) if r["slot"] == "bottom" else (0, 1))
     for _ in range(2): push()  # one layer at a time: inside the trousers can still be outside the body
     if fine: ease_folds(q, push, fine)
     if "unseen" in r: push_faces(q, solid, .003, h(.66))

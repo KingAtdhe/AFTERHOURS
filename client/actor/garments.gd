@@ -10,21 +10,21 @@ extends RefCounted
 ## at which stitching, buttons and other materials keep their own colour.
 const BOTH := ["female","male"]
 const ITEMS := {
-	"oxford_shirt": {"slot":"top", "title":"Oxford shirt", "price":110, "for":BOTH, "tuck":{"female":.53,"male":.46}, "cloth":"f3f2ef",
+	"oxford_shirt": {"slot":"top", "title":"Oxford shirt", "price":110, "for":BOTH, "tuck":{"female":0.57,"male":0.5}, "cloth":"f3f2ef",
 		"colors":{"Sky":"a9c3e0","Blush":"e6b9b6","Sage":"a7b79b","Ink":"2c3448"}},
-	"hoodie": {"slot":"top", "title":"Hoodie", "price":140, "for":BOTH, "tuck":{"female":.51,"male":.465}, "cloth":"758973",
+	"hoodie": {"slot":"top", "title":"Hoodie", "price":140, "for":BOTH, "tuck":{"female":0.55,"male":0.505}, "cloth":"758973",
 		"colors":{"Oat":"d2c5ae","Graphite":"3d4046","Rust":"a7522f","Lilac":"a497c4","Navy":"2b3a5c"}},
-	"knit_sweater": {"slot":"top", "title":"Knit sweater", "price":160, "for":BOTH, "tuck":{"female":.53,"male":.48}, "cloth":"cab799",
+	"knit_sweater": {"slot":"top", "title":"Knit sweater", "price":160, "for":BOTH, "tuck":{"female":0.57,"male":0.515}, "cloth":"cab799",
 		"colors":{"Forest":"3f5a47","Cherry":"96303a","Charcoal":"4b4c50","Powder blue":"9db6cc"}},
-	"denim_jacket": {"slot":"top", "title":"Denim jacket", "price":260, "level":2, "for":BOTH, "tuck":{"female":.565,"male":.50}, "cloth":"255084", "keep":Vector2(.55,.95),
+	"denim_jacket": {"slot":"top", "title":"Denim jacket", "price":260, "level":2, "for":BOTH, "tuck":{"female":0.595,"male":0.525}, "cloth":"255084", "keep":Vector2(.55,.95),
 		"colors":{"Washed black":"34353a","Light wash":"7f9fc0","Ecru":"cdc2ab"}},
 	"biker_jacket": {"slot":"top", "title":"Biker jacket", "price":320, "level":3, "for":BOTH, "tuck":{"female":.607,"male":9.0}, "cloth":"2b2b2a",
 		"colors":{"Oxblood":"521e24","Cognac":"7c4526","Bottle green":"1f3a30"}},
-	"varsity_jacket": {"slot":"top", "title":"Varsity jacket", "price":340, "level":3, "for":BOTH, "tuck":{"female":.575,"male":.51}, "cloth":"5c0b27", "keep":Vector2(.55,1.0),
+	"varsity_jacket": {"slot":"top", "title":"Varsity jacket", "price":340, "level":3, "for":BOTH, "tuck":{"female":0.6,"male":0.525}, "cloth":"5c0b27", "keep":Vector2(.55,1.0),
 		"colors":{"Navy":"1c2a4e","Racing green":"17442f","Black":"232327","Violet":"4b2c78"}},
-	"long_coat": {"slot":"top", "title":"Long coat", "price":380, "level":4, "for":BOTH, "tuck":{"female":.315,"male":.27}, "cloth":"434448",
+	"long_coat": {"slot":"top", "title":"Long coat", "price":380, "level":4, "for":BOTH, "tuck":{"female":0.42,"male":0.36}, "cloth":"434448",
 		"colors":{"Camel":"b08a5c","Midnight":"232c44","Bordeaux":"5a2430"}},
-	"blazer": {"slot":"top", "title":"Tailored blazer", "price":420, "level":5, "for":BOTH, "tuck":{"female":.54,"male":.475}, "cloth":"9f8f77", "keep":Vector2(.07,.13),
+	"blazer": {"slot":"top", "title":"Tailored blazer", "price":420, "level":5, "for":BOTH, "tuck":{"female":0.585,"male":0.515}, "cloth":"9f8f77", "keep":Vector2(.07,.13),
 		"colors":{"Black":"2a2a2d","Slate blue":"4c5f7d","Terracotta":"a35b42","Dove grey":"94959a"}},
 	"wide_trousers": {"slot":"bottom", "title":"Wide trousers", "price":120, "for":BOTH, "cloth":"a07b68",
 		"colors":{"Black":"2b2b2e","Cream":"d8cdb8","Olive":"626443","Slate":"596674"}},
@@ -158,6 +158,8 @@ static func _tucked(whole: Mesh, id: String, height: float, model: String) -> Me
 static func _rebuilt(key: String, whole: Mesh, arrays: Array, kept: PackedInt32Array) -> Mesh:
 	arrays[Mesh.ARRAY_INDEX] = kept
 	var result := ArrayMesh.new()
+	if whole is ArrayMesh:
+		result.blend_shape_mode = whole.blend_shape_mode
 	for i in whole.get_blend_shape_count():
 		result.add_blend_shape(whole.get_blend_shape_name(i))
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,whole.surface_get_blend_shape_arrays(0))

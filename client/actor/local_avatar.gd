@@ -33,6 +33,7 @@ var dyes := {}
 ## Garments with a seated shape, and how far that shape is blended in.
 var _drapes: Array = []
 var _lap := 0.0
+var _bag: Node3D
 
 func dress_studio(items: Dictionary, colors: Variant = null) -> void:
 	clothes = Garments.sanitize(items)
@@ -68,6 +69,10 @@ func _apply_worn() -> void:
 	if id in ["female","male"]:
 		_drapes = Garments.apply(_imported,id,clothes,dyes)
 	Accessories.apply(self,rig,id,worn)
+	_bag = null
+	for held in rig.find_children("Worn_*","BoneAttachment3D",false,false):
+		if held.has_meta("rest"):
+			_bag = held
 
 func set_street(enabled: bool) -> void:
 	if enabled and not street:
@@ -140,10 +145,12 @@ func _leg_pose(suffix: String, side: float, hip_y: float, shift: float, target: 
 
 func animate(speed: float, action: String, delta: float) -> void:
 	super.animate(speed,action,delta)
-	if not _drapes.is_empty():
+	if _bag or not _drapes.is_empty():
 		_lap = move_toward(_lap,float(action == "sit" and speed <= 0.15),delta/0.35)
 		for cloth: MeshInstance3D in _drapes:
 			cloth.set_blend_shape_value(0,smoothstep(0.0,1.0,_lap))
+		if _bag:
+			Accessories.lift_bag(_bag,smoothstep(0.0,1.0,_lap))
 	if not street or not street.visible:
 		return
 	_rig.hide()
