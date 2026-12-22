@@ -646,9 +646,10 @@ async def godot_pair(url, folder):
                         peer.kill()
             return out
         results = await asyncio.wait_for(asyncio.gather(*map(follow, procs)), 130)
+        for role, (out, _) in zip(("one", "two"), results):
+            print(f"--- game {role}\n{out.decode(errors='replace')}", file=sys.stderr)
         for role, proc, (out, _) in zip(("one", "two"), procs, results):
             text = out.decode(errors="replace")
-            print(f"--- game {role}\n{text}", file=sys.stderr)
             if proc.returncode or "ERROR:" in text or "SMOKE PASS" not in text:
                 raise AssertionError(f"Game {role} failed")
     finally:

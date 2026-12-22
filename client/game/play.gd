@@ -726,6 +726,11 @@ func _watch(delta: float, in_world: bool) -> void:
 	_sum("walk", pace * delta, 10)
 	if intro_step() < 0:
 		return
+	if not solo():
+		_walked = 0.0
+		_looked = 0.0
+		_yaw = main.player._orbit_yaw
+		return
 	_walked += pace * delta
 	_looked += absf(angle_difference(_yaw, main.player._orbit_yaw))
 	_yaw = main.player._orbit_yaw
