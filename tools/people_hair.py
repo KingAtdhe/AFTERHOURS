@@ -95,9 +95,9 @@ def styles(s):
         for side in (1, -1): P.append(loc + [0, 0, side * .0006]); M.append(n); d = away(loc + [0, 0, side * .01], 0.0); D.append(d); L.append(np.array(length(loc + [0, 0, side * .02]) if callable(length) else np.full(len(loc), length)))
         p, n, d, l = map(np.concatenate, (P, M, D, L)); X, N = s.grow(p, n, d, l * jit(len(p), .06), steps, fall, lift); return ribbons(X, N, width, seed, **ribbon)
     chin = lambda p: np.interp(p[:, 1] - s.eye, (-.05, 0, .06), (.045, .085, .150)) + .012 * (p[:, 0] > 0)
-    out["bob"] = join(*fall_style(74, chin, .012, .0165, .0085, .30, 21, 10, taper=.55, tip=.9), parting(.012, .158, .0175, .0095, .30, 22, 10, taper=.55, tip=.9))
-    out["long"] = join(*fall_style(80, lambda p: np.interp(p[:, 1] - s.eye, (-.05, 0, .06), (.20, .255, .325)) - .02 * (p[:, 0] > .0), 0.0, .0175, .0085, .34, 31, 10, taper=.25, tip=.72), parting(0.0, .325, .0185, .0100, .34, 32, 10, taper=.25, tip=.72))
-    out["waves"] = join(*fall_style(80, lambda p: np.interp(p[:, 1] - s.eye, (-.05, 0, .06), (.12, .17, .235)), -.013, .0185, .0110, .30, 41, 11, wave=.0042, turns=2.6, taper=.3, tip=.8, twist=.25), parting(-.013, .235, .019, .0120, .30, 42, 11, wave=.0036, turns=2.6, taper=.3, tip=.8))
+    out["bob"] = join(*fall_style(74, chin, .012, .0165, .0085, .30, 21, 7, taper=.55, tip=.9), parting(.012, .158, .0175, .0095, .30, 22, 7, taper=.55, tip=.9))
+    out["long"] = join(*fall_style(80, lambda p: np.interp(p[:, 1] - s.eye, (-.05, 0, .06), (.20, .255, .325)) - .02 * (p[:, 0] > .0), 0.0, .0175, .0085, .34, 31, 8, taper=.25, tip=.72), parting(0.0, .325, .0185, .0100, .34, 32, 8, taper=.25, tip=.72))
+    out["waves"] = join(*fall_style(80, lambda p: np.interp(p[:, 1] - s.eye, (-.05, 0, .06), (.12, .17, .235)), -.013, .0185, .0110, .30, 41, 9, wave=.0042, turns=2.6, taper=.3, tip=.8, twist=.25), parting(-.013, .235, .019, .0120, .30, 42, 9, wave=.0036, turns=2.6, taper=.3, tip=.8))
     # Curls: short springs standing off the head in a round shape.
     c = np.array([-.022, .925, 0]); rings = []
     for count, seed, long_, size in ((86, 51, .029, .0048), (40, 52, .025, .0044)):
@@ -106,7 +106,7 @@ def styles(s):
     k = s.line(s.v) > -.004; k &= ~((np.abs(s.v[:, 2]) > .0475) & (s.v[:, 1] < .912)); on = k[s.f].all(1); ids, f = np.unique(s.f[on], return_inverse=True); q = s.v[ids]; m = vertex_normals(s.v, s.f)[ids]; inside = np.clip(s.line(q) / .020, 0, 1) ** .6; puff = (.0215 + .0040 * np.sin(q[:, 0] * 420 + 1) * np.sin(q[:, 1] * 390) * np.sin(q[:, 2] * 410 + 2)) * inside + .0010; ball = q + unit(.6 * m + .4 * unit(q - c)) * puff[:, None]; a = np.arctan2(q[:, 2], q[:, 0] + .022); shell = dict(v=ball, n=unit(ball - c), uv=np.column_stack([4 + (a / 2 / np.pi + .5) * .98, (q[:, 1] - .86) / .11]), uv2=np.column_stack([np.clip(puff / .028, 0, .8), np.full(len(q), .4)]), f=f.reshape(-1, 3)); shell["n"] = vertex_normals(ball, shell["f"]); shell["n"] *= np.sign((shell["n"] * (ball - c)).sum(1))[:, None]
     out["curls"] = join(shell, *rings)
     # Box braids and locs.
-    p, n = s.roots(52, seed=61, edge=.001); X, N = s.grow(p, n, away(p, 0.0, .6, .2), np.interp(p[:, 1] - s.eye, (-.05, 0, .06), (.19, .24, .30)) * jit(len(p), .06), 11, .34, np.where(p[:, 1] > .945, .0085, .0045)); out["braids"] = ropes(X, N, .0037 * jit(len(p), .1), 4, 0, 61, taper=.8)
+    p, n = s.roots(52, seed=61, edge=.001); X, N = s.grow(p, n, away(p, 0.0, .6, .2), np.interp(p[:, 1] - s.eye, (-.05, 0, .06), (.19, .24, .30)) * jit(len(p), .06), 9, .34, np.where(p[:, 1] > .945, .0085, .0045)); out["braids"] = ropes(X, N, .0037 * jit(len(p), .1), 4, 0, 61, taper=.8)
     p, n = s.roots(46, seed=71, edge=.002); X, N = s.grow(p, n, unit(away(p, 0.0, .5, .1) + n * .3), np.interp(p[:, 1] - s.eye, (-.05, 0, .06), (.050, .074, .118)) * jit(len(p), .10), 8, .30, np.where(p[:, 1] > .94, .009, .005), hold=.3, free=.905); X, N = clean(X, N, .820); out["locs"] = ropes(X, N, .0046 * jit(len(X), .15), 4, 1, 71, taper=.85, wiggle=.0008)
     # Bun: everything combed to one point, and a coil of ropes there.
     knot = np.array([-.066, .958, 0]); p, n = s.roots(74, seed=81, edge=.0002); X = []; N = []; t = np.linspace(0, 1, 9)

@@ -195,7 +195,7 @@ func choose(key: String, value: Variant) -> void:
 	_changed()
 	_show_page()
 
-func _tune(index: int, value: float) -> void:
+func _tune(value: float, index: int) -> void:
 	person.tune[index] = clampi(int(value),-5,5)
 	_changed()
 

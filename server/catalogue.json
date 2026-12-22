@@ -589,6 +589,18 @@
         "price": 320,
         "slot": "top"
       },
+      "black_jeans": {
+        "colors": [
+          "Indigo",
+          "Light wash",
+          "Ecru"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 0,
+        "slot": "bottom"
+      },
       "blazer": {
         "colors": [
           "Black",
@@ -616,6 +628,31 @@
         "price": 150,
         "slot": "bottom"
       },
+      "chino_shorts": {
+        "colors": [
+          "Navy",
+          "Olive",
+          "Brick"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 80,
+        "slot": "bottom"
+      },
+      "court_sneakers": {
+        "colors": [
+          "Black",
+          "Forest",
+          "Navy"
+        ],
+        "for": [
+          "male"
+        ],
+        "price": 0,
+        "slot": "shoes"
+      },
       "denim_jacket": {
         "colors": [
           "Washed black",
@@ -628,6 +665,19 @@
         ],
         "price": 260,
         "slot": "top"
+      },
+      "denim_shorts": {
+        "colors": [
+          "Indigo",
+          "Washed black",
+          "Ecru"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 80,
+        "slot": "bottom"
       },
       "hoodie": {
         "colors": [
@@ -643,6 +693,18 @@
         ],
         "price": 140,
         "slot": "top"
+      },
+      "indigo_jeans": {
+        "colors": [
+          "Washed black",
+          "Mid blue",
+          "Ecru"
+        ],
+        "for": [
+          "male"
+        ],
+        "price": 0,
+        "slot": "bottom"
       },
       "joggers": {
         "colors": [
@@ -711,6 +773,18 @@
         "price": 110,
         "slot": "top"
       },
+      "pleated_skirt": {
+        "colors": [
+          "Black",
+          "Camel",
+          "Bordeaux"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 130,
+        "slot": "bottom"
+      },
       "puffer_jacket": {
         "colors": [
           "Black",
@@ -723,6 +797,20 @@
           "male"
         ],
         "price": 300,
+        "slot": "top"
+      },
+      "ribbed_top": {
+        "colors": [
+          "White",
+          "Black",
+          "Terracotta",
+          "Sage"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 70,
         "slot": "top"
       },
       "straight_jeans": {
@@ -751,6 +839,32 @@
         ],
         "price": 160,
         "slot": "shoes"
+      },
+      "summer_dress": {
+        "colors": [
+          "Cornflower",
+          "Marigold",
+          "Forest",
+          "Black"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 240,
+        "slot": "top"
+      },
+      "teal_tee": {
+        "colors": [
+          "White",
+          "Black",
+          "Rust",
+          "Olive"
+        ],
+        "for": [
+          "male"
+        ],
+        "price": 0,
+        "slot": "top"
       },
       "trench_coat": {
         "colors": [
@@ -791,6 +905,31 @@
           "male"
         ],
         "price": 340,
+        "slot": "top"
+      },
+      "white_sneakers": {
+        "colors": [
+          "Black",
+          "Blush",
+          "Navy"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 0,
+        "slot": "shoes"
+      },
+      "white_tee": {
+        "colors": [
+          "Black",
+          "Rose",
+          "Sky",
+          "Olive"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 0,
         "slot": "top"
       },
       "wide_trousers": {

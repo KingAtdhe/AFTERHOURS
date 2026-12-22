@@ -15,7 +15,7 @@ import json, re, struct, sys
 from pathlib import Path
 
 CLIENT = Path(__file__).resolve().parent.parent / "client"
-SOLID = re.compile(r"assets/(props|garments|avatars|furniture|home|surfaces|generated)/|actor/street_")
+SOLID = re.compile(r"assets/(props|garments|avatars|people|furniture|home|surfaces|generated)/|actor/street_")
 # Data read by scripts, interface pictures and masks keep their exact pixels.
 EXACT = re.compile(r"/icons/|-hair\.png|_regions\.png|_mask\.png|assets/ui/")
 

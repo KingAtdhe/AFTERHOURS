@@ -10,7 +10,7 @@ import json, sys
 from pathlib import Path
 import numpy as np, trimesh
 sys.path.insert(0, str(Path(__file__).parent))
-from fit_garment import OUT, RECIPES as BOUGHT, MALE, HIS_Y, from_him, load, covered
+from fit_garment import OUT, RECIPES as BOUGHT, MALE, HIS_Y, from_him, load, covered, nearest
 
 from people_clothes import RECIPES as OWN
 RECIPES = BOUGHT | OWN
@@ -26,6 +26,7 @@ def main(work, out):
                 if "hide" in r: hide |= r["hide"](from_him(v) if him else v)[f].all(1)
                 if "bare" in r: hide &= (v[f][..., 1] > h(r["bare"])).all(1)
                 hide &= (v[f][..., 1].mean(1) < h(.775)) | covered(body, q, .016)  # inside an open collar the neck stays
+                c = v[f].mean(1); near = nearest(trimesh.Trimesh(q["v"], q["f"], process=False), c)[1] < .008; hide |= near & (c[:, 1] >= h(.775)) & (c[:, 1] < h(.835)) & ((c[:, 0] < -.030) | (np.abs(c[:, 2]) > .055)) & (r.get("slot") == "top")  # shoulders and back must not come through
                 hide &= (np.abs(v[f][..., 2]) < (.366 if him else .374)).all(1)
             for _ in range(3): n = np.bincount(adj.ravel(), hide[adj[:, ::-1].ravel()], len(f)); hide = (hide | (n >= 2.9)) & ~(n < .5)  # no single triangles left over
             bits = np.packbits(hide, bitorder="little"); result[f"{who}_{name}"] = bits.tolist(); print(who, name, int(hide.sum()), "of", len(f))

@@ -75,7 +75,7 @@ func _wardrobe(actor: Node3D, model: String) -> bool:
 	var hands := _arms(whole,.40)
 	for id: String in Garments.ITEMS:
 		var item: Dictionary = Garments.ITEMS[id]
-		if model not in item["for"]:
+		if model not in item["for"] or item.has("person"): # those are in tests/person.gd
 			continue
 		actor.dress_studio({item.slot:id})
 		var on: Array = _garments(actor)

@@ -100,7 +100,8 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 	var node: Node = rig
 	while node and node != character:
 		if node is Node3D:
-			to_rig = (node as Node3D).transform*to_rig
+			# A person's height scales everything below, accessories included.
+			to_rig = (node as Node3D).transform*to_rig if node.name != &"ImportedAvatar" else Transform3D((node as Node3D).basis.orthonormalized(),(node as Node3D).position)*to_rig
 		node = node.get_parent()
 	var top := _top(rig)
 	for slot: String in SLOTS:

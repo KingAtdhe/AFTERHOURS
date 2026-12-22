@@ -188,3 +188,26 @@ static func part_of_day(hour: float) -> String:
 	if hour >= 11.0 and hour < 17.0:
 		return "day"
 	return "evening" if hour >= 17.0 and hour < 21.5 else "night"
+
+## Who they are to look at (actor/person.gd). wears: clothes for these people that
+## need the new body, instead of top and bottom above. Shoes differ by person.
+const PEOPLE := {
+	"mara":{"face":"f3","skin":3,"eyes":"brown","hair":"waves","tint":"Copper","makeup":"soft","shape":"average","height":0,"tune":[1,1,0,0,0,0],"beard":""},
+	"theo":{"face":"m3","skin":7,"eyes":"dark","hair":"locs","tint":"Jet","beard":"circle","shape":"slim","height":2,"tune":[0,0,0,0,0,0],"makeup":""},
+	"ines":{"face":"f4","skin":4,"eyes":"brown","hair":"bun","tint":"Jet","makeup":"red","shape":"slim","height":2,"tune":[-1,1,0,-1,0,1],"beard":""},
+	"kofi":{"face":"m3","skin":9,"eyes":"dark","hair":"fade","tint":"Jet","beard":"","shape":"athletic","height":1,"tune":[2,0,2,1,1,0],"makeup":""},
+	"lena":{"face":"f5","skin":0,"eyes":"blue","hair":"bob","tint":"Honey","makeup":"","shape":"average","height":-2,"tune":[0,-2,1,1,2,0],"beard":""},
+	"rafael":{"face":"m5","skin":3,"eyes":"hazel","hair":"swept","tint":"Silver","beard":"short","shape":"average","height":0,"tune":[0,1,0,0,0,0],"makeup":""},
+	"noor":{"face":"f1","skin":4,"eyes":"dark","hair":"long","tint":"Espresso","makeup":"smoky","shape":"curvy","height":0,"tune":[0,0,0,0,0,0],"beard":""},
+	"tomas":{"face":"m2","skin":2,"eyes":"blue","hair":"crop","tint":"Honey","beard":"full","shape":"plus","height":1,"tune":[2,1,-1,1,-1,0],"makeup":""},
+	"yuki":{"face":"f3","skin":2,"eyes":"dark","hair":"crop","tint":"Jet","makeup":"","shape":"athletic","height":-1,"tune":[0,0,0,-1,1,0],"beard":"","wears":{"top":"ribbed_top","bottom":"denim_shorts"}},
+	"bea":{"face":"f2","skin":8,"eyes":"dark","hair":"curls","tint":"Espresso","makeup":"nude","shape":"curvy","height":0,"tune":[0,0,0,0,0,0],"beard":"","wears":{"top":"white_tee","bottom":"chino_shorts"}},
+	"andre":{"face":"m3","skin":8,"eyes":"brown","hair":"","tint":"Jet","beard":"short","shape":"plus","height":2,"tune":[1,1,0,3,0,0],"makeup":""},
+	"salome":{"face":"f2","skin":6,"eyes":"amber","hair":"braids","tint":"Jet","makeup":"","shape":"athletic","height":3,"tune":[-2,1,-1,1,0,0],"beard":"","wears":{"top":"ribbed_top","bottom":"denim_shorts"}},
+	"elio":{"face":"m1","skin":1,"eyes":"green","hair":"swept","tint":"Copper","beard":"stubble","shape":"slim","height":1,"tune":[0,0,0,0,1,0],"makeup":"","wears":{"top":"teal_tee","bottom":"chino_shorts"}},
+	"juno":{"face":"f5","skin":1,"eyes":"green","hair":"braids","tint":"Copper","makeup":"","shape":"plus","height":-1,"tune":[2,0,2,2,0,0],"beard":""},
+	"marcus":{"face":"m4","skin":6,"eyes":"brown","hair":"buzz","tint":"Jet","beard":"circle","shape":"athletic","height":2,"tune":[2,0,3,2,0,0],"makeup":""},
+	"priya":{"face":"f4","skin":6,"eyes":"dark","hair":"waves","tint":"Jet","makeup":"berry","shape":"curvy","height":-2,"tune":[1,0,1,1,0,0],"beard":""},
+	"dario":{"face":"m1","skin":4,"eyes":"brown","hair":"crop","tint":"Espresso","beard":"full","shape":"average","height":-1,"tune":[2,1,0,1,-1,0],"makeup":""},
+	"celeste":{"face":"f1","skin":1,"eyes":"grey","hair":"bob","tint":"Platinum","makeup":"red","shape":"slim","height":3,"tune":[-2,0,0,-2,0,1],"beard":"","wears":{"top":"summer_dress","bottom":""}},
+	"owen":{"face":"m2","skin":0,"eyes":"green","hair":"curls","tint":"Copper","beard":"","shape":"slim","height":2,"tune":[-2,-1,0,-2,2,0],"makeup":""}}

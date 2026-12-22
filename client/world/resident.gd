@@ -3,6 +3,7 @@ extends Node3D
 ## walks a given path, stays at a hangout, sits, dances and waves.
 
 const Avatar := preload("res://actor/local_avatar.gd")
+const Cast := preload("res://world/resident_cast.gd")
 const PACE := 1.12
 const Emotes := preload("res://actor/emotes.gd")
 const STEPS := ["dance_two_step","dance_hands_up","dance_two_step"]
@@ -42,6 +43,7 @@ func setup(data: Dictionary) -> void:
 	person = data
 	name = data.name
 	add_child(avatar)
+	avatar.person = Cast.PEOPLE.get(data.id,{})
 	avatar.set_model(data.model)
 	_dress()
 	for player: AnimationPlayer in avatar.find_children("*","AnimationPlayer",true,false):
@@ -74,9 +76,19 @@ func setup(data: Dictionary) -> void:
 
 func _dress() -> void:
 	var items := {}
+	var own: bool = not avatar.person.is_empty()
+	var wears: Dictionary = avatar.person.get("wears",{})
 	for slot: String in ["top","bottom"]:
-		var wanted: String = person[slot]
-		items[slot] = wanted if wanted in Avatar.Garments.choices(slot,person.model) else ""
+		var wanted: String = wears.get(slot,person[slot])
+		items[slot] = wanted if wanted in Avatar.Garments.choices(slot,person.model,own) else ""
+	if own:
+		var first: Dictionary = {"female":{"top":"white_tee","bottom":"black_jeans"},"male":{"top":"teal_tee","bottom":"indigo_jeans"}}[person.model]
+		if items.top == "":
+			items.top = first.top
+		if items.bottom == "" and not Avatar.Garments.ITEMS[items.top].has("whole"):
+			items.bottom = first.bottom
+		var shoes: Array = Avatar.Garments.choices("shoes",person.model,true).slice(1)
+		items.shoes = shoes[posmod(hash(person.id+"shoes"),shoes.size())]
 	# Colourways, once garments offer them; the same person always picks the same.
 	var dyes := {}
 	for id: String in items.values():
@@ -88,6 +100,8 @@ func _dress() -> void:
 	else:
 		avatar.dress_studio(items)
 	avatar.wear(person.worn)
+	if own:
+		return # no repainting: they have their own skin, hair and clothes
 	for mesh: MeshInstance3D in avatar.get_node("ImportedAvatar").find_children("*","MeshInstance3D",true,false):
 		if mesh.skin and not mesh.has_meta("garment") and not mesh.has_meta("strap"):
 			var original := mesh.mesh.surface_get_material(0) as BaseMaterial3D
