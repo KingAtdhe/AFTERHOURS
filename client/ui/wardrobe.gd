@@ -186,7 +186,7 @@ func _show_all() -> void:
 	_empty(_tabs)
 	for id: String in tabs():
 		var made := _button(_tabs,TABS[id],open_tab.bind(id),id == tab)
-		made.custom_minimum_size.y = 56
+		made.custom_minimum_size.y = 50 # ten of them fit without scrolling
 		made.mouse_filter = Control.MOUSE_FILTER_PASS
 		made.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_show_grid()

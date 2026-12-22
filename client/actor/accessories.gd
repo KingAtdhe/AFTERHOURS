@@ -21,7 +21,8 @@ const EMPTY := {"eyes":"", "head":"", "neck":"", "wrist":"", "back":""}
 const BONES := {"head":["mixamorigHead","Head"], "chest":["mixamorigSpine2","Chest","Spine"], "waist":["mixamorigSpine","Spine"], "wrist":["mixamorigLeftForeArm","Forearm.L","Elbow-1"]}
 const HANDS := ["mixamorigLeftHand","Hand.L"]
 ## deep stretches front to back, so shoulder straps clear the chest.
-## item -> character -> [position, scale, pitch in degrees]. Items on the wrist:
+## item -> character -> [position, scale, pitch in degrees]. A bag on a strap is
+## turned outwards by that angle instead, along the hip. Items on the wrist:
 ## [distance up the arm from the hand joint, scale, distance towards the dial].
 const FIT := {
 	"round_glasses": {
@@ -55,7 +56,7 @@ const FIT := {
 		"female":[Vector3(0,1.075,.060),.95,0.0], "male":[Vector3(0,1.065,.092),1.08,0.0],
 		"street":[Vector3(0,1.04,.075),.95,0.0], "":[Vector3(0,1.08,.07),1.0,0.0]},
 	"crossbody_bag": {
-		"female":[Vector3(-.095,1.045,0),.86,0.0], "male":[Vector3(-.10,1.02,0),.95,0.0],
+		"female":[Vector3(-.105,1.045,0),.86,16.0], "male":[Vector3(-.125,1.03,0),.95,20.0],
 		"street":[Vector3(-.095,1.02,0),.86,0.0], "":[Vector3(-.09,1.05,0),.86,0.0]}}
 ## Distance of a watch from the hand joint when a long sleeve ends there.
 const CUFF := {"female":-.006, "male":-.006}
@@ -120,6 +121,7 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 		if ITEMS[item].has("strap"):
 			strap = _strap(rig,to_rig,model,fit)
 			place.origin.z = strap.front
+			place.basis = Basis(Vector3.UP,deg_to_rad(fit[2]))*Basis(Vector3.UP,PI).scaled(Vector3.ONE*float(fit[1]))
 		var holder := BoneAttachment3D.new()
 		holder.name = "Worn_"+item
 		rig.add_child(holder)
@@ -153,7 +155,15 @@ static func hides_neck(top: String) -> bool:
 	return Garments.ITEMS.get(top,{}).has("closed")
 
 static func lift_bag(holder: Node3D, amount: float) -> void:
-	(holder.get_child(0) as Node3D).transform = (holder.get_meta("rest") as Transform3D).translated(holder.get_meta("lift")*amount)
+	var bag := holder.get_child(0) as Node3D
+	bag.transform = (holder.get_meta("rest") as Transform3D).translated(holder.get_meta("lift")*amount)
+	if amount > 0.0 and holder.is_inside_tree(): # the waist leans while sitting; the bag hangs level
+		var along := bag.global_basis.x.normalized()
+		var level := Vector3(along.x,0,along.z).normalized()
+		if along.dot(level) > .5 and along.dot(level) < .99999:
+			var turn := Basis(Quaternion.IDENTITY.slerp(Quaternion(along,level),amount))
+			var space := (holder as Node3D).global_basis.orthonormalized()
+			bag.transform.basis = space.inverse()*turn*space*bag.transform.basis
 
 ## Hair inside a hat would show through it. Everything of the head above the
 ## brim is under the hat anyway, so it is left out while the hat is worn.
