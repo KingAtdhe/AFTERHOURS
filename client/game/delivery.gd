@@ -24,6 +24,8 @@ var raw := 0.0
 var over := false
 var places := {}         # cell -> steps from the pick-up
 var landmarks := {}
+## Where residents stand right now.
+var people := func() -> Array: return []
 var _dice := RandomNumberGenerator.new()
 var _mark := Waypoint.new()
 var _layer := CanvasLayer.new()
@@ -47,13 +49,16 @@ func setup(level: int, courier: CharacterBody3D, known_places: Dictionary, dice_
 
 ## Every spot on foot from here, found with the courier's own body size. Cells are
 ## smaller than the body, so the search cannot step through a wall.
-static func reachable(space: PhysicsDirectSpaceState3D, from: Vector3, skip: Array[RID], radius := 24.0) -> Dictionary:
+static func reachable(space: PhysicsDirectSpaceState3D, from: Vector3, skip: Array[RID], radius := 32.0) -> Dictionary:
 	var body := CapsuleShape3D.new()
 	body.radius = 0.42
 	body.height = 1.6
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = body
 	query.exclude = skip
+	# Buildings and furniture only. Residents (layer 2) walk about: counted as walls
+	# they could shut the courier in wherever one happened to stand.
+	query.collision_mask = 1
 	var origin := Vector2i(roundi(from.x / CELL), roundi(from.z / CELL))
 	var found := {origin: 0}
 	var line := [origin]
@@ -69,7 +74,7 @@ static func reachable(space: PhysicsDirectSpaceState3D, from: Vector3, skip: Arr
 			query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 1.0)
 			if not space.intersect_shape(query, 1).is_empty():
 				continue
-			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 0.4)
+			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 0.4, 1)
 			ray.exclude = skip
 			if space.intersect_ray(ray).is_empty():
 				continue
@@ -147,8 +152,13 @@ func _next() -> void:
 	var open := places.keys().filter(func(cell: Vector2i):
 		var gap := Vector2(cell - here).length() * CELL
 		return gap > 7.0 and [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].all(func(way): return places.has(cell + way)))
+	# Not on top of somebody.
+	var clear := open.filter(func(cell: Vector2i): return people.call().all(func(at: Vector3): return Vector2(at.x - cell.x * CELL, at.z - cell.y * CELL).length() > 1.2))
+	if not clear.is_empty():
+		open = clear
 	if open.is_empty():
-		open = places.keys()
+		end(false)
+		return
 	var cell: Vector2i = open[_dice.randi() % open.size()]
 	var goal := Vector3(cell.x * CELL, 0, cell.y * CELL)
 	limit = walk_length(here, cell) / (Balance.DELIVERY.pace + Balance.DELIVERY.pace_skill * (skill - 1)) + Balance.DELIVERY.spare - Balance.DELIVERY.spare_skill * (skill - 1)

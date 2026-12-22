@@ -41,6 +41,7 @@ var guide
 var tab := "Today"
 var _dock := VBoxContainer.new()
 var _dock_layer := CanvasLayer.new()
+var _row := HBoxContainer.new()
 var _prompts := HBoxContainer.new()
 var _prompt_ids := []
 var _card: PanelContainer
@@ -50,6 +51,7 @@ var _card_time := 0.0
 var _seen := {"screen": "", "district": "", "nearby": "", "action": ""}
 var _style := 0
 var _pieces := 0
+var _from_decor := false
 var _layout := ""
 var _sums := {}
 var _yaw := 0.0
@@ -84,13 +86,20 @@ func _ready() -> void:
 	_dock.alignment = BoxContainer.ALIGNMENT_END
 	_dock.add_theme_constant_override("separation", 12)
 	_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dock.add_child(_prompts)
+	_dock.add_child(_row)
+	_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_row.add_theme_constant_override("separation", 12)
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row.add_child(_prompts)
 	_prompts.alignment = BoxContainer.ALIGNMENT_CENTER
 	_prompts.add_theme_constant_override("separation", 12)
 	_prompts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pieces = progress.pieces()
 	life.changed.connect(_changed)
 	life.levelled.connect(_levelled)
+	main.locals.talked.connect(func(_id): did("chat"))
+	# Talking and sitting share one row with the work and shop offers.
+	main.locals._bar.reparent(_row, false)
 	_style = _look_id()
 
 ## Credits belong to the solo save. In an online room the server keeps the ledger.
@@ -132,8 +141,12 @@ func _levelled(level: int) -> void:
 func command(id: String) -> bool:
 	if id not in ["shop", "cafe", "delivery", "dance_job"]:
 		return false
-	if not solo() and id in ["shop", "cafe", "delivery"]:
-		main.sheet.flash("Shop and jobs are part of solo play")
+	if not solo() and id == "shop":
+		main.command("online")
+		main.social.show_tab("Shop")
+		return true
+	if not solo():
+		main.sheet.flash("Jobs are part of solo play")
 		return true
 	match id:
 		"shop": open_shop()
@@ -144,7 +157,7 @@ func command(id: String) -> bool:
 
 func back() -> bool:
 	match main.screen:
-		"shop": main._play()
+		"shop": _leave_shop()
 		"job": barista.end(false)
 		_: return false
 	return true
@@ -159,8 +172,6 @@ func leave_screen() -> void:
 		barista = null
 	if main.screen == "rhythm" and is_instance_valid(main.rhythm):
 		main.rhythm.queue_free()
-	if main.screen == "wardrobe":
-		keep_owned()
 
 ## Things being tried on are never written to the save.
 func save_owned_only(save: Callable) -> bool:
@@ -181,59 +192,47 @@ func _owned_only(items: Dictionary) -> Dictionary:
 			kept[slot] = ""
 	return kept
 
-# ---- helpers for the wardrobe ----
-
-## Everything on trial right now, as item ids.
-func on_trial() -> Array:
-	return (profile.worn.values() + profile.clothes.values()).filter(func(id): return not life.owns(id))
-
-## "Hoodie" when owned, "Hoodie  ·  140" when not.
-func price_tag(id: String) -> String:
-	var entry := Life.item(id)
-	return entry.get("title", "") if life.owns(id) else "%s  ·  %d" % [entry.get("title", ""), entry.get("price", 0)]
-
-## Takes off what was tried on but not bought.
-func keep_owned() -> void:
-	if on_trial().is_empty():
-		return
-	profile.worn = _owned_only(profile.worn)
-	profile.clothes = _owned_only(profile.clothes)
-	main.avatar.wear(profile.worn)
-	main.avatar.dress_studio(profile.clothes)
-
-## Buys one item with the usual messages. True when it now belongs to the player.
-func purchase(id: String) -> bool:
-	var problem: String = life.buy(id)
-	if problem:
-		main.sheet.flash(problem)
-		return false
-	main.sheet.flash("%s is yours" % Life.item(id).title)
-	main._save()
-	return true
-
-## A row of buy buttons for what is on trial, for the bottom of a wardrobe panel.
-func trial_row(sheet, refresh: Callable) -> void:
-	for id: String in on_trial():
-		sheet.button(sheet.row(), "Buy %s   ·   %d Credits" % [Life.item(id).title, Life.item(id).price], func():
-			purchase(id)
-			refresh.call(), true)
-
 # ---- shop ----
 
+## Opened while decorating it leads back to decorating.
 func open_shop(tab_id := "Clothes") -> void:
+	_from_decor = main.screen == "edit"
+	if _from_decor:
+		main._play()
 	main._pause("shop")
+	main.audio.play("door")
 	shop = Shop.new()
 	shop.setup(profile, main.avatar.get_model())
 	shop.tab = tab_id
 	add_child(shop)
-	shop.closed.connect(main._play)
+	shop.from_decor = _from_decor
+	shop.closed.connect(_leave_shop)
 	shop.bought.connect(func(id):
 		main.sheet.flash("%s is yours" % Life.item(id).title)
 		main._save())
 	shop.wear.connect(_wear)
 	shop.work.connect(func(): lead_to("cafe"))
-	shop.go_home.connect(func(): main.command("home"))
+	shop.place.connect(_place)
 	_intro_done(5)
+
+func _leave_shop() -> void:
+	main._play()
+	if _from_decor and main.home:
+		main._edit()
+
+## Straight from the shop to the bought piece in the room.
+func _place(id: String) -> void:
+	if main.home and not main.room.has_meta("visited"):
+		main._play()
+	else:
+		main._travel("home")
+	if not main.home:
+		return
+	main._edit()
+	var kind: String = Life.item(id).get("kind", "")
+	main.decorator.show_tab(kind if kind in ["wall", "floor"] else "all")
+	if main.room.spare(id) > 0 or kind in ["wall", "floor"]:
+		main.decorator._choose(id)
 
 func _wear(id: String) -> void:
 	var entry := Life.item(id)
@@ -298,6 +297,9 @@ func start_delivery(dice_seed := 0) -> void:
 		known[place] = main.SPOTS[place]
 	delivery.setup(progress.skill("delivery"), main.player, known, dice_seed)
 	delivery.finished.connect(_job_over)
+	delivery.people = func() -> Array:
+		var crowd = main.locals.residents
+		return crowd.people.map(func(one): return one.global_position) if is_instance_valid(crowd) else []
 	add_child(delivery)
 	var loaded: Dictionary = profile.worn.duplicate()
 	loaded.back = "backpack"
@@ -372,10 +374,10 @@ func journal() -> bool:
 		return false
 	var sheet = main.sheet
 	var last := "Home" if main.home else "Passport"
-	if tab not in ["Today", "Goals"]:
+	if tab not in ["Today", "Jobs", "Goals"]:
 		tab = last
 	var row = sheet.row()
-	for id in ["Today", "Goals", last]:
+	for id in ["Today", "Jobs", "Goals", last]:
 		sheet.button(row, id, func():
 			tab = id
 			_scroll_at = 0
@@ -391,10 +393,10 @@ func journal() -> bool:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 8)
 	scroll.add_child(list)
-	if tab == "Today":
-		_today_page(list)
-	else:
-		_goals_page(list)
+	match tab:
+		"Today": _today_page(list)
+		"Jobs": _jobs_page(list)
+		"Goals": _goals_page(list)
 	scroll.get_v_scroll_bar().value_changed.connect(func(at): _scroll_at = int(at))
 	var keep := _scroll_at
 	scroll.set_deferred("scroll_vertical", keep)
@@ -415,10 +417,34 @@ func _today_page(list: Control) -> void:
 				main.sheet.flash("+%d Credits   +%d XP" % [task[3], task[4]])
 				main._save()
 			main._journal())
-	Kit.text(list, "Jobs", 20, Kit.LIME, true)
+	_line(list, "Need Credits?", "Three jobs pay Credits and XP", -1, true, false, func():
+		tab = "Jobs"
+		main._journal(), "See jobs")
+
+const JOB_WORDS := {"cafe": "Make coffee to order for 90 seconds", "delivery": "Carry parcels to guests in time", "dance": "Hit the beat for 20 seconds"}
+
+func _jobs_page(list: Control) -> void:
 	for job: String in progress.JOBS:
-		var detail := "Skill %d   ·   %s" % [progress.skill(job), "full pay today" if progress.fade(job) >= 1.0 else "%d%% pay today" % roundi(progress.fade(job) * 100)]
-		_line(list, "%s at %s" % [progress.JOBS[job], JOB_PLACES[job][0]] if job != "delivery" else "Courier from the food cart", detail, -1, true, false, lead_to.bind(job), "Show way")
+		var share: float = progress.fade(job)
+		_line(list, "%s   ·   %s" % [progress.JOBS[job], JOB_PLACES[job][0]], JOB_WORDS[job], -1, true, false, lead_to.bind(job), "Show way")
+		var stars := int(life.stats.get("stars_" + job, 0))
+		var level: int = progress.skill(job)
+		var next := "best skill" if level >= Balance.SKILL_STARS.size() else "%d stars to skill %d" % [Balance.SKILL_STARS[level] - stars, level + 1]
+		var words: Control = list.get_child(-1).get_child(0).get_child(0)
+		Kit.text(words, "Skill %d   ·   %s   ·   %s" % [level, next, "full pay today" if share >= 1.0 else "%d%% pay today" % roundi(share * 100)], 16, Kit.GOLD if share >= 1.0 else Kit.CORAL)
+	var note := Kit.text(list, "The first three runs of each job pay in full every day. Stars raise your skill: harder work, better pay.", 16, Kit.MUTED)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+## Work is on the city map too.
+func _jobs_on_map() -> void:
+	if not solo() or not is_instance_valid(main.atlas):
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	main.atlas._panel.add_child(row)
+	Kit.place(row, Rect2(390, 636, 600, 60))
+	for job: String in progress.JOBS:
+		Kit.button(row, "%s   ·   %s" % [progress.JOBS[job], JOB_PLACES[job][0]], lead_to.bind(job), false, 17)
 
 func _goals_page(list: Control) -> void:
 	var ids: Array = progress.GOALS.keys()
@@ -547,7 +573,7 @@ func _intro_card(step: int) -> void:
 	Kit.text(words, INTRO[step][0], 22, Kit.IVORY, true)
 	Kit.text(words, INTRO[step][1], 17, Kit.MUTED)
 	Kit.button(row, "Skip", skip_intro, false, 17).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if step == 2 and main.district == "downtown":
+	if step in [2, 4] and not CAFE_AREA.has_point(Vector2(main.player.position.x, main.player.position.z)) and main.district == "downtown":
 		_guide_to(JOB_PLACES.cafe[1], "Café Sol")
 
 func _bonus_card() -> void:
@@ -582,7 +608,7 @@ func _bonus_card() -> void:
 # ---- every frame ----
 
 func _look_id() -> int:
-	return hash([profile.model_id, profile.look, _owned_only(profile.worn), _owned_only(profile.clothes)])
+	return hash([profile.model_id, profile.look, _owned_only(profile.worn), _owned_only(profile.clothes), profile.dyes])
 
 func _check_style() -> void:
 	var now := _look_id()
@@ -595,13 +621,13 @@ func _offers() -> Array:
 		return []
 	var at := Vector2(main.player.position.x, main.player.position.z)
 	if CAFE_AREA.has_point(at):
-		return [["cafe", "Start a shift"], ["delivery", "Take a delivery run"]]
+		return [["cafe", "Start a shift"], ["delivery", "Delivery run"]]
 	if LUMA_AREA.has_point(at):
 		return [["shop", "Browse the shop"]]
 	if CLUB_AREA.has_point(at):
 		return [["dance_job", "Dance challenge"], ["dance", "Just dance"]]
 	if at.distance_to(Vector2(CART.x, CART.z)) < 3.0:
-		return [["delivery", "Take a delivery run"]]
+		return [["delivery", "Delivery run"]]
 	return []
 
 func _update_prompts() -> void:
@@ -614,13 +640,16 @@ func _update_prompts() -> void:
 		_prompts.remove_child(old)
 		old.queue_free()
 	for i in offers.size():
-		var btn := Kit.button(_prompts, offers[i][1], main.command.bind(offers[i][0]), i == 0, 21)
+		var btn := Kit.button(_prompts, offers[i][1], main.command.bind(offers[i][0]), i == 0, 20)
 		btn.name = String(offers[i][0]).capitalize()
-		btn.custom_minimum_size = Vector2(220, 64)
+		btn.custom_minimum_size = Vector2(176, 64)
 
 func _process(delta: float) -> void:
 	var in_world: bool = main.screen == "game"
 	_dock_layer.visible = in_world
+	# The parcel card takes the bottom edge during a run.
+	_dock.offset_bottom = -124 if is_instance_valid(delivery) else -24
+	_dock.offset_top = _dock.offset_bottom
 	purse.visible = solo()
 	if is_instance_valid(guide):
 		guide.shown(in_world)
@@ -651,6 +680,8 @@ func _watch(delta: float, in_world: bool) -> void:
 		if main.district == "home":
 			did("home_visit")
 			_layout = str(main.room.save_layout())
+	if main.screen == "map" and _seen.screen != "map":
+		_jobs_on_map()
 	if main.screen != _seen.screen:
 		if _seen.screen == "edit" and main.home:
 			var now := str(main.room.save_layout())

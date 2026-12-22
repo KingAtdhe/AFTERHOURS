@@ -482,6 +482,7 @@ func _edit():
 	add_child(decorator)
 	decorator.open(room,profile,sheet)
 	decorator.finished.connect(_play)
+	decorator.shop_wanted.connect(play.open_shop.bind("Furniture"))
 
 func _homes():
 	load("res://ui/homes.gd").list(self,sheet,profile)

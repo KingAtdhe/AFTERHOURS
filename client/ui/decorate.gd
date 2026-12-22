@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Decorating: tray of owned furniture, finishes, and the finger on the room.
 signal finished
+signal shop_wanted
 
 const Furniture := preload("res://world/furniture.gd")
 const INK := Color("10131d")
@@ -51,6 +52,7 @@ func _ready() -> void:
 	top.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	top.offset_right = -24
 	top.offset_top = 22
+	_button(top,"Furniture shop",func() -> void: shop_wanted.emit())
 	_undo = _button(top,"Undo",_on_undo)
 	_button(top,"Turn view",func() -> void: _room.turn_view())
 	_button(top,"Done",func() -> void: finished.emit(),true)

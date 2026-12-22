@@ -354,7 +354,7 @@ func session() -> void:
 	shop.select("long_coat")
 	shop._refresh()
 	check(shop._buy.disabled and not life.owns("long_coat"), "locked items cannot be bought")
-	life.xp = Balance.needed(3)
+	life.xp = Balance.needed(Balance.lock(Life.item("long_coat")))
 	life.changed.emit()
 	check(not shop._buy.disabled, "the lock opens with the level")
 	life.credits = 260
@@ -373,6 +373,8 @@ func session() -> void:
 	await frames(5)
 	check(play._prompt_ids == ["delivery"], "the food cart offers a run")
 	before = life.credits
+	var someone = game.locals.residents.people[0]
+	someone.global_position = game.player.global_position + Vector3(0.1, 0, 0)
 	play.start_delivery(21)
 	await frames(2)
 	var run = play.delivery
@@ -435,7 +437,7 @@ func session() -> void:
 	game.command("wave")
 	await frames(2)
 	check(play.progress.value("wave") == 1, "waving counts")
-	for id in ["Today", "Goals", "Passport"]:
+	for id in ["Today", "Jobs", "Goals", "Passport"]:
 		play.tab = id
 		game.command("quests")
 		await frames(2)
@@ -452,9 +454,25 @@ func session() -> void:
 		for way in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
 			moved = moved or game.room.move_item(way.x, way.y)
 	check(moved, "furniture can be moved")
+	game.decorator.shop_wanted.emit()
+	await frames(2)
+	check(game.screen == "shop" and play.shop.tab == "Furniture", "decorating leads to the furniture shop")
+	life.credits = 500
+	play.shop.select("pouf_sage")
+	play.shop._pressed_buy()
+	check(play.shop._put.visible, "a bought piece can be placed from the shop")
+	var stood: int = game.room.save_layout().size()
+	play.shop.place.emit("pouf_sage")
+	await frames(2)
+	check(game.screen == "edit" and game.room.save_layout().size() == stood + 1, "the new piece stands in the room")
+	play.command("shop")
+	await frames(1)
+	game._back()
+	await frames(2)
+	check(game.screen == "edit", "closing the shop leads back to decorating")
 	game._play()
 	await frames(2)
-	check(play.progress.value("decorate") == 1 and play.progress.value("home_visit") >= 1, "decorating counts")
+	check(play.progress.value("decorate") >= 1 and play.progress.value("home_visit") >= 1, "decorating counts")
 
 	# Online nothing of this is paid.
 	game.command("city")
@@ -463,7 +481,7 @@ func session() -> void:
 	play.did("wave")
 	game.command("shop")
 	play._process(0.01)
-	check(game.screen == "game" and life.credits == before and play.progress.value("wave") == 1 and not play.purse.visible, "solo progress rests online")
+	check(game.screen != "shop" and play.shop == null and life.credits == before and play.progress.value("wave") == 1 and not play.purse.visible, "online the solo shop, jobs and progress rest")
 	game.net.connected = false
 
 	game._save()

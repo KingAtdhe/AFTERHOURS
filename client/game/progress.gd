@@ -17,6 +17,7 @@ const POOL := {
 	"out": {
 		"stroll": ["Walk 600 metres", "walk", 600, 30, 10],
 		"snaps": ["Take 3 photos", "photo", 3, 30, 10],
+		"chats": ["Talk to 2 residents", "chat", 2, 30, 10],
 		"tour": ["Call at 4 stops", "calls", 4, 35, 10],
 		"seaside": ["Spend a minute at the Coastline", "coast_time", 60, 30, 10],
 		"late": ["Spend a minute Downtown at night", "night_time", 60, 35, 10]},
@@ -32,6 +33,9 @@ const GOALS := {
 	"first_stamp": ["Collect your first passport stamp", "stamps", 1, 20, 10],
 	"downtown": ["Stamp every stop Downtown", "stamps_downtown", 4, 40, 20],
 	"coast": ["Stamp every stop on the Coastline", "stamps_coast", 3, 50, 20],
+	"roof": ["Stamp every stop on Halcyon Roof", "stamps_roof", 3, 50, 20],
+	"first_chat": ["Have a chat with a resident", "chat", 1, 20, 10],
+	"friends": ["Have 12 chats with residents", "chat", 12, 80, 35],
 	"homecoming": ["Go home to Atelier 06", "home_visit", 1, 20, 10],
 	"first_shift": ["Finish a café shift", "job_cafe", 1, 30, 15],
 	"first_run": ["Finish a delivery run", "job_delivery", 1, 30, 15],
@@ -57,6 +61,7 @@ const GOALS := {
 	"streak_7": ["Collect the daily bonus 7 days in a row", "streak", 7, 200, 50]}
 
 const DOWNTOWN := ["Café Sol", "Luma", "West Pier", "After Dark"]
+const ROOF := ["Glass Pool", "Fire Lounge", "Lantern Garden"]
 const COAST := ["Tide Club", "Coral Beach", "Sun Deck"]
 
 var profile
@@ -103,6 +108,7 @@ func value(key: String) -> int:
 		"stamps": return profile.stamps.size()
 		"stamps_downtown": return DOWNTOWN.filter(func(id): return id in profile.stamps).size()
 		"stamps_coast": return COAST.filter(func(id): return id in profile.stamps).size()
+		"stamps_roof": return ROOF.filter(func(id): return id in profile.stamps).size()
 		"skill": return JOBS.keys().map(skill).max()
 	return int(life.stats.get(key, 0))
 

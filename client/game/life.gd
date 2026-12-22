@@ -103,7 +103,7 @@ func unpack(data: Variant) -> void:
 	stats = {}
 	if data.get("stats") is Dictionary:
 		for id: Variant in data.stats:
-			if id is String and id.length() <= 40 and stats.size() < 200:
+			if id is String and id.length() <= 40 and stats.size() < 400:
 				stats[id] = _number(data.stats[id], 0)
 
 static func _number(value: Variant, fallback: int) -> int:

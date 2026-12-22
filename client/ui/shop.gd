@@ -5,7 +5,8 @@ signal closed
 signal wear(id: String)
 signal bought(id: String)
 signal work
-signal go_home
+## Put this piece into the home now.
+signal place(id: String)
 
 const Kit := preload("res://ui/kit.gd")
 const Balance := preload("res://game/balance.gd")
@@ -15,12 +16,13 @@ const TABS := {"Clothes": "res://actor/garments.gd", "Accessories": "res://actor
 const PEOPLE := {"female": "Woman", "male": "Man", "street": "Street 01", "": "Custom"}
 ## Where the camera looks for each slot: height, distance, turn of the character.
 const FRAMES := {"top": [1.18, 2.3, 0.0], "bottom": [0.62, 2.5, 0.0], "shoes": [0.3, 1.9, 0.5], "eyes": [1.6, 0.95, 0.3],
-	"head": [1.58, 1.15, 0.45], "back": [1.2, 2.1, PI], "": [0.95, 3.4, 0.0]}
+	"head": [1.58, 1.15, 0.45], "back": [1.2, 2.1, PI], "neck": [1.42, 1.15, 0.15], "wrist": [0.95, 1.5, -0.9], "": [0.95, 3.4, 0.0]}
 static var _thumbs := {}
 
 var profile
 var model := "female"
 var tab := "Clothes"
+var from_decor := false
 var chosen := ""
 var _tabs := {}
 var _grid := GridContainer.new()
@@ -37,6 +39,7 @@ var _title: Label
 var _price: Label
 var _note: Label
 var _buy: Button
+var _put: Button
 var _coin := Kit.Coin.new(26)
 var _view := SubViewport.new()
 var _camera := Camera3D.new()
@@ -95,7 +98,7 @@ func _build_header(back: Control) -> void:
 	Kit.place(purse, Rect2(-400, 22, 220, 58), Vector2(1, 0))
 	purse.add_child(Kit.Coin.new(28))
 	_credits = Kit.text(purse, "", 24, Kit.IVORY, true)
-	var done := Kit.button(back, "Close", func(): closed.emit())
+	var done := Kit.button(back, "Decorate" if from_decor else "Close", func(): closed.emit())
 	Kit.place(done, Rect2(-164, 22, 128, 58), Vector2(1, 0))
 
 func _build_list(back: Control) -> void:
@@ -172,7 +175,8 @@ func _build_side(back: Control) -> void:
 	Kit.place(_note, Rect2(22, -140, 356, 52), Vector2(0, 1))
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_buy = Kit.button(side, "", _pressed_buy, true, 21)
-	Kit.place(_buy, Rect2(20, -76, 360, 60), Vector2(0, 1))
+	_put = Kit.button(side, "Place it", func(): place.emit(chosen), false, 19)
+	Kit.place(_put, Rect2(240, -76, 140, 60), Vector2(0, 1))
 
 func _studio(view: Node, color: Color) -> void:
 	var world := WorldEnvironment.new()
@@ -321,10 +325,13 @@ func _refresh() -> void:
 	_price.text = Kit.number(entry.price) if _coin.visible else "Owned"
 	_note.add_theme_color_override("font_color", Kit.MUTED)
 	_buy.disabled = false
+	_put.visible = count > 0 and tab == "Furniture"
+	Kit.place(_buy, Rect2(20, -76, 210 if _put.visible else 360, 60), Vector2(0, 1))
 	if owned:
 		if tab == "Furniture":
-			_buy.text = "Go home"
-			_note.text = "Yours. Place it in Atelier 06."
+			_buy.text = "Move in from My homes" if entry.get("kind", "") == "home" else "Use it at home"
+			_buy.disabled = entry.get("kind", "") == "home"
+			_note.text = "Yours to keep."
 		elif not _fits(entry):
 			_buy.text = "Owned"
 			_buy.disabled = true
@@ -350,7 +357,7 @@ func _refresh() -> void:
 		if not _fits(entry):
 			_note.add_theme_color_override("font_color", Kit.CORAL)
 		elif count > 0:
-			_note.text = "You have %d. Place them with Decorate at home." % count
+			_note.text = "You have %d." % count
 
 func _made_for(entry: Dictionary) -> String:
 	return ", ".join(entry["for"].map(func(id): return PEOPLE.get(id, id)))
@@ -367,7 +374,7 @@ func _pressed_buy() -> void:
 		if life.buy(chosen).is_empty():
 			bought.emit(chosen)
 	elif tab == "Furniture":
-		go_home.emit()
+		place.emit(chosen)
 	else:
 		wear.emit(chosen)
 	_refresh()
@@ -459,7 +466,7 @@ func _show_preview() -> void:
 		worn.back = ""
 	else:
 		worn[entry.slot] = chosen
-	_actor.dress_studio(clothes)
+	_actor.dress_studio(clothes, profile.dyes)
 	_actor.wear(worn)
 	var view: Array = FRAMES.get(entry.get("slot", ""), FRAMES[""])
 	_turned = view[2]
