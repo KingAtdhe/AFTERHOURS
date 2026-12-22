@@ -87,7 +87,7 @@ async def main(args):
     with tempfile.TemporaryDirectory() as folder:
         env = dict(os.environ, AFTERHOURS_JOINS_PER_MINUTE="9999", AFTERHOURS_ACCOUNTS_PER_HOUR="9999",
                    AFTERHOURS_CONNECTIONS_PER_ADDRESS="9999", AFTERHOURS_ROOM_SIZE=str(args.room),
-                   AFTERHOURS_MAX_PLAYERS=str(args.players))
+                   AFTERHOURS_MAX_PLAYERS=str(args.players + 10))
         server = await asyncio.create_subprocess_exec(
             sys.executable, Path(__file__).with_name("main.py"), "--port", str(args.port),
             "--db", str(Path(folder) / "load.sqlite3"), env=env, stdout=asyncio.subprocess.PIPE)

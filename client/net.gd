@@ -116,7 +116,7 @@ func _open() -> void:
 	_peer = WebSocketPeer.new()
 	_peer.inbound_buffer_size = 262144
 	_peer.max_queued_packets = 4096
-	_peer.heartbeat_interval = 5.0
+	_peer.heartbeat_interval = 12.0
 	_deadline = Time.get_ticks_msec() + 10000
 	if _peer.connect_to_url(url) != OK:
 		_peer = null
@@ -192,7 +192,7 @@ func _process(_delta: float) -> void:
 	while _peer and _peer.get_available_packet_count() > 0:
 		var data: Variant = JSON.parse_string(_peer.get_packet().get_string_from_utf8())
 		if data is Dictionary and data.get("type") is String:
-			_deadline = now + 12000
+			_deadline = now + 15000
 			_receive(data)
 	if not _peer:
 		return

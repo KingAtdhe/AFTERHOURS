@@ -47,6 +47,10 @@ func _arrive(info: Dictionary) -> void:
 		visiting = guest_of
 		_game._travel(info.place)
 		_arriving = false
+		# Everybody arrives at the same spot; do not stand inside one another.
+		if info.owner != _net.id:
+			var side := randf_range(-PI, PI)
+			_game.player.position += Vector3(sin(side), 0, cos(side)) * (.7 if guest_of else 1.6)
 		if guest_of:
 			# Never saved: see main.gd _save().
 			_game.room.set_meta("visited", true)

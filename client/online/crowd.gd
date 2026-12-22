@@ -13,6 +13,7 @@ const SNAP := 6.0             # metres; further apart is a jump, not a walk
 const FULL := 8               # characters animated every frame
 const SLOW := 2               # further characters animated SLOW_RATE times a second
 const SLOW_RATE := 10.0
+const SHADOWS := 4            # the nearest characters that cast one
 const SMALL_FULL := 5         # the same in battery mode
 const INK := Color("10131d")
 const LIME := Color("d5ff61")
@@ -31,6 +32,7 @@ class Person:
 	var action := ""
 	var waited := 0.0
 	var dressed := false
+	var shadow := true
 	var wait_files := false
 
 var people := {}
@@ -181,6 +183,8 @@ func _move(person: Person, now: float, delta: float) -> void:
 			yaw = lerp_angle(yaw, to[2], part)
 	person.root.position = spot
 	person.root.rotation.y = yaw
+	var camera := get_viewport().get_camera_3d()
+	person.tag.visible = camera != null and camera.global_position.distance_to(spot) > 2.3 and camera.global_position.distance_to(spot) < 18.0
 	# Rounding to centimetres and uneven frames give small steps in speed.
 	person.speed = lerpf(person.speed, speed, 1.0 - exp(-12.0 * delta))
 	if speed == 0.0 and person.speed < .2:
@@ -197,6 +201,8 @@ func _choose() -> void:
 		var person: Person = people[id]
 		# Someone already shown keeps the place until another is clearly nearer.
 		distance[id] = eye.distance_to(person.root.global_position) - (1.5 if person.tier else 0.0)
+		if camera and camera.is_position_behind(person.root.global_position):
+			distance[id] += 8.0   # those in view come first
 	order.sort_custom(func(a: String, b: String) -> bool: return distance[a] < distance[b])
 	var full := SMALL_FULL if small else FULL
 	var used := 0
@@ -207,6 +213,7 @@ func _choose() -> void:
 		var tier := 2 if used + cost <= full else 1 if used + cost <= full + SLOW else 0
 		used += cost
 		_set_tier(person, tier)
+		_cast_shadow(person, used <= SHADOWS)
 	for path: String in _files.keys():
 		if _files[path] and Time.get_ticks_msec() - int(_files[path][1]) > 60000 and _files.size() > 40:
 			_files.erase(path)
@@ -246,9 +253,18 @@ func _build() -> void:
 			Protocol.apply_look(person.avatar, person.look, true)
 			person.dressed = true
 			person.ring.hide()
+			_cast_shadow(person, person.shadow, true)
 			_pace(person)
 			_build_in = .12
 			return
+
+
+func _cast_shadow(person: Person, on: bool, again := false) -> void:
+	if (person.shadow == on and not again) or not person.avatar:
+		return
+	person.shadow = on
+	for mesh: MeshInstance3D in person.avatar.find_children("*", "MeshInstance3D", true, false):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _pace(person: Person) -> void:
@@ -362,6 +378,9 @@ func _place_bubbles() -> void:
 		panel.visible = not camera.is_position_behind(head) and camera.global_position.distance_to(head) < 25.0
 		if panel.visible:
 			var at := camera.unproject_position(head)
+			if at.x < -60 or at.x > screen.x + 60:
+				panel.hide()   # the speaker is out of view
+				continue
 			var box := Rect2(Vector2(clampf(at.x - panel.size.x * .5, 8, screen.x - panel.size.x - 8), clampf(at.y - panel.size.y, 8, screen.y - panel.size.y - 8)), panel.size)
 			for other in shown:
 				if box.intersects(other):

@@ -267,6 +267,7 @@ func go() -> void:
 	if one:
 		game.command("city")
 		await until(func() -> bool: return game.district == "downtown" and person() != null, "meet again")
+		await create_timer(2).timeout
 		game.net.about("block", other)
 		await until(func() -> bool: return game.net.blocked.has(other), "blocked")
 	await until(func() -> bool: return game.net.peers.is_empty() and game.link.crowd.people.is_empty(), "nobody left to see", 40)

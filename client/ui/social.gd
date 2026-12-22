@@ -100,6 +100,11 @@ func _refresh() -> void:
 		return
 	if _thread or _game.get_viewport().gui_get_focus_owner() is LineEdit:
 		return
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		# Not between a finger going down and up: the button would vanish under it.
+		_dirty = true
+		_game.get_tree().create_timer(.25).timeout.connect(_refresh)
+		return
 	_fill()
 
 
