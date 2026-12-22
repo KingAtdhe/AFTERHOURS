@@ -47,8 +47,10 @@ var _view := 0
 var _zoom := 1.0
 var _pan := Vector3.ZERO
 var _tick := 0.0
+var _evening := 17.5
 var _press := Vector2.INF
 var _press_time := 0
+var last_tap := Vector2.ZERO
 var _camera := Camera3D.new()
 var _marker := MeshInstance3D.new()
 var _sides := {}                    ## wall turn -> Node3D (0 is the glass front)
@@ -90,7 +92,7 @@ func open(profile: RefCounted) -> void:
 		if _owns_finish(mine.get("floor"),"floor"):
 			floor_finish = mine.floor
 	elif home_id == "atelier" and (profile.layout.is_empty() or not load_layout(profile.layout)):
-		load_layout(starter_layout())
+		restore_layout(starter_layout())
 	elif home_id != "atelier":
 		_layout = []
 
@@ -152,7 +154,7 @@ func _ready() -> void:
 	set_hour(hour)
 
 func _process(delta: float) -> void:
-	if not cycling:
+	if not cycling or editing:
 		return
 	_tick += delta
 	if _tick >= .25:
@@ -180,17 +182,19 @@ func set_hour(value: float) -> void:
 		_towers.set_shader_parameter("night",clampf(night+.55*(1.0-daylight)*(1.0-night),0.0,1.0))
 	for env: Environment in [_env,_studio]:
 		env.ambient_light_color = Color("ffe6da").lerp(Color("f3f4ff"),daylight).lerp(Color("b9b4d8"),night)
-		env.ambient_light_energy = .54+.15*daylight-.20*night+(.18 if env == _studio else 0.0)
+		env.ambient_light_energy = .54+.15*daylight-.20*night+(.02 if env == _studio else 0.0)
 	# Light reaches the room through the glass front only; keep it slanting in.
 	_sun.light_color = Color("ffcba4").lerp(Color("fff3e4"),daylight).lerp(Color("8fa6ff"),night)
 	_sun.light_energy = (.74+.02*daylight)*(1.0-night)+.22*night
+	if editing:
+		_sun.light_energy *= .55
 	_sun.rotation_degrees = Vector3(-24-22*daylight-14*night,180+24*cos(angle)*signf(sin(angle)+.001),0)
 	for light in _downlights:
 		light.light_energy = .30-.18*daylight+.55*night
 	for piece in _pieces:
 		var bulb := piece.find_child("Bulb",true,false) as OmniLight3D
 		if bulb:
-			bulb.light_energy = .75-.45*daylight+.55*night
+			bulb.light_energy = (.75-.45*daylight+.55*night)*(.45 if bulb.omni_range < 3.0 else 1.0)
 
 # ---- rules ------------------------------------------------------------------
 
@@ -428,6 +432,8 @@ func _edit_problem(rows: Array) -> String:
 
 func begin_edit() -> void:
 	editing = true
+	_evening = hour
+	set_hour(12.8) # decorate in daylight, whatever the time
 	_undo.clear()
 	_index = 0 if _layout else -1
 	_pan = Vector3.ZERO
@@ -439,7 +445,9 @@ func begin_edit() -> void:
 
 func end_edit() -> void:
 	cancel_drag()
-	editing = false
+	if editing:
+		editing = false
+		set_hour(_evening)
 	_camera.clear_current()
 	_marker.hide()
 	_show_sides()
@@ -738,13 +746,13 @@ func _aim() -> void:
 	var center := Vector3((_spec.x[0]+_spec.x[1])*.5,0,(_spec.z[0]+_spec.z[1])*.5)+_pan
 	var yaw := PI*.25+_view*PI*.5
 	var eye := Vector3(sin(yaw)*.72,.80,cos(yaw)*.72).normalized()
-	_camera.size = 23.0*_zoom
+	_camera.size = 20.0*_zoom
 	_camera.near = .1
 	_camera.far = 80
 	_camera.position = center+eye*30
 	_camera.look_at_from_position(center+eye*30,center,Vector3.UP)
 	# The tray covers the lower part of the screen: keep the room above it.
-	_camera.v_offset = -1.0*_zoom
+	_camera.v_offset = -.9*_zoom
 
 func _show_sides() -> void:
 	# Sides towards the camera are cut away while decorating, light stays the same.
@@ -772,6 +780,7 @@ func _input(event: InputEvent) -> void:
 		_press = Vector2.INF
 
 func tap(point: Vector2) -> void:
+	last_tap = point
 	var camera := get_viewport().get_camera_3d()
 	if not camera or camera == _camera:
 		return

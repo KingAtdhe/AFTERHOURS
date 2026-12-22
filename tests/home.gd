@@ -11,24 +11,72 @@ func _check(ok:bool, reason:String) -> void:
 		failed = true
 		push_error(reason)
 
+const Home = preload("res://world/home.gd")
+const Furniture = preload("res://world/furniture.gd")
+const Profile = preload("res://profile.gd")
+const OLD = [[-2,-5,0],[-2,-1,0],[8,-4,0],[-9,-6,0],[-6,-4,0],[11,5,3]]
+
+func _open(profile: RefCounted) -> Node3D:
+	var home = Home.new()
+	home.open(profile)
+	home.cycling = false
+	root.add_child(home)
+	return home
+
 func _exercise() -> void:
 	_check_fitted_asset()
-	var home = load("res://world/home.gd").new()
-	root.add_child(home)
+	_check_catalog()
+	await _check_starter()
+	await _check_old_saves()
+	await _check_inventory()
+	await _check_rules()
+	await _check_seats()
+	await _check_homes()
+	print("Home checks ", "failed" if failed else "passed")
+	quit(1 if failed else 0)
+
+func _check_catalog() -> void:
+	var kinds := {}
+	for id: String in Furniture.ITEMS:
+		var entry: Dictionary = Furniture.ITEMS[id]
+		kinds[entry.kind] = int(kinds.get(entry.kind,0))+1
+		_check(entry.kind in Furniture.KINDS and int(entry.price) >= 0 and entry.title.length() < 28, "Catalogue entry "+id)
+		_check(Furniture.icon(id) != null, "Missing icon "+id)
+		var piece := Furniture.build(id)
+		_check(piece.get_child_count() > 0, "Nothing to show for "+id)
+		if entry.has("stack") and piece.get_child_count():
+			var box := AABB()
+			var triangles := 0
+			for node: MeshInstance3D in piece.find_children("*","MeshInstance3D",true,false):
+				var t := node.transform
+				var up := node.get_parent()
+				while up != piece and up is Node3D:
+					t = up.transform*t
+					up = up.get_parent()
+				box = t*node.get_aabb() if box.size == Vector3.ZERO else box.merge(t*node.get_aabb())
+				triangles += node.mesh.get_faces().size()/3
+			_check(triangles <= 6500, "%s has %d triangles"%[id,triangles])
+			if entry.kind != "wallart":
+				_check(absf(box.position.y) < .02, "%s floats at %.2f"%[id,box.position.y])
+			var slack := .3 if entry.kind == "plant" else .14
+			_check(box.size.x < entry.footprint.x+slack and box.size.z < entry.footprint.y+slack, "%s is larger than its footprint: %s"%[id,box.size])
+		piece.free()
+	_check(Furniture.ITEMS.size() >= 40 and kinds.wall >= 6 and kinds.floor >= 5 and kinds.home >= 2, "Catalogue is too small")
+
+func _check_starter() -> void:
+	var home := _open(Profile.new())
 	await process_frame
 	var sofa: Node3D = home.get_node("Cloud sofa")
-	if FileAccess.file_exists(home.SOFA_ASSET) or ResourceLoader.exists(home.SOFA_ASSET,"PackedScene"):
-		_check(ResourceLoader.exists(home.SOFA_ASSET,"PackedScene"),"Run the Godot editor import for the existing sofa GLB")
-		_check(sofa.has_node("ImportedSofa"),"The optimized sofa should load and fit the home")
-		if sofa.has_node("ImportedSofa"):
-			_check_mobile_material(sofa.get_node("ImportedSofa"))
-	else:
-		_check(not sofa.has_node("ImportedSofa"),"Use procedural fallback when optimized GLB is missing")
+	_check(sofa.find_children("ImportedSofa","",true,false).size() == 1,"The optimized sofa should load and fit the home")
+	_check_mobile_material(sofa.find_child("ImportedSofa",true,false))
 	var collider: CollisionShape3D = sofa.find_children("*","CollisionShape3D",false,false)[0]
 	_check((collider.shape as BoxShape3D).size == SofaVisual.FIT_SIZE,"Sofa collider must not change with visual")
 	var initial = home.save_layout()
+	_check(initial == Home.starter_layout(), "Starter layout is valid as shipped")
 	home.begin_edit()
+	home.select(0)
 	_check(home.load_layout(JSON.parse_string(JSON.stringify(initial))), "Layout JSON round trip")
+	home.select(0)
 	_check(home.move_item(1,0) and home.rotate_item(), "Move and rotate")
 	var working = home.save_layout()
 	for i in 4:
@@ -38,7 +86,7 @@ func _exercise() -> void:
 		_check(home.rotate_item(), "Full sofa turn")
 	_check(not home.move_item(0,1), "Table collision")
 	_check(home.save_layout() == working, "Invalid placement must not mutate layout")
-	for bad in [[0,8,2], [-10,2,1], [11,3,0], [1,1,1.25], [0,0,"0"], ["x"], null]:
+	for bad in [["sofa_cloud",0,8,2], ["sofa_cloud",-10,2,1], ["sofa_cloud",11,3,0], ["sofa_cloud",1,1,1.25], ["sofa_cloud",0,0,"0"], ["nope",0,0,0], ["wall_sand",0,0,0], [0,0,0], ["x"], null]:
 		var data = initial.duplicate(true)
 		data[0] = bad
 		_check(not home.load_layout(data), "Unsafe layout accepted " + str(bad))
@@ -48,8 +96,203 @@ func _exercise() -> void:
 		names[home.next_item()] = true
 	_check(names.size() == initial.size(), "All pieces must be selectable")
 	home.end_edit()
-	print("Home checks ", "failed" if failed else "passed")
-	quit(1 if failed else 0)
+	home.free()
+
+func _check_old_saves() -> void:
+	var profile = Profile.new()
+	for old: Array in [OLD, [[-2,-5,0],[-2,0,0],[7,-3,1],[-9,-7,0],[4,-8,0],[11,8,3]], [[4,13,2],[4,9,0],[8,-4,0],[-9,-6,0],[-6,-4,0],[11,5,3]]]:
+		profile.homes = {}
+		profile.layout = JSON.parse_string(JSON.stringify(old))
+		var home := _open(profile)
+		await process_frame
+		var rows = home.save_layout()
+		for i in 6:
+			_check(rows[i] == [Furniture.LEGACY[i]]+old[i], "Old layout moved piece %d: %s"%[i,rows[i]])
+		_check(rows.size() >= 8, "The old rug and pictures should still be there")
+		home.store(profile)
+		home.free()
+	var again := _open(profile)
+	_check(again.save_layout() == profile.homes.atelier["items"], "Converted layout reloads")
+	again.free()
+	profile.homes = {}
+	profile.layout = [[1,2],"x"]
+	var fallback := _open(profile)
+	_check(fallback.save_layout() == Home.starter_layout(), "Damaged layout falls back to the starter flat")
+	fallback.free()
+
+func _check_inventory() -> void:
+	var profile = Profile.new()
+	profile.life.credits = 5000
+	profile.life.xp = 90000
+	var home := _open(profile)
+	home.begin_edit()
+	_check(home.spare("sofa_cloud") == 0 and home.spare("chair_dining") == 0, "Only owned pieces are in the tray")
+	_check(not home.add_item("chair_dining"), "A piece that is not owned cannot be placed")
+	_check(profile.life.buy("chair_dining") == "" and profile.life.buy("chair_dining") == "", "Two chairs can be bought")
+	_check(profile.life.credits == 5000-240, "Each copy is paid for")
+	_check(home.spare("chair_dining") == 2, "Two chairs in the tray")
+	var before = home.save_layout()
+	_check(home.add_item("chair_dining") and home.add_item("chair_dining") and not home.add_item("chair_dining"), "Exactly two copies fit the inventory")
+	_check(home.spare("chair_dining") == 0, "Tray is empty")
+	_check(home.store_item() and home.spare("chair_dining") == 1, "Put one away")
+	_check(home.undo() and home.spare("chair_dining") == 0, "Undo brings it back")
+	_check(home.undo() and home.undo() and home.save_layout() == before and not home.undo(), "Undo to the start")
+	var cheat = home.save_layout()
+	cheat.append(["dj_console",0,4,0])
+	_check(not home.load_layout(cheat), "A save cannot place pieces that are not owned")
+	home.restore_layout(cheat+[["sofa_cloud",-2,12,0]])
+	_check(home.save_layout() == before, "Unowned copies are dropped, the rest stays")
+	_check(profile.life.buy("wall_brick") == "" and profile.life.buy("wall_brick") != "", "A finish is bought once")
+	home.set_finish("wall_brick",true)
+	_check(home.wall_finish == "wall_brick" and home.undo() and home.wall_finish == "wall_sand", "Finishes can be undone")
+	home.set_finish("floor_marble")
+	home.set_finish("wall_brick")
+	home.store(profile)
+	_check(profile.homes.atelier.wall == "wall_brick" and profile.homes.atelier.floor == "floor_oak", "A finish that was only tried is not saved")
+	home.end_edit()
+	home.free()
+
+func _stocked() -> RefCounted:
+	var profile = Profile.new()
+	profile.life.xp = 90000
+	for id: String in Furniture.ITEMS:
+		if Furniture.ITEMS[id].has("stack"):
+			profile.life.stats["have_"+id] = 12
+	return profile
+
+func _check_rules() -> void:
+	var home := _open(_stocked())
+	home.begin_edit()
+	var table := ["table_dining",4,4,0]
+	for good: Array in [[table,["vase_olive",4,4,0],["lamp_table",5,4,0]], [table,["chair_dining",4,6,2],["chair_dining",4,2,0]],
+			[["rug_loom",0,0,0],["sofa_cloud",0,-3,0]], [["art_bay",12,0,3],["console_record",11,0,3]], [["shelf_wall",-5,17,2]], [["neon_moon",-12,-6,1]]]:
+		_check(home.load_layout(good), "Should be allowed: %s, %s"%[good,home._problem(good)])
+	for bad: Array in [[["vase_olive",4,4,0]], [table,["vase_olive",4,4,0],["books_stack",4,4,0]], [table,["vase_olive",8,4,0]], [["rug_loom",0,0,0],["rug_berber",2,0,0]],
+			[["art_bay",0,-10,0]], [["art_bay",0,17,2]], [["art_bay",-12,2,1]], [["art_bay",12,0,3],["art_cafe",12,1,3]], [["art_bay",12,0,3],["wardrobe_oak",11,0,3]],
+			[["bookshelf",0,8,0]], [["table_side",-11,2,0]], [["armchair_rust",0,-5,0],["table_side",0,-3,0]]]:
+		_check(not home.load_layout(bad), "Should be refused: %s"%[bad])
+	# Things on a table travel with it and go to the tray with it.
+	home.load_layout([table,["vase_olive",5,4,0]])
+	home.select(0)
+	_check(home.move_item(1,0) and home.save_layout()[1] == ["vase_olive",6,4,0], "Vase follows the table")
+	_check(home.rotate_item() and home.save_layout()[1] == ["vase_olive",5,3,1], "Vase turns with the table: %s"%[home.save_layout()[1]])
+	_check(absf(home._pieces[1].position.y-.74) < .001, "Vase stands on the table top")
+	_check(home.store_item() and home.save_layout().is_empty(), "Both go back to the tray")
+	# A wall of cupboards may not close off the door.
+	var fence := []
+	for x in [-10,-7,-4,-1,2,5,8]:
+		fence.append(["wardrobe_oak",x,12,2])
+	home.load_layout(fence)
+	home.select(0)
+	_check(not home._door_open(fence+[["wardrobe_oak",11,11,3]]), "The fence should block the way")
+	_check(home._door_open(fence), "The gap should be wide enough")
+	home._layout = fence
+	_check(home._edit_problem(fence+[["wardrobe_oak",11,11,3]]) != "", "Closing off the door is refused")
+	# Every piece can come out of the tray into an empty room, and turn.
+	for id: String in Furniture.ITEMS:
+		if Furniture.ITEMS[id].has("stack"):
+			home.load_layout([table] if Furniture.ITEMS[id].kind == "small" else [])
+			_check(home.add_item(id) and home.item_id() == id, "Could not place "+id)
+	home.end_edit()
+	home.free()
+
+func _surface(piece: Node3D, x: float, z: float) -> float:
+	var best := -1.0
+	for node: MeshInstance3D in piece.find_child("Item*",false,false).find_children("*","MeshInstance3D",true,false):
+		var t := piece.global_transform.affine_inverse()*node.global_transform
+		var faces := node.mesh.get_faces()
+		for i in range(0,faces.size(),3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(x,3,z),Vector3.DOWN,t*faces[i],t*faces[i+1],t*faces[i+2])
+			if hit is Vector3:
+				best = maxf(best,hit.y)
+	return best
+
+func _check_seats() -> void:
+	var home := _open(_stocked())
+	await process_frame
+	var seen := []
+	home.seat_tapped.connect(func(piece: int, seat: int) -> void: seen.append([piece,seat]))
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.make_current()
+	for id: String in Furniture.ITEMS:
+		var entry: Dictionary = Furniture.ITEMS[id]
+		if entry.kind in ["seat","bed"]:
+			_check(entry.has("seats"), "No seat on "+id)
+		if not entry.has("seats"):
+			continue
+		for turn in 4:
+			_check(home.load_layout([[id,0,-1,turn]]), "Could not stand "+id)
+			for i in entry.seats.size():
+				var spot: Array = entry.seats[i]
+				if turn == 0:
+					var height := _surface(home._pieces[0],spot[0],spot[2])
+					_check(absf(height-spot[1]) < .035, "%s seat %d is at %.3f, not %.3f"%[id,i,height,spot[1]])
+				var seat: Transform3D = home.seat_transform(0,i)
+				_check((-seat.basis.z).dot(home._pieces[0].basis.z) > .99, id+" sitter must face forward")
+				_check(absf(seat.origin.y+.409-spot[1]) < .001, id+" sitter height")
+				_check(home.seat_open(0,i), id+" seat should be free")
+				camera.look_at_from_position(seat.origin-seat.basis.z*3+Vector3.UP*1.5,seat.origin+Vector3.UP*.4)
+				seen.clear()
+				var point := camera.unproject_position(seat.origin+Vector3.UP*.45)
+				for down in [true,false]:
+					var touch := InputEventScreenTouch.new()
+					touch.position = root.get_screen_transform()*point
+					touch.pressed = down
+					Input.parse_input_event(touch)
+					Input.flush_buffered_events()
+					await process_frame
+				_check(seen == [[0,i]], "%s seat %d tapped: %s"%[id,i,seen])
+	# Legs need room; a chair may be pushed up to a dining table.
+	home.load_layout([["table_dining",0,2,0],["chair_dining",0,0,0]])
+	_check(home.seat_open(1,0), "Chair at the table")
+	_check(home.load_layout([["bed_platform",0,-3,0],["nightstand",0,0,2]]), "Nightstand at the foot of the bed")
+	_check(not home.seat_open(0,0), "No legroom at the foot of the bed")
+	camera.free()
+	home.free()
+
+func _check_homes() -> void:
+	var profile = Profile.new()
+	profile.homes = {"now":"beach"}
+	var home := _open(profile)
+	_check(home.home_id == "atelier", "A home that is not owned stays closed")
+	home.free()
+	profile.life.credits = 6000
+	_check(profile.life.buy("home_beach") != "", "Tide House needs a level")
+	profile.life.xp = 1000
+	_check(profile.life.buy("home_beach") == "" and profile.life.credits == 1500, "Tide House is paid for")
+	profile.life.buy("chair_bistro")
+	home = _open(profile)
+	_check(home.home_id == "beach" and home.save_layout().is_empty(), "Tide House starts empty")
+	home.begin_edit()
+	_check(home.add_item("sofa_cloud") and home.add_item("chair_bistro"), "Furnish Tide House")
+	_check(not home.load_layout([["art_cafe",14,0,3]]), "No pictures on glass")
+	var there = home.save_layout()
+	home.end_edit()
+	home.store(profile)
+	home.free()
+	profile.homes.now = "atelier"
+	home = _open(profile)
+	_check(home.spare("chair_bistro") == 0 and home.spare("sofa_cloud") == 0, "A piece is in one home at a time")
+	_check(not home.save_layout().any(func(row: Array) -> bool: return row[0] == "sofa_cloud"), "The only sofa stayed in Tide House")
+	home.load_layout([["table_coffee",0,0,0]])
+	home.set_finish("wall_chalk")
+	home.store(profile)
+	home.free()
+	_check(profile.save(), "Save")
+	var loaded = Profile.new()
+	loaded.restore()
+	_check(loaded.life.credits == profile.life.credits and Furniture.stock(loaded.life,"chair_bistro") == 1, "Inventory reloads from disk")
+	home = _open(loaded)
+	_check(home.home_id == "atelier" and home.save_layout() == [["table_coffee",0,0,0]] and home.wall_finish == "wall_chalk", "Atelier reloads from disk")
+	home.free()
+	loaded.homes.now = "beach"
+	home = _open(loaded)
+	_check(home.save_layout() == there, "Tide House reloads from disk")
+	home.free()
+	for path in ["user://life.json","user://life.json.old"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
 
 func _mesh_fixture(parent:Node3D, size:Vector3, center:Vector3) -> void:
 	var node := MeshInstance3D.new()

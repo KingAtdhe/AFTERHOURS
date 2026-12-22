@@ -101,6 +101,17 @@ func run():
 		assert(game.avatar.imported_action_available("sit"))
 		assert(game.avatar.get_node("ImportedAvatar").visible)
 	game._play()
+	# A real tap on the sofa: the finger goes down and up on the same spot.
+	var cushion:Vector2=game.player.camera.unproject_position(game.room.seat_transform(0,1).origin+Vector3.UP*.5)
+	for down in [true,false]:
+		var finger:=InputEventScreenTouch.new()
+		finger.position=root.get_screen_transform()*cushion
+		finger.pressed=down
+		Input.parse_input_event(finger)
+		Input.flush_buffered_events()
+	await process_frame
+	assert(render or game.screen=="sit")
+	game._play()
 	if game.avatar.get_imported_model()!="":
 		game.command("wardrobe")
 		game._select_model("")

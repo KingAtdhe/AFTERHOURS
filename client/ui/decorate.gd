@@ -94,14 +94,12 @@ func open(room: Node3D, profile: RefCounted, sheet: CanvasLayer) -> void:
 	_profile = profile
 	_sheet = sheet
 	room.edited.connect(_refresh)
-	room.refused.connect(sheet.flash)
 	show_tab("all")
 
 func close() -> void:
 	_drop_trial()
 	if _room and _room.edited.is_connected(_refresh):
 		_room.edited.disconnect(_refresh)
-		_room.refused.disconnect(_sheet.flash)
 	queue_free()
 
 func _plate(color: Color, radius := 16) -> StyleBoxFlat:
@@ -122,10 +120,10 @@ func _button(parent: Control, text: String, handler: Callable, accent := false) 
 	return b
 
 func _paint(b: Button, accent: bool) -> void:
-	b.add_theme_stylebox_override("normal",_plate(LIME if accent else PLATE))
-	b.add_theme_stylebox_override("hover",_plate(Color("ecffad") if accent else Color("2f3548f5")))
+	b.add_theme_stylebox_override("normal",_plate(LIME if accent else Color("272c3d")))
+	b.add_theme_stylebox_override("hover",_plate(Color("ecffad") if accent else Color("394058")))
 	b.add_theme_stylebox_override("pressed",_plate(Color("88969d")))
-	b.add_theme_stylebox_override("disabled",_plate(Color("10131d99")))
+	b.add_theme_stylebox_override("disabled",_plate(Color("1c2030")))
 	b.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 	b.add_theme_color_override("font_disabled_color",Color("fff9eb66"))
 	for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:

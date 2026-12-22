@@ -85,7 +85,7 @@ const ITEMS := {
 	"floor_herringbone": {"title":"Oak herringbone","price":320,"level":2,"kind":"floor","finish":["herringbone",Vector2(1.6,1.6),.5,"ffeedd"]},
 	"floor_terrazzo": {"title":"Terrazzo","price":280,"level":2,"kind":"floor","finish":["terrazzo",Vector2(1.6,1.6),.35,"ffffff"]},
 	"floor_marble": {"title":"Carrara tiles","price":420,"level":4,"kind":"floor","finish":["marble",Vector2(2.4,2.4),.22,"ffffff"]},
-	"floor_stone": {"title":"Bleached boards","price":160,"kind":"floor","finish":["wood",Vector2(1.6,2.4),.65,"ffffff"],"bleach":true},
+	"floor_stone": {"title":"Bleached boards","price":160,"kind":"floor","finish":["wood",Vector2(1.6,2.4),.65,"ffffff"]},
 	# Homes
 	"home_atelier": {"title":"Atelier 06","price":0,"kind":"home","home":"atelier"},
 	"home_beach": {"title":"Tide House","price":4500,"level":6,"kind":"home","home":"beach"},
@@ -289,7 +289,7 @@ static func build(id: String) -> Node3D:
 		var bulb := OmniLight3D.new()
 		bulb.name = "Bulb"
 		bulb.position = Vector3(entry.light[0],entry.light[1],entry.light[2])
-		bulb.omni_range = 3.4
+		bulb.omni_range = 2.0 if entry.has("glow") else 3.4
 		bulb.light_energy = 1.1
 		bulb.light_color = Color(entry.get("glow","ffb470"))
 		root.add_child(bulb)

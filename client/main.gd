@@ -105,6 +105,7 @@ func _travel(destination:String):
 			room=Home.new()
 			room.open(profile)
 			room.seat_tapped.connect(_tap_seat)
+			room.refused.connect(sheet.flash)
 		"coast": room=load("res://world/coast.gd").new()
 		_: room=City.new()
 	add_child(room)
@@ -283,7 +284,7 @@ func _delete_photo(filename:String):
 func _tap_seat(piece:int,seat:int):
 	# A tap on the walking stick is not a tap on the furniture behind it.
 	var stick=player._stick
-	if screen=="game" and stick.offset(get_viewport().get_mouse_position()).length()>stick.RADIUS*1.48:
+	if screen=="game" and stick.offset(room.last_tap).length()>stick.RADIUS*1.48:
 		_sit(piece,seat)
 
 func _sit(piece:=-1,seat:=0):
@@ -433,8 +434,7 @@ func _wear(index:int):
 	_wardrobe()
 
 func _edit():
-	screen="edit"
-	sheet.clear()
+	_pause("edit")
 	avatar.hide()
 	room.begin_edit()
 	decorator=load("res://ui/decorate.gd").new()
