@@ -577,6 +577,8 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         start = dict(v=2, data=[["sofa_cloud", -2, -5, 0], ["armchair_rust", 0, 2, 0]])
         self.assertEqual(catalogue.clean_layout(start, set()),
                          (dict(v=2, data=start["data"][:1]), ["armchair_rust"]))
+        self.assertEqual(catalogue.clean_layout(dict(v=2, data=[["sofa_cloud", 1, 2, 0], ["sofa_cloud", 5, 2, 0]]), set()),
+                         (dict(v=2, data=[["sofa_cloud", 1, 2, 0]]), ["sofa_cloud"]))
         deep = []
         for _ in range(200):
             deep = [deep]

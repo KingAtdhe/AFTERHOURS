@@ -3,13 +3,13 @@ render_mode unshaded, shadows_disabled;
 // Light tiles that change on the beat (bars = 0) or a level meter (bars = 1).
 uniform vec2 cells = vec2(6.0);
 uniform float bars = 0.0;
-uniform float beat = 0.5;
+uniform float now = 0.0; // beats of the club track
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.5); }
 vec3 hue(float h) { return 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67))); }
 
 void fragment() {
-	float t = mod(TIME, 512.0) / beat;
+	float t = now;
 	float step_ = floor(t);
 	float kick = exp(-3.5 * fract(t));
 	vec2 cell = floor(UV * cells);

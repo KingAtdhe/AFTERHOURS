@@ -60,13 +60,23 @@ func _run() -> void:
 			check(Audio.SOUNDS.has(cue[1]),id+" uses the unknown sound "+str(cue[1]))
 	# Places.
 	for place: Array in [["home","game",Vector3.ZERO,18.0,"home"],["coast","game",Vector3.ZERO,17.5,"coast"],["downtown","game",Vector3(0,0,6),17.5,"downtown"],
-			["downtown","game",Vector3(0,0,6),23.0,"night"],["downtown","game",Vector3(0,0,-14.5),17.5,"club"],["downtown","menu",Vector3(0,0,6),17.5,"menu"],["downtown","rhythm",Vector3(0,0,6),17.5,"club"]]:
+			["downtown","game",Vector3(0,0,6),23.0,"night"],["roof","game",Vector3(0,0,6),23.0,"night"],["roof","game",Vector3(0,0,6),12.0,"home"],["downtown","game",Vector3(0,0,-14.5),17.5,"club"],["downtown","menu",Vector3(0,0,6),17.5,"menu"],["downtown","rhythm",Vector3(0,0,6),17.5,"club"]]:
 		check(Audio.mix(place[0],place[1],place[2],place[3]).tune == place[4],"%s %s should play %s"%[place[0],place[2],place[4]])
 	var outside := Audio.mix("downtown","game",Vector3(0,0,-9.5),17.5)
 	var inside := Audio.mix("downtown","game",Vector3(0,0,-14.5),17.5)
 	check(outside.cutoff < 600 and inside.cutoff > 15000 and outside.music.club < .35 and inside.music.club > .9,"The club is not muffled outside")
 	check(Audio.mix("downtown","game",Vector3(-9,0,-13),17.5).ambience.get("cafe",0) > .9 and not Audio.mix("downtown","game",Vector3(8,0,6),17.5).ambience.has("cafe"),"Café murmur is in the wrong place")
-	check(Audio.ground("coast",Vector3(9,0,6)) == "sand" and Audio.ground("coast",Vector3(0,0,6)) == "wood" and Audio.ground("downtown",Vector3(0,0,6)) == "stone","Wrong ground")
+	check(Audio.ground("coast",Vector3(9,0,6)) == "sand" and Audio.ground("coast",Vector3(0,0,6)) == "wood" and Audio.ground("downtown",Vector3(0,0,6)) == "stone" and Audio.ground("roof",Vector3(0,0,0)) == "wood" and Audio.ground("roof",Vector3(9,0,3)) == "stone" and Audio.ground("coast",Vector3(4,0,-32)) == "wood" and Audio.ground("downtown",Vector3(0,0,-14)) == "wood","Wrong ground")
+	check(Audio.mix("roof","game",Vector3(-9,0,-7),22.0).ambience.get("cafe",0) > .2 and not Audio.mix("roof","game",Vector3(9,0,3),22.0).ambience.has("cafe"),"The roof bar is in the wrong place")
+	var city = load("res://world/city.gd").new()
+	root.add_child(city)
+	Audio.club_beat = 7.25
+	city._process(.016)
+	check(is_equal_approx(city.club_beat,7.25) and is_equal_approx(city._panels[0].get_shader_parameter("now"),7.25),"The dance floor does not follow the track")
+	Audio.club_beat = -1.0
+	city._process(.5)
+	check(is_equal_approx(city.club_beat,8.25),"The dance floor stops without music")
+	city.free()
 	# Settings.
 	var profile := Profile.new()
 	profile.audio.music = .35

@@ -4,6 +4,8 @@ extends Node3D
 
 const Avatar := preload("res://actor/local_avatar.gd")
 const PACE := 1.12
+const Emotes := preload("res://actor/emotes.gd")
+const STEPS := ["dance_two_step","dance_hands_up","dance_two_step"]
 ## Mean brightness of the model's own top, trousers and hair (tools/region_mask.py).
 const USUAL := {"female":Vector3(.757,.192,.147), "male":Vector3(.350,.155,.153)}
 
@@ -20,6 +22,9 @@ var left := 3.0            # seconds left at this hangout
 var greet := 0.0           # seconds of waving left
 var greeted := 0.0         # seconds until the next greeting
 var stuck := 0.0
+var patience := .7        # seconds of waiting before going around
+var tries := 0             # detours since the last real step
+var seat := -1            # index of the last seat used
 var busy := false          # in conversation
 var look_at_player := false
 var shown := true
@@ -77,7 +82,7 @@ func _dress() -> void:
 	for id: String in items.values():
 		var colors: Dictionary = Avatar.Garments.ITEMS.get(id,{}).get("colors",{})
 		if colors:
-			dyes[id] = colors.keys()[posmod(hash(person.id+id),colors.size())]
+			dyes[id] = person.get("dye","") if person.get("dye","") in colors else colors.keys()[posmod(hash(person.id+id),colors.size())]
 	if dyes:
 		avatar.callv("dress_studio",[items,dyes])
 	else:
@@ -128,6 +133,19 @@ func grounded() -> bool:
 	return state in ["stay","walk"]
 
 
+## Where this person needs room to stand: while getting up, the place in front of
+## the seat. Infinite while sitting, when nobody can be in the way.
+func footing() -> Vector3:
+	if state == "sitting":
+		return Vector3.INF
+	return standing_place() if state == "rising" else global_position
+
+
+## The ground in front of the seat in use.
+func standing_place() -> Vector3:
+	return Vector3(_from.origin.x,0,_from.origin.z)
+
+
 func walk(points: PackedVector3Array, where: Dictionary) -> void:
 	path = points
 	spot = where
@@ -150,6 +168,12 @@ func rise() -> void:
 	state = "rising"
 	action = ""
 	_slide = 0.0
+
+
+func settle_back() -> void:
+	state = "sitting"
+	action = "sit"
+	_slide = 1.0-_slide
 
 
 ## Moves and turns. Returns true when a walk has just ended.
@@ -220,8 +244,18 @@ func animate(delta: float) -> void:
 		doing = ""
 	elif greet > 0.0 and state != "sitting" and action != "dance":
 		doing = "wave"
+	var tune := [Emotes.beat,Emotes.tempo]
+	if doing == "dance":
+		doing = STEPS[posmod(hash(person.id),STEPS.size())]
+		if spot.get("tag") == "club":
+			# Inside After Dark it is always the club track, also for someone
+			# who listens from the plaza.
+			Emotes.beat = get_parent().room.club_beat
+			Emotes.tempo = 120.0
 	avatar.animate(speed if speed > .16 else 0.0,"" if speed > .16 else doing,_owed)
 	_player.advance(_owed)
+	Emotes.beat = tune[0]
+	Emotes.tempo = tune[1]
 	_owed = 0.0
 
 

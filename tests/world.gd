@@ -57,7 +57,12 @@ func _place(place: String, stops: Dictionary) -> void:
 	room.cycling = false
 	var crowd: Node3D = load("res://world/residents.gd").new()
 	room.add_child(crowd)
-	crowd.open(place,room)
+	var walker := Node3D.new()
+	room.add_child(walker)
+	walker.position = Vector3(0,0,6)
+	var chance: int = int(OS.get_environment("WORLD_SEED")) if OS.has_environment("WORLD_SEED") else randi()%100000+1
+	crowd.chance = chance
+	crowd.open(place,room,walker)
 	await crowd.ready_to_walk
 	crowd.set_physics_process(false)
 	crowd.set_process(false)
@@ -84,10 +89,34 @@ func _place(place: String, stops: Dictionary) -> void:
 	var stats := {"walk":0.0, "sit":0, "dance":0, "visits":0}
 	crowd.arrived.connect(func(_id: String, _spot: Dictionary): stats.visits += 1)
 	room.set_hour(20.0)
+	# Somebody strolls about among them, often straight up to a resident. Bodies
+	# stop them as they stop the real player.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = chance
+	var way := PackedVector3Array()
+	var pause := 1.0
+	var waiting := {}
 	for tick in int(SECONDS/STEP):
 		if tick == int(SECONDS/STEP)/2:
 			room.set_hour(12.0)
 		var before: Array = crowd.people.map(func(one): return one.global_position)
+		pause -= STEP
+		if way.is_empty() and pause <= 0.0:
+			var goal: Vector3 = crowd._spots[rng.randi()%crowd._spots.size()].stand if rng.randf() < .6 else crowd.people[rng.randi()%crowd.people.size()].global_position
+			way = crowd._route(walker.position,goal)
+			pause = rng.randf()*5.0
+		elif not way.is_empty() and pause <= 0.0:
+			var next: Vector3 = walker.position+(way[0]-walker.position).limit_length(1.75*STEP)
+			for one in crowd.people:
+				var gap: float = next.distance_to(one.global_position)
+				if one.grounded() and gap < .59 and gap < walker.position.distance_to(one.global_position):
+					way = PackedVector3Array()
+					pause = 1.0
+					break
+			if not way.is_empty():
+				walker.position = next
+				if next.distance_to(way[0]) < .05:
+					way.remove_at(0)
 		crowd.advance(STEP)
 		for i: int in crowd.people.size():
 			var one = crowd.people[i]
@@ -99,6 +128,12 @@ func _place(place: String, stops: Dictionary) -> void:
 			stats.dance += int(one.action == "dance")
 			if one.state == "rising":
 				continue
+			var beside: float = at.distance_to(walker.position)
+			if beside < .4:
+				return _fail("%s stands in the player at %s in %s, seed %d"%[one.name,at,place,chance])
+			waiting[i] = waiting.get(i,0.0)+STEP if one.state == "walk" and one.speed < .05 and beside > 1.5 else 0.0
+			if waiting[i] > 20.0:
+				return _fail("%s is stuck at %s in %s, seed %d"%[one.name,at,place,chance])
 			if absf(at.y) > .001:
 				return _fail("%s floats at %s"%[one.name,at])
 			if tick%3 == 0:
@@ -110,8 +145,8 @@ func _place(place: String, stops: Dictionary) -> void:
 					return _fail("%s left the ground at %s in %s"%[one.name,at,place])
 			for j in i:
 				var other = crowd.people[j]
-				if other.grounded() and at.distance_to(other.global_position) < .36:
-					return _fail("%s and %s stand in each other at %s in %s"%[one.name,other.name,at,place])
+				if other.grounded() and at.distance_to(other.global_position) < .42:
+					return _fail("%s and %s stand in each other at %s in %s, seed %d"%[one.name,other.name,at,place,chance])
 	if stats.walk < 60.0 or stats.visits < 12 or stats.sit == 0:
 		return _fail("%s is not lively: %s"%[place,stats])
 	print("%s: stops and %d seats reachable; %d residents walked %d m, %d visits, %d s seated, %d s dancing"%[place,room.seats.size(),crowd.people.size(),stats.walk,stats.visits,stats.sit*STEP,stats.dance*STEP])
@@ -135,12 +170,15 @@ func _talk() -> void:
 	game.locals.talked.connect(func(id: String): heard.append(id))
 	var credits: int = game.profile.life.credits
 	for one in game.locals.residents.people:
-		if one.state != "stay":
-			continue
+		# Seated people talk too; only somebody getting up is left for a moment.
+		while one.state == "rising":
+			await physics_frame
 		var id: String = one.person.id
 		game.player.position = one.global_position-one.global_basis.z*1.2
 		if game.locals.resident_near(game.player.position).get("id","") == "":
 			return _fail("Nobody is near "+id)
+		if game.locals.residents.resident_near(one.global_position).get("distance",9.0) > .01:
+			return _fail(id+" is not found where they are")
 		if not game.locals.start(id) or game.screen != "talk":
 			return _fail("Conversation with %s did not open"%id)
 		var topic: Dictionary = game.locals._topics()[0]
@@ -160,7 +198,7 @@ func _talk() -> void:
 			return _fail("No new topic for a familiar face")
 		game._play()
 		await process_frame
-	if heard.size() < 6 or game.profile.life.credits <= credits or game.profile.life.stats.talks != heard.size():
+	if heard.size() != game.locals.residents.people.size()*3 or game.profile.life.credits <= credits or game.profile.life.stats.talks != heard.size():
 		return _fail("Talks, gifts or counters are missing: %s"%[heard])
 	var saved = load("res://profile.gd").new()
 	saved.restore()

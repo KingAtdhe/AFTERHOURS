@@ -97,6 +97,13 @@ func level(id: String) -> int:
 
 
 func _process(delta: float) -> void:
+	if _bar.get_parent() == self and game.play._prompts.is_inside_tree():
+		# One column with the job offers, so that nothing covers anything.
+		remove_child(_bar)
+		_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+		_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		game.play._dock.add_child(_bar)
+		game.play._dock.move_child(_bar,game.play._prompts.get_index())
 	for id: String in _cool:
 		_cool[id] = maxf(0.0,_cool[id]-delta)
 	if not is_instance_valid(residents):
