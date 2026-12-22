@@ -1,16 +1,153 @@
 {
-  "actions": [
-    "wave",
-    "dance",
-    "sit"
-  ],
+  "actions": {
+    "blow_kiss": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 3.0,
+      "loop": false
+    },
+    "bow": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 3.3,
+      "loop": false
+    },
+    "cheer": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 2.9,
+      "loop": false
+    },
+    "clap": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 3.1,
+      "loop": false
+    },
+    "dance": {
+      "length": 23.2,
+      "loop": true
+    },
+    "dance_hands_up": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 4.0,
+      "loop": true
+    },
+    "dance_two_step": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 4.0,
+      "loop": true
+    },
+    "facepalm": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 3.4,
+      "loop": false
+    },
+    "heart_hands": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 3.4,
+      "loop": false
+    },
+    "laugh": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 3.6,
+      "loop": false
+    },
+    "point": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 2.6,
+      "loop": false
+    },
+    "selfie": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 4.4,
+      "loop": false
+    },
+    "shrug": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 2.4,
+      "loop": false
+    },
+    "sit": {
+      "length": 0.0,
+      "loop": true
+    },
+    "sit_ground": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 5.0,
+      "loop": true
+    },
+    "stretch": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 4.4,
+      "loop": false
+    },
+    "think": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 4.2,
+      "loop": false
+    },
+    "thumbs_up": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 2.4,
+      "loop": false
+    },
+    "wave": {
+      "length": 2.3,
+      "loop": false
+    }
+  },
   "districts": {
     "coast": {
       "bounds": [
         -20,
-        -13,
+        -36,
         20,
-        15
+        16
       ],
       "title": "Coastline"
     },
@@ -22,14 +159,49 @@
         16
       ],
       "title": "Downtown"
+    },
+    "roof": {
+      "bounds": [
+        -14,
+        -12,
+        14,
+        13
+      ],
+      "title": "Halcyon Roof"
     }
   },
+  "hair": [],
   "home_bounds": [
-    -16,
-    -16,
-    16,
-    20
+    -8,
+    -6,
+    8,
+    10
   ],
+  "home_copies": 12,
+  "home_pieces": 60,
+  "home_version": 2,
+  "homes": {
+    "atelier": {
+      "x": [
+        -6.0,
+        6.0
+      ],
+      "z": [
+        -5.0,
+        8.5
+      ]
+    },
+    "beach": {
+      "x": [
+        -7.0,
+        7.0
+      ],
+      "z": [
+        -5.0,
+        7.0
+      ]
+    }
+  },
   "kinds": {
     "accessories": {
       "backpack": {
@@ -51,193 +223,305 @@
     },
     "furniture": {
       "arcade_machine": {
-        "price": 900
+        "kind": "fun",
+        "price": 900,
+        "stack": true
       },
       "armchair_ink": {
-        "price": 380
+        "kind": "seat",
+        "price": 380,
+        "stack": true
       },
       "armchair_rust": {
-        "price": 340
+        "kind": "seat",
+        "price": 340,
+        "stack": true
       },
       "art_bay": {
-        "price": 220
+        "kind": "wallart",
+        "price": 220,
+        "stack": true
       },
       "art_cafe": {
-        "price": 70
+        "kind": "wallart",
+        "price": 70,
+        "stack": true
       },
       "art_citrus": {
-        "price": 180
+        "kind": "wallart",
+        "price": 180,
+        "stack": true
       },
       "art_club": {
-        "price": 70
+        "kind": "wallart",
+        "price": 70,
+        "stack": true
       },
       "art_luma": {
-        "price": 70
+        "kind": "wallart",
+        "price": 70,
+        "stack": true
       },
       "art_paper": {
-        "price": 200
+        "kind": "wallart",
+        "price": 200,
+        "stack": true
       },
       "bar_counter": {
-        "price": 980
+        "kind": "fun",
+        "price": 980,
+        "stack": true
       },
       "bed_platform": {
-        "price": 780
+        "kind": "bed",
+        "price": 780,
+        "stack": true
       },
       "bed_platform_dusk": {
-        "price": 880
+        "kind": "bed",
+        "price": 880,
+        "stack": true
       },
       "books_stack": {
-        "price": 30
+        "kind": "small",
+        "price": 30,
+        "stack": true
       },
       "bookshelf": {
-        "price": 380
+        "kind": "storage",
+        "price": 380,
+        "stack": true
       },
       "chair_bistro": {
-        "price": 90
+        "kind": "seat",
+        "price": 90,
+        "stack": true
       },
       "chair_dining": {
-        "price": 120
+        "kind": "seat",
+        "price": 120,
+        "stack": true
       },
       "coffee_machine": {
-        "price": 360
+        "kind": "small",
+        "price": 360,
+        "stack": true
       },
       "console_record": {
-        "price": 440
+        "kind": "storage",
+        "price": 440,
+        "stack": true
       },
       "daybed_oak": {
-        "price": 460
+        "kind": "seat",
+        "price": 460,
+        "stack": true
       },
       "dj_console": {
-        "price": 1100
+        "kind": "fun",
+        "price": 1100,
+        "stack": true
       },
       "floor_herringbone": {
+        "kind": "floor",
         "price": 320
       },
       "floor_marble": {
+        "kind": "floor",
         "price": 420
       },
       "floor_oak": {
+        "kind": "floor",
         "price": 0
       },
       "floor_stone": {
+        "kind": "floor",
         "price": 160
       },
       "floor_terrazzo": {
+        "kind": "floor",
         "price": 280
       },
       "floor_walnut": {
+        "kind": "floor",
         "price": 180
       },
       "home_atelier": {
+        "home": "atelier",
+        "kind": "home",
         "price": 0
       },
       "home_beach": {
+        "home": "beach",
+        "kind": "home",
         "price": 4500
       },
       "kitchen_island": {
-        "price": 720
+        "kind": "table",
+        "price": 720,
+        "stack": true
       },
       "lamp_arc": {
-        "price": 330
+        "kind": "light",
+        "price": 330,
+        "stack": true
       },
       "lamp_reading": {
-        "price": 160
+        "kind": "light",
+        "price": 160,
+        "stack": true
       },
       "lamp_table": {
-        "price": 90
+        "kind": "small",
+        "price": 90,
+        "stack": true
       },
       "loveseat_emerald": {
-        "price": 560
+        "kind": "seat",
+        "price": 560,
+        "stack": true
       },
       "mannequin": {
-        "price": 210
+        "kind": "fun",
+        "price": 210,
+        "stack": true
       },
       "media_tv": {
-        "price": 690
+        "kind": "storage",
+        "price": 690,
+        "stack": true
       },
       "neon_moon": {
-        "price": 260
+        "kind": "wallart",
+        "price": 260,
+        "stack": true
       },
       "nightstand": {
-        "price": 140
+        "kind": "table",
+        "price": 140,
+        "stack": true
       },
       "plant_palm": {
-        "price": 290
+        "kind": "plant",
+        "price": 290,
+        "stack": true
       },
       "plant_paradise": {
-        "price": 180
+        "kind": "plant",
+        "price": 180,
+        "stack": true
       },
       "plant_pot": {
-        "price": 60
+        "kind": "small",
+        "price": 60,
+        "stack": true
       },
       "plant_shrub": {
-        "price": 150
+        "kind": "plant",
+        "price": 150,
+        "stack": true
       },
       "pouf_sage": {
-        "price": 80
+        "kind": "seat",
+        "price": 80,
+        "stack": true
       },
       "rug_arcs": {
-        "price": 300
+        "kind": "rug",
+        "price": 300,
+        "stack": true
       },
       "rug_berber": {
-        "price": 260
+        "kind": "rug",
+        "price": 260,
+        "stack": true
       },
       "rug_loom": {
-        "price": 190
+        "kind": "rug",
+        "price": 190,
+        "stack": true
       },
       "shelf_wall": {
-        "price": 170
+        "kind": "wallart",
+        "price": 170,
+        "stack": true
       },
       "sofa_cloud": {
-        "price": 520
+        "kind": "seat",
+        "price": 520,
+        "stack": true
       },
       "sofa_cloud_dusk": {
-        "price": 620
+        "kind": "seat",
+        "price": 620,
+        "stack": true
       },
       "table_bistro": {
-        "price": 150
+        "kind": "table",
+        "price": 150,
+        "stack": true
       },
       "table_coffee": {
-        "price": 240
+        "kind": "table",
+        "price": 240,
+        "stack": true
       },
       "table_dining": {
-        "price": 420
+        "kind": "table",
+        "price": 420,
+        "stack": true
       },
       "table_side": {
-        "price": 130
+        "kind": "table",
+        "price": 130,
+        "stack": true
       },
       "vanity": {
-        "price": 480
+        "kind": "table",
+        "price": 480,
+        "stack": true
       },
       "vase_olive": {
-        "price": 50
+        "kind": "small",
+        "price": 50,
+        "stack": true
       },
       "wall_botanic": {
+        "kind": "wall",
         "price": 360
       },
       "wall_brick": {
+        "kind": "wall",
         "price": 240
       },
       "wall_chalk": {
+        "kind": "wall",
         "price": 0
       },
       "wall_clay": {
+        "kind": "wall",
         "price": 120
       },
       "wall_night": {
+        "kind": "wall",
         "price": 160
       },
       "wall_panel": {
+        "kind": "wall",
         "price": 320
       },
       "wall_sage": {
+        "kind": "wall",
         "price": 120
       },
       "wall_sand": {
+        "kind": "wall",
         "price": 0
       },
       "wardrobe_oak": {
-        "price": 520
+        "kind": "storage",
+        "price": 520,
+        "stack": true
       }
     },
     "garments": {

@@ -12,7 +12,8 @@ var _game
 var _net
 var _arriving := false
 var _met := false            # joined this session, so losing the link needs a clean-up
-var _shared := ""            # layout last sent, as text
+var _shared := ""            # home last sent, as text
+var _away := false           # online or about to be again: residents stay at home
 
 
 func setup(game) -> void:
@@ -32,7 +33,10 @@ func setup(game) -> void:
 func travel(destination: String) -> bool:
 	if _net.pending():
 		_net.set_place(destination)   # where to appear once the link is back
-	if _arriving or not _net.connected:
+	if _arriving:
+		return false
+	if not _net.connected:
+		visiting = ""
 		return false
 	_net.enter(destination)
 	_game.sheet.flash("Travelling…")
@@ -42,7 +46,8 @@ func travel(destination: String) -> bool:
 func _arrive(info: Dictionary) -> void:
 	crowd.clear()
 	var guest_of: String = info.owner if info.owner != _net.id else ""
-	if _game.district != info.place or visiting != guest_of:
+	# _game.home is false after moving to the player's other home.
+	if _game.district != info.place or visiting != guest_of or _game.home != (info.place == "home"):
 		_arriving = true
 		visiting = guest_of
 		_game._travel(info.place)
@@ -51,17 +56,32 @@ func _arrive(info: Dictionary) -> void:
 		if info.owner != _net.id:
 			var side := randf_range(-PI, PI)
 			_game.player.position += Vector3(sin(side), 0, cos(side)) * (.7 if guest_of else 1.6)
-		if guest_of:
-			# Never saved: see main.gd _save().
-			_game.room.set_meta("visited", true)
-			if not _load_layout(info.layout):
-				_game.room.load_layout(_game.Home.DEFAULT)
 	if info.place == "home" and not guest_of:
 		share_home(true)
 	_game.previous_hint = ""
 
 
+## main.gd calls this instead of reading the player's own save for a visited home.
+func furnish(room: Node3D) -> void:
+	Protocol.furnish(room, _net.room.get("layout", {}), _game.profile.low)
+
+
+## Solo progress stands still while online: no pay, purchases or counters, and the
+## residents, who live in the solo save, make room for real people.
+func _solo_pause() -> void:
+	var away: bool = _net.connected or _net.pending()
+	if away == _away:
+		return
+	_away = away
+	if away and is_instance_valid(_game.play.delivery):
+		_game.play.delivery.end(false)   # parcels already delivered are still paid
+	_game.profile.life.paused = away
+	if _game.room:
+		_game.locals.enter(_game.district, _game.room)
+
+
 func _link() -> void:
+	_solo_pause()
 	if _net.connected:
 		if not _met:
 			crowd.warm_up()
@@ -91,33 +111,41 @@ func _dress() -> void:
 		Protocol.apply_look(avatar, Protocol.look_of_dressed(_game.profile))
 
 
-func _layout_now() -> Dictionary:
-	var version: Variant = _game.Home.get("LAYOUT_VERSION")
-	return {"v": version if version is int else 1, "data": _game.room.save_layout()}
-
-
-## The owner's furniture as visitors see it. Called on arrival and after editing.
+## The owner's home as visitors see it. Called on arrival, after editing and on opening it.
 func share_home(force := false) -> void:
-	if not _net.connected or not _game.home or visiting:
+	if not _net.connected:
 		return
-	var layout := _layout_now()
+	var layout := Protocol.home_of(_game.profile)
 	var text := JSON.stringify(layout)
 	if force or text != _shared:
 		_shared = text
 		_net.share_layout(layout)
 
 
-func _load_layout(layout: Dictionary) -> bool:
-	var data: Variant = layout.get("data")
-	# load_layout() is typed; another version may use another container.
-	return typeof(data) == typeof(_game.room.save_layout()) and _game.room.load_layout(data)
-
-
+## The owner moved something while this player is there: build the home again and
+## stay on the spot.
 func _rearrange(layout: Dictionary) -> void:
-	if visiting and _game.home:
-		if _game.screen == "sit":
-			_game._play()
-		_load_layout(layout)
+	if not visiting or not _game.home:
+		return
+	_net.room.layout = layout
+	var spot: Vector3 = _game.player.position
+	var facing: float = _game.player.facing
+	var same_shell: bool = _game.room.home_id == layout.get("data", {}).get("home")
+	_arriving = true
+	_game._travel("home")
+	_arriving = false
+	if same_shell:
+		_game.player.position = spot
+		_game.player.facing = facing
+
+
+## Someone else already sits there.
+func seat_taken(at: Vector3) -> bool:
+	for person: Crowd.Person in crowd.people.values():
+		if person.action == "sit" and person.root.global_position.distance_to(at) < .45:
+			_game.sheet.flash(person.name + " is sitting there")
+			return true
+	return false
 
 
 func _spoken(id: String, _speaker: String, message: String) -> void:
@@ -136,11 +164,11 @@ func title() -> String:
 func step() -> void:
 	crowd.small = _game.profile.low
 	crowd.own_anchor = _game.avatar
-	crowd.talking = _game.screen in ["game", "sit"]
+	crowd.talking = _game.screen in ["game", "sit"] and not _game.picker
 	if not _net.connected or _net.room.is_empty():
 		return
 	if _game.screen == "sit":
 		var seat: Transform3D = _game.avatar.global_transform
 		_net.send_pose(seat.origin, _game.avatar.global_rotation.y, "sit")
 	else:
-		_net.send_pose(_game.player.position, _game.player.facing, _game.action if _game.action in Protocol.ACTIONS else "")
+		_net.send_pose(_game.player.position, _game.player.facing, _game.action if Protocol.Emotes.ITEMS.has(_game.action) else "")

@@ -10,11 +10,17 @@ var talk: Array = []
 var notices: Array = []
 
 
+var step := "start"
+
+
 func _initialize() -> void:
 	go.call_deferred()
+	# A script error only stops go(); do not leave the test waiting for its limit.
+	create_timer(100).timeout.connect(func() -> void: check(false, "stuck after: " + step))
 
 
 func check(good: bool, what: String) -> void:
+	step = what
 	if good:
 		print("ok   ", what)
 	else:
@@ -34,7 +40,7 @@ func until(test: Callable, what: String, seconds := 25.0) -> void:
 			check(false, "timed out: " + what)
 			return
 		await process_frame
-	print("ok   ", what)
+	check(true, what)
 
 
 func shot(name: String) -> void:
@@ -90,10 +96,16 @@ func go() -> void:
 	game.profile.model_id = "female" if one else "male"
 	game.profile.clothes = {"top": "biker_jacket", "bottom": ""} if one else {"top": "", "bottom": ""}
 	game.profile.life.owned["biker_jacket"] = true
+	if one:
+		# Ira lives in the beach house, which Remy does not own.
+		game.profile.life.owned.merge({"home_beach": true, "wall_sage": true, "floor_walnut": true, "armchair_rust": true})
+		game.profile.homes = {"now": "beach", "beach": {"wall": "wall_sage", "floor": "floor_walnut",
+			"items": [["sofa_cloud", 0, -5, 0], ["armchair_rust", 6, -2, 3], ["art_cafe", 4, 14, 2]]}}
 	game.avatar.dress_studio(game.profile.clothes)
 	game._sync_avatar_model()
-	var solo := [game.profile.life.credits, game.profile.life.owned.duplicate(), game.profile.clothes.duplicate()]
 	game.command("play")
+	await until(func() -> bool: return game.locals.residents.people.size() > 3, "residents are about in solo play")
+	game.play.start_delivery(7)
 	if not one:
 		game.player.position = Vector3(2, 0, 3)
 		game.player.facing = PI * .8
@@ -107,7 +119,9 @@ func go() -> void:
 	await press("Join")
 	check(not game.net.pending(), "no connection without the age confirmation")
 	await press("Tap to confirm: I am 16 or older")
-	await press("Join")
+	await press("Join")   # the delivery ends here and is settled, then solo progress rests
+	var before: Dictionary = game.profile.life.pack().duplicate(true)
+	check(not is_instance_valid(game.play.delivery) and game.locals.residents.people.is_empty(), "job ended, residents gone")
 	await until(func() -> bool: return game.net.connected and game.net.look.get("model") == game.profile.model_id, "joined with the solo character")
 	check(game.net.look.wear.garments.top == "", "clothes not owned online stay off")
 	check(not worn_by(game.avatar, "biker_jacket"), "and the own character shows that")
@@ -208,6 +222,43 @@ func go() -> void:
 	say("back")
 	await heard("back")
 
+	# Solo Credits stand still, whatever happens here.
+	game.command("shop")
+	game.command("cafe")
+	check(game.screen == "game" and game.play._offers().is_empty(), "no solo shop or jobs online")
+	check(game.profile.life.buy("cap") != "", "solo Credits cannot be spent online")
+	game.profile.life.reward(500, 500)
+	game.player.position = game.SPOTS["Café Sol"] if one else Vector3(1.4, 0, 2.6)
+	await create_timer(.5).timeout
+	check(game.profile.stamps.is_empty(), "no passport stamps online")
+	game.player.position = Vector3(0, 0, 6) if one else Vector3(1.4, 0, 2.6)
+	await create_timer(1.5).timeout
+
+	# Emotes: a one-shot ends by itself, a loop goes on.
+	if one:
+		game.command("clap")
+		var begun := Time.get_ticks_msec()
+		await until(func() -> bool: return game.action == "", "the clap ends")
+		check(absf(Time.get_ticks_msec() - begun - 3050) < 700, "after its own length")
+		await heard("nice")
+		game.command("sit_ground")
+		await heard("cosy")
+		game.command("dance_two_step")
+		await heard("moves")
+		game.action = ""
+	else:
+		await until(func() -> bool: return person().avatar._imported.active_role() == "clap", "Ira claps")
+		var begun := Time.get_ticks_msec()
+		await until(func() -> bool: return person().avatar._imported.active_role() == "idle", "and stops")
+		check(absf(Time.get_ticks_msec() - begun - 3050) < 900, "after the same time")
+		say("nice")
+		await until(func() -> bool: return person().avatar._imported.active_role() == "sit_ground", "Ira sits on the ground")
+		await create_timer(6).timeout
+		check(person().action == "sit_ground", "and stays there")
+		say("cosy")
+		await until(func() -> bool: return person().avatar._imported.active_role() == "dance_two_step", "Ira dances")
+		say("moves")
+
 	# Friends, private messages, and a home that only opens when its owner says so.
 	await press_social("People")
 	if one:
@@ -226,12 +277,7 @@ func go() -> void:
 	if one:
 		game.command("home")
 		await until(func() -> bool: return game.home and game.net.room.owner == game.net.id, "in my own home")
-		var layout: Array = game.room.save_layout()
-		game.command("quests")
-		game._edit()
-		game._place("E")
-		check(game.room.save_layout() != layout, "moved the sofa")
-		game._play()
+		check(game.room.home_id == "beach", "the beach house")
 		await press_social("Places")
 		await press("Friends")
 		await until(func() -> bool: return game.net.home.get("access") == "friends", "open to friends")
@@ -239,30 +285,41 @@ func go() -> void:
 		game._play()
 		await until(func() -> bool: return person() != null and person().dressed, "Remy visits")
 		game.command("quests")
-		game._sit()
+		game._sit(0, 0)
 		await heard("comfortable")
 		game._play()
+		game._edit()
+		game.room.select(0)
+		check(game.room.move_item(-1, 0), "moved the sofa")
+		game._play()
+		await heard("I saw that")
 		game.net.about("remove", other)
 		await until(func() -> bool: return person() == null, "Remy is sent out")
 	else:
-		var mine: Array = game.room.save_layout() if game.home else game.profile.layout.duplicate(true)
+		var mine: Dictionary = game.profile.homes.duplicate(true)
 		await until(func() -> bool: return game.net.contacts[other].home, "Ira's home is open")
 		game.net.visit(other, true)
 		await until(func() -> bool: return game.home and game.link.visiting == other, "visiting Ira")
-		check(game.room.save_layout()[0] != game.Home.DEFAULT[0], "her sofa stands where she put it")
-		check(game.profile.layout == mine, "my own layout is untouched")
+		check(game.room.home_id == "beach" and game.room.wall_finish == "wall_sage" and game.room.floor_finish == "floor_walnut", "her beach house with her finishes")
+		check(game.room.save_layout() == [["sofa_cloud", 0, -5, 0], ["armchair_rust", 6, -2, 3], ["art_cafe", 4, 14, 2]], "her furniture where she put it")
+		check(not game.profile.life.owned.has("home_beach"), "which I still do not own")
 		game.command("quests")
-		check(not buttons().has("Arrange furniture"), "a visitor cannot arrange furniture")
+		check(not buttons().has("Decorate") and not buttons().has("My homes"), "a visitor cannot decorate")
 		game._play()
 		await until(func() -> bool: return person() and person().dressed and person().action == "sit", "Ira sits")
-		var seat: Transform3D = game.room.global_transform * game.room.seat_transform()
+		var seat: Transform3D = game.room.global_transform * game.room.seat_transform(0, 0)
 		await until(func() -> bool: return person().root.global_position.distance_to(seat.origin) < .06, "on her sofa")
 		game.player.position = seat.origin * Vector3(1, 0, 1) + (-seat.basis.z) * 2.2 + Vector3(.6, 0, 0)
 		await shot("sofa")
+		game._sit(0, 0)
+		check(game.screen == "game", "her seat is taken")
 		say("comfortable")
+		await until(func() -> bool: return game.room.save_layout()[0] == ["sofa_cloud", -1, -5, 0], "the sofa moves while I am here")
+		await create_timer(8).timeout   # again the limit on messages
+		say("I saw that")
 		await until(func() -> bool: return game.district == "downtown" and game.link.visiting == "", "back in Downtown")
 		game._save()
-		check(game.profile.layout == mine, "still my own layout")
+		check(game.profile.homes == mine, "my own home is untouched")
 		await until(func() -> bool: return person() != null, "meet again")
 	if one:
 		game.command("city")
@@ -276,7 +333,12 @@ func go() -> void:
 	game.net.leave()
 	check(not game.net.connected and game.avatar.get_model() == game.profile.model_id, "solo again")
 	check(worn_by(game.avatar, "biker_jacket") == one, "in the solo clothes")
-	check([game.profile.life.credits, game.profile.life.owned, game.profile.clothes] == solo, "solo Credits and items unchanged")
+	var after: Dictionary = game.profile.life.pack()
+	for key: String in after:
+		if after[key] != before[key]:
+			print("changed ", key, ": ", before[key], " -> ", after[key])
+	check(after == before, "solo Credits, items and counters unchanged")
+	await until(func() -> bool: return game.locals.residents.people.size() > 3, "residents are back")
 	print("SMOKE PASS")
 	quit()
 

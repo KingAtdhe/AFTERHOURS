@@ -13,6 +13,8 @@ const DAILY := Balance.DAILY
 ## `const ITEMS := {id: {"title": String, "price": int, ...}}`; price 0 is free.
 const CATALOGS := ["res://actor/garments.gd", "res://actor/accessories.gd", "res://world/furniture.gd"]
 
+## True while online. Nothing can be earned, bought or counted here then.
+var paused := false
 var credits := START
 var xp := 0
 var owned := {}
@@ -43,6 +45,8 @@ func owns(id: String) -> bool:
 	return id.is_empty() or owned.has(id) or int(item(id).get("price", 0)) == 0
 
 func reward(amount: int, experience: int) -> void:
+	if paused:
+		return
 	var before := level()
 	credits = clampi(credits + maxi(amount, 0), 0, MAX_CREDITS)
 	xp = clampi(xp + maxi(experience, 0), 0, 9_999_999)
@@ -53,6 +57,8 @@ func reward(amount: int, experience: int) -> void:
 ## Empty string on success, otherwise the reason to show.
 func buy(id: String) -> String:
 	var entry := item(id)
+	if paused:
+		return "Solo Credits rest while you are online"
 	if entry.is_empty():
 		return "This item is not available"
 	if owns(id) and not entry.has("stack"):
@@ -70,13 +76,15 @@ func buy(id: String) -> String:
 	return ""
 
 func count(id: String, by := 1) -> int:
+	if paused:
+		return int(stats.get(id, 0))
 	stats[id] = mini(int(stats.get(id, 0)) + by, 9_999_999)
 	changed.emit()
 	return stats[id]
 
 ## Returns today's bonus once per calendar day, 0 if already taken.
 func daily(today := Time.get_date_string_from_system()) -> int:
-	if today <= last_day:
+	if paused or today <= last_day:
 		return 0
 	var gap := 99
 	if not last_day.is_empty():

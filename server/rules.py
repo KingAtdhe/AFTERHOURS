@@ -12,8 +12,6 @@ IDENT = re.compile(r"[a-z0-9_]{1,40}")
 NAME = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_ ]{0,18}[a-zA-Z0-9_]")
 RESERVED = {"admin", "administrator", "moderator", "mod", "staff", "official", "support",
             "system", "server", "afterhours"}
-LAYOUT_BYTES = 8192
-LAYOUT_ENTRIES = 80
 
 
 def encode(data):
@@ -55,7 +53,12 @@ class Catalogue:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
         self.protocol = data["protocol"]
         self.models = set(data["models"])
-        self.actions = set(data["actions"])
+        self.actions = data["actions"]
+        self.hair = set(data["hair"])
+        self.homes = data["homes"]
+        self.home_version = data["home_version"]
+        self.home_pieces = data["home_pieces"]
+        self.home_copies = data["home_copies"]
         self.districts = data["districts"]
         self.home_bounds = data["home_bounds"]
         self.kinds = data["kinds"]
@@ -65,7 +68,13 @@ class Catalogue:
                 if key in self.items:
                     raise ValueError(f"Duplicate item {key}")
                 self.items[key] = dict(item, kind=kind)
-        self.prices = {key: item["price"] for key, item in self.items.items() if item["price"] > 0}
+        # Sold online: what is worn. Homes are decoration from solo play.
+        self.prices = {key: item["price"] for key, item in self.items.items()
+                       if item["price"] > 0 and item.get("slot")}
+
+    def shows(self, action, model):
+        """Characters without a motion are shown standing."""
+        return action if action and model in self.actions[action].get("for", [model]) else ""
 
     def usable(self, item, owned):
         return item in self.items and (item not in self.prices or item in owned)
@@ -87,7 +96,7 @@ class Catalogue:
             raise ValueError("Invalid clothes")
         result = dict(model=model, look={key: whole(look[key], 0, 3) for key in LOOK}, wear={}, colors={})
         denied = []
-        named = {"hair", "skin"}
+        palettes = {"hair": self.hair}
         for kind, slots in wear.items():
             if kind not in self.kinds or not isinstance(slots, dict) or len(slots) > 12:
                 raise ValueError("Invalid clothes")
@@ -100,84 +109,49 @@ class Catalogue:
                     denied.append(item)
                 elif model in known.get("for", [model]):
                     kept[slot] = item
-                    named |= {slot, item}
+                    palettes[item] = known.get("colors", [])
             result["wear"][kind] = kept
         for key, value in colors.items():
             text_id(key)
-            value = whole(value, 0, 15)
-            if key in named:
+            if not isinstance(value, str) or len(value) > 40:
+                raise ValueError("Invalid colour")
+            if value in palettes.get(key, ()):
                 result["colors"][key] = value
         return result, denied
 
-    def clean_layout(self, data, owned):
-        """(accepted layout, refused ids). Bounded, but free of any one furniture format:
-        {"v": 1..99, "data": [entry, ...]} or {"v": .., "data": {"name": scalar or [entry, ...]}}.
-        An entry holds numbers, flags and ids. Entries naming an item that is not
-        in the catalogue, or not owned here, are left out."""
-        if not isinstance(data, dict) or set(data) != {"v", "data"}:
-            raise ValueError("Invalid layout")
-        if len(encode(data).encode()) > LAYOUT_BYTES:
-            raise ValueError("Layout too large")
-        denied = []
-        count = 0
+    def clean_layout(self, data):
+        """(accepted home, ids left out). A home is {"v", "data": {home, wall, floor,
+        items: [[id, x, z, turn], ...]}} with half-metre cells and quarter turns.
 
-        def scalar(value):
-            if isinstance(value, bool):
-                return value
-            if isinstance(value, str):
-                return value if value == "" else text_id(value)
-            return number(value, 1000)
-
-        def entry(value):
-            fields = value.values() if isinstance(value, dict) else value
-            if not isinstance(value, (dict, list)) or len(value) > 12:
+        It is decoration: a player shows the home furnished in solo play, which this
+        server cannot check, and nothing can be earned or bought with it. So only
+        known pieces, in the room, in limited number, and no ledger."""
+        if not isinstance(data, dict) or set(data) != {"v", "data"} or data["v"] != self.home_version:
+            raise ValueError("Invalid home")
+        home = data["data"]
+        if not isinstance(home, dict) or set(home) != {"home", "wall", "floor", "items"}:
+            raise ValueError("Invalid home")
+        shell, rows = home["home"], home["items"]
+        if not isinstance(shell, str) or shell not in self.homes or not isinstance(rows, list) \
+                or len(rows) > self.home_pieces:
+            raise ValueError("Invalid home")
+        for side in ("wall", "floor"):
+            if self.kinds["furniture"].get(text_id(home[side]), {}).get("kind") != side:
+                raise ValueError("Unknown finish")
+        (x0, x1), (z0, z1) = self.homes[shell]["x"], self.homes[shell]["z"]
+        kept, denied, copies = [], [], {}
+        for row in rows:
+            if not isinstance(row, list) or len(row) != 4:
                 raise ValueError("Invalid furniture")
-            if isinstance(value, dict):
-                for key in value:
-                    text_id(key)
-            for field in fields:
-                if isinstance(field, list):
-                    if len(field) > 4:
-                        raise ValueError("Invalid furniture")
-                    for part in field:
-                        number(part, 1000)
-                else:
-                    scalar(field)
-            # The item is named by "id", or by the only text in a plain row.
-            named = [value["id"]] if isinstance(value, dict) and "id" in value else \
-                [f for f in fields if isinstance(f, str) and f]
-            for item in named:
-                if not isinstance(item, str):
-                    raise ValueError("Invalid furniture")
-                if not self.usable(item, owned):
-                    denied.append(item)
-                    return False
-            return True
-
-        def entries(values):
-            nonlocal count
-            count += len(values)
-            if count > LAYOUT_ENTRIES:
-                raise ValueError("Too much furniture")
-            return [value for value in values if entry(value)]
-
-        body = data["data"]
-        if isinstance(body, list):
-            body = entries(body)
-        elif isinstance(body, dict) and len(body) <= 12:
-            clean = {}
-            for key, value in body.items():
-                text_id(key)
-                if isinstance(value, list):
-                    clean[key] = entries(value)
-                elif isinstance(value, str) and value in self.prices and value not in owned:
-                    denied.append(value)
-                else:
-                    clean[key] = scalar(value)
-            body = clean
-        else:
-            raise ValueError("Invalid layout")
-        return dict(v=whole(data["v"], 1, 99), data=body), denied
+            item = text_id(row[0])
+            x, z, turn = whole(row[1], -100, 100), whole(row[2], -100, 100), whole(row[3], 0, 3)
+            copies[item] = copies.get(item, 0) + 1
+            if not self.kinds["furniture"].get(item, {}).get("stack") or copies[item] > self.home_copies \
+                    or not (x0 <= x / 2 <= x1 and z0 <= z / 2 <= z1):
+                denied.append(item)
+            else:
+                kept.append([item, x, z, turn])
+        return dict(v=self.home_version, data=dict(home=shell, wall=home["wall"], floor=home["floor"], items=kept)), denied
 
 
 class WordFilter:

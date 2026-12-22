@@ -7,17 +7,20 @@ const VERSION := 3
 const DEFAULT_SERVER := ""
 const MINIMUM_AGE := 16
 const MODELS := ["", "female", "male", "street"]
-## Emotes other players may see. Each must be known to actor/local_avatar.gd.
-const ACTIONS := ["wave", "dance", "sit"]
 ## x0, z0, x1, z1 of the walkable ground. A map place without an entry gets OPEN.
 const OPEN := [-60, -60, 60, 60]
-const BOUNDS := {"downtown": [-20, -24, 20, 16], "coast": [-20, -13, 20, 15], "home": [-16, -16, 16, 20]}
+const BOUNDS := {"downtown": [-20, -24, 20, 16], "coast": [-20, -36, 20, 16], "roof": [-14, -12, 14, 13], "home": [-8, -6, 8, 10]}
+## Format of a shared home, see home_of().
+const HOME_VERSION := 2
 const QUICK := ["Hi!", "Follow me", "Nice outfit!", "Want to dance?", "See you later"]
 const LOOK_KEYS := ["skin", "style", "hair", "top", "bottom", "eyes", "face"]
 const Garments := preload("res://actor/garments.gd")
 const Accessories := preload("res://actor/accessories.gd")
 const Life := preload("res://game/life.gd")
 const Atlas := preload("res://ui/map.gd")
+const Emotes := preload("res://actor/emotes.gd")
+const Home := preload("res://world/home.gd")
+const Furniture := preload("res://world/furniture.gd")
 
 
 static func places() -> Dictionary:
@@ -26,6 +29,24 @@ static func places() -> Dictionary:
 		if id != "home":
 			result[id] = Atlas.NAMES[id]
 	return result
+
+
+## What a player can be seen doing: every emote, and sitting on a seat. "for" names
+## the characters that know it when not all do.
+static func actions() -> Dictionary:
+	var result := {"sit": {"loop": true, "length": 0.0}}
+	for id: String in Emotes.ITEMS:
+		result[id] = {"loop": Emotes.ITEMS[id].loop, "length": Emotes.ITEMS[id].length}
+		if id not in Emotes.BASIC:
+			result[id]["for"] = MODELS.filter(func(model: String) -> bool: return id in Emotes.available(model))
+	return result
+
+
+## Colour names by item id, and for "hair".
+static func palette(id: String) -> Array:
+	var constants := (Garments as GDScript).get_script_constant_map()
+	var colors: Variant = constants.get("HAIR", {}) if id == "hair" else Life.item(id).get("colors", {})
+	return colors.keys() if colors is Dictionary else []
 
 
 static func catalogue() -> Dictionary:
@@ -37,21 +58,60 @@ static func catalogue() -> Dictionary:
 		var kind := {}
 		for id: String in entries:
 			var entry := {"price": int(entries[id].get("price", 0))}
-			for key: String in ["slot", "for"]:
+			for key: String in ["slot", "for", "kind", "stack", "home"]:
 				if entries[id].has(key):
 					entry[key] = entries[id][key]
+			if not palette(id).is_empty():
+				entry["colors"] = palette(id)
 			kind[id] = entry
 		kinds[path.get_file().get_basename()] = kind
 	var districts := {}
 	for id: String in places():
 		districts[id] = {"title": places()[id], "bounds": BOUNDS.get(id, OPEN)}
-	return {"protocol": VERSION, "models": MODELS, "actions": ACTIONS, "districts": districts,
-		"home_bounds": BOUNDS.home, "kinds": kinds}
+	var homes := {}
+	for id: String in Home.HOMES:
+		homes[id] = {"x": Home.HOMES[id].x, "z": Home.HOMES[id].z}
+	return {"protocol": VERSION, "models": MODELS, "actions": actions(), "districts": districts, "hair": palette("hair"),
+		"home_bounds": BOUNDS.home, "homes": homes, "home_version": HOME_VERSION, "home_pieces": Home.MAX_PIECES,
+		"home_copies": Furniture.MAX_COPIES, "kinds": kinds}
+
+
+## The home the player lives in, as others will see it. Read from the save, so it
+## works from anywhere, and finishes that are only being tried are not included.
+static func home_of(profile) -> Dictionary:
+	var room: Node3D = Home.new()
+	room.open(profile)
+	var spec: Dictionary = Home.HOMES[room.home_id]
+	var data := {"home": room.home_id, "items": room.save_layout(),
+		"wall": room.wall_finish if room.wall_finish else spec.wall, "floor": room.floor_finish if room.floor_finish else spec.floor}
+	room.free()
+	return {"v": HOME_VERSION, "data": data}
+
+
+## Prepare a new world/home.gd, before it enters the tree, as another player's home.
+## It gets a stand-in inventory: nothing of the visitor's own save is read or written.
+static func furnish(room: Node3D, value: Dictionary, low: bool) -> void:
+	room.set_meta("visited", true)   # see main.gd _save()
+	room.low = low
+	room.life = Life.new()
+	room.elsewhere = {}
+	var data: Variant = value.get("data")
+	if value.get("v") != HOME_VERSION or not data is Dictionary or not data.get("items") is Array or not Home.HOMES.has(data.get("home")):
+		return   # nothing shared yet: the starter home
+	room.home_id = data.home
+	for row: Variant in data["items"]:
+		if row is Array and row.size() == 4 and row[0] is String:
+			room.life.stats["have_" + row[0]] = int(room.life.stats.get("have_" + row[0], 0)) + 1
+	for kind: String in ["wall", "floor"]:
+		if data.get(kind) is String and Furniture.item(data[kind]).get("kind", "") == kind:
+			room.life.owned[data[kind]] = true
+			room.set(kind + "_finish", data[kind])
+	room.restore_layout(data["items"])
 
 
 ## The solo profile as an appearance message.
 static func look_of(profile) -> Dictionary:
-	var colors: Variant = profile.get("colors")
+	var colors: Variant = profile.get("dyes")
 	return {"model": profile.model_id, "look": profile.look.duplicate(),
 		"wear": {"garments": filled(profile.clothes), "accessories": filled(profile.worn)},
 		"colors": colors.duplicate() if colors is Dictionary else {}}
@@ -92,9 +152,8 @@ static func clean_look(value: Variant) -> Dictionary:
 	if colors.size() > 16:
 		return {}
 	for key: Variant in colors:
-		if not key is String or key.length() > 40 or not is_whole(colors[key], 0, 15):
-			return {}
-		result.colors[key] = int(colors[key])
+		if key is String and colors[key] is String and colors[key] in palette(key):
+			result.colors[key] = colors[key]
 	return result
 
 
@@ -105,10 +164,10 @@ static func is_whole(value: Variant, low: int, high: int) -> bool:
 ## Show an appearance on any actor/local_avatar.gd. light: skip building the modular
 ## body when a Studio character covers it.
 static func apply_look(avatar: Node3D, value: Dictionary, light := false) -> void:
+	if "dyes" in avatar:   # colour name per garment id, and "hair"
+		avatar.set("dyes", value.colors.duplicate())
 	if not light or value.model not in ["female", "male"]:
 		avatar.dress(value.look)
-	if avatar.has_method("tint"):
-		avatar.call("tint", value.colors)
 	avatar.worn = Accessories.sanitize(value.wear.accessories)
 	avatar.clothes = Garments.sanitize(value.wear.garments)
 	if avatar.get_model() == value.model:
@@ -124,6 +183,9 @@ static func files_of(value: Dictionary) -> PackedStringArray:
 		result.append("res://actor/street.glb")
 	elif value.model:
 		result.append("res://assets/avatars/%s-avatar-mobile.glb" % value.model)
+		result.append(Emotes.LIBRARY % value.model)
+		if value.get("colors", {}).has("hair"):
+			result.append("res://assets/avatars/%s-hair.png" % value.model)
 		for id: String in value.wear.garments.values():
 			if id:
 				result.append("res://assets/garments/%s_%s.glb" % [value.model, id])
