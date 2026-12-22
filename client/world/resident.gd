@@ -27,6 +27,7 @@ var patience := .7        # seconds of waiting before going around
 var tries := 0             # detours since the last real step
 var seat := -1            # index of the last seat used
 var busy := false          # in conversation
+var held := false          # in an emote for two: game/together.gd moves this person
 var look_at_player := false
 var shown := true
 var every := 1
@@ -46,9 +47,7 @@ func setup(data: Dictionary) -> void:
 	avatar.person = Cast.PEOPLE.get(data.id,{})
 	avatar.set_model(data.model)
 	_dress()
-	for player: AnimationPlayer in avatar.find_children("*","AnimationPlayer",true,false):
-		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-		_player = player
+	_take_player()
 	var hull := CapsuleShape3D.new()
 	hull.radius = .27
 	hull.height = 1.7
@@ -72,6 +71,13 @@ func setup(data: Dictionary) -> void:
 	add_child(_tag)
 	_shadow()
 	_player.advance(randf()*3.0)
+
+
+## The clips run by hand, see animate().
+func _take_player() -> void:
+	for player: AnimationPlayer in avatar.find_children("*","AnimationPlayer",true,false):
+		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		_player = player
 
 
 func _dress() -> void:
@@ -194,6 +200,9 @@ func settle_back() -> void:
 func step(delta: float, blocked: bool, player: Vector3) -> bool:
 	greet = maxf(0.0,greet-delta)
 	greeted = maxf(0.0,greeted-delta)
+	if held:
+		facing = rotation.y
+		return false
 	var arrived := false
 	match state:
 		"sitting":
@@ -246,6 +255,9 @@ func step(delta: float, blocked: bool, player: Vector3) -> bool:
 
 ## Runs the animation; far residents get fewer, longer steps.
 func animate(delta: float) -> void:
+	if held:
+		visible = true
+		return
 	visible = shown
 	if not shown:
 		return
@@ -266,6 +278,8 @@ func animate(delta: float) -> void:
 			# who listens from the plaza.
 			Emotes.beat = get_parent().room.club_beat
 			Emotes.tempo = 120.0
+	if not is_instance_valid(_player): # another body, for example from set_person()
+		_take_player()
 	avatar.animate(speed if speed > .16 else 0.0,"" if speed > .16 else doing,_owed)
 	_player.advance(_owed)
 	Emotes.beat = tune[0]

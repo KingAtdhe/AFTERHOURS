@@ -35,7 +35,14 @@ var social
 ## Shared rooms, other players and the online look. See online/session.gd.
 var link=preload("res://online/session.gd").new()
 var play=preload("res://game/play.gd").new()
+## Emotes for two, and the cards to ask, answer and give. See game/together.gd.
+var together=preload("res://game/together.gd").new()
+var company=preload("res://ui/company.gd").new()
 var closet
+## Phone matters: picture quality, safe edges, calls, loading cover.
+var quality=preload("res://game/quality.gd").new()
+var phone=preload("res://game/phone.gd").new()
+var cover=preload("res://ui/cover.gd").new()
 var stage:=Camera3D.new()
 var room
 var home:=false
@@ -52,9 +59,15 @@ var photo_index:=0
 
 func _ready():
 	profile.restore()
-	_quality()
+	add_child(preload("res://ui/safe.gd").new())
+	add_child(quality)
+	quality.steady=func(): return screen=="game" and not cover.busy
+	quality.setup(profile)
+	add_child(cover)
+	add_child(phone)
 	add_child(audio)
 	audio.apply(profile.audio)
+	phone.setup(audio)
 	add_child(player)
 	player.add_child(avatar)
 	avatar.dress(profile.look)
@@ -78,15 +91,17 @@ func _ready():
 		if not line.begins_with("You:"): audio.play("message"))
 	play.setup(self)
 	add_child(play)
+	together.game=self
+	add_child(together)
+	company.game=self
+	add_child(company)
 	_travel("downtown")
 	command("menu")
-	if profile.fresh and OS.get_environment("AFTERHOURS_TEST")!="1":
+	# The creator opens behind the loading picture, so it is there when that fades.
+	if profile.fresh and OS.get_environment("AFTERHOURS_TEST")!="1" and not OS.has_feature("probe"):
 		_create(true)
-
-func _quality():
-	Engine.max_fps=30 if profile.low else 60
-	get_viewport().scaling_3d_scale=0.7 if profile.low else 1.0
-	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if profile.low else Viewport.MSAA_2X
+	cover.ride(self,"")
+	if OS.has_feature("probe"): add_child(load("res://probe/probe.gd").new()) # only in the test build
 
 func _save():
 	if home and not room.has_meta("visited"):
@@ -106,12 +121,18 @@ func _map():
 	atlas=load("res://ui/map.gd").new()
 	add_child(atlas)
 	atlas.configure(district,profile.stamps)
-	atlas.travel.connect(_travel)
+	atlas.travel.connect(_ride)
 	atlas.closed.connect(_play)
+
+## Travelling with the loading picture; online the server decides first.
+func _ride(destination:String):
+	if net.connected: _travel(destination)
+	else: cover.ride(self,destination,_travel.bind(destination))
 
 func _travel(destination:String):
 	if link.travel(destination):
 		return
+	together.clear()
 	if room: audio.play("door")
 	sheet.toast.hide()
 	if room:
@@ -139,6 +160,7 @@ func _travel(destination:String):
 	_play()
 
 func _play():
+	together.leave_screen()
 	_close_picker()
 	play.leave_screen()
 	if is_instance_valid(atlas):
@@ -179,7 +201,7 @@ func command(id:String):
 	match id:
 		"play": _play()
 		"map": _map()
-		"city","home": _travel("home" if id=="home" else "downtown")
+		"city","home": _ride("home" if id=="home" else "downtown")
 		"menu","wardrobe":
 			if id=="wardrobe" and net.connected:
 				command("online")
@@ -243,7 +265,7 @@ func _close_picker():
 
 func _settings(back:String):
 	settings_back="menu" if back=="menu" else "play"
-	load("res://ui/settings.gd").open(sheet,profile,audio,_quality,_leave_settings)
+	load("res://ui/settings.gd").open(sheet,profile,audio,quality,_leave_settings)
 
 func _leave_settings():
 	_save()
@@ -389,6 +411,9 @@ func _sync_avatar_model():
 	if net.connected:
 		return   # online/session.gd shows the appearance the server accepted
 	var desired: String = profile.model_id
+	if avatar.person!=profile.person:
+		avatar.person=profile.person.duplicate(true)
+		if avatar.get_model()==desired: avatar.set_model(desired)
 	if avatar.get_model()!=desired:
 		if not avatar.set_model(desired):
 			avatar.set_model("")
@@ -556,6 +581,9 @@ func _move_home(id:String):
 	_travel("home")
 
 func _photo():
+	if together.holds():
+		together._capture()
+		return
 	_pause("photo")
 	audio.play("camera")
 	sheet.toast.hide()
@@ -574,16 +602,20 @@ func _process(delta):
 	wave_time-=delta
 	if speed>0.15 or (wave_time<0 and action!="" and not Emotes.ITEMS.get(action,{"loop":true}).loop):
 		action=""
-	if screen!="sit":
+	if screen!="sit" and not together.holds():
 		avatar.rotation.y=PI+turn-0.18 if screen in ["wardrobe","menu","fitting"] else player.facing
-	avatar.animate(speed,action,delta)
+	if not together.holds(): avatar.animate(speed,action,delta)
 	audio.follow(self,delta)
 	link.step()
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_PAUSED and room:
 		_save()
-	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and phone.first_back():
+		if screen=="menu" and not cover.busy:
+			_save()
+			phone.leave()
+			return
 		_back()
 
 func _unhandled_input(event):
@@ -591,6 +623,10 @@ func _unhandled_input(event):
 		_back()
 
 func _back():
+	if cover.busy: return
+	if creator: # Back leaves the creator the way Skip and Cancel do
+		creator.closed.emit()
+		return
 	if picker:
 		_close_picker()
 		return

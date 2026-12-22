@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Every face with its expressions and sliders, as compact data for the game.
 
-python tools/people_faces.py <work folder> <out.bin>
-godot --headless --path client -s ../tools/build_people.gd -- <out.bin>
+python tools/people_faces.py   (folders: PEOPLE_SOURCE, see people_fit.py)
+godot --headless --path client -s ../tools/build_people.gd
 FACES says how each face is made from the five laid heads: shares, then sliders
 pushed for good. The men's third and fourth face carry the women's features on a
 man's skull (`him`). SHAPES are the blend shapes: blink, smile and six sliders.
@@ -11,9 +11,11 @@ import json, struct, sys
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
+from people_fit import folders
 from people_head import N, similar
 from people_paint import ease
 from people_build import split
+from people_thin import thin
 from people_paint import vertex_normals
 
 SHAPES = ["blink", "smile", "nose_width", "nose_length", "lips", "jaw", "eyes", "brows"]
@@ -86,10 +88,11 @@ def main(work, out):
             print(name, "worst shape offset %.4f" % max(np.abs(x).max() for x in sh.values()), "eye %.4f mouth %.4f top %.4f" % tuple(head["faces"][name]["marks"][k] for k in ("eye", "mouth", "top")))
     n = len(eyes[0][0]); head["eye_f"] = put(np.vstack([eyes[0][1], eyes[1][1] + n]), "i4"); head["eye_dark"] = put(np.concatenate([e[3] for e in eyes]), "f4")
     # The same split into texture corners for every face.
-    m = split(h["v_asi"], f, uv, vertex_normals(h["v_asi"], f), sk["j_female"], sk["w_female"], "x"); head |= dict(at=put(m["at"], "i4"), uv=put(np.column_stack([m["uv"][:, 0], 1 - m["uv"][:, 1]]), "f4"), f=put(m["f"], "i4"), f_welded=put(f, "i4"), neck=put(reg["neck"], "i4"))
+    m = split(h["v_asi"], f, uv, vertex_normals(h["v_asi"], f), sk["j_female"], sk["w_female"], "x"); plain = np.zeros(len(h["v_asi"]), bool)  # scalp, neck and jaw behind the ears; the face keeps its loops
+    front = h["v_asi"][:, 0] > .002; plain[~front] = True; plain[h["v_asi"][:, 1] > .938] = True; ear = (np.abs(h["v_asi"][:, 2]) > .044) & (h["v_asi"][:, 1] < .915) & (h["v_asi"][:, 1] > .872); f_low = thin(m["v"], m["f"], 2650, ~plain[m["at"]] | ear[m["at"]], .0009); print("head thinned to", len(f_low)); m["f"] = f_low; head |= dict(at=put(m["at"], "i4"), uv=put(np.column_stack([m["uv"][:, 0], 1 - m["uv"][:, 1]]), "f4"), f=put(m["f"], "i4"), f_welded=put(f, "i4"), neck=put(reg["neck"], "i4"))
     for who in FACES: head["j_" + who] = put(sk["j_" + who][m["at"]], "i4"); head["w_" + who] = put(sk["w_" + who][m["at"]], "f4"); head["neck_n_" + who] = put(sk["ring_n_" + who], "f4")
     head["bodies"] = {}
     for who in FACES: b = np.load(work / f"body_{who}.npz"); head["bodies"][who] = dict(v=put(b["v"], "f4"), n=put(b["n"], "f4"), t=put(b["t"], "f4"), uv=put(np.column_stack([b["uv"][:, 0], 1 - b["uv"][:, 1]]), "f4"), j=put(b["j"], "i4"), w=put(b["w"], "f4"), f=put(b["f"], "i4"))
     j = json.dumps(head).encode(); Path(out).write_bytes(struct.pack("<I", len(j)) + j + bytes(blob)); print(len(blob) // 1024, "KB,", len(m["at"]), "points,", len(f), "triangles,", len(eyes[0][1]) * 2, "for the eyes")
 
-if __name__ == "__main__": main(*sys.argv[1:3])
+if __name__ == "__main__": main(*folders("build", "build/people.bin")[:2])

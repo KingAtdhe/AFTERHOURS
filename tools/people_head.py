@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One head topology for every face, with loops round the eyes and the mouth.
 
-python tools/people_head.py <raw folder> <work folder>
+python tools/people_head.py   (folders: PEOPLE_SOURCE, see people_fit.py)
 
 The template starts from a reduced generated head. Eyes and mouth are cut out and
 rebuilt as rings (lid edge, lid, crease, socket; lip line, lip, outline, surround),
@@ -20,7 +20,7 @@ from mathutils.geometry import delaunay_2d_cdt
 from scipy.interpolate import RBFInterpolator
 sys.path.insert(0, str(Path(__file__).parent))
 from fit_garment import load, nearest, AVATARS
-from people_fit import wrap, weld, laplacian
+from people_fit import folders, wrap, weld, laplacian
 
 N = 10      # points along one lid or lip between the corners
 RINGS = (.11, .25, .43)  # lid, crease, socket: distance from the lid edge in eye widths
@@ -158,7 +158,7 @@ def fill(v, outer, inner):
     ed = [(i, (i + 1) % a) for i in range(a)] + [(a + i, a + (i + 1) % b) for i in range(b)]
     p, _, tri, orig, *_ = delaunay_2d_cdt(pts, ed, [], 0, 1e-9); poly = lambda idx: np.array([[v[i][2], v[i][1]] for i in idx])
     if any(len(o) == 0 for o in orig):
-        import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt; q = np.array([tuple(x) for x in pts]); plt.figure(figsize=(9, 9)); plt.plot(*q[[*range(a), 0]].T, ".-"); plt.plot(*q[[*range(a, a + b), a]].T, ".-"); [plt.text(*x, i, size=7) for i, x in enumerate(q)]; plt.plot(*np.array([tuple(p[i]) for i, o in enumerate(orig) if not o]).T, "rx"); plt.axis("equal"); plt.savefig("/tmp/people/fill.png"); raise SystemExit("fill made new points")
+        import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt; q = np.array([tuple(x) for x in pts]); plt.figure(figsize=(9, 9)); plt.plot(*q[[*range(a), 0]].T, ".-"); plt.plot(*q[[*range(a, a + b), a]].T, ".-"); [plt.text(*x, i, size=7) for i, x in enumerate(q)]; plt.plot(*np.array([tuple(p[i]) for i, o in enumerate(orig) if not o]).T, "rx"); plt.axis("equal"); plt.savefig("fill.png"); raise SystemExit("fill made new points")
     from matplotlib.path import Path as P
     big, small = P(poly(outer)), P(poly(inner)); f = []
     for t in tri:
@@ -258,4 +258,4 @@ def main(raw, work):
         F[n] = Face(n, raw, work); out[n] = lay(T, t, F[n], R[who], necks[who], CUT[who], n in ("female", "male")); print(n, "laid, eyeballs", {k: (b[0].round(4), round(b[1], 5)) for k, b in F[n].ball.items()})
     np.savez(work / "heads.npz", f=f, neck=order, **{"v_" + k: x for k, x in out.items()}, **{"r_" + k: x for k, x in reg.items()}, **{f"ball_{n}_{e}": np.append(*F[n].ball[e]) for n in F for e in "RL"}); print("template", len(v), len(f), "open", [len(x) for x in loops_of(f)])
 
-if __name__ == "__main__": main(*sys.argv[1:3])
+if __name__ == "__main__": main(*folders("raw", "build")[:2])

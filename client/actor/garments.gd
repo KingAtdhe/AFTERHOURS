@@ -26,13 +26,13 @@ const ITEMS := {
 		"colors":{"Camel":"b08a5c","Midnight":"232c44","Bordeaux":"5a2430"}},
 	"trench_coat": {"slot":"top", "title":"Trench coat", "price":460, "level":5, "for":BOTH, "tuck":{"female":.42,"male":.36}, "cloth":"a89474",
 		"colors":{"Black":"28282b","Navy":"28334e","Olive":"5d6044"}},
-	"blazer": {"slot":"top", "title":"Tailored blazer", "price":420, "level":5, "for":BOTH, "tuck":{"female":0.585,"male":0.515}, "cloth":"9f8f77", "keep":Vector2(.07,.13),
+	"blazer": {"slot":"top", "title":"Tailored blazer", "price":420, "level":4, "for":BOTH, "tuck":{"female":0.585,"male":0.515}, "cloth":"9f8f77", "keep":Vector2(.07,.13),
 		"colors":{"Black":"2a2a2d","Slate blue":"4c5f7d","Terracotta":"a35b42","Dove grey":"94959a"}},
-	"puffer_jacket": {"slot":"top", "title":"Puffer jacket", "price":300, "level":2, "for":BOTH, "tuck":{"female":.595,"male":.525}, "closed":true, "cloth":"2e4e9e",
+	"puffer_jacket": {"slot":"top", "title":"Puffer jacket", "price":300, "level":3, "for":BOTH, "tuck":{"female":.595,"male":.525}, "closed":true, "cloth":"2e4e9e",
 		"colors":{"Black":"26272b","Olive":"5c6040","Silver":"b9bdc4","Tangerine":"d9692a"}},
 	"turtleneck": {"slot":"top", "title":"Fine turtleneck", "price":130, "for":BOTH, "tuck":{"female":.58,"male":.515}, "closed":true, "cloth":"bbaf9c",
 		"colors":{"Black":"26262a","Burgundy":"5f2331","Moss":"5d6446","Ice blue":"a9bfd0"}},
-	"leather_trousers": {"slot":"bottom", "title":"Leather trousers", "price":280, "level":3, "for":BOTH, "cloth":"2b2d2b",
+	"leather_trousers": {"slot":"bottom", "title":"Leather trousers", "price":280, "level":2, "for":BOTH, "cloth":"2b2d2b",
 		"colors":{"Chocolate":"44291d","Burgundy":"4c1a24","Forest":"1f3529"}},
 	"suede_sneakers": {"slot":"shoes", "title":"Suede sneakers", "price":160, "for":BOTH, "cloth":"79251c", "keep":Vector2(.65,1.0),
 		"colors":{"Navy":"2a3a5e","Forest":"33523f","Charcoal":"3a3b40","Mustard":"b5832f"}},
@@ -44,10 +44,10 @@ const ITEMS := {
 		"colors":{"Black":"2d2d31","Navy":"2c3a58","Sand":"b9a88b"}},
 	"straight_jeans": {"slot":"bottom", "title":"Straight jeans", "price":140, "for":BOTH, "cloth":"4d7296", "keep":Vector2(.45,.85),
 		"colors":{"Indigo":"26365a","Washed black":"37383d","Ecru":"cfc5b0"}},
-	"cargo_trousers": {"slot":"bottom", "title":"Cargo trousers", "price":150, "level":2, "for":BOTH, "cloth":"5d6240",
+	"cargo_trousers": {"slot":"bottom", "title":"Cargo trousers", "price":150, "for":BOTH, "cloth":"5d6240",
 		"colors":{"Black":"2c2d2e","Khaki":"9b8a68","Steel":"5b656e"}},
 	# What the Studio characters came with, for people of one's own (person.gd).
-	"white_tee": {"slot":"top", "title":"White T-shirt", "price":0, "person":true, "for":["female"], "tuck":{"female":.570}, "cloth":"e6e3e0",
+	"white_tee": {"slot":"top", "title":"White T-shirt", "price":0, "person":true, "for":["female"], "tuck":{"female":.565}, "cloth":"e6e3e0",
 		"colors":{"Black":"2a2a2d","Rose":"d79aa0","Sky":"9fbcd8","Olive":"6d7250"}},
 	"teal_tee": {"slot":"top", "title":"Teal T-shirt", "price":0, "person":true, "for":["male"], "tuck":{"male":.478}, "cloth":"4b6b78",
 		"colors":{"White":"e6e3e0","Black":"2a2a2d","Rust":"9c4f31","Olive":"5f6446"}},
@@ -77,6 +77,10 @@ const HAIR_CLOTH := {"female":"322218","male":"2a241e"}
 ## Boots go inside separate trousers: above this height they are left out.
 const SHAFT := {"female":.078, "male":.070}
 const EMPTY := {"top":"", "bottom":"", "shoes":""}
+## Under a top everything lies this much deeper, so a thigh or a bent waist does
+## not come through it. Coats, which fall over moving legs, need more.
+const SLIM := {"short":.006, "long":.012}
+const ArmRoom := preload("res://actor/arm_room.gd")
 static var _bodies := {}
 static var _dyed := {}
 
@@ -155,13 +159,20 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 			body = item
 	if not body:
 		return []
-	var worn := worn_ids(model,wanted,body.has_meta("part"))
-	if not body.has_meta("part"): # a person of one's own is already undressed there by person.gd
+	# A person of one's own (person.gd) comes already undressed there; a Studio
+	# character still has to take off what is modelled in.
+	var person := body.has_meta("part")
+	var worn := worn_ids(model,wanted,person)
+	if not person:
 		if not body.has_meta("whole"):
 			body.set_meta("whole",body.mesh)
 		body.material_override = _hair(model,body.get_meta("whole").surface_get_material(0),dyes.get("hair",""))
 		body.mesh = _uncovered(body.get_meta("whole"),model,worn)
+	var over := _hem(model,worn[0]) if not worn.is_empty() and ITEMS[worn[0]].slot == "top" else 9.0
+	if over < 9.0:
+		body.mesh = _slimmer("%s%s+%s"%["own:" if person else "",model,"+".join(worn)],body.mesh,over,model)
 	var drapes := []
+	var meshes := [body.mesh] if person else [] # bare hips and thighs count as well
 	for id in worn:
 		var scene := (load("res://assets/garments/%s_%s.glb"%[model,id]) as PackedScene).instantiate()
 		var source := scene.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
@@ -171,7 +182,13 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 		cloth.mesh = _tucked(source.mesh,id,ITEMS[worn[0]].tuck[model],model) if ITEMS[id].slot == "bottom" and ITEMS[worn[0]].slot == "top" else source.mesh
 		if ITEMS[id].slot == "shoes" and wanted.get("bottom","") in worn and not ITEMS[wanted.bottom].has("bare"):
 			cloth.mesh = _tucked(source.mesh,id,SHAFT[model],model,false)
-		cloth.skin = body.skin if body.has_meta("part") else source.skin # the body's own carries the figure
+		if person and ITEMS[id].has("lined"):
+			cloth.mesh = _wider(cloth.mesh,"%s:%s"%[model,id],FLARE.get(body.get_node(body.skeleton).get_meta("shape",""),0.0))
+		if over < 9.0 and ITEMS[id].slot == "bottom":
+			cloth.mesh = _slimmer("%s:%s<%s"%[model,id,worn[0]],cloth.mesh,over,model)
+		if ITEMS[id].slot != "shoes":
+			meshes.append(cloth.mesh)
+		cloth.skin = body.skin if person else source.skin # the body's own carries the figure
 		cloth.material_override = dyed(id,source.mesh.surface_get_material(0),dyes.get(id,""))
 		body.get_parent().add_child(cloth)
 		cloth.transform = body.transform
@@ -179,7 +196,50 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 		if cloth.mesh.get_blend_shape_count() > 0:
 			drapes.append(cloth)
 		scene.free()
+	ArmRoom.fit(body.get_node(body.skeleton) as Skeleton3D,body,meshes)
 	return drapes
+
+## Room between a skirt and fuller thighs, which move more: outwards at the hem.
+const FLARE := {"plus":.024, "curvy":.012, "athletic":.006}
+static func _wider(whole: Mesh, id: String, amount: float) -> Mesh:
+	var key := "wide:%s:%.3f"%[id,amount]
+	if amount == 0.0:
+		return whole
+	if _bodies.has(key):
+		return _bodies[key]
+	var arrays := whole.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in points.size():
+		var off := Vector3(points[i].x+.012,0,points[i].z)
+		points[i] += off.normalized()*amount*(1.4 if off.x > 0.0 else 1.0)*smoothstep(.55,.36,points[i].y)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	return _rebuilt(key,whole,arrays,arrays[Mesh.ARRAY_INDEX])
+
+## The height of a top's lower edge.
+static func _hem(model: String, id: String) -> float:
+	var key := "hem:%s:%s"%[model,id]
+	if not _bodies.has(key):
+		var scene := (load("res://assets/garments/%s_%s.glb"%[model,id]) as PackedScene).instantiate()
+		_bodies[key] = (scene.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D).mesh.get_aabb().position.y
+		scene.free()
+	return _bodies[key]
+
+## What lies under the top, a little thinner. Not the hair, which falls over it.
+static func _slimmer(key: String, whole: Mesh, hem: float, model: String) -> Mesh:
+	key = "slim:"+key
+	if _bodies.has(key):
+		return _bodies[key]
+	var tall := 1.0 if model == "female" else .945
+	var most: float = SLIM.long if hem < .45 else SLIM.short
+	var arrays := whole.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	for i in points.size():
+		var p := points[i]
+		if p.y > hem and absf(p.z) < .17 and (p.y < .64*tall or p.x > .0):
+			points[i] = p-normals[i]*most*smoothstep(hem+.01,hem+.05,p.y)*(1.0-smoothstep(.70*tall,.74*tall,p.y))
+	arrays[Mesh.ARRAY_VERTEX] = points
+	return _rebuilt(key,whole,arrays,arrays[Mesh.ARRAY_INDEX])
 
 ## The body's own material with only the hair in another colour (tools/hair_mask.py).
 static func _hair(model: String, original: Material, color: String) -> Material:

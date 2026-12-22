@@ -1,10 +1,10 @@
 extends SceneTree
 ## Packs the data of tools/people_faces.py into client/assets/people/people.res.
-## godot --headless --path client -s ../tools/build_people.gd -- <people.bin>
+## godot --headless --path client -s ../tools/build_people.gd
 var _blob: PackedByteArray
 
 func _initialize() -> void:
-	var file := FileAccess.open(OS.get_cmdline_user_args()[0],FileAccess.READ)
+	var file := FileAccess.open(_source("people.bin"),FileAccess.READ)
 	var head: Dictionary = JSON.parse_string(file.get_buffer(file.get_32()).get_string_from_utf8())
 	_blob = file.get_buffer(file.get_length()-file.get_position())
 	var result := Resource.new()
@@ -56,3 +56,9 @@ func _wound(index: PackedInt32Array) -> PackedInt32Array:
 		index[i+1] = index[i+2]
 		index[i+2] = keep
 	return index
+
+## The file named after --, or the one the tool writes by default.
+func _source(file: String) -> String:
+	var args := OS.get_cmdline_user_args()
+	var folder := OS.get_environment("PEOPLE_SOURCE") if OS.has_environment("PEOPLE_SOURCE") else "/home/claude/src3d/people"
+	return args[0] if args else folder.path_join("build").path_join(file)

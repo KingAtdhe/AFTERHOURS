@@ -3,7 +3,9 @@ extends RefCounted
 ## Built once per tab; lists refresh at most once per frame and never while typing.
 
 const Protocol := preload("res://online/protocol.gd")
-const TABS := ["Chat", "People", "Places", "Shop", "Account"]
+const Company := preload("res://ui/company.gd")
+const ASKS := {"all": "Everyone", "friends": "Friends", "none": "Nobody"}
+const TABS := ["Chat", "People", "Places", "Shop", "Profile"]
 const MUTED := Color("bcbec9")
 const IVORY := Color("fff9eb")
 const WIDTH := 616.0
@@ -13,12 +15,26 @@ const CHARACTERS := {"female": "Woman", "male": "Man", "street": "Street 01", ""
 
 ## Follows the on-screen keyboard so the text field stays visible.
 class Frame extends PanelContainer:
+	var _lift := 0.0
+	## A page of fields cannot shrink above the keyboard, so it moves up instead, just
+	## far enough to show the field being typed in.
+	func _keep_field(raised: float) -> void:
+		var lift := 0.0
+		var field := get_viewport().gui_get_focus_owner()
+		if raised > 0 and field is LineEdit and is_ancestor_of(field):
+			var bottom: float = field.get_global_rect().end.y + _lift
+			lift = maxf(0, bottom + 14 - (get_viewport_rect().size.y - raised))
+		_lift = lift
+		offset_top = 20 - lift
+		offset_bottom -= lift
+
 	func _process(_delta: float) -> void:
 		var raised := 0.0
 		if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
 			var window := float(maxi(DisplayServer.window_get_size().y, 1))
 			raised = DisplayServer.virtual_keyboard_get_height() / window * get_viewport_rect().size.y
 		offset_bottom = -20 - raised
+		_keep_field(raised)
 
 var _game
 var _ui
@@ -40,6 +56,9 @@ var _other_server := false
 var _code := ""        # recovery code, shown until the panel closes
 var _dirty := false
 var _staged := false
+var _part := ""        # section of the profile or places page that is open
+var _saved_copy := ""
+var _plan := {}        # the party being planned, before it starts
 
 
 func open(game) -> void:
@@ -57,6 +76,9 @@ func open(game) -> void:
 	_net.chat_line.connect(_chat)
 	_net.direct_line.connect(_direct)
 	_net.recovery_code.connect(_recovery)
+	_net.card_changed.connect(_changed)
+	_net.party_changed.connect(_changed)
+	_net.copy_ready.connect(_copy)
 	_rebuild()
 
 
@@ -64,7 +86,8 @@ func close() -> void:
 	if is_instance_valid(_net):
 		for entry: Array in [[_net.link_changed, _rebuild], [_net.contacts_changed, _changed], [_net.roster_changed, _changed],
 				[_net.wallet_changed, _changed], [_net.look_changed, _changed], [_net.home_changed, _changed],
-				[_net.room_changed, _changed], [_net.chat_line, _chat], [_net.direct_line, _direct], [_net.recovery_code, _recovery]]:
+				[_net.room_changed, _changed], [_net.chat_line, _chat], [_net.direct_line, _direct], [_net.recovery_code, _recovery],
+				[_net.card_changed, _changed], [_net.party_changed, _changed], [_net.copy_ready, _copy]]:
 			if entry[0].is_connected(entry[1]):
 				entry[0].disconnect(entry[1])
 		_stage(false)
@@ -79,6 +102,7 @@ func show_tab(tab: String) -> void:
 	_thread = ""
 	_person = ""
 	_reporting = false
+	_part = ""
 	_rebuild()
 
 
@@ -181,7 +205,7 @@ func _fill() -> void:
 			else: _people_page()
 		"Places": _places_page()
 		"Shop": _shop_page()
-		"Account": _account_page()
+		"Profile": _profile_page()
 	for list in _body.get_children():
 		if list is ScrollContainer:
 			list.set_deferred("scroll_vertical", scrolled)
@@ -415,14 +439,16 @@ func _people_page() -> void:
 			var who: Dictionary = contact if contact else _net.peers[id]
 			var detail := "Muted" if _net.muted.has(id) else ""
 			if title == "Friends":
-				detail = ("In this place" if _net.peers.has(id) else contact.place if contact.place else "Online") if contact.online else "Offline"
+				detail = Protocol.PARTY.title[contact.party] if contact.party else ("In this place" if _net.peers.has(id) else contact.place if contact.place else "Online") if contact.online else "Offline"
 			var row := _entry(list, who.name, detail, _ui.LIME if contact.get("online", false) else MUTED)
 			match title:
 				"Friend requests":
 					_small(_ui.button(row, "Accept", _net.about.bind("befriend", id), true), 100)
 					_small(_ui.button(row, "Decline", _net.about.bind("unfriend", id)), 100)
 				"Friends":
-					if contact.online:
+					if contact.party:
+						_small(_ui.button(row, "Go to party", _net.visit.bind(id, true), true), 130)
+					elif contact.online:
 						_small(_ui.button(row, "New message" if _net.unread.has(id) else "Message", _open_thread.bind(id), _net.unread.has(id)), 110)
 						if contact.join:
 							_small(_ui.button(row, "Join", _net.visit.bind(id), true), 80)
@@ -452,7 +478,12 @@ func _person_page() -> void:
 				_net.report(id, reason)
 				_open_person(""))
 		return
+	var peer: Dictionary = _net.peers.get(id, {})
+	if peer:
+		Company.profile_lines(_body, peer.card)
+		_ui.button(_body, "Do something together", _game.company.open_player.bind(id), true)
 	if contact.get("status") == "friend":
+		_ui.button(_body, "Give a gift", _game.company.open_gifts.bind(id))
 		if contact.home:
 			_ui.button(_body, "Visit their home", _net.visit.bind(id, true), true)
 		_ui.button(_body, "Remove friend", func() -> void:
@@ -478,6 +509,13 @@ func _person_page() -> void:
 # Places
 
 func _places_page() -> void:
+	match _part:
+		"party":
+			_party_page()
+			return
+		"guests":
+			_guests_page()
+			return
 	var list := _list()
 	_text(list, "Districts", 17, _ui.LIME)
 	for id: String in Protocol.places():
@@ -489,17 +527,22 @@ func _places_page() -> void:
 	var access: String = _net.home.get("access", "closed")
 	var inside: bool = _net.room.get("owner") == _net.id
 	var row := _entry(list, Protocol.Home.HOMES[_game.profile.homes.get("now", "atelier")].title, {"closed": "Closed. Only you can enter.", "friends": "Open to your friends",
-		"code": "Open to friends and to anyone with the code"}[access])
+		"code": "Open to friends and to anyone with the code", "list": "Open to %d friends on your list" % _net.home.get("guests", []).size()}[access])
 	if not inside:
 		_small(_ui.button(row, "Go", _net.enter.bind("home"), true), 100)
 	if access == "code":
 		var code: String = _net.home.code
 		_text(list, "Invite code     " + code.left(4) + "-" + code.substr(4), 26, IVORY)
 	var choices := _line(list)
-	for option: Array in [["closed", "Closed"], ["friends", "Friends"], ["code", "New code" if access == "code" else "Invite code"]]:
+	for option: Array in [["closed", "Closed"], ["friends", "Friends"], ["list", "Guest list"], ["code", "New code" if access == "code" else "Code"]]:
 		_ui.button(choices, option[1], func() -> void:
 			_game.link.share_home(true)
-			_net.open_home(option[0]), access == option[0]).mouse_filter = Control.MOUSE_FILTER_PASS
+			_net.open_home(option[0])
+			if option[0] == "list":
+				_open_part("guests"), access == option[0]).mouse_filter = Control.MOUSE_FILTER_PASS
+	var party: Dictionary = _net.home.get("party", {})
+	var fun := _entry(list, "Party", Protocol.PARTY.title[party.title] + "   ·   on now" if party else "Music, light and a title for your friends", _ui.LIME if party else MUTED)
+	_small(_ui.button(fun, "Change" if party else "Plan a party", _open_part.bind("party"), party.is_empty()), 140)
 	_note("Closing the home sends every visitor back to Downtown. It also closes when you go offline.", list)
 	_text(list, "Visit with an invite code", 17, _ui.LIME)
 	var line := _line(list)
@@ -617,10 +660,134 @@ func _wear(kind: String, slot: String, id: String) -> void:
 	_net.wear(next)
 
 
-# Account
+func _open_part(part: String) -> void:
+	_part = part
+	_fill()
+
+
+func _back_row(title: String, detail := "") -> void:
+	_small(_ui.button(_entry(_body, title, detail), "Back", _open_part.bind("")), 100)
+
+
+func _guests_page() -> void:
+	_back_row("Guest list", "Only these friends can come in")
+	var list := _list()
+	var guests: Array = _net.home.get("guests", []).duplicate()
+	var any := false
+	for id: String in _net.contacts:
+		if _net.contacts[id].status != "friend":
+			continue
+		any = true
+		var on := id in guests
+		var row := _entry(list, _net.contacts[id].name, "On the list" if on else "", _ui.LIME)
+		_small(_ui.button(row, "Take off" if on else "Invite", func() -> void:
+			var next: Array = guests.duplicate()
+			if on: next.erase(id)
+			else: next.append(id)
+			_net.invite(next), not on), 120)
+	if not any:
+		_note("Your friends appear here once you have some.", list)
+
+
+func _party_page() -> void:
+	var now: Dictionary = _net.home.get("party", {})
+	if _plan.is_empty():
+		_plan = {"title": "house", "music": "club", "mood": "lights"}
+	var plan: Dictionary = now.duplicate() if now else _plan
+	_back_row("Your party", "Friends who may come see it in their list")
+	var list := _list()
+	for part: Array in [["title", "Title"], ["music", "Music"], ["mood", "Light"]]:
+		_text(list, part[1], 17, _ui.LIME)
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 6)
+		flow.add_theme_constant_override("v_separation", 6)
+		list.add_child(flow)
+		for id: String in Protocol.PARTY[part[0]]:
+			_small(_ui.button(flow, Protocol.PARTY[part[0]][id], func() -> void:
+				plan[part[0]] = id
+				if now:
+					_net.throw_party(plan)
+				else:
+					_fill(), plan[part[0]] == id), 90)
+	if now:
+		_note("Changes are heard and seen by everyone in your home at once. Remove a guest on their page under People.", list)
+		_ui.button(_body, "End the party", _net.throw_party.bind({}))
+	else:
+		_ui.button(_body, "Start the party", func() -> void:
+			_game.link.share_home(true)
+			_net.throw_party(plan)
+			_net.enter("home"), true)
+
+
+# Own profile and account
+
+func _profile_page() -> void:
+	match _part:
+		"account": _account_page()
+		"status": _status_page()
+		"delete": _delete_page()
+		_: _card_page()
+
+
+func _card_page() -> void:
+	_entry(_body, _net.nickname, "Player %s" % _net.id.left(4))
+	var list := _list()
+	Company.profile_lines(list, _net.card)
+	if _net.card.badges.is_empty():
+		_note("Stamps from your solo passport can be shown here as badges.", list)
+	_small(_ui.button(_entry(list, "Status", Protocol.STATUSES[_net.card.status] if _net.card.status else "None"), "Change", _open_part.bind("status")), 120)
+	_small(_ui.button(_entry(list, "Badges", "Your passport: %d of %d places" % [_game.profile.stamps.size(), Protocol.BADGES.size()]), "Hide" if not _net.card.badges.is_empty() else "Show", func() -> void:
+		_save_card("badges", [] if not _net.card.badges.is_empty() else _game.profile.stamps.duplicate())), 120)
+	_text(list, "Who may ask you to hug, dance or pose", 17, _ui.LIME)
+	var row := _line(list)
+	for id: String in ASKS:
+		_ui.button(row, ASKS[id], _save_card.bind("asks", id), _net.card.asks == id).mouse_filter = Control.MOUSE_FILTER_PASS
+	_note("Nothing happens without your yes, and you can stop at any time.", list)
+	_ui.button(_body, "Account, recovery and data", _open_part.bind("account"))
+	_ui.button(_body, "Go offline", _net.leave)
+
+
+func _save_card(key: String, value: Variant) -> void:
+	var card: Dictionary = _net.card.duplicate(true)
+	card[key] = value
+	_net.set_card(card)
+
+
+func _status_page() -> void:
+	_back_row("Status", "Everyone who meets you can read it")
+	var list := _list()
+	for id: String in Protocol.STATUSES:
+		_ui.button(list, Protocol.STATUSES[id] if id else "No status", func() -> void:
+			_save_card("status", id)
+			_open_part(""), _net.card.status == id).mouse_filter = Control.MOUSE_FILTER_PASS
+
+
+func _copy(text: String) -> void:
+	var path := "user://Afterhours-my-data.json"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file:
+		file.store_string(text)
+		file.close()
+	DisplayServer.clipboard_set(text)
+	_saved_copy = "Copied. Paste it into a note or a message to keep it."
+	if _tab == "Profile":
+		_fill()
+
+
+func _delete_page() -> void:
+	_back_row("Delete your online account?")
+	_note("The server deletes your name, look, friends, Credits, clothes, purchases and recovery code. This cannot be undone. Gifts you gave stay with your friends, without your name. If other players reported this account, the reports stay for 90 days without your name, so that deleting cannot hide them. Your solo game on this phone is not touched.")
+	_text(_body, "Type your nickname to confirm: " + _net.nickname, 18)
+	var field: LineEdit = _field(_body, "", _net.nickname, 20)
+	_ui.button(_body, "Delete permanently", func() -> void:
+		if field.text.strip_edges() == _net.nickname:
+			_net.erase_account()
+		else:
+			_ui.flash("The name does not match"))
+
 
 func _account_page() -> void:
-	_entry(_body, _net.nickname, "Player %s" % _net.id.left(4))
+	_back_row(_net.nickname, "Player %s" % _net.id.left(4))
 	_note("This guest lives on this phone. A recovery code moves it to another phone, with friends, Credits and clothes. No e-mail or personal data is needed.")
 	if _code:
 		_text(_body, _code, 28, _ui.LIME)
@@ -637,10 +804,14 @@ func _account_page() -> void:
 		var space := Control.new()
 		space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_body.add_child(space)
-	_ui.button(_body, "Go offline", _net.leave)
+	if _saved_copy:
+		_note(_saved_copy, _body, _ui.LIME)
+	var data := _line(_body)
+	_ui.button(data, "Copy my data", _net.request_copy)
+	_ui.button(data, "Delete account", _open_part.bind("delete"))
 
 
 func _recovery(code: String) -> void:
 	_code = code
-	if _tab == "Account":
+	if _tab == "Profile":
 		_fill()

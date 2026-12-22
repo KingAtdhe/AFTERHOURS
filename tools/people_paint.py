@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Textures of the shared head and body, without any fixed skin colour.
 
-python tools/people_paint.py <raw folder> <work folder> [quick]
+python tools/people_paint.py   (folders: PEOPLE_SOURCE, see people_fit.py)
 Skin is stored as its difference from REF, a mean skin tone, so the shader can lay
 it over any tone. Per face: colour (brows taken out), relief, and brow density.
 Shared by all faces: head_regions.png (lips, cheeks, lids, beard). Shared by both
@@ -14,7 +14,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, distance_transform_edt
 sys.path.insert(0, str(Path(__file__).parent))
 from fit_garment import nearest, load
-from people_fit import bend
+from people_fit import folders, bend
 from people_head import Face, LANDMARKS
 
 KEEP = {}
@@ -157,4 +157,4 @@ def main(raw, work, quick=False):
         seam = ease((v[b["neck"]][:, 1].min() - .003 - (np.where(on, np.einsum("...k,...k->...", B, v[f[np.maximum(T, 0)]][..., 1]), 0))) / .016) if True else 1; d = np.where(skin[..., None], d, fill) * np.where(on, seam, 1)[..., None]; d = np.clip(d, -1.2, .4); Image.fromarray(np.clip(REF * np.exp(spread(d, on)), 0, 255).astype(np.uint8)).save(OUT / f"body_{who}.png")
         k = ease((.0 - inside) / .006) * ease((.008 - dist) / .004); nm[..., :2] *= (k * seam)[..., None]; nm /= np.linalg.norm(nm, axis=2, keepdims=True) + 1e-9; Image.fromarray(((spread(nm, on) * .5 + .5) * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(OUT / f"body_{who}_n.png")
 
-if __name__ == "__main__": main(sys.argv[1], sys.argv[2], len(sys.argv) > 3)
+if __name__ == "__main__": main(*folders("raw", "build")[:2], len(sys.argv) > 3)

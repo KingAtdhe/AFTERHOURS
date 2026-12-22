@@ -21,6 +21,7 @@ const ALIASES := {
 	"sit": ["sit", "sitting", "sit_down", "seated"],
 }
 const Emotes := preload("res://actor/emotes.gd")
+const Duets := preload("res://actor/duets.gd")
 const TARGET_HEIGHT := 1.78
 const CROSSFADE := 0.22
 const SEAT_FADE := 0.35
@@ -42,6 +43,7 @@ var _asset_id := ""
 var _phone: BoneAttachment3D # only there while it is held
 var _factor := 1.0
 var _rig: Skeleton3D
+var _spread := 1.0 # 0 while two people hold hands: there the clip decides
 var _tall := 0.0 # height in model units when it is not measured
 
 ## Only fixed, packaged resource IDs are accepted; no path supplied by a profile
@@ -123,6 +125,9 @@ func _hold_arms() -> void:
 	var angle: float = Person.FIGURE.get(rig.get_meta("shape",""),{}).get("arms",0.0)
 	if angle == 0.0:
 		return
+	_spread = move_toward(_spread,0.0 if _player.current_animation.begins_with("duets/") else 1.0,.08)
+	if _spread == 0.0:
+		return
 	for side: String in ["Left","Right"]:
 		var arm := rig.find_bone("mixamorig_"+side+"Arm")
 		var hand := rig.find_bone("mixamorig_"+side+"Hand")
@@ -133,7 +138,7 @@ func _hold_arms() -> void:
 		if hanging <= 0.0:
 			continue
 		var above := rig.get_bone_global_pose(rig.get_bone_parent(arm)).basis.get_rotation_quaternion()
-		var turn := Quaternion(Vector3.RIGHT,deg_to_rad(angle)*hanging*(1.0 if side == "Left" else -1.0))
+		var turn := Quaternion(Vector3.RIGHT,deg_to_rad(angle)*_spread*hanging*(1.0 if side == "Left" else -1.0))
 		rig.set_bone_pose_rotation(arm,above.inverse()*turn*above*rig.get_bone_pose_rotation(arm))
 
 func _bone_label(path: NodePath) -> String:
@@ -175,6 +180,33 @@ func _add_emotes(factor: float) -> void:
 	for id: StringName in library.get_animation_list():
 		_clips[String(id)] = StringName("emotes/" + id)
 	_factor = factor
+	if ResourceLoader.exists(Duets.LIBRARY % _asset_id):
+		_player.add_animation_library(&"duets", load(Duets.LIBRARY % _asset_id))
+
+## One clip of an emote for two, at a given moment of it: both characters are driven
+## by the same clock (see actor/duets.gd). rate is the usual playback speed.
+func together(id: String, at: float, rate := 1.0) -> bool:
+	var name := StringName("duets/" + id)
+	if not _player or not _player.has_animation(name):
+		return false
+	show()
+	_hold_phone(false)
+	var clip := _player.get_animation(name)
+	at = fposmod(at, clip.length) if clip.loop_mode == Animation.LOOP_LINEAR else clampf(at, 0.0, clip.length)
+	if _role != id or _player.current_animation != name:
+		_player.clear_queue()
+		_player.play(name, CROSSFADE if rate > 0.0 else 0.0)
+		_player.seek(at, rate == 0.0)
+		_role = id
+	var late := at - _player.current_animation_position
+	if clip.loop_mode == Animation.LOOP_LINEAR:
+		late = fposmod(late + clip.length * 0.5, clip.length) - clip.length * 0.5
+	if absf(late) > 0.12 or rate == 0.0:
+		_player.seek(at, rate == 0.0)
+		late = 0.0
+	# Small differences are made up by playing slightly faster or slower.
+	_player.speed_scale = rate * (1.0 + clampf(late * 4.0, -0.3, 0.3))
+	return true
 
 func _discard() -> void:
 	_model.free()

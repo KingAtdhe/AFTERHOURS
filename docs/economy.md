@@ -6,10 +6,14 @@ Run `python -m unittest -v server.test_economy` from the repository root. Tests 
 
 ## Account and purchase flow
 
-1. A trusted identity service calls `open_account(uid)` once per eligible account. Reopening preserves the original 500 Credit grant. Guests are not unique humans; the server limits new guests per address, and online Credits cannot be passed between accounts, so extra accounts gain nothing.
+1. A trusted identity service calls `open_account(uid)` once per eligible account. Reopening preserves the original 500 Credit grant. Guests are not unique humans; the server limits new guests per address, and online Credits themselves cannot be passed between accounts. Items can, as gifts (below).
 2. `catalog()` returns fixed store goods and approved designs. The buyer submits a product ID and a unique request ID. The service derives the buyer from its authenticated session. The service must never forward an arbitrary client account ID.
 3. `buy(uid, sku, request_id)` locks writes before checking funds. The receipt persists the debit, seller share and entitlement together. Repeat the same ID and product after disconnect to retrieve the original receipt. Changing products requires a new ID. Every product is permanently owned once. Filter internal IDs from receipts before exposing them externally.
 4. `balance(uid)`, `history(uid)`, and `inventory(uid)` derive private account state from grants and receipts. Handle ValueError as a rejected operation. On transient database errors, retry with the same request ID.
+
+## Gifts
+
+`gift(giver, receiver, sku, request_id, day, …)` pays and hands over in one write. Only Credits from daily bonuses can pay for a gift, never the 500 to start, so a new guest account has nothing to pass on. The server allows three gifts given and three received per UTC day, between mutual friends only, of items the friend does not own. A repeated request ID changes nothing. Gifts cannot be sold or returned. What remains possible: a person with a second account that collects its bonus every day can send its items to the first, one bonus' worth a day.
 
 ## Creator flow
 

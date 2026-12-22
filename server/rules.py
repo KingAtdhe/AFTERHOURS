@@ -61,6 +61,12 @@ class Catalogue:
         self.home_copies = data["home_copies"]
         self.districts = data["districts"]
         self.home_bounds = data["home_bounds"]
+        self.duets = data["duets"]
+        self.duet_models = set(data["duet_models"])
+        self.party = data["party"]
+        self.statuses = data["statuses"]
+        self.badges = data["badges"]
+        self.person = data["person"]
         self.kinds = data["kinds"]
         self.items = {}
         for kind, items in self.kinds.items():
@@ -76,6 +82,33 @@ class Catalogue:
         """Characters without a motion are shown standing."""
         return action if action and model in self.actions[action].get("for", [model]) else ""
 
+    def pairs(self, model):
+        return model in self.duet_models
+
+    def clean_person(self, data, model):
+        """The body made in the character creator: one flat object, every key described in
+        the catalogue by its ids (for all or per character), or by a range and a count.
+        Unknown keys and values are dropped; the client fills in the defaults."""
+        if not isinstance(data, dict) or len(data) > 24 or len(encode(data)) > 600:
+            raise ValueError("Invalid person")
+        clean = {}
+        for key, value in data.items():
+            text_id(key)
+            rule = self.person.get(key)
+            if not rule or model not in self.duet_models:
+                continue
+            if "ids" in rule:
+                ids = rule["ids"].get(model, []) if isinstance(rule["ids"], dict) else rule["ids"]
+                if isinstance(value, str) and value in ids:
+                    clean[key] = value
+            else:
+                low, high = rule["range"]
+                values = value if rule.get("count") else [value]
+                if isinstance(values, list) and len(values) == rule.get("count", 1) \
+                        and all(type(one) in (int, float) and one == int(one) and low <= one <= high for one in values):
+                    clean[key] = [int(one) for one in values] if rule.get("count") else int(value)
+        return clean if "face" in clean else {}   # as Person.sanitize() in the client
+
     def usable(self, item, owned):
         return item in self.items and (item not in self.prices or item in owned)
 
@@ -85,7 +118,7 @@ class Catalogue:
 
     def clean_look(self, data, owned):
         """(accepted appearance, ids refused because they are unknown or not owned)."""
-        if not isinstance(data, dict) or set(data) != {"model", "look", "wear", "colors"}:
+        if not isinstance(data, dict) or set(data) - {"person"} != {"model", "look", "wear", "colors"}:
             raise ValueError("Invalid appearance")
         model, look, wear, colors = data["model"], data["look"], data["wear"], data["colors"]
         if not isinstance(model, str) or model not in self.models:
@@ -117,6 +150,8 @@ class Catalogue:
                 raise ValueError("Invalid colour")
             if value in palettes.get(key, ()):
                 result["colors"][key] = value
+        if person := self.clean_person(data.get("person", {}), model):
+            result["person"] = person
         return result, denied
 
     def clean_layout(self, data):

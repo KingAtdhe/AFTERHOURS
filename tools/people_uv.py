@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """UV maps of the shared head and body, and the smooth body under the clothes.
 
-python tools/people_uv.py <work folder>
+python tools/people_uv.py   (folders: PEOPLE_SOURCE, see people_fit.py)
 Seams run where nobody looks: down the back of the head, round the ears, along
 the sides of trunk, limbs and hands. The face gets extra texture space.
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 import bpy, bmesh
 import numpy as np, trimesh
 sys.path.insert(0, str(Path(__file__).parent))
-from people_fit import laplacian
+from people_fit import folders, laplacian
 from people_head import blender_mesh
 
 def unwrap(v, f, seam, margin=.004):
@@ -103,4 +103,4 @@ def main(work):
     lo, hi = q.min(0), q.max(0); q = (q - lo) / (hi - lo); out = np.empty((len(f), 3, 2)); out[face] = (np.array([.004, .004]) + q * [.992, .992]).reshape(-1, 3, 2)
     h["uv"] = out; np.savez(work / "heads_uv.npz", **h)
 
-if __name__ == "__main__": main(sys.argv[1])
+if __name__ == "__main__": main(folders("build")[0])

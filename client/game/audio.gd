@@ -60,6 +60,9 @@ var _cues := []
 var _cue_time := 0.0
 var _emote := ""
 var _asleep := false
+## Set by game/phone.gd: a call is on, or another app was already playing music.
+var in_call := false
+var guest_music := false
 ## Headless tests that quit in the middle of a loop would report its stream as
 ## leaked, so nothing is really started there. tests/sound.gd turns it on.
 var live := DisplayServer.get_name() != "headless" or OS.get_environment("AFTERHOURS_TEST") != "1"
@@ -161,18 +164,18 @@ func play(id: String, at: Variant = null, db := 0.0) -> bool:
 
 func apply(values: Dictionary) -> void:
 	settings = sanitize(values)
-	AudioServer.set_bus_mute(0,settings.mute or _asleep)
+	AudioServer.set_bus_mute(0,settings.mute or _asleep or in_call)
 	for key: String in BUSES:
 		var bus := AudioServer.get_bus_index(BUSES[key])
 		AudioServer.set_bus_volume_db(bus,linear_to_db(maxf(pow(settings[key],1.6),.0001)))
-		AudioServer.set_bus_mute(bus,settings[key] < .01)
+		AudioServer.set_bus_mute(bus,settings[key] < .01 or key == "music" and guest_music)
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_RESUMED]:
 		_asleep = what == NOTIFICATION_APPLICATION_PAUSED
 		for player: Node in find_children("*","AudioStreamPlayer",true,false)+find_children("*","AudioStreamPlayer3D",true,false):
 			player.stream_paused = _asleep
-		AudioServer.set_bus_mute(0,settings.mute or _asleep)
+		AudioServer.set_bus_mute(0,settings.mute or _asleep or in_call)
 
 ## The pose changed: its sounds follow at the right moments.
 func _emoted(id: String) -> void:
@@ -255,6 +258,11 @@ func follow(game: Node, delta: float) -> void:
 	var p: Vector3 = game.player.position
 	var hour: float = game.room.hour if "hour" in game.room else game.hour
 	var want := mix(game.district,game.screen,p,hour)
+	var party: Dictionary = game.link.party()
+	if party and game.screen != "rhythm":
+		want.tune = party.music
+		want.music = {party.music:1.0}
+		want.cutoff = 20000.0
 	_targets = {}
 	for id: String in want.music:
 		_targets["music_"+id] = want.music[id]

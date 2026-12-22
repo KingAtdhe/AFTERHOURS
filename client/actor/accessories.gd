@@ -7,13 +7,13 @@ const Garments = preload("res://actor/garments.gd")
 const ITEMS := {
 	"round_glasses": {"slot":"eyes", "title":"Round glasses", "price":45, "bone":"head"},
 	"sunglasses": {"slot":"eyes", "title":"Tortoise sunglasses", "price":60, "bone":"head"},
-	"shield_sunglasses": {"slot":"eyes", "title":"Shield sunglasses", "price":120, "level":2, "bone":"head"},
+	"shield_sunglasses": {"slot":"eyes", "title":"Shield sunglasses", "price":120, "bone":"head"},
 	"bucket_hat": {"slot":"head", "title":"Bucket hat", "price":55, "bone":"head", "covers":.048},
 	"beanie": {"slot":"head", "title":"Ribbed beanie", "price":40, "bone":"head", "covers":.074},
-	"cap": {"slot":"head", "title":"Washed cap", "price":50, "bone":"head", "covers":.046},
+	"cap": {"slot":"head", "title":"Washed cap", "price":50, "bone":"head", "covers":.046, "opening":[.064,.056]},
 	"headphones": {"slot":"head", "title":"Studio headphones", "price":180, "level":2, "bone":"head"},
 	"necklace": {"slot":"neck", "title":"Pearl pendant", "price":90, "bone":"chest"},
-	"watch": {"slot":"wrist", "title":"Dress watch", "price":240, "level":3, "bone":"wrist"},
+	"watch": {"slot":"wrist", "title":"Dress watch", "price":240, "level":2, "bone":"wrist"},
 	"backpack": {"slot":"back", "title":"Canvas backpack", "price":130, "bone":"chest", "deep":1.17},
 	"crossbody_bag": {"slot":"back", "title":"Crossbody bag", "price":210, "level":2, "bone":"waist", "strap":true}}
 const SLOTS := {"eyes":["","round_glasses","sunglasses","shield_sunglasses"], "head":["","beanie","cap","bucket_hat","headphones"], "neck":["","necklace"], "wrist":["","watch"], "back":["","backpack","crossbody_bag"]}
@@ -21,7 +21,8 @@ const EMPTY := {"eyes":"", "head":"", "neck":"", "wrist":"", "back":""}
 const BONES := {"head":["mixamorigHead","Head"], "chest":["mixamorigSpine2","Chest","Spine"], "waist":["mixamorigSpine","Spine"], "wrist":["mixamorigLeftForeArm","Forearm.L","Elbow-1"]}
 const HANDS := ["mixamorigLeftHand","Hand.L"]
 ## deep stretches front to back, so shoulder straps clear the chest.
-## item -> character -> [position, scale, pitch in degrees]. Items on the wrist:
+## item -> character -> [position, scale, pitch in degrees]. A bag on a strap is
+## turned outwards by that angle instead, along the hip. Items on the wrist:
 ## [distance up the arm from the hand joint, scale, distance towards the dial].
 const FIT := {
 	"round_glasses": {
@@ -55,7 +56,7 @@ const FIT := {
 		"female":[Vector3(0,1.075,.060),.95,0.0], "male":[Vector3(0,1.065,.092),1.08,0.0],
 		"street":[Vector3(0,1.04,.075),.95,0.0], "":[Vector3(0,1.08,.07),1.0,0.0]},
 	"crossbody_bag": {
-		"female":[Vector3(-.095,1.045,0),.86,0.0], "male":[Vector3(-.10,1.02,0),.95,0.0],
+		"female":[Vector3(-.105,1.045,0),.86,16.0], "male":[Vector3(-.125,1.03,0),.95,20.0],
 		"street":[Vector3(-.095,1.02,0),.86,0.0], "":[Vector3(-.09,1.05,0),.86,0.0]}}
 ## Distance of a watch from the hand joint when a long sleeve ends there.
 const CUFF := {"female":-.006, "male":-.006}
@@ -81,8 +82,13 @@ static func _find(rig: Skeleton3D, wanted: Array) -> int:
 				return i
 	return -1
 
+## Everything skinned to this rig. The characters not shown are kept beside it, so
+## looking through the parent's children would find their bodies as well.
+static func _dressed(rig: Skeleton3D) -> Array:
+	return rig.get_parent().find_children("*","MeshInstance3D",true,false).filter(func(item): return item.skin and item.get_node_or_null(item.skeleton) == rig)
+
 static func clear(rig: Skeleton3D) -> void:
-	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+	for item: MeshInstance3D in _dressed(rig):
 		if item.has_meta("bare_headed"):
 			item.mesh = item.get_meta("bare_headed")
 			item.remove_meta("bare_headed")
@@ -116,11 +122,16 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 			fit = [CUFF[model],fit[1],fit[2]] # just outside the sleeve
 		var place := _on_wrist(rig,bone,to_rig,fit) if slot == "wrist" else Transform3D(Basis(Vector3.RIGHT,deg_to_rad(fit[2]))*Basis(Vector3.UP,0.0 if item == "backpack" else PI).scaled(Vector3(1,1,ITEMS[item].get("deep",1.0))*float(fit[1])),fit[0])
 		if ITEMS[item].has("covers"):
-			_tuck_hair(rig,to_rig,item,place,ITEMS[item].covers-(.024 if model == "street" else 0.0))
+			_tuck_hair(rig,to_rig,item,place,ITEMS[item].covers-(.024 if model == "street" else 0.0),ITEMS[item].get("opening",[0.0,0.0]))
+		if item == "backpack" and not top.is_empty():
+			place = _roomier(rig,to_rig,place)
+		if item == "backpack":
+			_under_bag(rig,to_rig,place)
 		var strap: Dictionary = {}
 		if ITEMS[item].has("strap"):
 			strap = _strap(rig,to_rig,model,fit)
 			place.origin.z = strap.front
+			place.basis = Basis(Vector3.UP,deg_to_rad(fit[2]))*Basis(Vector3.UP,PI).scaled(Vector3.ONE*float(fit[1]))
 		if rig.has_meta("shape") and slot != "eyes" and slot != "head": # follows a fuller or slimmer figure
 			var figure := preload("res://actor/person.gd").figure(rig.get_meta("shape"),rig,bone)
 			if not strap.is_empty():
@@ -150,7 +161,7 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 
 ## The top garment worn on this rig, or "".
 static func _top(rig: Skeleton3D) -> String:
-	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+	for item: MeshInstance3D in _dressed(rig):
 		if item.has_meta("garment") and Garments.ITEMS[item.get_meta("garment")].slot == "top":
 			return item.get_meta("garment")
 	return ""
@@ -159,14 +170,99 @@ static func _top(rig: Skeleton3D) -> String:
 static func hides_neck(top: String) -> bool:
 	return Garments.ITEMS.get(top,{}).has("closed")
 
+## A backpack over a thick top: its back moves out and its straps reach further.
+static func _roomier(rig: Skeleton3D, to_rig: Transform3D, place: Transform3D) -> Transform3D:
+	var reach := {}
+	for item: MeshInstance3D in _dressed(rig):
+		if not item.skin or item.has_meta("strap"):
+			continue
+		var on := item.has_meta("garment")
+		var key := "reach:%d"%(item.mesh.get_instance_id() if on else item.get_meta("whole",item.mesh).get_instance_id())
+		if not _straps.has(key):
+			var points: PackedVector3Array = to_rig*(((item.mesh if on else item.get_meta("whole",item.mesh)) as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			var most := Vector2.ZERO # to the front, to the back
+			for p in points:
+				if p.y > 1.18 and p.y < 1.42 and absf(p.x) > .06 and absf(p.x) < .13:
+					most = Vector2(maxf(most.x,-p.z),maxf(most.y,p.z))
+			_straps[key] = most
+		reach[on] = _straps[key].max(reach.get(on,Vector2.ZERO))
+	var more: Vector2 = (reach[true]-reach[false]).max(Vector2.ZERO)
+	var deep := place.basis.z.length()
+	place.basis.z *= 1.0+(more.x+more.y)/(.30*deep)
+	place.origin.z += (more.y-more.x)/2.0
+	return place
+
+## How far the back, clothes included, reaches at the shoulder blades.
+static func _back_of(rig: Skeleton3D, to_rig: Transform3D) -> float:
+	var most := .03
+	for item: MeshInstance3D in _dressed(rig):
+		if item.has_meta("strap") or item.get_meta("part","") in ["hair","head"]:
+			continue
+		for p: Vector3 in to_rig*(item.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			if p.y > 1.18 and p.y < 1.42 and absf(p.x) < .13:
+				most = maxf(most,p.z)
+	return most
+
+## Long hair hangs between the back and the backpack: what the bag hides is left
+## out, the rest is laid flat against the bag's own back.
+static func _under_bag(rig: Skeleton3D, to_rig: Transform3D, place: Transform3D) -> void:
+	for hair: MeshInstance3D in _dressed(rig):
+		if hair.get_meta("part","") != "hair":
+			continue
+		var whole: Mesh = hair.mesh
+		var key := "bag:%d:%s"%[whole.get_instance_id(),place]
+		if not _straps.has(key):
+			var bag := (load("res://assets/props/backpack.glb") as PackedScene).instantiate()
+			var solid := bag.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+			var room := place*solid.transform*solid.mesh.get_aabb()
+			var near := _back_of(rig,to_rig)+.005
+			bag.free()
+			var top := room.end.y-.07
+			var half := room.size.x*.5
+			var arrays := whole.surface_get_arrays(0)
+			var points: PackedVector3Array = to_rig*(arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			var behind := PackedByteArray()
+			behind.resize(points.size())
+			for i in points.size():
+				var p := points[i]
+				if p.z < 0.0:
+					continue
+				behind[i] = int(p.y < top-.015 and absf(p.x) < half-.015)
+				var take := smoothstep(top+.10,top,p.y)*smoothstep(half+.05,half+.01,absf(p.x))
+				p.z = lerpf(p.z,minf(p.z,near-.002),take)
+				points[i] = p
+			arrays[Mesh.ARRAY_VERTEX] = to_rig.affine_inverse()*points
+			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var kept := PackedInt32Array()
+			for t in range(0,index.size(),3):
+				if not (behind[index[t]] and behind[index[t+1]] and behind[index[t+2]]):
+					kept.append_array([index[t],index[t+1],index[t+2]])
+			arrays[Mesh.ARRAY_INDEX] = kept if not kept.is_empty() else PackedInt32Array([0,0,0])
+			var made := ArrayMesh.new()
+			made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+			made.surface_set_material(0,whole.surface_get_material(0))
+			_straps[key] = made
+		if not hair.has_meta("bare_headed"):
+			hair.set_meta("bare_headed",whole)
+		hair.mesh = _straps[key]
+
 static func lift_bag(holder: Node3D, amount: float) -> void:
-	(holder.get_child(0) as Node3D).transform = (holder.get_meta("rest") as Transform3D).translated(holder.get_meta("lift")*amount)
+	var bag := holder.get_child(0) as Node3D
+	bag.transform = (holder.get_meta("rest") as Transform3D).translated(holder.get_meta("lift")*amount)
+	if amount > 0.0 and holder.is_inside_tree(): # the waist leans while sitting; the bag hangs level
+		var along := bag.global_basis.x.normalized()
+		var level := Vector3(along.x,0,along.z).normalized()
+		if along.dot(level) > .5 and along.dot(level) < .99999:
+			var turn := Basis(Quaternion.IDENTITY.slerp(Quaternion(along,level),amount))
+			var space := (holder as Node3D).global_basis.orthonormalized()
+			bag.transform.basis = space.inverse()*turn*space*bag.transform.basis
 
 ## Hair inside a hat would show through it. Everything of the head above the
-## brim is under the hat anyway, so it is left out while the hat is worn.
-static func _tuck_hair(rig: Skeleton3D, to_rig: Transform3D, item: String, place: Transform3D, height: float) -> void:
+## brim is under the hat anyway, so it is left out while the hat is worn. Behind an
+## opening at the back [half its width, how much higher it reaches] the hair stays.
+static func _tuck_hair(rig: Skeleton3D, to_rig: Transform3D, item: String, place: Transform3D, height: float, opening: Array) -> void:
 	var brim := place.orthonormalized()
-	for body: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+	for body: MeshInstance3D in _dressed(rig):
 		if not body.skin or not body.mesh or body.has_meta("garment") or body.has_meta("strap") or body.get_meta("part","hair") != "hair":
 			continue
 		var whole: Mesh = body.mesh
@@ -180,7 +276,8 @@ static func _tuck_hair(rig: Skeleton3D, to_rig: Transform3D, item: String, place
 				var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 				var kept := PackedInt32Array()
 				for t in range(0,index.size(),3):
-					if (points[index[t]].y+points[index[t+1]].y+points[index[t+2]].y)/3.0 < height:
+					var at := (points[index[t]]+points[index[t+1]]+points[index[t+2]])/3.0
+					if at.y < height+(opening[1] if at.z < -.03 and absf(at.x) < opening[0] else 0.0):
 						kept.append_array([index[t],index[t+1],index[t+2]])
 				arrays[Mesh.ARRAY_INDEX] = kept if not kept.is_empty() else PackedInt32Array([0,0,0])
 				made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
@@ -205,7 +302,7 @@ static func _on_wrist(rig: Skeleton3D, bone: int, to_rig: Transform3D, fit: Arra
 static func _strap(rig: Skeleton3D, to_rig: Transform3D, model: String, fit: Array) -> Dictionary:
 	var worn: Array[MeshInstance3D] = []
 	var key := model
-	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+	for item: MeshInstance3D in _dressed(rig):
 		if item.skin and item.mesh and not item.has_meta("strap"):
 			worn.append(item)
 			key += ":"+str(item.mesh.get_instance_id())+":"+str(item.skin.get_instance_id())

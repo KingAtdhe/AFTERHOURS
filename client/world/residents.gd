@@ -478,6 +478,8 @@ func resident_at(screen: Vector2, reach := 9.0) -> Resident:
 ## A free seat close to a point, as an index into room.seats, or -1.
 func seat_near(at: Vector3, reach := 1.25) -> int:
 	var best := -1
+	if not "seats" in room:
+		return best   # a home has its own seats
 	for i: int in room.seats.size():
 		if taken.has(i):
 			continue

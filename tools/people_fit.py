@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Move the generated base bodies onto the Studio skeletons.
 
-python tools/people_fit.py <folder with dec_body_f.glb, dec_people_body_f_lp.glb, dec_people_body_m.glb> <work folder>
+python tools/people_fit.py   (folders: PEOPLE_SOURCE, see people_fit.py)
 
 1. Both high-poly bodies are bent into the rest pose of their Studio character by
    matching joints and centre lines (PAIRS: measured on both, right side only).
@@ -9,7 +9,7 @@ python tools/people_fit.py <folder with dec_body_f.glb, dec_people_body_f_lp.glb
    lays it on the man's body as well, so both share UV, masks and shape keys.
 Axes: +X forward, +Y up, +Z the character's right; heights in model units.
 """
-import sys
+import os, sys
 from pathlib import Path
 import numpy as np, trimesh, scipy.sparse as sp
 from scipy.interpolate import RBFInterpolator
@@ -35,6 +35,10 @@ PAIRS = {
          ((.009, .768, .489), (.001, .722, .486)), ((-.0055, .768, .491), (-.016, .721, .490)), ((-.019, .767, .485), (-.031, .723, .483)), ((-.030, .765, .475), (-.045, .721, .468)),
          ((.008, .776, .392), (-.008, .717, .393)), ((.022, .770, .410), (.010, .714, .421)), ((.032, .762, .431), (.025, .713, .439)),
          ((.044, .864, 0), (.040, .797, 0)), ((-.010, .933, .045), (-.012, .860, .045)), ((-.013, 1.0, 0), (-.011, .926, 0)), ((-.066, .94, 0), (-.063, .867, 0)), ((.045, .955, 0), (.043, .884, 0))]}
+
+# The bought masters (raw) and everything made from them (build) live outside the repository.
+SOURCE = Path(os.environ.get("PEOPLE_SOURCE", "/home/claude/src3d/people"))
+def folders(*names): return sys.argv[1:] or [str(SOURCE / n) for n in names]
 
 def bend(who):
     """Smooth map from a generated body to its Studio character."""
@@ -77,4 +81,4 @@ def main(raw, work):
     x = map_f(v); x = x + g(x); him = np.load(work / "male_hi.npz"); solid = trimesh.Trimesh(him["v"], him["f"], process=False)
     y = wrap(x, f, solid); p, dist, _ = nearest(solid, y); print("man: distance to his surface, mean %.5f  worst %.4f" % (dist.mean(), dist.max())); np.savez(work / "male_lo.npz", v=y, f=f, start=x)
 
-if __name__ == "__main__": main(*sys.argv[1:3])
+if __name__ == "__main__": main(*folders("raw", "build")[:2])

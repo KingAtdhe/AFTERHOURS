@@ -329,7 +329,7 @@ static func face_material(model: String, person: Dictionary) -> ShaderMaterial:
 	material.set_shader_parameter("regions",load("res://assets/people/head_regions.png"))
 	material.set_shader_parameter("lines",load("res://assets/people/head_lines.png"))
 	material.set_shader_parameter("tone",rgb(skin[0]))
-	material.set_shader_parameter("lip",rgb(skin[1]).lerp(rgb(skin[0]),.42 if model == "male" else .0))
+	material.set_shader_parameter("lip",rgb(skin[1]).lerp(rgb(skin[0]),(.12 if BEARDS[person.beard].get("density",0.0) > .5 else .42) if model == "male" else .0)*(.86 if BEARDS[person.beard].get("density",0.0) > .5 else 1.0))
 	material.set_shader_parameter("blush",rgb(skin[2]))
 	material.set_shader_parameter("freckles",face.get("freckles",0.0))
 	material.set_shader_parameter("age",face.get("age",0.0))

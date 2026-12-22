@@ -2,10 +2,12 @@ extends SceneTree
 ## Packs the tracks of tools/make_emotes.py into one compact animation library
 ## per Studio character.
 ## godot --headless --path client -s ../tools/build_emotes.gd -- <folder with female.bin and male.bin>
+## With "duets" after the folder it packs the paired emotes of tools/make_duets.py.
 const Imported = preload("res://actor/imported_model.gd")
 
 func _initialize() -> void:
 	var folder := OS.get_cmdline_user_args()[0]
+	var kind := "duets" if "duets" in OS.get_cmdline_user_args() else "emotes"
 	for id: String in Imported.PATHS:
 		var scene := (load(Imported.PATHS[id]) as PackedScene).instantiate()
 		var player: AnimationPlayer = scene.find_children("*","AnimationPlayer",true,false)[0]
@@ -35,7 +37,7 @@ func _initialize() -> void:
 			# Dropping keys is safe; Animation.compress() is not: its page edges kick the shoes 3 cm.
 			result.optimize(.0015,.003,5)
 			library.add_animation(clip.name,result)
-		var out := "res://assets/avatars/%s-emotes.res"%id
+		var out := "res://assets/avatars/%s-%s.res"%[id,kind]
 		assert(ResourceSaver.save(library,out,ResourceSaver.FLAG_COMPRESS) == OK)
 		print(out," ",FileAccess.get_file_as_bytes(out).size()/1024," KB")
 		scene.free()

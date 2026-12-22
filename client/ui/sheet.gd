@@ -26,9 +26,22 @@ func _ready():
 func flash(message:String):
 	toast.text=message.left(70)
 	toast.reset_size()
-	toast.position.x=(root.size.x-toast.size.x)*0.5
 	toast.show()
 	expiry.start(2.4)
+	_place_toast()
+
+func _process(_delta:float):
+	if toast.visible:
+		_place_toast()
+
+func _place_toast():
+	# In the middle of what an open panel on the left leaves free, not over its buttons.
+	var taken:=0.0
+	if root.visible:
+		for panel in root.get_children():
+			if panel is PanelContainer and panel.position.x<60 and panel.size.x<root.size.x*.6:
+				taken=maxf(taken,panel.position.x+panel.size.x)
+	toast.position.x=(taken+root.size.x-toast.size.x)*0.5
 
 func plate(color:Color)->StyleBoxFlat:
 	var s:=StyleBoxFlat.new()

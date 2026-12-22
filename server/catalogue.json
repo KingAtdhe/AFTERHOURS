@@ -141,6 +141,18 @@
       "loop": false
     }
   },
+  "badges": [
+    "Café Sol",
+    "Luma",
+    "West Pier",
+    "After Dark",
+    "Tide Club",
+    "Coral Beach",
+    "Sun Deck",
+    "Glass Pool",
+    "Fire Lounge",
+    "Lantern Garden"
+  ],
   "districts": {
     "coast": {
       "bounds": [
@@ -168,6 +180,79 @@
         13
       ],
       "title": "Halcyon Roof"
+    }
+  },
+  "duet_models": [
+    "female",
+    "male"
+  ],
+  "duets": {
+    "dance_boogie": {
+      "gap": 0.92,
+      "length": 4.0,
+      "loop": true,
+      "way": ""
+    },
+    "dance_salsa": {
+      "gap": 0.74,
+      "length": 4.0,
+      "loop": true,
+      "way": ""
+    },
+    "dance_slow": {
+      "gap": 0.5,
+      "length": 4.0,
+      "loop": true,
+      "way": ""
+    },
+    "fist_bump": {
+      "gap": 1.16,
+      "length": 2.0,
+      "loop": false,
+      "way": ""
+    },
+    "handshake": {
+      "gap": 1.02,
+      "length": 2.9,
+      "loop": false,
+      "way": ""
+    },
+    "high_five": {
+      "gap": 0.98,
+      "length": 2.0,
+      "loop": false,
+      "way": ""
+    },
+    "hold_hands": {
+      "gap": 0.62,
+      "length": 5.0,
+      "loop": true,
+      "walk": true,
+      "way": "side"
+    },
+    "hug": {
+      "gap": 0.5,
+      "length": 4.2,
+      "loop": false,
+      "way": ""
+    },
+    "pose_back": {
+      "gap": 0.27,
+      "length": 5.0,
+      "loop": true,
+      "way": "back"
+    },
+    "pose_cheer": {
+      "gap": 0.76,
+      "length": 5.0,
+      "loop": true,
+      "way": "side"
+    },
+    "pose_friends": {
+      "gap": 0.54,
+      "length": 5.0,
+      "loop": true,
+      "way": "side"
     }
   },
   "hair": [
@@ -954,5 +1039,153 @@
     "male",
     "street"
   ],
-  "protocol": 3
+  "party": {
+    "mood": {
+      "day": "As it is",
+      "lights": "Dance floor",
+      "warm": "Warm and low"
+    },
+    "music": {
+      "club": "After Dark",
+      "coast": "Coastline",
+      "downtown": "Downtown",
+      "home": "Home",
+      "night": "City night"
+    },
+    "title": {
+      "birthday": "Birthday",
+      "chill": "Easy evening",
+      "dance": "Dance night",
+      "film": "Film night",
+      "house": "House party",
+      "style": "Style evening",
+      "warming": "House warming"
+    }
+  },
+  "person": {
+    "beard": {
+      "ids": [
+        "",
+        "stubble",
+        "circle",
+        "short",
+        "full"
+      ]
+    },
+    "eyes": {
+      "ids": [
+        "brown",
+        "dark",
+        "hazel",
+        "amber",
+        "green",
+        "blue",
+        "grey",
+        "teal"
+      ]
+    },
+    "face": {
+      "ids": {
+        "female": [
+          "f1",
+          "f2",
+          "f3",
+          "f4",
+          "f5"
+        ],
+        "male": [
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5"
+        ]
+      }
+    },
+    "hair": {
+      "ids": [
+        "",
+        "buzz",
+        "crop",
+        "fade",
+        "swept",
+        "bob",
+        "waves",
+        "long",
+        "curls",
+        "bun",
+        "braids",
+        "locs"
+      ]
+    },
+    "height": {
+      "range": [
+        -3,
+        3
+      ]
+    },
+    "makeup": {
+      "ids": [
+        "",
+        "soft",
+        "nude",
+        "red",
+        "berry",
+        "smoky",
+        "coral",
+        "neon"
+      ]
+    },
+    "shape": {
+      "ids": [
+        "average",
+        "slim",
+        "athletic",
+        "curvy",
+        "plus"
+      ]
+    },
+    "skin": {
+      "range": [
+        0,
+        9
+      ]
+    },
+    "tint": {
+      "ids": [
+        "Jet",
+        "Espresso",
+        "Chestnut",
+        "Copper",
+        "Honey",
+        "Blonde",
+        "Platinum",
+        "Silver",
+        "Rose",
+        "Teal",
+        "Violet",
+        "Cobalt"
+      ]
+    },
+    "tune": {
+      "count": 6,
+      "range": [
+        -5,
+        5
+      ]
+    }
+  },
+  "protocol": 4,
+  "statuses": {
+    "": "",
+    "chatty": "Happy to talk",
+    "dance": "Looking for a dance partner",
+    "explore": "Showing people around",
+    "home": "Decorating my home",
+    "listen": "Here for the music",
+    "new": "New in town",
+    "photos": "Taking photos",
+    "quiet": "Just enjoying the view",
+    "style": "Trying new outfits"
+  }
 }

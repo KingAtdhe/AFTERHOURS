@@ -19,9 +19,10 @@ from websockets.exceptions import ConnectionClosed
 
 from economy import DAILY_BONUS, Economy
 from rules import Catalogue, WordFilter, decode, encode, number, whole
+from social import Together
 from store import MAX_CONTACTS, Store, code, normal_code
 
-VERSION = 3
+VERSION = 4
 NEAR = 25.0           # others appear within this distance ...
 FAR = 28.0            # ... and stay until they are further than this
 MAX_SPEED = 8.0       # metres per second; running is 4.65
@@ -91,6 +92,8 @@ class Room:
         self.layout = None
         self.admitted = set()
         self.barred = set()
+        self.guests = set()
+        self.party = None
         self.expires = 0.0
 
     @property
@@ -120,6 +123,12 @@ class Guest:
     clock: float = None
     sampled: float = 0.0
     limits: dict = field(default_factory=dict)
+    card: dict = None
+    duet: object = None
+    asked: dict = field(default_factory=dict)      # uid of the asker -> (duet, x, z, until, yaw)
+    refusals: dict = field(default_factory=dict)
+    told: set = field(default_factory=set)         # numbers of the duets this player was shown
+    erased: bool = False
     said: deque = field(default_factory=lambda: deque(maxlen=3))
     said_at: float = 0.0
     entries: int = 0      # rooms entered; poses meant for an earlier room are ignored
@@ -147,6 +156,7 @@ class Guest:
         with suppress(ConnectionClosed, TimeoutError):
             while (line := await self.out.get()) is not None:
                 await asyncio.wait_for(self.socket.send(line), 10)
+            await self.socket.close(4002, "Deleted")
             return
         self.socket.transport.abort()
 
@@ -169,11 +179,23 @@ class Guest:
         self.sampled = max(now - 1.0, min(now, (sent_at + self.clock) / 1000))
         self.travel = min(BURST, self.travel + (now - self.moved) * MAX_SPEED)
         self.moved = now
+        if self.duet:
+            item = catalogue.duets[self.duet.kind]
+            if not item.get("walk") or self.duet.a is not self or now < self.duet.start:
+                return   # both stand where the emote needs them
+            action = ""
         self.action = catalogue.shows(action, self.visible_look(catalogue)["model"])
         if action == "sit":
             # Seats are reached without walking, and standing up returns to the feet.
             near = math.hypot(x - self.x, z - self.z) <= 20 or self.fresh
-            self.seat = (x, y, z, yaw) if near else (self.x, self.y, self.z, yaw)
+            wanted = (x, y, z, yaw) if near else (self.x, self.y, self.z, yaw)
+            if self.seat is None and any(
+                    peer is not self and peer.seat and math.dist(peer.seat[:3], wanted[:3]) < .3
+                    for peer in self.room.members.values()):
+                self.action = ""
+                self.send(type="stand")
+                return
+            self.seat = wanted
             return
         self.seat = None
         dx, dz = x - self.x, z - self.z
@@ -200,7 +222,7 @@ class Guest:
         return self.look or catalogue.plain_look()
 
 
-class Hub:
+class Hub(Together):
     def __init__(self, settings=None, **changes):
         self.settings = settings or Settings(**changes)
         self.catalogue = Catalogue()
@@ -212,6 +234,8 @@ class Hub:
         self.addresses = {}
         self.districts = {key: [self._district(key, 1)] for key in self.catalogue.districts}
         self.homes = {}
+        self.duets = {}
+        self.duet_count = 0
         self.tick_ms = deque(maxlen=600)
 
     def close(self):
@@ -251,11 +275,16 @@ class Hub:
         blocked = owner and (user.uid in owner.blocked or owner.uid in user.blocked)
         if not owner or blocked or user.uid in room.barred or room.access == "closed":
             return "This home is not open to you."
+        if room.access == "list":
+            return "" if user.uid in room.guests else "This home is not open to you."
         if user.uid in room.admitted or self.store.friends(user.uid, room.owner):
             return ""
         return "This home is not open to you."
 
     def leave_room(self, user):
+        if user.duet:
+            self.end_duet(user.duet)
+        user.asked.clear()
         room, user.room = user.room, None
         if not room:
             return
@@ -268,6 +297,7 @@ class Hub:
         if room.owner:
             owner = self.online.get(room.owner)
             info |= dict(owner_name=owner.name if owner else "", access=room.access, layout=room.layout,
+                         party=room.party, guests=sorted(room.guests) if room.owner == user.uid else [],
                          code=room.code if room.owner == user.uid else "")
         return info
 
@@ -285,6 +315,7 @@ class Hub:
         user.travel = BURST
         user.visible = set()
         user.sent = {}
+        user.told = set()
         for peer in room.members.values():
             # Seen again from the start, at the new position.
             peer.sent.pop(user.uid, None)
@@ -299,7 +330,7 @@ class Hub:
                 user.notice(text)
 
     def close_home(self, room, text):
-        room.access, room.code = "closed", ""
+        room.access, room.code, room.party = "closed", "", None
         room.admitted.clear()
         room.barred.clear()
         self.turn_out(room, text)
@@ -358,7 +389,12 @@ class Hub:
                 look = self.catalogue.clean_look(look, owned)[0]
             except (ValueError, KeyError, TypeError):
                 look = None
-        return Guest(socket, uid, name, look, self.store.blocked(uid), self.store.contacts(uid), owned), token
+        guest = Guest(socket, uid, name, look, self.store.blocked(uid), self.store.contacts(uid), owned)
+        try:
+            guest.card = self.clean_card(self.store.card(uid))
+        except (ValueError, TypeError):
+            guest.card = dict(status="", badges=[], asks="all")
+        return guest, token
 
     def friends_of(self, user):
         return [uid for uid, (_, status) in user.contacts.items() if status == "friend"]
@@ -372,13 +408,15 @@ class Hub:
             for key, (name, status) in user.contacts.items():
                 peer = self.online.get(key) if status == "friend" else None
                 entry = dict(name=peer.name if peer else name, status=status, online=bool(peer),
-                             place="", join=False, home=False)
+                             place="", join=False, home=False, party="")
                 if peer and peer.room:
                     room = peer.room
                     entry["place"] = room.title if not room.owner else "At home" if room.owner == key else "Visiting"
                     entry["join"] = room is not user.room and not self.may_enter(user, room)
                     home = self.homes.get(key)
                     entry["home"] = bool(home and home is not user.room and not self.may_enter(user, home))
+                    if home and home.party and not self.may_enter(user, home):
+                        entry["party"] = home.party["title"]
                 listed[key] = entry
             user.send(type="contacts", contacts=listed, blocked=dict(list(user.blocked.items())[-200:]))
 
@@ -391,6 +429,7 @@ class Hub:
     def wallet(self, user):
         day = time.strftime("%Y-%m-%d", time.gmtime())
         user.send(type="wallet", balance=self.economy.balance(user.uid), owned=sorted(user.owned),
+                  giftable=self.economy.giftable(user.uid),
                   bonus=DAILY_BONUS if self.economy.bonus_ready(user.uid, day) else 0)
 
     # Requests
@@ -408,6 +447,8 @@ class Hub:
 
     def on_pose(self, user, packet):
         user.pose(packet, self.catalogue)
+        if user.duet:
+            self.lead(user)
 
     def _text(self, user, packet):
         text = self.words.message(packet.get("text"))
@@ -497,6 +538,9 @@ class Hub:
     def on_block(self, user, packet):
         if target := self._known(user, packet):
             peer = self.online.get(target)
+            if user.duet and peer in (user.duet.a, user.duet.b):
+                self.end_duet(user.duet)
+            user.asked.pop(target, None)
             user.blocked[target] = peer.name if peer else user.contacts[target][0]
             self.store.block(user.uid, target)
             for home in (self.homes.get(user.uid), self.homes.get(target)):
@@ -582,7 +626,7 @@ class Hub:
             user.send(type="layout_saved", denied=sorted(set(denied)))
         if "access" in packet:
             access = packet["access"]
-            if access not in ("closed", "friends", "code"):
+            if access not in ("closed", "friends", "code", "list"):
                 raise ValueError("Invalid access")
             if access == "closed":
                 self.close_home(home, "The owner closed this home.")
@@ -590,9 +634,10 @@ class Hub:
                 home.access = access
                 # A new code each time; people already admitted may stay.
                 home.code = code(8) if access == "code" else ""
-                if access == "friends":
+                if access in ("friends", "list"):
                     home.admitted.clear()
-                    self.turn_out(home, "This home is now for friends only.",
+                    self.turn_out(home, "This home is now for friends only." if access == "friends"
+                                  else "This home is now open to a guest list only.",
                                   [peer for peer in home.members.values() if self.may_enter(peer, home)])
             self.refresh(*self.friends_of(user))
         user.send(type="home", room=self.room_info(home, user))
@@ -613,6 +658,8 @@ class Hub:
             user.notice("Too many changes. Wait a moment.")
             return
         user.look, denied = self.catalogue.clean_look(packet.get("look"), user.owned)
+        if user.duet and not self.catalogue.pairs(user.look["model"]):
+            self.end_duet(user.duet)
         self.store.save_look(user.uid, user.look)
         for peer in user.room.members.values():
             if user.uid in peer.visible:
@@ -686,6 +733,8 @@ class Hub:
             user.send(type="joined", version=VERSION, id=user.uid, token=token, name=user.name)
             self.wallet(user)
             user.send(type="wearing", look=user.look, denied=[])
+            user.send(type="mycard", card=user.card)
+            self.deliver(user)
             self.enter(user, self.home_of(user) if place == "home" else self.open_district(place, user))
             if user.uid in self.homes:
                 self.homes[user.uid].expires = 0.0
@@ -695,6 +744,8 @@ class Hub:
                     await socket.close(1008, "Slow down")
                     return
                 if self.online.get(user.uid) is not user:
+                    if user.erased:
+                        await asyncio.wait({writer}, timeout=3)
                     return
                 await self.dispatch(user, decode(raw), len(raw))
         except PermissionError as refusal:
@@ -709,7 +760,7 @@ class Hub:
                 del self.addresses[address]
             if writer:
                 writer.cancel()
-            if user and self.online.get(user.uid) is user:
+            if user and not user.erased and self.online.get(user.uid) is user:
                 del self.online[user.uid]
                 self.leave_room(user)
                 if user.uid in self.homes:
@@ -719,7 +770,7 @@ class Hub:
     # Publishing
 
     def publish(self, now):
-        poses = {}
+        poses, late = {}, []
         for user in self.online.values():
             x, y, z, yaw = user.place()
             poses[user.uid] = (round(x * 100), round(y * 100), round(z * 100), round(yaw * 100), user.action)
@@ -732,7 +783,7 @@ class Hub:
             gone = [uid for uid in user.visible if uid not in view]
             if gone:
                 data["gone"] = gone
-            seen = {uid: dict(name=peer.name, look=peer.visible_look(self.catalogue))
+            seen = {uid: dict(name=peer.name, look=peer.visible_look(self.catalogue), card=self.shown_card(peer))
                     for uid, peer in view.items() if uid not in user.visible}
             if seen:
                 data["seen"] = seen
@@ -746,9 +797,15 @@ class Hub:
             for uid in gone:
                 user.sent.pop(uid, None)
             user.visible = set(view)
+            for uid in seen:
+                duet = view[uid].duet
+                if duet and {duet.a.uid, duet.b.uid} <= user.visible:
+                    late.append((user, duet))
             if data or now - user.ticked >= 2:
                 user.ticked = now
                 user.post(encode(dict(type="tick", t=stamp, **data)))
+        for user, duet in late:
+            self.show_duet(user, duet)
 
     def expire_homes(self, now):
         for uid, home in list(self.homes.items()):
@@ -765,9 +822,12 @@ class Hub:
             now = time.monotonic()
             self.publish(now)
             self.expire_homes(now)
+            self.expire_duets(now)
             beat += 1
             if beat % 50 == 0:
                 self.drop_banned()
+            if beat % 36000 == 1:
+                self.store.expire_cases()   # at the start and every hour
             self.tick_ms.append((time.perf_counter() - begun) * 1000)
 
     def drop_banned(self):

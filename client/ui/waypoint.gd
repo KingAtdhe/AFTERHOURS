@@ -47,6 +47,7 @@ func _ready() -> void:
 	column.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(column)
 	_layer.layer = 0
+	_layer.set_meta("bleed",true)
 	add_child(_layer)
 	_layer.add_child(_mark)
 	_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE

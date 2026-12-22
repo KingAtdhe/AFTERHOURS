@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the wearable people: skeleton, clips, body, heads.
 
-python tools/people_build.py <raw folder> <work folder>
+python tools/people_build.py   (folders: PEOPLE_SOURCE, see people_fit.py)
 client/assets/people/<female|male>.glb   the Studio skeleton with its clips and the new body
 client/assets/people/heads.glb           nothing but data: one mesh per face with blend shapes
 The body takes its skin weights from the Studio character; fingers get their own
@@ -13,9 +13,10 @@ import numpy as np, trimesh
 from scipy.interpolate import RBFInterpolator
 sys.path.insert(0, str(Path(__file__).parent))
 from fit_garment import load, nearest, AVATARS
-from people_fit import laplacian
+from people_fit import folders, laplacian
 from people_head import CUT, similar, N
 from people_paint import vertex_normals, tangents, ease
+from people_thin import thin
 
 OUT = Path("client/assets/people")
 
@@ -70,7 +71,7 @@ def main(raw, work):
     work = Path(work); b = dict(np.load(work / "body_uv.npz")); h = dict(np.load(work / "heads_uv.npz")); nb = len(b["female"]); ring_b = b["neck"][h["neck"]]; ring_h = h["r_neck"]; nh = len(h["v_asi"]); weld_ = np.arange(nh) + nb; weld_[ring_h] = ring_b; f_all = np.vstack([b["f"], weld_[h["f"]]]); rows = {}
     for who, head in (("female", "asi"), ("male", "base")):
         v = np.vstack([b[who], h["v_" + head]]); j, w, g, names = skin(who, v, f_all, ring_b); n = vertex_normals(v, f_all); body = split(b[who], b["f"], b["uv"], n[:nb], j[:nb], w[:nb], who + "_body"); rows[who] = (j[weld_], w[weld_], n[weld_[ring_h]])
-        out = Writer(g); src = g
+        out = Writer(g); src = g; joints = (np.sort(body["w"], 1)[:, -1] < .80) & (np.abs(body["v"][:, 2]) < .36); body["f"] = thin(body["v"], body["f"], 7000, joints)  # knees, elbows, hips and shoulders keep every loop
         for i, a in enumerate(out.j["animations"]):
             for s in a["samplers"]:
                 for k in ("input", "output"):
@@ -82,4 +83,4 @@ def main(raw, work):
         out.save(OUT / f"{who}.glb"); print(who, "body", len(body["v"]), "points", len(body["f"]), "triangles")
     np.savez(work / "skin.npz", **{f"{k}_{w}": x for w, r in rows.items() for k, x in zip(("j", "w", "ring_n"), r)})
 
-if __name__ == "__main__": main(*sys.argv[1:3])
+if __name__ == "__main__": main(*folders("raw", "build")[:2])

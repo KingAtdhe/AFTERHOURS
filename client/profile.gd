@@ -10,7 +10,11 @@ var outfits := []
 var layout := []        # furniture of builds up to 0.4, read once
 var homes := {}         # "now" and one {items, wall, floor} per home, see world/home.gd
 var stamps := []
+## True while the lowest picture quality is in use; game/quality.gd sets it.
 var low := false
+var quality := "auto"
+var auto_level := ""
+var fps := 60
 const Accessories := preload("res://actor/accessories.gd")
 var worn := Accessories.EMPTY.duplicate()
 const Garments := preload("res://actor/garments.gd")
@@ -73,6 +77,13 @@ func restore() -> void:
 		if typeof(data.get("best")) in [TYPE_FLOAT,TYPE_INT]:
 			best_score=clampi(int(data.best),0,3200)
 		low=data.get("low")==true
+		# Up to 0.5.1 there was one switch: battery mode, which also meant 30 frames.
+		var mode:Variant=data.get("quality","low" if low else "auto")
+		quality=mode if mode is String and mode in ["auto","low","medium","high"] else "auto"
+		var found:Variant=data.get("auto_level","")
+		auto_level=found if found is String and found in ["low","medium","high"] else ""
+		var rate:Variant=data.get("fps",30 if low else 60)
+		fps=30 if typeof(rate) in [TYPE_INT,TYPE_FLOAT] and int(rate)==30 else 60
 		audio=Audio.sanitize(data.get("audio"))
 		emotes=Emotes.sanitize(data.get("emotes"))
 		worn=Accessories.sanitize(data.get("worn"))
@@ -103,7 +114,7 @@ func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"homes":homes,"audio":audio,"emotes":emotes,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn,"clothes":clothes,"dyes":dyes,"looks":looks,"person":person,"me":me,"name":name,"life":life.pack()}))
+	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"homes":homes,"audio":audio,"emotes":emotes,"stamps":stamps,"low":low,"quality":quality,"auto_level":auto_level,"fps":fps,"model_id":model_id,"worn":worn,"clothes":clothes,"dyes":dyes,"looks":looks,"person":person,"me":me,"name":name,"life":life.pack()}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()

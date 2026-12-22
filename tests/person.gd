@@ -11,7 +11,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var steps := [_data,_bodies,_clothes,_figures,_saves,_creator,_residents]
+	var steps := [_data,_bodies,_clothes,_figures,_together,_saves,_creator,_residents]
 	for step: Callable in steps:
 		var problem: String = await step.call()
 		if problem:
@@ -113,6 +113,18 @@ func _clothes() -> String:
 					return "%s in %s has no colour"%[id,color]
 			actor.dress_studio({},{})
 		# A dress is worn without trousers; the Studio character does not get it at all.
+		# Long hair hangs inside a backpack and comes back when it is taken off.
+		var maned := person.duplicate(true)
+		maned.hair = "long"
+		actor.set_person(maned)
+		var hanging: int = _parts(actor).hair.mesh.get_faces().size()
+		actor.wear({"back":"backpack"})
+		if _parts(actor).hair.mesh.get_faces().size() >= hanging:
+			return "Hair hangs through the backpack"
+		actor.wear({})
+		if _parts(actor).hair.mesh.get_faces().size() != hanging:
+			return "Hair is short after taking off the backpack"
+		actor.set_person(person)
 		if model == "female":
 			actor.dress_studio({"top":"summer_dress","bottom":"black_jeans"})
 			if _parts(actor).has("black_jeans"):
@@ -192,6 +204,35 @@ func _figures() -> String:
 		actor.free()
 	return ""
 
+## Emotes for two: hands still meet between the widest, the slimmest, the tallest
+## and the smallest, at the shared size together.gd gives them.
+func _together() -> String:
+	var duets := preload("res://actor/duets.gd")
+	var meet := {"handshake":[1.4,"Right","Right",.16], "high_five":[.8,"Right","Right",.09], "dance_salsa":[1.3,"Right","Left",.10], "hold_hands":[2.0,"Right","Left",.09]}
+	var wide := Person.DEFAULT.female.duplicate(true)
+	wide.merge({"shape":"plus","height":-3},true)
+	var lean := Person.DEFAULT.male.duplicate(true)
+	lean.merge({"shape":"slim","height":3},true)
+	var pair := [_actor("female",wide),_actor("male",lean)]
+	pair[0].dress_studio({"top":"ribbed_top","bottom":"denim_shorts"})
+	pair[1].dress_studio({"top":"teal_tee","bottom":"indigo_jeans"})
+	for id: String in meet:
+		var palms := []
+		for role in 2:
+			pair[role].transform = duets.stand(id,role)
+			for i in 20: # long enough for the arms to give way
+				duets.pose(pair[role],id,role,["male","female"][role],meet[id][0])
+			pair[role]._imported.scale = Vector3.ONE
+			var rig: Skeleton3D = pair[role]._imported.find_children("*","Skeleton3D",true,false)[0]
+			var side: String = meet[id][1+role]
+			var spots := ["Hand","HandMiddle1"].map(func(part): return rig.global_transform*rig.get_bone_global_pose(rig.find_bone("mixamorig_"+side+part)).origin)
+			palms.append(spots[0].lerp(spots[1],.8))
+		if palms[0].distance_to(palms[1]) > meet[id][3]:
+			return "%s: hands %.3f m apart"%[id,palms[0].distance_to(palms[1])]
+	for one: Node3D in pair:
+		one.free()
+	return ""
+
 func _saves() -> String:
 	# A save from before there were people looks as it did.
 	var file := FileAccess.open(Profile.FILE,FileAccess.WRITE)
@@ -252,6 +293,11 @@ func _creator() -> String:
 	await process_frame
 	if game.creator or game.screen != "menu" or game.profile.name != "Nia" or game.profile.person.face != "f4" or game.profile.model_id != "female" or game.profile.clothes.top != "white_tee":
 		return "The first person was not taken over: %s %s"%[game.screen,game.profile.clothes]
+	# The Back key leaves the creator like Skip.
+	game._create(true)
+	game._back()
+	if game.creator or game.screen != "menu":
+		return "Back does not leave the creator"
 	# From the wardrobe: Cancel changes nothing, the Studio woman and back again.
 	game.command("wardrobe")
 	if not game.closet or not game.closet._me or "hair" in game.closet.tabs():
@@ -287,6 +333,18 @@ func _residents() -> String:
 			if str(clean[key]) != str(person[key]):
 				return "%s has a wrong %s"%[data.name,key]
 		seen["%s %s %s"%[clean.get("face"),clean.get("skin"),clean.get("hair")]] = true
+	# A resident who becomes somebody else in the middle of a step walks on.
+	var one := preload("res://world/resident.gd").new()
+	root.add_child(one)
+	one.setup(Cast.DOWNTOWN[0])
+	one.speed = 1.0
+	for person: Dictionary in [{},Person.DEFAULT.female,{},Person.random("female")]:
+		one.animate(.05)
+		one.avatar.set_person(person)
+		one.animate(.05)
+		if one._player != one.avatar._imported._player or one._player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
+			return "A walking resident lost the animation"
+	one.free()
 	if seen.size() != (Cast.DOWNTOWN+Cast.COAST+Cast.ROOF).size():
 		return "Two residents look the same"
 	return ""

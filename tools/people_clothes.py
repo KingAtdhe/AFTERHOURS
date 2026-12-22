@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Clothes for the shared body.
 
-python tools/people_clothes.py <work folder> [name ...]
+python tools/people_clothes.py   (folders: PEOPLE_SOURCE, see people_fit.py)
 1. What the Studio characters came with (shirt, jeans, trainers), cut out of
    their meshes with a small atlas of their own.
 2. The first clothes that need bare arms and legs. They are cut from the body's
@@ -17,8 +17,9 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 sys.path.insert(0, str(Path(__file__).parent))
 from fit_garment import AVATARS, OUT, HIS_Y, load, nearest, save, seated, hang
-from people_fit import laplacian
+from people_fit import SOURCE, laplacian
 from people_head import blender_mesh, loops_of
+from people_thin import thin
 from people_paint import texels, spread, vertex_normals, ease, base_layer, tangents
 
 y_ = lambda v: v[:, 1]
@@ -32,6 +33,7 @@ RECIPES = {n: dict(slot=s, **k) for n, s, k in (
 def finish(who, name, m, colour, relief, rough, body, sit=None, metal=0):
     """Save a garment dict (v, n, uv, f, j, w) with its pictures."""
     q = dict(m); size = colour.shape[0]; q["base"] = Image.fromarray(colour.clip(0, 255).astype(np.uint8)); q["nm"] = Image.fromarray(((relief * .5 + .5) * 255).clip(0, 255).astype(np.uint8)); rm = np.zeros((size, size, 3), np.uint8); rm[..., 1] = np.clip(rough * 255, 0, 255) if np.ndim(rough) else int(rough * 255); rm[..., 2] = metal; q["rm"] = Image.fromarray(rm)
+    q["f"] = thin(q["v"], q["f"], {"black_jeans": 3000, "indigo_jeans": 2800, "white_tee": 2300, "teal_tee": 2400, "ribbed_top": 2100}.get(name, len(q["f"])), None, .0018)
     if sit is not None: seated(q, body, sit[0], sit[1], sit[2])
     save(q, body, OUT / f"{who}_{name}.glb"); print(who, name, len(q["v"]), "points", len(q["f"]), "triangles")
 
@@ -190,16 +192,16 @@ def make(work, name, who):
         V, F, uv, ys = loft(p, who, .625, .335, .040, 13, 78, .0026, 26, .0045); W = skirt_weights(p, who, V, .545); m = corners(V, vertex_normals(V, F), F, uv, W); return finish(who, name, lap(m, p, who, .575), *pleats(), p["body"])
     if name == "summer_dress":
         x = lambda v: np.minimum(base_layer(v) - .001, v[:, 1] - .622); V, F, W, H, edge = surface(p, x, lambda v: .0034 + .0010 * ease((.68 - v[:, 1]) / .04), 10); hip = V[np.abs(V[:, 1] - h(.622)) < .003]; at = np.arctan2(hip[:, 2], hip[:, 0] + .012); r = np.hypot(hip[:, 2], hip[:, 0] + .012); o = np.argsort(at); start = lambda a: np.interp(a, at[o], r[o], period=2 * np.pi) + .0008
-        S, G, suv, ys = loft(p, who, .631, .315, .058, 13, 64, .0030, 11, .0050, start); sw = skirt_weights(p, who, S, .545); u = wrap_uv(H, F); uv = np.stack([u * 2.0, ((.84 - H[:, 1]) * 4.0)[F]], -1); suv = np.stack([suv[..., 0] * 2.0, (.84 - .631) * 4.0 + suv[..., 1] * .316 * 4.0], -1); V2, F2, W2 = np.vstack([V, S]), np.vstack([F, G + len(V)]), np.vstack([W, sw]); n = np.vstack([vertex_normals(V, F), vertex_normals(S, G)])
+        S, G, suv, ys = loft(p, who, .631, .340, .056, 13, 64, .0030, 11, .0050, start); sw = skirt_weights(p, who, S, .545); u = wrap_uv(H, F); uv = np.stack([u * 2.0, ((.84 - H[:, 1]) * 4.0)[F]], -1); suv = np.stack([suv[..., 0] * 2.0, (.84 - .631) * 4.0 + suv[..., 1] * .291 * 4.0], -1); V2, F2, W2 = np.vstack([V, S]), np.vstack([F, G + len(V)]), np.vstack([W, sw]); n = np.vstack([vertex_normals(V, F), vertex_normals(S, G)])
         m = corners(V2, n, F2, np.vstack([uv, suv]), W2); return finish(who, name, lap(m, p, who, .575), *floral(), p["body"])
 
 OWN = {"white_tee": ("female",), "teal_tee": ("male",), "ribbed_top": ("female", "male"), "denim_shorts": ("female", "male"), "chino_shorts": ("male", "female"), "pleated_skirt": ("female",), "summer_dress": ("female",)}
 CAME = {"black_jeans": ("female", "bottom"), "white_sneakers": ("female", "shoes"), "indigo_jeans": ("male", "bottom"), "court_sneakers": ("male", "shoes")}
 
 if __name__ == "__main__":
-    only = sys.argv[2:]
+    work, only = SOURCE / "build", sys.argv[1:]
     for n, (who, slot) in CAME.items():
         if not only or n in only: studio(who, n, slot)
     for n, both in OWN.items():
         if not only or n in only:
-            for who in both: make(sys.argv[1], n, who)
+            for who in both: make(work, n, who)

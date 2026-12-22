@@ -1,10 +1,10 @@
 extends SceneTree
 ## Packs the hairstyles of tools/people_hair.py into client/assets/people/hair.res.
-## godot --headless --path client -s ../tools/build_hair.gd -- <hair.bin>
+## godot --headless --path client -s ../tools/build_hair.gd
 var _blob: PackedByteArray
 
 func _initialize() -> void:
-	var file := FileAccess.open(OS.get_cmdline_user_args()[0],FileAccess.READ)
+	var file := FileAccess.open(_source("hair.bin"),FileAccess.READ)
 	var head: Dictionary = JSON.parse_string(file.get_buffer(file.get_32()).get_string_from_utf8())
 	_blob = file.get_buffer(file.get_length()-file.get_position())
 	var made := {}
@@ -41,3 +41,9 @@ func _pairs(place: Array) -> PackedVector2Array:
 	for i in range(0,from.size(),2):
 		result.append(Vector2(from[i],from[i+1]))
 	return result
+
+## The file named after --, or the one the tool writes by default.
+func _source(file: String) -> String:
+	var args := OS.get_cmdline_user_args()
+	var folder := OS.get_environment("PEOPLE_SOURCE") if OS.has_environment("PEOPLE_SOURCE") else "/home/claude/src3d/people"
+	return args[0] if args else folder.path_join("build").path_join(file)

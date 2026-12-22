@@ -59,8 +59,54 @@ func _run() -> void:
 		return _fail("An invalid outfit was accepted")
 	if again.clothes != saved.clothes:
 		return _fail("Clothes were not saved")
+	if not _fair_levels() or not await _hands_outside():
+		return
 	print("Garments passed")
 	quit()
+
+## A dearer piece never opens before a cheaper one.
+func _fair_levels() -> bool:
+	var Balance := preload("res://game/balance.gd")
+	var all := []
+	for list: Dictionary in [Garments.ITEMS,preload("res://actor/accessories.gd").ITEMS]:
+		for id: String in list:
+			all.append([int(list[id].price),Balance.lock(list[id]),id])
+	all.sort()
+	for i in range(1,all.size()):
+		if all[i][1] < all[i-1][1] and all[i][0] > all[i-1][0]:
+			_fail("%s costs more than %s but opens earlier"%[all[i][2],all[i-1][2]])
+			return false
+	return true
+
+## A hand beside the hip moves out of the way of a coat, and only then.
+func _hands_outside() -> bool:
+	var actor := preload("res://actor/local_avatar.gd").new()
+	root.add_child(actor)
+	actor.set_model("female")
+	var far := []
+	for top: String in ["","long_coat"]:
+		actor.dress_studio({"top":top})
+		var rig: Skeleton3D = actor._imported.find_children("*","Skeleton3D",true,false)[0]
+		if rig.find_children("ArmRoom*","SkeletonModifier3D",false,false).size() != int(top != ""):
+			_fail("The arms do not follow the clothes")
+			return false
+		actor.animate(0,"laugh",0)
+		var player: AnimationPlayer = actor._imported._player
+		player.play(actor._imported._clips.laugh,0.0)
+		player.seek(1.4,true)
+		player.pause()
+		var hold := BoneAttachment3D.new()
+		rig.add_child(hold)
+		hold.bone_name = "mixamorig_RightHandMiddle1"
+		for i in 3:
+			await process_frame
+		far.append(actor.to_local(hold.global_position))
+		hold.free()
+	if (far[0] as Vector3).distance_to(far[1]) < .02 or (far[0] as Vector3).distance_to(far[1]) > .16:
+		_fail("The hand on the belly stays inside the coat: %s"%[far])
+		return false
+	actor.free()
+	return true
 
 ## Every garment on one character: right skeleton, sensible cover, bare hands,
 ## working colours, a seated shape where there should be one, and all pairs.

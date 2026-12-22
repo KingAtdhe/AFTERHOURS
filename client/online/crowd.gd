@@ -29,11 +29,14 @@ class Person:
 	var avatar: Node3D
 	var tier := 0             # 0 marker, 1 slow, 2 full
 	var speed := 0.0
+	var spot := Vector3.ZERO  # where the server's samples put this person now
+	var yaw := 0.0
 	var action := ""
 	var waited := 0.0
 	var dressed := false
 	var shadow := true
 	var wait_files := false
+	var held := false         # in an emote for two: game/together.gd moves this person
 
 var people := {}
 var small := false
@@ -54,6 +57,7 @@ var _ring := TorusMesh.new()
 
 func _ready() -> void:
 	_overlay.layer = 0
+	_overlay.set_meta("bleed",true)
 	add_child(_overlay)
 	_ring.inner_radius = .27
 	_ring.outer_radius = .33
@@ -181,8 +185,13 @@ func _move(person: Person, now: float, delta: float) -> void:
 			speed = Vector2(step.x, step.z).length() / maxf(span, 1.0) * 1000.0
 			spot = spot.lerp(to[1], part)
 			yaw = lerp_angle(yaw, to[2], part)
-	person.root.position = spot
-	person.root.rotation.y = yaw
+	if person.held:
+		person.speed = 0.0
+	else:
+		person.root.position = spot
+		person.root.rotation.y = yaw
+	person.spot = spot
+	person.yaw = yaw
 	var camera := get_viewport().get_camera_3d()
 	person.tag.visible = camera != null and camera.global_position.distance_to(spot) > 2.3 and camera.global_position.distance_to(spot) < 18.0
 	# Rounding to centimetres and uneven frames give small steps in speed.
@@ -279,7 +288,7 @@ func _player(person: Person) -> AnimationPlayer:
 
 
 func _animate(person: Person, delta: float) -> void:
-	if not person.avatar or not person.dressed:
+	if not person.avatar or not person.dressed or person.held:
 		return
 	person.waited += delta
 	if person.tier == 1 and person.waited < 1.0 / SLOW_RATE:
@@ -319,6 +328,39 @@ func _loaded(person: Person) -> bool:
 					return false
 				_files[path][1] = Time.get_ticks_msec()
 	return true
+
+
+## Milliseconds on the server's clock at which the others are being shown.
+func now() -> float:
+	return Time.get_ticks_usec() / 1000.0 + _offset - DELAY
+
+
+## The person under a finger, "" when there is none.
+func person_at(screen: Vector2, reach := 9.0) -> String:
+	var camera := get_viewport().get_camera_3d()
+	if not camera:
+		return ""
+	var from := camera.project_ray_origin(screen)
+	var to := from + camera.project_ray_normal(screen) * (reach + 8.0)
+	var best := ""
+	var least := .42
+	for id: String in people:
+		var at: Vector3 = people[id].root.global_position
+		var points := Geometry3D.get_closest_points_between_segments(from, to, at + Vector3.UP * .2, at + Vector3.UP * 1.7)
+		if points[0].distance_to(points[1]) < least and camera.global_position.distance_to(at) < reach + 5.0:
+			least = points[0].distance_to(points[1])
+			best = id
+	return best
+
+
+func nearest(at: Vector3, reach: float) -> String:
+	var best := ""
+	for id: String in people:
+		var gap: float = people[id].root.global_position.distance_to(at)
+		if gap < reach and people[id].root.visible:
+			reach = gap
+			best = id
+	return best
 
 
 ## Speech. "" is the player's own bubble; anchor gives its place each frame.

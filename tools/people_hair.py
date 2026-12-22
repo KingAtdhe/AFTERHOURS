@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Hairstyles as separate meshes, combed over the shared head.
 
-python tools/people_hair.py <work folder> <out.bin>
-godot --headless --path client -s ../tools/build_hair.gd -- <out.bin>
+python tools/people_hair.py   (folders: PEOPLE_SOURCE, see people_fit.py)
+godot --headless --path client -s ../tools/build_hair.gd
 A lock grows from the scalp, follows the comb and gravity, and slides over head
 and shoulders; every lock becomes a curved, tapering ribbon. Braids and locs are
 round. All styles are combed on the woman's head and carried over to the man's.
@@ -15,6 +15,7 @@ import numpy as np, trimesh
 from scipy.interpolate import RBFInterpolator
 from scipy.spatial import cKDTree
 sys.path.insert(0, str(Path(__file__).parent))
+from people_fit import folders
 from fit_garment import nearest
 from people_paint import scalp, vertex_normals, ease
 
@@ -156,4 +157,4 @@ def main(work, out_path):
         row["low"] = float(m["v"][:, 1].min()); head[name] = row; print(name, len(m["v"]), "points", len(m["f"]), "triangles, down to %.2f" % row["low"])
     j = json.dumps(head).encode(); Path(out_path).write_bytes(struct.pack("<I", len(j)) + j + bytes(blob))
 
-if __name__ == "__main__": main(*sys.argv[1:3])
+if __name__ == "__main__": main(*folders("build", "build/hair.bin")[:2])

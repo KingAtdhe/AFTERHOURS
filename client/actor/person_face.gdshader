@@ -67,6 +67,10 @@ void fragment() {
 		float chin = 1.0 - smoothstep(.75, 1.15, length((at - vec2(0.0, .062)) / vec2(.040, .044)));
 		float lip_hair = 1.0 - smoothstep(.75, 1.10, length((at - vec2(0.0, -.036)) / vec2(.070, .021)));
 		float grow = part.a * mix(max(chin, lip_hair), 1.0, beard_reach);
+		// Hair grows right up to the lips and shades them.
+		float rim = smoothstep(.02, .30, part.r) * (1.0 - smoothstep(.45, .85, part.r));
+		grow = max(grow, rim * step(.5, beard.a) * (beard_reach > .5 ? .9 : .55));
+		c *= 1.0 - .22 * beard.a * step(.5, beard.a) * smoothstep(.3, .7, part.r) * (1.0 - smoothstep(.8, 1.0, part.r));
 		float strand = noise(UV * vec2(620.0, 260.0)) * .55 + noise(UV * vec2(240.0, 120.0)) * .45;
 		float cover = clamp(grow * beard.a * 1.25 - (1.0 - grow) * .3 + (strand - .5) * .55 * (1.0 - abs(2.0 * grow * beard.a - 1.0) * .6), 0.0, 1.0) * smoothstep(.02, .2, grow);
 		c = mix(c, beard.rgb * (.74 + .5 * strand), cover);

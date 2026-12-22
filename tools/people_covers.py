@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Which triangles of the shared body every garment hides.
 
-python tools/people_covers.py <work folder> <out.json>
-godot --headless --path client -s ../tools/build_covers.gd -- <out.json>
+python tools/people_covers.py   (folders: PEOPLE_SOURCE, see people_fit.py)
+godot --headless --path client -s ../tools/build_covers.gd
 Run it again after a garment was added or fitted anew. It is the counterpart of
 the *_mask.png files, which belong to the Studio characters with their own clothes.
 """
@@ -10,6 +10,7 @@ import json, sys
 from pathlib import Path
 import numpy as np, trimesh
 sys.path.insert(0, str(Path(__file__).parent))
+from people_fit import folders
 from fit_garment import OUT, RECIPES as BOUGHT, MALE, HIS_Y, from_him, load, covered, nearest
 
 from people_clothes import RECIPES as OWN
@@ -32,4 +33,4 @@ def main(work, out):
             bits = np.packbits(hide, bitorder="little"); result[f"{who}_{name}"] = bits.tolist(); print(who, name, int(hide.sum()), "of", len(f))
     Path(out).write_text(json.dumps(result))
 
-if __name__ == "__main__": main(*sys.argv[1:3])
+if __name__ == "__main__": main(*folders("build", "build/covers.json")[:2])

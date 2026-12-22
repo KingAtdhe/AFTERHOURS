@@ -10,6 +10,7 @@ from rules import Catalogue, encode
 # Letters and digits that cannot be mistaken for one another on paper.
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ"
 MAX_CONTACTS = 64
+CASE_DAYS = 90           # how long reports about a deleted account are kept
 
 
 def digest(secret):
@@ -42,7 +43,9 @@ class Store:
                 reporter TEXT, target TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
         """)
         self._column("profiles", "recovery", "TEXT")
+        self._column("profiles", "card", "TEXT")
         self._column("reports", "reason", "TEXT NOT NULL DEFAULT 'other'")
+        self._column("reports", "expires", "TEXT")
         self.db.execute("CREATE UNIQUE INDEX IF NOT EXISTS recovery_codes ON profiles(recovery)")
 
     def _column(self, table, name, kind):
@@ -96,6 +99,52 @@ class Store:
 
     def rename(self, uid, name):
         self.db.execute("UPDATE profiles SET name=? WHERE uid=?", (name, uid))
+
+    def name_of(self, uid):
+        row = self.db.execute("SELECT name FROM profiles WHERE uid=?", (uid,)).fetchone()
+        return row[0] if row else "A friend"
+
+    def card(self, uid):
+        row = self.db.execute("SELECT card FROM profiles WHERE uid=?", (uid,)).fetchone()
+        return json.loads(row[0]) if row and row[0] else None
+
+    def save_card(self, uid, card):
+        self.db.execute("UPDATE profiles SET card=? WHERE uid=?", (encode(card), uid))
+
+    def has_blocked(self, uid, target):
+        return self.db.execute("SELECT 1 FROM blocks WHERE owner=? AND target=?", (uid, target)).fetchone() is not None
+
+    def everything(self, uid):
+        """All that is stored about one player, for that player."""
+        name, look, card = self.db.execute("SELECT name,look,card FROM profiles WHERE uid=?", (uid,)).fetchone()
+        return dict(player=uid, name=name, appearance=json.loads(look), profile=json.loads(card) if card else None,
+                    has_recovery_code=self.db.execute("SELECT recovery IS NOT NULL FROM profiles WHERE uid=?",
+                                                      (uid,)).fetchone()[0] == 1,
+                    contacts=[dict(name=name, status=status) for name, status in self.contacts(uid).values()],
+                    blocked=list(self.blocked(uid).values()),
+                    reports_made=[dict(zip(("created", "reason"), row)) for row in self.db.execute(
+                        "SELECT created,reason FROM reports WHERE reporter=?", (uid,))])
+
+    def erase(self, uid):
+        """Remove an account, banned or not: its key and recovery code never work again.
+        Reports about it stay for CASE_DAYS under a random case id, with reason and time
+        only. Reports it made keep counting, under another random id."""
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            self.db.execute("UPDATE reports SET target=?,expires=datetime('now',?) WHERE target=?",
+                            ("case-" + secrets.token_hex(6), f"+{CASE_DAYS} days", uid))
+            self.db.execute("UPDATE reports SET reporter=? WHERE reporter=?", ("gone-" + secrets.token_hex(6), uid))
+            for table, columns in (("blocks", ("owner", "target")), ("requests", ("sender", "recipient")),
+                                   ("profiles", ("uid",))):
+                for column in columns:
+                    self.db.execute(f"DELETE FROM {table} WHERE {column}=?", (uid,))
+            self.db.execute("COMMIT")
+        except BaseException:
+            self.db.execute("ROLLBACK")
+            raise
+
+    def expire_cases(self):
+        return self.db.execute("DELETE FROM reports WHERE expires<=datetime('now')").rowcount
 
     def save_look(self, uid, look):
         self.db.execute("UPDATE profiles SET look=? WHERE uid=?", (encode(look), uid))

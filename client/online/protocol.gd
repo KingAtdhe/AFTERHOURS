@@ -2,7 +2,7 @@ extends RefCounted
 ## What the client and the online server agree on. tools/export_catalogue.gd turns
 ## this file, the map and every item list into server/catalogue.json.
 
-const VERSION := 3
+const VERSION := 4
 ## Address of the public server. Empty: there is none, and the address field shows.
 const DEFAULT_SERVER := ""
 const MINIMUM_AGE := 16
@@ -12,6 +12,15 @@ const OPEN := [-60, -60, 60, 60]
 const BOUNDS := {"downtown": [-20, -24, 20, 16], "coast": [-20, -36, 20, 16], "roof": [-14, -12, 14, 13], "home": [-8, -6, 8, 10]}
 ## Format of a shared home, see home_of().
 const HOME_VERSION := 2
+const Duets := preload("res://actor/duets.gd")
+## Lines a player can show on the own profile. No free text.
+const STATUSES := {"": "", "chatty": "Happy to talk", "dance": "Looking for a dance partner", "photos": "Taking photos", "new": "New in town",
+	"explore": "Showing people around", "style": "Trying new outfits", "home": "Decorating my home", "quiet": "Just enjoying the view", "listen": "Here for the music"}
+## A party at home: what it is called, which of the game's tracks plays, and the light.
+const PARTY := {"title": {"house": "House party", "warming": "House warming", "dance": "Dance night", "birthday": "Birthday", "chill": "Easy evening", "film": "Film night", "style": "Style evening"},
+	"music": {"club": "After Dark", "downtown": "Downtown", "night": "City night", "coast": "Coastline", "home": "Home"},
+	"mood": {"lights": "Dance floor", "warm": "Warm and low", "day": "As it is"}}
+const BADGES := ["Café Sol", "Luma", "West Pier", "After Dark", "Tide Club", "Coral Beach", "Sun Deck", "Glass Pool", "Fire Lounge", "Lantern Garden"]
 const QUICK := ["Hi!", "Follow me", "Nice outfit!", "Want to dance?", "See you later"]
 const LOOK_KEYS := ["skin", "style", "hair", "top", "bottom", "eyes", "face"]
 const Garments := preload("res://actor/garments.gd")
@@ -40,6 +49,31 @@ static func actions() -> Dictionary:
 		if id not in Emotes.BASIC:
 			result[id]["for"] = MODELS.filter(func(model: String) -> bool: return id in Emotes.available(model))
 	return result
+
+
+## What the body from the character creator (actor/person.gd) may hold, for the server:
+## {key: {"ids": [...] or {model: [...]}}} or {key: {"range": [low, high], "count": n}}.
+static func person_rules() -> Dictionary:
+	if not ResourceLoader.exists("res://actor/person.gd"):
+		return {}
+	var known := (load("res://actor/person.gd") as GDScript).get_script_constant_map()
+	var ids := func(name: String) -> Array:
+		var list: Variant = known.get(name, [])
+		return list.keys() if list is Dictionary else list
+	var faces: Dictionary = known.get("FACES", {})
+	var by_model := {}
+	for model: String in faces:
+		by_model[model] = faces[model].keys() if faces[model] is Dictionary else faces[model]
+	return {"face": {"ids": by_model}, "skin": {"range": [0, known.get("SKIN", range(10)).size() - 1]}, "eyes": {"ids": ids.call("EYES")}, "hair": {"ids": ids.call("HAIR")},
+		"tint": {"ids": ids.call("TINTS")}, "makeup": {"ids": ids.call("MAKEUP")}, "beard": {"ids": ids.call("BEARDS")},
+		"shape": {"ids": ids.call("SHAPES")},
+		"height": {"range": [-3, 3]}, "tune": {"range": [-5, 5], "count": known.get("TUNES", range(6)).size()}}
+
+
+static func clean_person(value: Variant, model: String) -> Dictionary:
+	if not value is Dictionary or value.is_empty() or not ResourceLoader.exists("res://actor/person.gd"):
+		return {}
+	return load("res://actor/person.gd").sanitize(value, model)
 
 
 ## Colour names by item id, and for "hair".
@@ -71,7 +105,12 @@ static func catalogue() -> Dictionary:
 	var homes := {}
 	for id: String in Home.HOMES:
 		homes[id] = {"x": Home.HOMES[id].x, "z": Home.HOMES[id].z}
-	return {"protocol": VERSION, "models": MODELS, "actions": actions(), "districts": districts, "hair": palette("hair"),
+	var duets := {}
+	for id: String in Duets.ITEMS:
+		duets[id] = {"way": Duets.ITEMS[id].way, "gap": Duets.ITEMS[id].gap, "loop": Duets.ITEMS[id].loop, "length": Duets.ITEMS[id].length}
+		if Duets.ITEMS[id].has("walk"):
+			duets[id]["walk"] = true
+	return {"protocol": VERSION, "duets": duets, "duet_models": Duets.MODELS, "party": PARTY, "statuses": STATUSES, "badges": BADGES, "person": person_rules(), "models": MODELS, "actions": actions(), "districts": districts, "hair": palette("hair"),
 		"home_bounds": BOUNDS.home, "homes": homes, "home_version": HOME_VERSION, "home_pieces": Home.MAX_PIECES,
 		"home_copies": Furniture.MAX_COPIES, "kinds": kinds}
 
@@ -111,7 +150,8 @@ static func furnish(room: Node3D, value: Dictionary, low: bool) -> void:
 ## The solo profile as an appearance message.
 static func look_of(profile) -> Dictionary:
 	var colors: Variant = profile.get("dyes")
-	return {"model": profile.model_id, "look": profile.look.duplicate(),
+	var person: Variant = profile.get("person")
+	return {"model": profile.model_id, "look": profile.look.duplicate(), "person": person.duplicate(true) if person is Dictionary else {},
 		"wear": {"garments": filled(profile.clothes), "accessories": filled(profile.worn)},
 		"colors": colors.duplicate() if colors is Dictionary else {}}
 
@@ -153,6 +193,7 @@ static func clean_look(value: Variant) -> Dictionary:
 	for key: Variant in colors:
 		if key is String and colors[key] is String and colors[key] in palette(key):
 			result.colors[key] = colors[key]
+	result["person"] = clean_person(value.get("person"), value.model)
 	return result
 
 
@@ -169,7 +210,10 @@ static func apply_look(avatar: Node3D, value: Dictionary, light := false) -> voi
 		avatar.dress(value.look)
 	avatar.worn = Accessories.sanitize(value.wear.accessories)
 	avatar.clothes = Garments.sanitize(value.wear.garments)
-	if avatar.get_model() == value.model:
+	var own := "person" in avatar     # before the model, so that only one body is built
+	if own:
+		avatar.set("person", value.get("person", {}).duplicate(true))
+	if avatar.get_model() == value.model and not own:
 		avatar._apply_worn()
 	elif not avatar.set_model(value.model):
 		avatar.set_model("")
@@ -183,6 +227,10 @@ static func files_of(value: Dictionary) -> PackedStringArray:
 	elif value.model:
 		result.append("res://assets/avatars/%s-avatar-mobile.glb" % value.model)
 		result.append(Emotes.LIBRARY % value.model)
+		result.append(Duets.LIBRARY % value.model)
+		if value.get("person", {}):
+			for file: String in [value.model + ".glb", "people.res", "hair.res", "covers.res"]:
+				result.append("res://assets/people/" + file)
 		if value.get("colors", {}).has("hair"):
 			result.append("res://assets/avatars/%s-hair.png" % value.model)
 		for id: String in value.wear.garments.values():
