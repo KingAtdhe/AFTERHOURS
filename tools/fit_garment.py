@@ -670,10 +670,15 @@ def main(name, source, who="female"):
         m = trimesh.Trimesh(v.round(5), body["f"], process=False); m.merge_vertices(merge_tex=True, merge_norm=True); adj = m.face_adjacency; low = (v[body["f"]][..., 1] < h(.79)).all(1)
         for _ in range(4): hide |= low & faces & (np.bincount(adj.ravel(), np.repeat(0, 2 * len(adj)) + hide[adj[:, ::-1].ravel()], len(hide)) >= 2)
     if "bare" in r: hide &= (v[body["f"]][..., 1] > h(r["bare"])).all(1)  # seen from below when sitting
-    if name in SHIRTLESS:  # nothing of the shirt that belongs to the body, not even at the neckline
-        c = sample(body["base"], (body["uv"][body["f"]]).mean(1)); shirt = (c[:, 2] > c[:, 0] - 4) if him else (c.min(1) > 150) & (np.ptp(c, axis=1) < 40); hide |= shirt & (v[body["f"]][..., 1] > h(.62)).all(1) & (v[body["f"]][..., 1] < h(.86)).all(1) & faces
+    if r["slot"] == "top":  # nothing of the shirt that belongs to the body, not even at the neckline or behind an open collar
+        c = sample(body["base"], (body["uv"][body["f"]]).mean(1)); shirt = (c[:, 2] > c[:, 0] - 4) if him else (c.min(1) > 150) & (np.ptp(c, axis=1) < 40); hide |= shirt & ((name in SHIRTLESS) | (v[body["f"]][..., 0] < (-.05 if him else -.025)).all(1)) & (v[body["f"]][..., 1] > h(.62)).all(1) & (v[body["f"]][..., 1] < h(.86)).all(1) & faces
+        if not him: hide |= (v[body["f"]][..., 0] < -.028).all(1) & (v[body["f"]][..., 1] > .62).all(1) & (v[body["f"]][..., 1] < .84).all(1) & faces  # her hair falls over it
+    pale = r["slot"] == "top" and not him and (v[body["f"]][..., 0] < -.028).all(1) & (v[body["f"]][..., 1] < .84).all(1) & (v[body["f"]][..., 1] > .62).all(1) & (sample(body["base"], body["uv"][body["f"]].mean(1)).mean(1) > 105)  # shirt between the strands
     if r["slot"] == "top" and faces.any():  # skin left out beside a collar ends in teeth, so the throat stays whole
-        c = sample(body["base"], body["uv"][body["f"]].mean(1)); t = v[body["f"]].mean(1); hide &= ~(((c[:, 0] > c[:, 2] + 24) & (c.mean(1) > 60) | (name not in SHIRTLESS) & (c.mean(1) > 70) & (t[:, 0] > (-.045 if him else -.02))) & (t[:, 1] > h(.79)) & (np.abs(t[:, 2]) < .085))
+        c = sample(body["base"], body["uv"][body["f"]].mean(1)); t = v[body["f"]].mean(1); hide &= ~((him | (t[:, 0] > -.03)) & ((c[:, 0] > c[:, 2] + 24) & (c.mean(1) > 60) | (name not in SHIRTLESS) & (c.mean(1) > 70) & (t[:, 0] > (-.045 if him else -.02))) & (t[:, 1] > h(.79)) & (np.abs(t[:, 2]) < .085))
+    hide = hide | pale
+    if name == "biker_jacket" and not him:  # its collar stands away from the back
+        t = v[body["f"]]; hide |= (t[..., 0] < .006).all(1) & (t[..., 1] > .76).all(1) & (t[..., 1] < .845).all(1) & (np.abs(t[..., 2]) > .040).all(1) & (sample(body["base"], body["uv"][body["f"]].mean(1)).mean(1) > 105)
     hide &= (np.abs(v[body["f"]][..., 2]) < (.366 if him else .374)).all(1)  # hands are always bare
     if inside: hide |= ~faces & ((v[body["f"]][..., 1] < inside).all(1) | covered(body, q, .12) & (v[body["f"]][..., 1] < .832).all(1))
     finish(name, r, q, body, who, hide)
