@@ -12,6 +12,8 @@ var stamps := []
 var low := false
 const Accessories := preload("res://actor/accessories.gd")
 var worn := Accessories.EMPTY.duplicate()
+const Garments := preload("res://actor/garments.gd")
+var clothes := Garments.EMPTY.duplicate()
 var best_score:=0
 
 func migrate(value:Variant):
@@ -52,13 +54,14 @@ func restore() -> void:
 			best_score=clampi(int(data.best),0,3200)
 		low=data.get("low")==true
 		worn=Accessories.sanitize(data.get("worn"))
+		clothes=Garments.sanitize(data.get("clothes"))
 		return
 
 func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn}))
+	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn,"clothes":clothes}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()

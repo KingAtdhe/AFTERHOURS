@@ -3,6 +3,7 @@ const City=preload("res://world/city.gd")
 const Home=preload("res://world/home.gd")
 const Avatar=preload("res://actor/avatar.gd")
 const Wearables=preload("res://actor/accessories.gd")
+const Garments:=preload("res://actor/garments.gd")
 const SPOTS={"Café Sol":Vector3(-9,0,-8),"Luma":Vector3(10,0,-8),"West Pier":Vector3(-11,0,6),"After Dark":Vector3(0,0,-14)}
 const BEACH={"Tide Club":Vector3(-10,0,-4),"Coral Beach":Vector3(10,0,-5),"Sun Deck":Vector3(0,0,-11)}
 var district:="downtown"
@@ -52,6 +53,7 @@ func _ready():
 	add_child(net)
 	net.link_changed.connect(_sync_avatar_model)
 	avatar.wear(profile.worn)
+	avatar.dress_studio(profile.clothes)
 	_sync_avatar_model()
 	hud.command.connect(command)
 	net.notice.connect(sheet.flash)
@@ -338,6 +340,13 @@ func _next_wearable(slot:String):
 	_save()
 	_wardrobe()
 
+func _next_garment(slot:String):
+	var choices:Array=Garments.choices(slot,avatar.get_model())
+	profile.clothes[slot]=choices[(choices.find(profile.clothes[slot])+1)%choices.size()]
+	avatar.dress_studio(profile.clothes)
+	_save()
+	_wardrobe()
+
 func _wardrobe():
 	sheet.open("Personal style")
 	var imported: String=avatar.get_model()
@@ -355,8 +364,14 @@ func _wardrobe():
 		stage.position=base+Vector3(0,1.42,2.85)
 		stage.fov=43
 		stage.look_at(base+Vector3(0,1,0))
-		sheet.label("Studio character · fixed outfit")
-		sheet.label("Custom mode unlocks editable outfits and face.",16)
+		if Garments.choices("top",imported).size()>1:
+			var closet=sheet.row()
+			for slot in Garments.EMPTY:
+				var id:String=profile.clothes[slot]
+				sheet.button(closet,slot.capitalize()+"   /   "+(Garments.ITEMS[id].title if id else "Original"),_next_garment.bind(slot),id!="")
+		else:
+			sheet.label("Studio character · fixed outfit")
+		sheet.label("Custom mode unlocks the editable face and hair.",16)
 		sheet.label("Studio characters are local-only for now.",16)
 		var imported_row=sheet.row()
 		sheet.button(imported_row,"Turn",func():turn+=PI/2)

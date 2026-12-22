@@ -26,7 +26,7 @@ The original GLB exports use meshopt compression and quantized attributes. See `
 
 ## Integration boundaries
 
-Studio characters are local, fixed-outfit presentations. The previous modular avatar system remains available in the wardrobe under Custom and for all online sessions. Existing profile saves keep their original customizable look. New profiles select the female Studio character when available; the player can switch models. The imported outfits do not support separate clothing, face morphs, or character proportions yet. The multiplayer protocol does not sync Studio model IDs in this version. Never claim these as finished character customization or online character systems.
+Studio characters are local, fixed-outfit presentations. The previous modular avatar system remains available in the wardrobe under Custom and for all online sessions. Existing profile saves keep their original customizable look. New profiles select the female Studio character when available; the player can switch models. The woman has separate clothing (batch 04 below); the man does not yet. Face morphs and proportions are not supported. The multiplayer protocol does not sync Studio model IDs in this version. Never claim these as finished character customization or online character systems.
 
 The sofa retains the old collision envelope, editable placement and local save layout. No property purchase or ownership service was added. The existing apartment visual serves as a fallback if the imported prop is unavailable.
 
@@ -52,3 +52,14 @@ Ten props were generated from text with H3.5 detailed geometry and 4K textures, 
 | backpack | `01a29c80-3737-7e12-b5f3-bc304436c538` |
 
 Surface images in `art/surfaces` were generated in ElevenLabs. `python tools/build_surfaces.py` writes the tiling textures and relief maps in `client/assets/surfaces`. `client/world/surface.gdshader` projects them in world space, so any box in the city shows them at real scale; `SURFACES` in city.gd maps colours to materials. Street furniture from `tools/model_street_assets.py` is now committed instead of being built during the APK export.
+
+## Batch 04: clothing test
+
+| Garment | Master | Low-poly model ID | Triangles in game |
+|---|---|---|---|
+| biker_jacket | `01a29cad-9c6a-7be2-9787-5b60b8859dda` | `01a29cb1-1c31-7ad4-9545-cf6931d02f0e` | 6,978 |
+| wide_trousers | `01a29cae-414b-78ab-ad80-c992e1d437f0` | `01a29cb1-3cd2-794e-b4dd-cfc91682a07f` | 5,171 |
+
+Generated as empty garments with standard geometry and 2K textures, then baked Smart Low Poly at 1024. `python tools/fit_garment.py <name> <decoded.glb>` places the garment, pushes it off the body, copies skin weights and writes the mask of body triangles it covers. `client/actor/garments.gd` leaves those triangles out while the garment is worn. The generated jacket arrived with a hole in the upper back; the tool closes it with a leather panel.
+
+Limits: the characters have their original clothes modelled in, so a garment must cover at least what it replaces. Shorts, skirts and sleeveless tops need a new base body. Each garment is fitted to one character. `tools/repair_weights.py` corrected 10 hair points on the woman that were tied to distant bones.

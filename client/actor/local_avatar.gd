@@ -24,7 +24,13 @@ func set_model(id: String) -> bool:
 	return true
 
 const Accessories = preload("res://actor/accessories.gd")
+const Garments = preload("res://actor/garments.gd")
 var worn := Accessories.EMPTY.duplicate()
+var clothes := Garments.EMPTY.duplicate()
+
+func dress_studio(items: Dictionary) -> void:
+	clothes = Garments.sanitize(items)
+	_apply_worn()
 
 func wear(items: Dictionary) -> void:
 	worn = Accessories.sanitize(items)
@@ -43,6 +49,8 @@ func _apply_worn() -> void:
 		rig = skeleton
 	elif not id.is_empty():
 		rig = _imported.find_children("*","Skeleton3D",true,false)[0]
+	if id in ["female","male"]:
+		Garments.apply(_imported,id,clothes)
 	Accessories.apply(self,rig,id,worn)
 
 func set_street(enabled: bool) -> void:
