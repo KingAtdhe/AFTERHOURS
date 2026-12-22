@@ -15,6 +15,7 @@ class Device:
         self.base = ["adb"] + (["-s", serial] if serial else [])
         self.link = None
         self.rooted = False
+        self.hang = ""
         self.api = int(self.shell("getprop ro.build.version.sdk") or 0)
 
     # adb
@@ -33,6 +34,13 @@ class Device:
     def last_words(self):
         """What the phone wrote about a crash, and the last lines of the game."""
         return self.shell("logcat -b crash -d | tail -70") + "\n-- game --\n" + self.shell("logcat -d | grep -E ' godot|PROBE|Godot|ActivityManager.*afterhours|lowmemorykiller' | tail -50")
+
+    def stacks(self):
+        """Where every thread of the game stands, for a game that does not answer."""
+        pid = self.pid()
+        if not pid:
+            return "no process"
+        return self.shell("dumpsys activity activities | grep -E 'ResumedActivity|afterhours' | head -8") + "\n" + self.shell("debuggerd -b %s" % pid, timeout=120)
 
     def pid(self):
         return self.shell("pidof " + PACKAGE)
@@ -95,7 +103,11 @@ class Device:
         except (OSError, Failed):
             if not self.pid():
                 raise Failed("the game is not running any more")
-            return self.connect(60)
+            try:
+                return self.connect(60)
+            except Failed:
+                self.hang = self.stacks()
+                raise
 
     def until(self, test, what, wait=30):
         end = time.time() + wait

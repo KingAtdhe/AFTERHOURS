@@ -283,6 +283,44 @@ def walk_to_cafe(p):
     p.need(p.find("Start a shift"), "no shift offer in the cafe")
 
 
+def comeback(p):
+    """Not part of the course (--only comeback): away and back again and again."""
+    d, stuck = p.d, []
+    p.world()
+    for i in range(16):
+        kind = ("home", "sleep")[i % 2]
+        if i % 4 > 1:
+            p.fast()
+        else:
+            p.sharp()
+        d.key("HOME" if kind == "home" else "SLEEP")
+        time.sleep(1 + i % 3)
+        if kind == "sleep":
+            d.key("WAKEUP")
+            d.shell("wm dismiss-keyguard")
+        d.shell("am start -n " + ACTIVITY)
+        time.sleep(3)
+        d.adb("logcat", "-t", "1")
+        try:
+            d.link.settimeout(25)
+            d.ask("state")
+        except (OSError, Failed):
+            stuck.append("%d %s" % (i, kind))
+            (p.out / ("stacks_comeback_%d.txt" % i)).write_text(d.stacks())
+            d.key("HOME")
+            time.sleep(3)
+            d.shell("am start -n " + ACTIVITY)
+            try:
+                d.connect(40)
+                stuck.append("  leaving once more helped")
+            except Failed:
+                stuck.append("  leaving once more did not help")
+                launch(p, "again_%d" % i)
+                p.world()
+        d.link.settimeout(60)
+    p.note("%d of 16 returns got stuck: %s" % (len([s for s in stuck if s[0] != " "]), stuck))
+
+
 def edges(p):
     """Not part of the course (--only edges): what Android does to taps at the bottom edge and to Back."""
     d = p.d
@@ -582,8 +620,7 @@ def online(p, server="10.0.2.2:8080"):
         time.sleep(1)
         p.shot("online_typing")
         d.key("ENTER")
-        time.sleep(1.5)
-        p.need(d.state()["fields"][0]["text"] == "", "the message was not sent")
+        d.until(lambda s: s["fields"][0]["text"] == "", "the message to be sent", 12)
         d.key("BACK")
         time.sleep(1)
         p.press("Account")
@@ -767,6 +804,10 @@ def main():
         p.report["times"]["install"] = round(time.time() - start, 1)
         if "Success" not in said:
             sys.exit("install failed: " + said)
+    # Before the log starts: becoming root restarts adb and would cut the recording off.
+    d.adb("root")
+    time.sleep(3)
+    d.adb("wait-for-device")
     d.adb("logcat", "-G", "16M")
     d.adb("logcat", "-c")
     log = open(out / "logcat.txt", "wb")
@@ -776,7 +817,7 @@ def main():
     p.report["device"]["size"] = d.shell("wm size")
     only = [n for n in args.only.split(",") if n]
     failed = 0
-    for fn in STEPS + ([edges] if "edges" in only else []):
+    for fn in STEPS + [f for f in (edges, comeback) if f.__name__ in only]:
         name = fn.__name__
         if only and name not in only:
             continue
@@ -794,6 +835,9 @@ def main():
             if not d.pid() or not d.link:
                 print(d.last_words(), flush=True)
             failed += 1
+            if d.hang:
+                (out / ("stacks_%s.txt" % name)).write_text(d.hang)
+                d.hang = ""
             try:
                 p.shot("FAILED_" + name)
                 (out / ("state_%s.json" % name)).write_text(json.dumps(d.state(), indent=1))
