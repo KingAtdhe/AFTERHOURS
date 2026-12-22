@@ -1,68 +1,127 @@
 extends Node
-## Explicit downtown connection. Local play never starts a socket.
+## The connection to an online server, protocol 3. Local play never starts a socket.
+## Everything received is checked here before another script sees it.
 
-signal contacts_changed(contacts: Dictionary)
 signal link_changed
 signal notice(message: String)
-signal snapshot(peers: Dictionary)
-signal chat_line(message: String)
-
+signal room_changed(info: Dictionary)
+signal roster_changed
+signal contacts_changed(contacts: Dictionary)
+signal poses(server_ms: float, list: Dictionary)
+signal chat_line(id: String, speaker: String, message: String)
 signal direct_line(id: String, message: String)
-var threads: Dictionary = {}
-var unread: Dictionary = {}
-var history: Array[String] = []
-var contacts: Dictionary = {}
-var _id_pattern := RegEx.create_from_string("^[a-f0-9]{16}$")
-var _name_pattern := RegEx.create_from_string("^[a-zA-Z0-9_][a-zA-Z0-9_ ]{0,18}[a-zA-Z0-9_]$")
+signal wallet_changed
+signal look_changed
+signal home_changed
+signal layout_changed(layout: Dictionary)
+signal recovery_code(code: String)
+
+const Protocol := preload("res://online/protocol.gd")
+const SETTINGS := "user://online.cfg"
+const HISTORY := 40
+
 var connected := false
+var id := ""
+var nickname := ""
+var url := ""
+## What the server says. Never written to the solo save.
+var room := {}
+var home := {}
+var peers := {}          # id -> {name, look}
+var contacts := {}
+var blocked := {}
+var balance := 0
+var owned := {}
+var bonus := 0
+var look := {}           # accepted appearance, empty before the first one
+var buying := {}         # item -> request id, kept until the server answers
+var history: Array = []  # [id, name, text]
+var threads := {}
+var unread := {}
+var muted := {}
+
 var _peer: WebSocketPeer
-var _url := ""
-var _nickname := ""
+var _token := ""
+var _recover := ""
+var _place := "downtown"
+var _entry := 0
 var _sent_login := false
-var _retry_at := 0
 var _attempts := 0
+var _retry_at := 0
 var _deadline := 0
 var _next_pose := 0
-var _previous_pose := ""
 var _resend_at := 0
-var _token := ""
+var _previous_pose := []
+var _id_pattern := RegEx.create_from_string("^[a-f0-9]{16}$")
+var _name_pattern := RegEx.create_from_string("^[a-zA-Z0-9_][a-zA-Z0-9_ ]{0,18}[a-zA-Z0-9_]$")
 
 
-func join(url: String, nickname: String) -> void:
-	leave()
-	_url = url.strip_edges()
-	_nickname = nickname.strip_edges()
-	if not _name_pattern.search(_nickname):
-		notice.emit("Use 2–20 letters, digits, spaces or underscores.")
-		return
-	if not (_url.begins_with("wss://") or _url.begins_with("ws://")):
-		notice.emit("Use a ws:// or wss:// server address.")
-		return
-	_token = FileAccess.get_file_as_string(_path()) if FileAccess.file_exists(_path()) else ""
-	_connect_room()
+func _init() -> void:
+	var file := ConfigFile.new()
+	if file.load(SETTINGS) == OK:
+		url = str(file.get_value("server", "url", ""))
+		nickname = str(file.get_value("server", "name", ""))
+		var ids: Variant = file.get_value("chat", "muted", {})
+		if ids is Dictionary:
+			muted = ids
 
 
+func _remember() -> void:
+	var file := ConfigFile.new()
+	file.set_value("server", "url", url)
+	file.set_value("server", "name", nickname)
+	file.set_value("chat", "muted", muted)
+	file.save(SETTINGS)
+
+
+## Join as the guest stored on this phone, as a new guest, or with a recovery code.
+func join(address: String, player_name: String, of_age: bool, place := "downtown", recover := "") -> bool:
+	address = address.strip_edges()
+	player_name = player_name.strip_edges()
+	url = address
+	nickname = player_name
+	if not of_age:
+		notice.emit("Confirm your age to play online.")
+	elif not _name_pattern.search(player_name):
+		notice.emit("Use 2 to 20 letters, digits, spaces or underscores.")
+	elif not (address.begins_with("wss://") or address.begins_with("ws://")):
+		notice.emit("The address must begin with wss:// or ws://")
+	else:
+		leave()
+		_place = place
+		_recover = recover.strip_edges()
+		_token = FileAccess.get_file_as_string(_path()) if FileAccess.file_exists(_path()) else ""
+		_remember()
+		_open()
+		return pending()
+	return false
+
+
+## A guest key is only ever shown to the server that issued it.
 func _path() -> String:
-	# Do not present one server's guest token to a different endpoint.
-	return "user://guest-" + _url.sha256_text() + ".key"
+	return "user://guest-" + url.sha256_text() + ".key"
 
 
-func _connect_room() -> void:
+func set_place(place: String) -> void:
+	_place = place
+
+
+func has_guest(address: String) -> bool:
+	return FileAccess.file_exists("user://guest-" + address.strip_edges().sha256_text() + ".key")
+
+
+func _open() -> void:
 	_retry_at = 0
 	_sent_login = false
-	_previous_pose = ""
-	_next_pose = 0
 	_peer = WebSocketPeer.new()
-	_peer.inbound_buffer_size = 131072
+	_peer.inbound_buffer_size = 262144
+	_peer.max_queued_packets = 4096
 	_peer.heartbeat_interval = 5.0
 	_deadline = Time.get_ticks_msec() + 10000
-	if _peer.connect_to_url(_url) != OK:
+	if _peer.connect_to_url(url) != OK:
 		_peer = null
-		link_changed.emit()
 		notice.emit("Cannot connect to this address.")
-		return
 	link_changed.emit()
-	notice.emit("Connecting to Downtown…")
 
 
 func pending() -> bool:
@@ -70,202 +129,381 @@ func pending() -> bool:
 
 
 func leave() -> void:
-	history.clear()
-	threads.clear()
-	unread.clear()
 	_attempts = 0
 	_retry_at = 0
-	connected = false
+	_recover = ""
 	if _peer:
 		_peer.close()
 		_peer = null
-	snapshot.emit({})
+	history.clear()
+	threads.clear()
+	unread.clear()
+	buying.clear()
+	room = {}
+	home = {}
+	look = {}
+	owned = {}
+	balance = 0
+	bonus = 0
+	_drop()
+
+
+## Nothing from the server is true any more; talk and appearance stay for a retry.
+func _drop() -> void:
+	connected = false
+	_previous_pose = []
+	peers = {}
 	contacts = {}
+	blocked = {}
+	roster_changed.emit()
 	contacts_changed.emit(contacts)
 	link_changed.emit()
 
 
 func _retry() -> void:
-	connected = false
 	_peer = null
-	snapshot.emit({})
-	contacts = {}
-	contacts_changed.emit(contacts)
-	if _attempts >= 5:
-		link_changed.emit()
-		notice.emit("Disconnected. Rejoin to try again.")
+	if _attempts >= 6:
+		leave()
+		notice.emit("Disconnected. Join again when you have a connection.")
 		return
-	var delay := 1 << _attempts
+	var delay := mini(1 << _attempts, 15)
 	_attempts += 1
 	_retry_at = Time.get_ticks_msec() + delay * 1000
-	link_changed.emit()
-	notice.emit("Connection lost. Retrying in %ds." % delay)
+	_drop()
+	notice.emit("Connection lost. Trying again in %d s." % delay)
 
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	if _retry_at and now >= _retry_at:
-		_connect_room()
+		_open()
 	if not _peer:
 		return
 	_peer.poll()
-	if _peer.get_ready_state() == WebSocketPeer.STATE_CLOSED:
-		if _peer.get_close_code() == 1008:
+	var state := _peer.get_ready_state()
+	if state == WebSocketPeer.STATE_OPEN and not _sent_login:
+		_sent_login = true
+		var hello := {"type": "join", "version": Protocol.VERSION, "of_age": true, "name": nickname, "place": _place}
+		if _recover:
+			hello["recover"] = _recover
+		else:
+			hello["token"] = _token
+		_peer.send_text(JSON.stringify(hello))
+	while _peer and _peer.get_available_packet_count() > 0:
+		var data: Variant = JSON.parse_string(_peer.get_packet().get_string_from_utf8())
+		if data is Dictionary and data.get("type") is String:
+			_deadline = now + 12000
+			_receive(data)
+	if not _peer:
+		return
+	if state == WebSocketPeer.STATE_CLOSED:
+		# 1008: refused for a reason. 4001: the same guest joined elsewhere.
+		if _peer.get_close_code() in [1008, 4001]:
 			var reason := _peer.get_close_reason()
 			leave()
-			notice.emit("Join ended. " + reason)
+			notice.emit(reason.left(120))
 		else:
 			_retry()
-		return
-	if now > _deadline:
+	elif now > _deadline:
 		_peer.close()
 		_retry()
-		return
-	if _peer.get_ready_state() != WebSocketPeer.STATE_OPEN:
-		return
-	if not _sent_login:
-		_peer.send_text(JSON.stringify({"type":"join", "version":2, "name":_nickname, "token":_token}))
-		_sent_login = true
-	while _peer and _peer.get_available_packet_count() > 0:
-		var data = JSON.parse_string(_peer.get_packet().get_string_from_utf8())
-		if data is Dictionary:
-			_deadline = now + 45000
-			_receive(data)
 
 
 func _receive(data: Dictionary) -> void:
-	match data.get("type"):
-		"joined":
-			if connected or not data.get("token") is String or data.token.length() > 128:
-				return
-			_token = data.token
-			connected = true
-			link_changed.emit()
-			_attempts = 0
-			var file := FileAccess.open(_path(), FileAccess.WRITE)
-			if file:
-				file.store_string(_token)
-				file.close()
-				notice.emit("Online in Downtown.")
-			else:
-				notice.emit("Online. Guest could not be saved.")
-		"snapshot":
-			if connected and _valid_list(data.get("peers"), true):
-				snapshot.emit(data.peers)
-		"contacts":
-			if connected and _valid_list(data.get("contacts"), false):
-				contacts = data.contacts
-				for key in threads.keys():
-					if contacts.get(key, {}).get("status") != "friend":
-						threads.erase(key)
-						unread.erase(key)
-				contacts_changed.emit(contacts)
-		"dm":
-			var id = data.get("id")
-			if not connected or not id is String or contacts.get(id, {}).get("status") != "friend":
-				return
-			if not data.get("outgoing") is bool or not data.get("text") is String or data.text.length() > 160:
-				return
-			var sender: String = "You" if data.outgoing else contacts[id].name
-			var line: String = sender + "   " + data.text
-			if not threads.has(id):
-				threads[id] = []
-			threads[id].append(line)
-			if threads[id].size() > 40:
-				threads[id].pop_front()
-			if not data.outgoing:
-				unread[id] = true
-			direct_line.emit(id, line)
-			if not data.outgoing and unread.has(id):
-				notice.emit("Private message from " + sender + "   /   Friends")
-		"chat":
-			if connected and data.get("text") is String:
-				history.append(data.text.left(210))
-				if history.size() > 40:
-					history.pop_front()
-				chat_line.emit(history.back())
-		"notice":
-			if data.get("text") is String:
-				notice.emit(data.text)
-
-
-func send_pose(pos: Vector3, yaw: float, look: Dictionary, action: String) -> void:
-	var now := Time.get_ticks_msec()
-	if not connected or now < _next_pose:
+	if data.type == "joined":
+		_joined(data)
 		return
-	_next_pose = now + 100
-	var pose := JSON.stringify({
-		"type":"pose", "x":snappedf(pos.x, .001), "z":snappedf(pos.z, .001),
-		"yaw":snappedf(yaw, .001), "look":look, "action":action
-	})
-	if (pose != _previous_pose or now >= _resend_at) and _peer.send_text(pose) == OK:
-		_previous_pose = pose
-		_resend_at = now + 300
+	if data.type == "notice" and data.get("text") is String:
+		notice.emit(data.text.left(140))
+		return
+	if not connected:
+		return
+	match data.type:
+		"tick":
+			_tick(data)
+		"room":
+			var info := _room(data.get("room"))
+			if not info.is_empty() and Protocol.is_whole(data.get("n"), 0, 1_000_000_000):
+				room = info
+				_entry = int(data.n)
+				_previous_pose = []
+				# After a lost connection: straight back to the same district or own home.
+				_place = "home" if info.owner == id else "downtown" if info.owner else info.place
+				peers = {}
+				room_changed.emit(room)
+				roster_changed.emit()
+		"home":
+			var info := _room(data.get("room"))
+			if not info.is_empty():
+				home = info
+				home_changed.emit()
+		"look":
+			var value := Protocol.clean_look(data.get("look"))
+			if not value.is_empty() and data.get("id") is String and peers.has(data.id):
+				peers[data.id].look = value
+				roster_changed.emit()
+		"layout":
+			if data.get("layout") is Dictionary:
+				layout_changed.emit(data.layout)
+		"layout_saved":
+			var left_out := _strings(data.get("denied"))
+			if not left_out.is_empty():
+				notice.emit("Visitors do not see %d pieces you have not bought online." % left_out.size())
+		"contacts":
+			_contacts(data)
+		"wallet":
+			if Protocol.is_whole(data.get("balance"), 0, 1_000_000_000) and Protocol.is_whole(data.get("bonus"), 0, 100000):
+				balance = int(data.balance)
+				bonus = int(data.bonus)
+				owned = {}
+				for item in _strings(data.get("owned")):
+					owned[item] = true
+				wallet_changed.emit()
+		"bought":
+			if data.get("item") is String and data.get("problem") is String:
+				buying.erase(data.item)
+				if data.problem:
+					notice.emit(data.problem.left(120))
+				wallet_changed.emit()
+		"wearing":
+			look = Protocol.clean_look(data.get("look"))
+			var refused := _strings(data.get("denied"))
+			if not refused.is_empty():
+				notice.emit("%d of these items are not in your online wardrobe." % refused.size())
+			look_changed.emit()
+		"recovery":
+			if data.get("code") is String:
+				recovery_code.emit(data.code.left(40))
+		"chat":
+			if _is_id(data.get("id")) and _is_name(data.get("name")) and data.get("text") is String and not muted.has(data.id):
+				history.append([data.id, data.name, data.text.left(160)])
+				if history.size() > HISTORY:
+					history.pop_front()
+				chat_line.emit(data.id, data.name, data.text.left(160))
+		"dm":
+			_direct(data)
+
+
+func _joined(data: Dictionary) -> void:
+	if connected or not data.get("token") is String or data.token.length() > 128 or not _is_id(data.get("id")):
+		return
+	if not Protocol.is_whole(data.get("version"), Protocol.VERSION, Protocol.VERSION):
+		leave()
+		notice.emit("This server runs an older version than your app.")
+		return
+	_token = data.token
+	id = data.id
+	_recover = ""
+	connected = true
+	_attempts = 0
+	var file := FileAccess.open(_path(), FileAccess.WRITE)
+	if file:
+		file.store_string(_token)
+		file.close()
+	else:
+		notice.emit("Online, but this guest could not be saved on the phone.")
+	link_changed.emit()
+
+
+func _tick(data: Dictionary) -> void:
+	var stamp: Variant = data.get("t")
+	if not _bounded(stamp, 1e12):
+		return
+	var changed := false
+	for gone in _strings(data.get("gone")):
+		changed = peers.erase(gone) or changed
+	var seen: Variant = data.get("seen")
+	if seen is Dictionary:
+		for key: Variant in seen:
+			var entry: Variant = seen[key]
+			if peers.size() >= 64 or not _is_id(key) or not entry is Dictionary or not _is_name(entry.get("name")):
+				continue
+			var value := Protocol.clean_look(entry.get("look"))
+			if not value.is_empty():
+				peers[key] = {"name": entry.name, "look": value}
+				changed = true
+	if changed:
+		roster_changed.emit()
+	var list := {}
+	var moved: Variant = data.get("p")
+	if moved is Dictionary:
+		for key: Variant in moved:
+			var row: Variant = moved[key]
+			if not peers.has(key) or not row is Array or row.size() != 6 or not row[4] is String:
+				continue
+			if row[4] and row[4] not in Protocol.ACTIONS:
+				row[4] = ""
+			if _bounded(row[0], 10000) and _bounded(row[1], 1000) and _bounded(row[2], 10000) and _bounded(row[3], 315) and _bounded(row[5], 1000):
+				list[key] = row
+	poses.emit(float(stamp), list)
+
+
+func _room(value: Variant) -> Dictionary:
+	if not value is Dictionary or not value.get("place") is String or not value.get("title") is String:
+		return {}
+	var result := {"place": value.place, "title": value.title.left(40), "copy": 1, "owner": "", "owner_name": "",
+		"access": "closed", "code": "", "layout": {}}
+	if Protocol.is_whole(value.get("copy"), 1, 10000):
+		result.copy = int(value.copy)
+	if _is_id(value.get("owner")):
+		result.owner = value.owner
+		if _is_name(value.get("owner_name")):
+			result.owner_name = value.owner_name
+		if value.get("access") in ["closed", "friends", "code"]:
+			result.access = value.access
+		if value.get("code") is String:
+			result.code = value.code.left(12)
+		if value.get("layout") is Dictionary:
+			result.layout = value.layout
+	if result.place != "home" and not Protocol.places().has(result.place):
+		return {}
+	return result
+
+
+func _contacts(data: Dictionary) -> void:
+	var list: Variant = data.get("contacts")
+	var others: Variant = data.get("blocked")
+	if not list is Dictionary or not others is Dictionary or list.size() > 64 or others.size() > 200:
+		return
+	var result := {}
+	for key: Variant in list:
+		var entry: Variant = list[key]
+		if not _is_id(key) or not entry is Dictionary or not _is_name(entry.get("name")):
+			continue
+		if entry.get("status") not in ["friend", "incoming", "outgoing"]:
+			continue
+		result[key] = {"name": entry.name, "status": entry.status, "online": entry.get("online") == true,
+			"place": str(entry.get("place")).left(40), "join": entry.get("join") == true, "home": entry.get("home") == true}
+	contacts = result
+	blocked = {}
+	for key: Variant in others:
+		if _is_id(key) and _is_name(others[key]):
+			blocked[key] = others[key]
+	for key: String in threads.keys():
+		if contacts.get(key, {}).get("status") != "friend":
+			threads.erase(key)
+			unread.erase(key)
+	contacts_changed.emit(contacts)
+
+
+func _direct(data: Dictionary) -> void:
+	var from: Variant = data.get("id")
+	if not _is_id(from) or contacts.get(from, {}).get("status") != "friend" or not data.get("text") is String or not data.get("outgoing") is bool:
+		return
+	if muted.has(from) and not data.outgoing:
+		return
+	var line: String = ("You" if data.outgoing else contacts[from].name) + ":  " + data.text.left(160)
+	if not threads.has(from):
+		threads[from] = []
+	threads[from].append(line)
+	if threads[from].size() > HISTORY:
+		threads[from].pop_front()
+	if not data.outgoing:
+		unread[from] = true
+	direct_line.emit(from, line)
+	if not data.outgoing and unread.has(from):
+		notice.emit("Message from " + contacts[from].name)
+
+
+func send_pose(pos: Vector3, yaw: float, action: String) -> void:
+	var now := Time.get_ticks_msec()
+	if not connected or room.is_empty() or now < _next_pose:
+		return
+	var pose := [snappedf(pos.x, .01), snappedf(pos.y, .01), snappedf(pos.z, .01), snappedf(wrapf(yaw, -PI, PI), .01), action]
+	if pose == _previous_pose and now < _resend_at:
+		return
+	# Keep the ten per second rhythm when a frame is a little late.
+	_next_pose = maxi(_next_pose + 100, now + 50)
+	_previous_pose = pose
+	_resend_at = now + 1000
+	_send({"type": "pose", "n": _entry, "t": now, "x": pose[0], "y": pose[1], "z": pose[2], "yaw": pose[3], "action": action})
 
 
 func _send(data: Dictionary) -> void:
 	if not connected or _peer.send_text(JSON.stringify(data)) != OK:
-		notice.emit("Offline. Join Downtown first.")
+		notice.emit("You are offline.")
 
 
 func say(message: String) -> void:
-	_send({"type":"say", "text":message.strip_edges()})
+	_send({"type": "say", "text": message})
 
 
-func block(id: String) -> void:
-	_send({"type":"block", "id":id})
+func whisper(target: String, message: String) -> void:
+	_send({"type": "dm", "id": target, "text": message})
 
 
-func report(id: String) -> void:
-	_send({"type":"report", "id":id})
+## befriend, unfriend, block, unblock, remove
+func about(kind: String, target: String) -> void:
+	_send({"type": kind, "id": target})
 
 
-func _valid_list(entries: Variant, poses: bool) -> bool:
-	if not entries is Dictionary or entries.size() > (31 if poses else 64):
-		return false
-	for id in entries:
-		if not id is String or id.length() != 16 or not _id_pattern.search(id):
-			return false
-		var item = entries[id]
-		if not item is Dictionary or not item.get("name") is String:
-			return false
-		if not _name_pattern.search(item.name) or item.name.contains("\n"):
-			return false
-		if poses:
-			if item.size() != 6 or item.get("action") not in ["", "wave", "dance"]:
-				return false
-			if not _bounded(item.get("x"), 14) or not _bounded(item.get("z"), 12):
-				return false
-			if not _bounded(item.get("yaw"), 3.142):
-				return false
-			if not item.get("look") is Dictionary or item.look.size() not in [5, 7]:
-				return false
-			if item.look.size() == 5:
-				item.look.merge({"eyes":0, "face":0})
-			for key in ["skin", "hair", "top", "bottom", "style", "eyes", "face"]:
-				var v = item.look.get(key)
-				if not _bounded(v, 3) or v < 0 or int(v) != v:
-					return false
-				item.look[key] = int(v)
-		else:
-			if item.size() != 3 or not item.get("online") is bool:
-				return false
-			if item.get("status") not in ["friend", "incoming", "outgoing"]:
-				return false
-	return true
+func report(target: String, reason: String) -> void:
+	_send({"type": "report", "id": target, "reason": reason})
 
 
-func _bounded(v: Variant, limit: float) -> bool:
-	return typeof(v) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(v)) and absf(float(v)) <= limit
+func enter(place: String) -> void:
+	_send({"type": "enter", "place": place})
 
 
-func befriend(id: String) -> void:
-	_send({"type":"befriend", "id":id})
+func visit(target: String, their_home := false) -> void:
+	_send({"type": "visit", "id": target, "home": their_home})
 
 
-func unfriend(id: String) -> void:
-	_send({"type":"unfriend", "id":id})
+func use_code(code: String) -> void:
+	_send({"type": "code", "code": code.left(32)})
 
 
-func whisper(id: String, text: String) -> void:
-	_send({"type":"dm", "id":id, "text":text.strip_edges()})
+func open_home(access: String) -> void:
+	_send({"type": "home", "access": access})
+
+
+func share_layout(layout: Dictionary) -> void:
+	_send({"type": "home", "layout": layout})
+
+
+func wear(value: Dictionary) -> void:
+	var wanted := value.duplicate(true)
+	for kind: String in wanted.wear:
+		wanted.wear[kind] = Protocol.filled(wanted.wear[kind])
+	_send({"type": "wear", "look": wanted})
+
+
+## One request id per intended purchase: pressing twice, or again after a lost
+## connection, can never pay twice.
+func buy(item: String, price: int) -> void:
+	if not buying.has(item):
+		buying[item] = Crypto.new().generate_random_bytes(16).hex_encode()
+	_send({"type": "buy", "item": item, "price": price, "request": buying[item]})
+
+
+func claim_bonus() -> void:
+	_send({"type": "bonus"})
+
+
+func new_recovery_code() -> void:
+	_send({"type": "recovery"})
+
+
+## Muting is a private choice on this phone; the other player is not told.
+func mute(target: String, on: bool) -> void:
+	if on:
+		muted[target] = true
+	else:
+		muted.erase(target)
+	_remember()
+
+
+func _is_id(value: Variant) -> bool:
+	return value is String and _id_pattern.search(value) != null
+
+
+func _is_name(value: Variant) -> bool:
+	return value is String and value.length() <= 20 and not value.contains("\n") and _name_pattern.search(value) != null
+
+
+func _strings(value: Variant) -> Array:
+	return value.filter(func(item: Variant) -> bool: return item is String and item.length() <= 40).slice(0, 1000) if value is Array else []
+
+
+func _bounded(value: Variant, limit: float) -> bool:
+	return typeof(value) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(value)) and absf(float(value)) <= limit

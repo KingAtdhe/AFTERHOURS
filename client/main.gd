@@ -26,14 +26,14 @@ var hud=preload("res://ui/hud.gd").new()
 var sheet=preload("res://ui/sheet.gd").new()
 var net=preload("res://net.gd").new()
 var social
+## Shared rooms, other players and the online look. See online/session.gd.
+var link=preload("res://online/session.gd").new()
 var stage:=Camera3D.new()
 var room
 var home:=false
 var screen:=""
 var action:=""
 var wave_time:=0.0
-var peers:={}
-var models:={}
 var turn:=0.0
 var nearby:=""
 var previous_hint:=""
@@ -51,15 +51,13 @@ func _ready():
 	add_child(hud)
 	add_child(sheet)
 	add_child(net)
-	net.link_changed.connect(_sync_avatar_model)
+	add_child(link)
+	link.setup(self)
 	avatar.wear(profile.worn)
 	avatar.dress_studio(profile.clothes)
 	_sync_avatar_model()
 	hud.command.connect(command)
 	net.notice.connect(sheet.flash)
-	net.snapshot.connect(_snapshot)
-	net.chat_line.connect(func(line):
-		if screen=="game": sheet.flash(line))
 	_travel("downtown")
 	command("menu")
 
@@ -69,8 +67,9 @@ func _quality():
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if profile.low else Viewport.MSAA_2X
 
 func _save():
-	if home:
+	if home and not room.has_meta("visited"):
 		profile.layout=room.save_layout()
+		link.share_home()
 	if not profile.save():
 		sheet.flash("Local save failed")
 
@@ -89,10 +88,11 @@ func _map():
 	atlas.closed.connect(_play)
 
 func _travel(destination:String):
+	if link.travel(destination):
+		return
 	sheet.toast.hide()
 	if room:
 		_save()
-		net.leave()
 		if district=="downtown":
 			hour=room.hour
 		room.free()
@@ -146,6 +146,10 @@ func command(id:String):
 		"map": _map()
 		"city","home": _travel("home" if id=="home" else "downtown")
 		"menu","wardrobe":
+			if id=="wardrobe" and net.connected:
+				command("online")
+				social.show_tab("Shop")
+				return
 			_pause(id)
 			action=""
 			turn=0
@@ -168,14 +172,10 @@ func command(id:String):
 			_pause(id)
 			_journal()
 		"online":
-			if home:
-				_pause("quests")
-				_journal()
-				return
 			_pause(id)
 			if not social:
 				social=load("res://ui/social.gd").new()
-			social.open(sheet,net,peers,_play,_spawn)
+			social.open(self)
 
 func _track():
 	nearby=""
@@ -197,6 +197,7 @@ func _track():
 		if nearby: hint=nearby+"   ·   Discovered"
 	var area:="Atelier 06  /  Home" if home else ("Downtown   ·   Online" if net.connected else "Downtown   ·   Solo")
 	if district=="coast": area="Coastline   ·   Solo"
+	if net.connected and net.room: area=link.title()
 	if previous_hint!=area+hint:
 		hud.status(area,hint)
 		previous_hint=area+hint
@@ -204,9 +205,10 @@ func _track():
 func _journal():
 	sheet.open("Atelier 06" if home else "City passport")
 	if home:
-		sheet.label("Your starter apartment")
+		sheet.label("You are visiting" if room.has_meta("visited") else "Your starter apartment")
 		sheet.button(sheet.column,"Relax on sofa",_sit)
-		sheet.button(sheet.column,"Arrange furniture",_edit,true)
+		if not room.has_meta("visited"):
+			sheet.button(sheet.column,"Arrange furniture",_edit,true)
 	else:
 		sheet.label("Visit each stop to collect its stamp.")
 		for place in stops:
@@ -310,9 +312,9 @@ func _focus_face(value:bool):
 	_wardrobe()
 
 func _sync_avatar_model():
-	# The existing server protocol only supports the modular look dictionary.
-	# Authored characters are limited to solo play until model IDs are synchronized.
-	var desired: String = "" if net.connected else profile.model_id
+	if net.connected:
+		return   # online/session.gd shows the appearance the server accepted
+	var desired: String = profile.model_id
 	if avatar.get_model()!=desired:
 		if not avatar.set_model(desired):
 			avatar.set_model("")
@@ -320,7 +322,7 @@ func _sync_avatar_model():
 		_wardrobe()
 
 func _select_model(id:String):
-	if id!="" and (net.connected or not avatar.model_available(id)):
+	if id!="" and not avatar.model_available(id):
 		sheet.flash("This character is unavailable")
 		return
 	if not avatar.set_model(id):
@@ -350,11 +352,10 @@ func _next_garment(slot:String):
 func _wardrobe():
 	sheet.open("Personal style")
 	var imported: String=avatar.get_model()
-	if not net.connected:
-		var model_row=sheet.row()
-		for choice in [["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]:
-			if avatar.model_available(choice[0]):
-				sheet.button(model_row,choice[1],_select_model.bind(choice[0]),imported==choice[0])
+	var model_row=sheet.row()
+	for choice in [["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]:
+		if avatar.model_available(choice[0]):
+			sheet.button(model_row,choice[1],_select_model.bind(choice[0]),imported==choice[0])
 	var extras=sheet.row()
 	for slot in Wearables.SLOTS:
 		var item:String=profile.worn[slot]
@@ -372,13 +373,10 @@ func _wardrobe():
 		else:
 			sheet.label("Studio character · fixed outfit")
 		sheet.label("Custom mode unlocks the editable face and hair.",16)
-		sheet.label("Studio characters are local-only for now.",16)
 		var imported_row=sheet.row()
 		sheet.button(imported_row,"Turn",func():turn+=PI/2)
 		sheet.button(imported_row,"Done",_play,true)
 		return
-	if net.connected and profile.model_id!="":
-		sheet.label("Online mode uses the customizable avatar.",16)
 	var tabs=sheet.row()
 	sheet.button(tabs,"Outfit",_focus_face.bind(false),not portrait)
 	sheet.button(tabs,"Face & hair",_focus_face.bind(true),portrait)
@@ -454,26 +452,6 @@ func _photo():
 	_play()
 	sheet.flash("Photo saved   /   Tap the location to view" if ok else "Photo could not be saved")
 
-func _snapshot(data:Dictionary):
-	peers=data
-	for id in models.keys():
-		if not peers.has(id):
-			models[id].queue_free()
-			models.erase(id)
-	for id in peers:
-		var p=peers[id]
-		if not models.has(id):
-			var model=Avatar.new()
-			add_child(model)
-			model.position=Vector3(p.x,0,p.z)
-			var tag:=Label3D.new()
-			tag.text=p.name+" · "+id.left(4)
-			tag.position.y=2.12
-			tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-			model.add_child(tag)
-			models[id]=model
-		models[id].dress(p.look)
-
 func _process(delta):
 	if screen=="game":
 		_track()
@@ -484,16 +462,7 @@ func _process(delta):
 	if screen!="sit":
 		avatar.rotation.y=PI+turn-0.18 if screen in ["wardrobe","menu"] else player.facing
 	avatar.animate(speed,action,delta)
-	if net.connected:
-		net.send_pose(player.position,player.facing,profile.look,action)
-	for id in models:
-		var m=models[id]
-		var p=peers[id]
-		var dest:=Vector3(p.x,0,p.z)
-		var gap:float=m.position.distance_to(dest)
-		m.position=m.position.lerp(dest,1.0-exp(-14*delta))
-		m.rotation.y=lerp_angle(m.rotation.y,p.yaw,1.0-exp(-15*delta))
-		m.animate(minf(gap*10,4.6),p.action,delta)
+	link.step()
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_PAUSED and room:

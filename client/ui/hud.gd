@@ -88,10 +88,9 @@ func show_screen(id: String) -> void:
 func status(location: String, hint: String) -> void:
 	_place.text = location
 	_hint.text = hint if not hint.is_empty() else "Discoveries"
-	_city.visible = ["apartment","home","loft","studio"].any(
+	_city.visible = ["my home","'s home","apartment","home","loft","studio"].any(
 		func(tag): return location.to_lower().contains(tag))
 	_home.visible = not _city.visible
-	_game.get_node("Online").visible = location.begins_with("Downtown")
 
 func _box(parent: Node, node: Control, rect: Rect2, anchor := Vector2.ZERO) -> void:
 	parent.add_child(node)

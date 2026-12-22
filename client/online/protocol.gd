@@ -53,11 +53,19 @@ static func catalogue() -> Dictionary:
 static func look_of(profile) -> Dictionary:
 	var colors: Variant = profile.get("colors")
 	return {"model": profile.model_id, "look": profile.look.duplicate(),
-		"wear": {"garments": _filled(profile.clothes), "accessories": _filled(profile.worn)},
+		"wear": {"garments": filled(profile.clothes), "accessories": filled(profile.worn)},
 		"colors": colors.duplicate() if colors is Dictionary else {}}
 
 
-static func _filled(slots: Dictionary) -> Dictionary:
+## The same with every slot present, for apply_look().
+static func look_of_dressed(profile) -> Dictionary:
+	var result := look_of(profile)
+	result.wear = {"garments": profile.clothes, "accessories": profile.worn}
+	return result
+
+
+## Without the empty slots, as the server expects it.
+static func filled(slots: Dictionary) -> Dictionary:
 	var result := {}
 	for slot: String in slots:
 		if slots[slot]:
@@ -94,9 +102,11 @@ static func is_whole(value: Variant, low: int, high: int) -> bool:
 	return typeof(value) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(value)) and float(value) == floorf(float(value)) and value >= low and value <= high
 
 
-## Show an appearance on any actor/local_avatar.gd.
-static func apply_look(avatar: Node3D, value: Dictionary) -> void:
-	avatar.dress(value.look)
+## Show an appearance on any actor/local_avatar.gd. light: skip building the modular
+## body when a Studio character covers it.
+static func apply_look(avatar: Node3D, value: Dictionary, light := false) -> void:
+	if not light or value.model not in ["female", "male"]:
+		avatar.dress(value.look)
 	if avatar.has_method("tint"):
 		avatar.call("tint", value.colors)
 	avatar.worn = Accessories.sanitize(value.wear.accessories)
