@@ -79,6 +79,7 @@ func _ready():
 	add_child(play)
 	_travel("downtown")
 	command("menu")
+	if OS.has_feature("probe"): add_child(load("res://probe/probe.gd").new()) # only in the test build
 
 func _quality():
 	Engine.max_fps=30 if profile.low else 60

@@ -1,0 +1,124 @@
+name: Android emulator
+# Builds a test APK (x86_64, with the probe) and plays it on virtual phones.
+# Nothing is released here. See docs/android.md.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Steps to run, comma separated (empty = all)
+        default: ''
+  push:
+    branches: [agent/android]
+permissions:
+  contents: read
+concurrency:
+  group: android-emulator-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GODOT_VERSION: '4.8-stable'
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache@v4
+        with:
+          path: client/.godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('client/assets/**', 'client/actor/*') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
+      - name: Install Android SDK
+        run: |
+          set -eu
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          manager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          yes | "$manager" --sdk_root="$sdk" "platform-tools" "platforms;android-36" "build-tools;36.1.0" > /dev/null
+      - name: Install Godot and templates
+        run: |
+          set -eu
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION"
+          curl -fsSL --retry 3 "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp
+          sudo install "/tmp/Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          curl -fsSL --retry 3 "$base/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.zip
+          unzip -q /tmp/templates.zip 'templates/android_*.apk' templates/version.txt -d /tmp
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv /tmp/templates "$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+      - name: Configure Android export
+        run: |
+          mkdir -p "$HOME/.android" "$HOME/.config/godot" build
+          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.8.tres"
+      - name: Export the test APK
+        run: |
+          godot --headless --path client --import
+          godot --headless --path client --export-debug "Android test" "$PWD/build/test.apk"
+          ls -l build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-apk
+          path: build/test.apk
+          retention-days: 3
+          compression-level: 0
+  play:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 30, width: 720, height: 1280, density: 320 }
+          - { api: 35, width: 720, height: 1600, density: 300 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-apk
+          path: build
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install the emulator
+        run: |
+          set -eu
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          tools="$(dirname "$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)")"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          image="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes | "$tools/sdkmanager" --sdk_root="$sdk" platform-tools emulator "$image" > /dev/null
+          echo no | "$tools/avdmanager" create avd -n phone -k "$image" --force
+          config="$(find "$HOME" -path '*phone.avd/config.ini' 2>/dev/null | head -1)"
+          printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.ramSize=4096\nhw.cpu.ncore=4\nhw.keyboard=no\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\ndisk.dataPartition.size=6G\nvm.heapSize=512\n' ${{ matrix.width }} ${{ matrix.height }} ${{ matrix.density }} >> "$config"
+      - name: Start the phone
+        run: |
+          mkdir -p out
+          nohup emulator -avd phone -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > out/emulator.txt 2>&1 &
+          adb wait-for-device
+          timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          sleep 15
+      - name: Start a room server for the online page
+        run: |
+          python3 -m pip install --break-system-packages -q -r server/requirements.txt
+          nohup env AFTERHOURS_PORT=8080 python3 server/main.py --db /tmp/rooms.sqlite3 > out/server.txt 2>&1 &
+      - name: Play
+        env:
+          ONLY: ${{ inputs.only }}
+        run: python3 tests/android_steps/run.py --apk build/test.apk --out out --server --only "$ONLY"
+      - name: Summary
+        if: always()
+        run: cat out/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: play-api${{ matrix.api }}
+          path: out
+          retention-days: 14
