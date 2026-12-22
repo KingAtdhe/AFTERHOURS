@@ -94,8 +94,8 @@ func unpack(data: Variant) -> void:
 	streak = clampi(_number(data.get("streak"), 0), 0, DAILY.size())
 	if data.get("last_day") is String and RegEx.create_from_string("^\\d{4}-\\d\\d-\\d\\d$").search(data.last_day):
 		last_day = data.last_day
-	owned = _set(data.get("owned"))
-	done = _set(data.get("done"))
+	owned = _ids(data.get("owned"))
+	done = _ids(data.get("done"))
 	stats = {}
 	if data.get("stats") is Dictionary:
 		for id: Variant in data.stats:
@@ -105,7 +105,7 @@ func unpack(data: Variant) -> void:
 static func _number(value: Variant, fallback: int) -> int:
 	return clampi(int(value), 0, 9_999_999) if typeof(value) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(value)) else fallback
 
-static func _set(value: Variant) -> Dictionary:
+static func _ids(value: Variant) -> Dictionary:
 	var result := {}
 	if value is Array:
 		for id: Variant in value.slice(0, 500):
