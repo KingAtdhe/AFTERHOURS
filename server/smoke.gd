@@ -230,8 +230,10 @@ func go() -> void:
 
 	# Solo Credits stand still, whatever happens here.
 	game.command("shop")
+	check(game.play.shop == null and game.social._tab == "Shop" and game.net.connected, "Shop opens the online shop")
+	game._play()
 	game.command("cafe")
-	check(game.screen == "game" and game.play._offers().is_empty(), "no solo shop or jobs online")
+	check(game.screen == "game" and game.play._offers().is_empty(), "no solo jobs online")
 	check(game.profile.life.buy("cap") != "", "solo Credits cannot be spent online")
 	game.profile.life.reward(500, 500)
 	game.player.position = game.SPOTS["Café Sol"] if one else Vector3(1.4, 0, 2.6)
@@ -328,6 +330,8 @@ func go() -> void:
 		check(game.profile.homes == mine, "my own home is untouched")
 		await until(func() -> bool: return person() != null, "meet again")
 	if one:
+		game._travel("roof")
+		await until(func() -> bool: return game.district == "roof" and game.net.room.place == "roof" and game.net.room.title == "Halcyon Roof", "up on Halcyon Roof")
 		game.command("city")
 		await until(func() -> bool: return game.district == "downtown" and person() != null, "meet again")
 		await create_timer(2).timeout

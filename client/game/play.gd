@@ -132,8 +132,11 @@ func _levelled(level: int) -> void:
 func command(id: String) -> bool:
 	if id not in ["shop", "cafe", "delivery", "dance_job"]:
 		return false
-	if not solo() and id in ["shop", "cafe", "delivery"]:
-		main.sheet.flash("Shop and jobs are part of solo play")
+	if not solo() and id == "shop":
+		main.command("wardrobe")   # the online shop
+		return true
+	if not solo() and id in ["cafe", "delivery"]:
+		main.sheet.flash("Jobs are part of solo play")
 		return true
 	match id:
 		"shop": open_shop()
