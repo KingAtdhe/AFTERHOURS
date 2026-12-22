@@ -32,6 +32,7 @@ var _panned := false
 func _ready() -> void:
 	layer = 9
 	var touch := Control.new()
+	touch.set_meta("bleed",true)
 	touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch.gui_input.connect(_gesture)
 	add_child(touch)

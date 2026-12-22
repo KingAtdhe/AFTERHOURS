@@ -170,7 +170,7 @@ func _process(delta: float) -> void:
 	if seat >= 0 and game.screen != "sit":
 		residents.taken.erase(seat)
 		seat = -1
-	residents.limit = 3 if game.profile.low else 5
+	residents.limit = game.quality.people()
 	if residents.tags != (game.screen == "game"):
 		residents.tags = game.screen == "game"
 		residents._rank = 0.0

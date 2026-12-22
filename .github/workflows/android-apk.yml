@@ -38,9 +38,14 @@ jobs:
           mkdir -p "$HOME/.local/share/godot/export_templates"
           mv templates "$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
       - name: Configure Android export
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
         run: |
           mkdir -p "$HOME/.android" "$HOME/.config/godot" build
-          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          # The same key every time lets players update without losing their save (docs/android.md).
+          if [ -n "$KEYSTORE" ]; then printf '%s' "$KEYSTORE" | base64 -d > "$HOME/.android/debug.keystore"
+          else echo "::warning::No ANDROID_DEBUG_KEYSTORE secret: this APK cannot update an installed one"; fi
+          test -s "$HOME/.android/debug.keystore" || keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.8.tres"
       - name: Run the full test suite
         run: |
@@ -49,7 +54,9 @@ jobs:
       - name: Export and verify APK
         run: |
           godot --headless --path client --import
-          godot --headless --path client --export-debug Android "$PWD/build/AFTERHOURS.apk"
+          godot --headless --path client --export-debug Android "$PWD/build/large.apk"
+          KEYSTORE_PASSWORD=android python3 tools/shrink_apk.py build/large.apk build/AFTERHOURS.apk --build-tools "$ANDROID_HOME/build-tools/36.1.0" --keystore "$HOME/.android/debug.keystore"
+          if unzip -l build/AFTERHOURS.apk | grep -q 'assets/probe'; then echo "::error::the probe is in the player's APK"; exit 1; fi
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose build/AFTERHOURS.apk
       - uses: actions/upload-artifact@v4
         with:

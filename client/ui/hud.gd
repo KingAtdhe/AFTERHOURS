@@ -95,6 +95,7 @@ func _ready() -> void:
 		add_child(root)
 		root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_menu.set_meta("bleed",true)    # its shade reaches the edge of the glass
 	_build_menu()
 	_build_game()
 	_build_picture()
@@ -124,6 +125,7 @@ func _build_picture() -> void:
 		if button is Button:
 			bake(button,[_place,_hint])
 	get_viewport().size_changed.connect(_fit_picture)
+	_game.resized.connect(_fit_picture)
 	_fit_picture()
 
 ## Moves a button's plate and still children into the picture. `live` stays.
@@ -151,15 +153,16 @@ func _pressed() -> StyleBoxFlat:
 
 func _fit_picture() -> void:
 	var logical := get_viewport().get_visible_rect().size
+	var inner := _game.size    # narrower than the glass beside a camera hole
 	var pixels := Vector2(get_window().size)
 	if logical.x < 1 or pixels.x < 1:
 		return
 	_picture.size = Vector2i(pixels)
 	_picture.size_2d_override = Vector2i(logical)
-	_art.size = logical
+	_art.size = inner
 	var scale_by := pixels/logical
 	for i in 2:
-		var area: Rect2 = [Rect2(0,0,logical.x,96),Rect2(logical.x-132,96,132,logical.y-96)][i]
+		var area: Rect2 = [Rect2(0,0,inner.x,96),Rect2(inner.x-132,96,132,inner.y-96)][i]
 		_pieces[i].texture.region = Rect2(area.position*scale_by,area.size*scale_by)
 		_pieces[i].position = area.position
 		_pieces[i].size = area.size
