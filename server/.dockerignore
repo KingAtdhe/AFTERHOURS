@@ -1,0 +1,7 @@
+*
+!*.py
+!requirements.txt
+!catalogue.json
+!blocked_words.txt
+test_*.py
+load.py

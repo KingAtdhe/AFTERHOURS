@@ -244,6 +244,19 @@ func _entry(parent: Control, title: String, detail: String, color := MUTED) -> H
 	return row
 
 
+func _field(parent: Control, value: String, hint: String, limit: int) -> LineEdit:
+	var field: LineEdit = _ui.field(parent, value, hint, limit)
+	field.custom_minimum_size.y = 56
+	var plate: StyleBoxFlat = _ui.plate(Color("1d2130"))
+	plate.set_border_width_all(1)
+	plate.border_color = Color(IVORY, .28)
+	field.add_theme_stylebox_override("normal", plate)
+	var lit: StyleBoxFlat = plate.duplicate()
+	lit.border_color = _ui.LIME
+	field.add_theme_stylebox_override("focus", lit)
+	return field
+
+
 # Join
 
 func _join_page() -> void:
@@ -251,18 +264,18 @@ func _join_page() -> void:
 	var name_field: LineEdit
 	_note("Meet other players in the same places. Use a nickname, and never share your real name, address, school or phone number.")
 	_text(_body, "Nickname", 16, MUTED)
-	name_field = _ui.field(_body, _net.nickname, "2 to 20 letters or digits", 20)
+	name_field = _field(_body, _net.nickname, "2 to 20 letters or digits", 20)
 	var address: LineEdit
 	if Protocol.DEFAULT_SERVER.is_empty() or _other_server:
 		_text(_body, "Server address", 16, MUTED)
-		address = _ui.field(_body, known, "wss://", 180)
+		address = _field(_body, known, "wss://", 180)
 		address.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
 		if Protocol.DEFAULT_SERVER.is_empty():
 			_note("There is no public AFTERHOURS server yet. Enter the address of a server run by someone you trust.")
 	var code: LineEdit
 	if _recovering:
 		_text(_body, "Recovery code from your other phone", 16, MUTED)
-		code = _ui.field(_body, "", "XXXXX-XXXXX-XXXXX-XXXXX", 40)
+		code = _field(_body, "", "XXXXX-XXXXX-XXXXX-XXXXX", 40)
 		_note("The other phone is signed out when this code is used.")
 	var age: Button = _ui.button(_body, "", func() -> void: pass, _age)
 	var label := func() -> void: age.text = ("I am %d or older   ✓" if _age else "Tap to confirm: I am %d or older") % Protocol.MINIMUM_AGE
@@ -318,8 +331,7 @@ func _write_area(send: Callable) -> void:
 	_log.add_theme_color_override("default_color", IVORY)
 	_body.add_child(_log)
 	var row := _line(_body)
-	_message = _ui.field(row, "", "Say something", 160)
-	_message.custom_minimum_size.y = 56
+	_message = _field(row, "", "Say something", 160)
 	_message.keep_editing_on_text_submit = true
 	var submit := func(_text_value := "") -> void:
 		if _message and _message.text.strip_edges():
@@ -481,8 +493,7 @@ func _places_page() -> void:
 	_note("Closing the home sends every visitor back to Downtown. It also closes when you go offline.", list)
 	_text(list, "Visit with an invite code", 17, _ui.LIME)
 	var line := _line(list)
-	var field: LineEdit = _ui.field(line, "", "XXXX-XXXX", 12)
-	field.custom_minimum_size.y = 56
+	var field: LineEdit = _field(line, "", "XXXX-XXXX", 12)
 	_small(_ui.button(line, "Visit", func() -> void:
 		field.release_focus()
 		if field.text.strip_edges():

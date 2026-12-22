@@ -348,7 +348,10 @@ func _place_bubbles() -> void:
 	if not camera:
 		return
 	var screen := get_viewport().get_visible_rect().size
-	for id: String in _bubbles.keys():
+	var shown: Array[Rect2] = []
+	var order := _bubbles.keys()
+	order.sort()   # "" comes first: the own bubble keeps its place, others move up
+	for id: String in order:
 		var bubble: Dictionary = _bubbles[id]
 		var node: Node3D = own_anchor if id.is_empty() else people[id].root if people.has(id) else null
 		if not node or Time.get_ticks_msec() > bubble.until:
@@ -359,4 +362,9 @@ func _place_bubbles() -> void:
 		panel.visible = not camera.is_position_behind(head) and camera.global_position.distance_to(head) < 25.0
 		if panel.visible:
 			var at := camera.unproject_position(head)
-			panel.position = Vector2(clampf(at.x - panel.size.x * .5, 8, screen.x - panel.size.x - 8), clampf(at.y - panel.size.y, 96, screen.y - panel.size.y - 8))
+			var box := Rect2(Vector2(clampf(at.x - panel.size.x * .5, 8, screen.x - panel.size.x - 8), clampf(at.y - panel.size.y, 8, screen.y - panel.size.y - 8)), panel.size)
+			for other in shown:
+				if box.intersects(other):
+					box.position.y = other.position.y - box.size.y - 6
+			panel.position = box.position
+			shown.append(box)

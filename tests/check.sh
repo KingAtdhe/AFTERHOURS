@@ -17,5 +17,7 @@ for script in control/test_player.gd world/test_city.gd ../tests/coast.gd ../tes
   if grep -q 'ERROR:' "$XDG_DATA_HOME/output.log"; then exit 1; fi
 done
 grep -q 'SESSION PASS' "$XDG_DATA_HOME/output.log"
+timeout 45 godot --headless --path client -s ../tools/export_catalogue.gd -- --check
 python server/test_room.py -v
+python server/load.py --seconds 8
 python -m unittest -v server.test_economy

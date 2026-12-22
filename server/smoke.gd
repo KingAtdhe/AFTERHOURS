@@ -1,6 +1,7 @@
 extends SceneTree
 ## One of two complete games that meet on a test server. Run by test_room.py with
-## TEST_ROOM (address) and TEST_ROLE (one or two). Set SHOTS to a folder to save pictures.
+## TEST_ROOM (address) and TEST_ROLE (one or two). For pictures, run with a
+## display, SHOTS=folder and SHOT_NAMES=street,sofa (few: drawing in software stalls the game).
 var game
 var role := OS.get_environment("TEST_ROLE")
 var shots := OS.get_environment("SHOTS")
@@ -27,7 +28,7 @@ func process_mode_stop() -> void:
 
 
 func until(test: Callable, what: String, seconds := 25.0) -> void:
-	var end := Time.get_ticks_msec() + seconds * 1000
+	var end := Time.get_ticks_msec() + seconds * (4000 if shots else 1000)
 	while not test.call():
 		if Time.get_ticks_msec() > end:
 			check(false, "timed out: " + what)
@@ -37,11 +38,14 @@ func until(test: Callable, what: String, seconds := 25.0) -> void:
 
 
 func shot(name: String) -> void:
-	if shots:
-		for i in 20:
-			await process_frame
+	if shots and name in OS.get_environment("SHOT_NAMES").split(","):
+		for bubble: Dictionary in game.link.crowd._bubbles.values():
+			bubble.until += 60000   # the first drawn frame takes longer than a bubble lasts
+		RenderingServer.render_loop_enabled = true
+		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(shots.path_join(role + "-" + name + ".png"))
+		RenderingServer.render_loop_enabled = false
 
 
 func buttons() -> Dictionary:
@@ -75,6 +79,8 @@ func heard(word: String) -> void:
 
 func go() -> void:
 	var one := role == "one"
+	# Software rendering takes seconds per frame: draw only while taking a picture.
+	RenderingServer.render_loop_enabled = shots.is_empty()
 	game = load("res://main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
@@ -168,8 +174,9 @@ func go() -> void:
 			since = now
 			frames += 1
 		print("run: speed error %.2f m/s, extra step %.3f m, %d frames" % [worst, jump, frames])
-		check(worst < .75 and jump < .25, "steady speed and no jumps")
-		check(person().avatar._imported.active_role() == "run", "with the running animation")
+		if shots.is_empty():
+			check(worst < .75 and jump < .25, "steady speed and no jumps")
+			check(person().avatar._imported.active_role() == "run", "with the running animation")
 		await shot("run")
 	else:
 		game.player.position = Vector3(0, 0, 6.4)   # where the circle begins
@@ -184,10 +191,22 @@ func go() -> void:
 	else:
 		game.player.position = Vector3(1.4, 0, 2.6)
 		game.player.facing = PI * .85
+		game.player._orbit_yaw = PI * .85
 		say("Nice hoodie!")
-	await until(func() -> bool: return talk.size() >= 5 or talk.any(func(line: Array) -> bool: return line[0] == other and line[1].length() > 9), "a sentence arrives")
+	await until(func() -> bool: return talk.any(func(line: Array) -> bool: return line[0] == other and line[1].length() > 9), "a sentence arrives")
 	check(game.link.crowd._bubbles.has(other), "it shows above the head")
+	await create_timer(1.0).timeout
 	await shot("street")
+
+	# A dropped connection comes back by itself, as the same player.
+	if not one:
+		game.net._peer.close()
+		await until(func() -> bool: return not game.net.connected, "connection lost")
+	else:
+		await until(func() -> bool: return person() == null, "Remy's connection is lost")
+	await until(func() -> bool: return game.net.connected and person() and person().dressed, "together again")
+	say("back")
+	await heard("back")
 
 	# Friends, private messages, and a home that only opens when its owner says so.
 	await press_social("People")
@@ -197,6 +216,10 @@ func go() -> void:
 		await press("Accept")
 	await until(func() -> bool: return game.net.contacts.get(other, {}).get("status") == "friend", "friends")
 	await shot("people")
+	if not one:
+		await press("Chat")
+		await shot("chat")
+	await create_timer(6).timeout   # the server allows four messages in eight seconds
 	game.net.whisper(other, "Only for you")
 	await until(func() -> bool: return game.net.threads.get(other, []).size() == 2, "private messages both ways")
 	game._play()

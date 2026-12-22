@@ -1,0 +1,6 @@
+{$DOMAIN} {
+	reverse_proxy game:8765 {
+		# The address limits count this value, so do not accept one from the client.
+		header_up X-Forwarded-For {remote_host}
+	}
+}
