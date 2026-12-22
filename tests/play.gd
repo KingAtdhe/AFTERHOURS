@@ -354,7 +354,7 @@ func session() -> void:
 	shop.select("long_coat")
 	shop._refresh()
 	check(shop._buy.disabled and not life.owns("long_coat"), "locked items cannot be bought")
-	life.xp = Balance.needed(3)
+	life.xp = Balance.needed(int(load("res://actor/garments.gd").ITEMS.long_coat.level))
 	life.changed.emit()
 	check(not shop._buy.disabled, "the lock opens with the level")
 	life.credits = 260

@@ -113,13 +113,15 @@ class Catalogue:
         """(accepted layout, refused ids). Bounded, but free of any one furniture format:
         {"v": 1..99, "data": [entry, ...]} or {"v": .., "data": {"name": scalar or [entry, ...]}}.
         An entry holds numbers, flags and ids. Entries naming an item that is not
-        in the catalogue, or not owned here, are left out."""
+        in the catalogue, or not owned here, are left out; the first of each starter
+        piece needs no purchase."""
         if not isinstance(data, dict) or set(data) != {"v", "data"}:
             raise ValueError("Invalid layout")
         if len(encode(data).encode()) > LAYOUT_BYTES:
             raise ValueError("Layout too large")
         denied = []
         count = 0
+        free = {key for key, item in self.items.items() if item.get("starter")} - set(owned)
 
         def scalar(value):
             if isinstance(value, bool):
@@ -149,7 +151,9 @@ class Catalogue:
             for item in named:
                 if not isinstance(item, str):
                     raise ValueError("Invalid furniture")
-                if not self.usable(item, owned):
+                if item in free:
+                    free.discard(item)  # every home comes with one of these
+                elif not self.usable(item, owned):
                     denied.append(item)
                     return False
             return True

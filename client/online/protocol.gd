@@ -11,7 +11,7 @@ const MODELS := ["", "female", "male", "street"]
 const ACTIONS := ["wave", "dance", "sit"]
 ## x0, z0, x1, z1 of the walkable ground. A map place without an entry gets OPEN.
 const OPEN := [-60, -60, 60, 60]
-const BOUNDS := {"downtown": [-20, -24, 20, 16], "coast": [-20, -13, 20, 15], "home": [-16, -16, 16, 20]}
+const BOUNDS := {"downtown": [-20, -24, 20, 16], "coast": [-20, -36, 20, 16], "roof": [-14, -12, 14, 13], "home": [-16, -16, 16, 20]}
 const QUICK := ["Hi!", "Follow me", "Nice outfit!", "Want to dance?", "See you later"]
 const LOOK_KEYS := ["skin", "style", "hair", "top", "bottom", "eyes", "face"]
 const Garments := preload("res://actor/garments.gd")
@@ -37,7 +37,7 @@ static func catalogue() -> Dictionary:
 		var kind := {}
 		for id: String in entries:
 			var entry := {"price": int(entries[id].get("price", 0))}
-			for key: String in ["slot", "for"]:
+			for key: String in ["slot", "for", "starter"]:
 				if entries[id].has(key):
 					entry[key] = entries[id][key]
 			kind[id] = entry

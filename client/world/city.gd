@@ -297,7 +297,7 @@ func hangouts() -> Array:
 		return {"at":Vector3(x,0,z),"yaw":yaw,"act":act,"tag":tag}
 	var result := [
 		side.call(-2.6,-.6,-1.2,"idle","plaza"),side.call(2.5,-3.7,.9,"idle","plaza"),side.call(-11.6,8.2,PI*.8,"idle","pier"),
-		side.call(-12.4,3.6,1.57,"idle","pier"),side.call(9.0,3.1,-1.57,"idle","plaza"),side.call(3.0,9.2,.4,"idle","plaza"),
+		side.call(-12.4,3.6,1.57,"idle","pier"),side.call(7.7,5.6,-1.2,"idle","plaza"),side.call(3.0,9.2,.4,"idle","plaza"),
 		side.call(-10.6,-14.1,.1,"idle","cafe"),side.call(-8.7,-14.1,0.0,"idle","cafe"),
 		side.call(8.2,-14.4,0.0,"idle","luma"),side.call(10.4,-12.9,-1.57,"idle","luma"),
 		side.call(-.5,-16.7,PI,"dance","club"),side.call(1.3,-17.3,2.6,"dance","club"),side.call(.3,-18.5,-2.8,"dance","club"),side.call(1.7,-19.0,2.2,"dance","club")]

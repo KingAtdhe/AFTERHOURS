@@ -47,13 +47,14 @@ func setup(level: int, courier: CharacterBody3D, known_places: Dictionary, dice_
 
 ## Every spot on foot from here, found with the courier's own body size. Cells are
 ## smaller than the body, so the search cannot step through a wall.
-static func reachable(space: PhysicsDirectSpaceState3D, from: Vector3, skip: Array[RID], radius := 24.0) -> Dictionary:
+static func reachable(space: PhysicsDirectSpaceState3D, from: Vector3, skip: Array[RID], radius := 26.0) -> Dictionary:
 	var body := CapsuleShape3D.new()
 	body.radius = 0.42
 	body.height = 1.6
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = body
 	query.exclude = skip
+	query.collision_mask = 1  # residents (layer 2) walk on; they are not walls
 	var origin := Vector2i(roundi(from.x / CELL), roundi(from.z / CELL))
 	var found := {origin: 0}
 	var line := [origin]
@@ -71,6 +72,7 @@ static func reachable(space: PhysicsDirectSpaceState3D, from: Vector3, skip: Arr
 				continue
 			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 0.4)
 			ray.exclude = skip
+			ray.collision_mask = 1
 			if space.intersect_ray(ray).is_empty():
 				continue
 			found[next] = found[cell] + 1

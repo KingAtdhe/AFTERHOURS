@@ -229,7 +229,7 @@ func go() -> void:
 		var layout: Array = game.room.save_layout()
 		game.command("quests")
 		game._edit()
-		game._place("E")
+		check(game.room.move_item(1, 0), "the sofa can move")
 		check(game.room.save_layout() != layout, "moved the sofa")
 		game._play()
 		await press_social("Places")

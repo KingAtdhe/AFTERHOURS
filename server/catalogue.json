@@ -8,9 +8,9 @@
     "coast": {
       "bounds": [
         -20,
-        -13,
+        -36,
         20,
-        15
+        16
       ],
       "title": "Coastline"
     },
@@ -25,10 +25,10 @@
     },
     "roof": {
       "bounds": [
-        -60,
-        -60,
-        60,
-        60
+        -14,
+        -12,
+        14,
+        13
       ],
       "title": "Halcyon Roof"
     }
@@ -92,16 +92,19 @@
         "price": 220
       },
       "art_cafe": {
-        "price": 70
+        "price": 70,
+        "starter": true
       },
       "art_citrus": {
         "price": 180
       },
       "art_club": {
-        "price": 70
+        "price": 70,
+        "starter": true
       },
       "art_luma": {
-        "price": 70
+        "price": 70,
+        "starter": true
       },
       "art_paper": {
         "price": 200
@@ -110,13 +113,15 @@
         "price": 980
       },
       "bed_platform": {
-        "price": 780
+        "price": 780,
+        "starter": true
       },
       "bed_platform_dusk": {
         "price": 880
       },
       "books_stack": {
-        "price": 30
+        "price": 30,
+        "starter": true
       },
       "bookshelf": {
         "price": 380
@@ -131,7 +136,8 @@
         "price": 360
       },
       "console_record": {
-        "price": 440
+        "price": 440,
+        "starter": true
       },
       "daybed_oak": {
         "price": 460
@@ -170,7 +176,8 @@
         "price": 330
       },
       "lamp_reading": {
-        "price": 160
+        "price": 160,
+        "starter": true
       },
       "lamp_table": {
         "price": 90
@@ -194,7 +201,8 @@
         "price": 290
       },
       "plant_paradise": {
-        "price": 180
+        "price": 180,
+        "starter": true
       },
       "plant_pot": {
         "price": 60
@@ -212,13 +220,15 @@
         "price": 260
       },
       "rug_loom": {
-        "price": 190
+        "price": 190,
+        "starter": true
       },
       "shelf_wall": {
         "price": 170
       },
       "sofa_cloud": {
-        "price": 520
+        "price": 520,
+        "starter": true
       },
       "sofa_cloud_dusk": {
         "price": 620
@@ -227,7 +237,8 @@
         "price": 150
       },
       "table_coffee": {
-        "price": 240
+        "price": 240,
+        "starter": true
       },
       "table_dining": {
         "price": 420
