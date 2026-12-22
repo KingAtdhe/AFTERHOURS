@@ -45,17 +45,37 @@
         "price": 130,
         "slot": "back"
       },
+      "beanie": {
+        "price": 40,
+        "slot": "head"
+      },
       "cap": {
         "price": 50,
         "slot": "head"
+      },
+      "crossbody_bag": {
+        "price": 210,
+        "slot": "back"
       },
       "headphones": {
         "price": 180,
         "slot": "head"
       },
+      "necklace": {
+        "price": 90,
+        "slot": "neck"
+      },
+      "round_glasses": {
+        "price": 45,
+        "slot": "eyes"
+      },
       "sunglasses": {
         "price": 60,
         "slot": "eyes"
+      },
+      "watch": {
+        "price": 240,
+        "slot": "wrist"
       }
     },
     "furniture": {
@@ -252,42 +272,96 @@
     "garments": {
       "biker_jacket": {
         "for": [
-          "female"
+          "female",
+          "male"
         ],
         "price": 320,
         "slot": "top"
       },
+      "blazer": {
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 420,
+        "slot": "top"
+      },
       "cargo_trousers": {
         "for": [
-          "female"
+          "female",
+          "male"
         ],
         "price": 150,
         "slot": "bottom"
       },
+      "denim_jacket": {
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 260,
+        "slot": "top"
+      },
       "hoodie": {
         "for": [
-          "female"
+          "female",
+          "male"
         ],
         "price": 140,
         "slot": "top"
       },
+      "joggers": {
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 90,
+        "slot": "bottom"
+      },
       "knit_sweater": {
         "for": [
-          "female"
+          "female",
+          "male"
         ],
         "price": 160,
         "slot": "top"
       },
       "long_coat": {
         "for": [
-          "female"
+          "female",
+          "male"
         ],
         "price": 380,
         "slot": "top"
       },
+      "oxford_shirt": {
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 110,
+        "slot": "top"
+      },
+      "straight_jeans": {
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 140,
+        "slot": "bottom"
+      },
+      "varsity_jacket": {
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 340,
+        "slot": "top"
+      },
       "wide_trousers": {
         "for": [
-          "female"
+          "female",
+          "male"
         ],
         "price": 120,
         "slot": "bottom"

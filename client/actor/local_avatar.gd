@@ -15,6 +15,8 @@ func model_available(id: String) -> bool:
 	return id in ["", "street"] or imported_model_available(id)
 
 func set_model(id: String) -> bool:
+	_drapes = []
+	_bag = null
 	if id != "street" and not set_imported_model(id):
 		return false
 	if id == "street":
@@ -36,9 +38,25 @@ const Garments = preload("res://actor/garments.gd")
 var worn := Accessories.EMPTY.duplicate()
 var clothes := Garments.EMPTY.duplicate()
 
-func dress_studio(items: Dictionary) -> void:
+## Colour per garment id, and "hair". Called without dyes the colours stay.
+var dyes := {}
+## Garments with a seated shape, and how far that shape is blended in.
+var _drapes: Array = []
+var _lap := 0.0
+var _bag: Node3D
+
+func dress_studio(items: Dictionary, colors: Variant = null) -> void:
 	clothes = Garments.sanitize(items)
+	if colors != null:
+		dyes = Garments.sanitize_dyes(colors)
 	_apply_worn()
+
+## A new look builds a new body, which needs its accessories again.
+func dress(look: Dictionary) -> void:
+	var before := _rig
+	super.dress(look)
+	if _rig != before:
+		_apply_worn()
 
 func wear(items: Dictionary) -> void:
 	worn = Accessories.sanitize(items)
@@ -57,9 +75,14 @@ func _apply_worn() -> void:
 		rig = skeleton
 	elif not id.is_empty():
 		rig = _imported.find_children("*","Skeleton3D",true,false)[0]
+	_drapes = []
 	if id in ["female","male"]:
-		Garments.apply(_imported,id,clothes)
+		_drapes = Garments.apply(_imported,id,clothes,dyes)
 	Accessories.apply(self,rig,id,worn)
+	_bag = null
+	for held in rig.find_children("Worn_*","BoneAttachment3D",false,false):
+		if held.has_meta("rest"):
+			_bag = held
 
 func set_street(enabled: bool) -> void:
 	if enabled and not street:
@@ -132,6 +155,12 @@ func _leg_pose(suffix: String, side: float, hip_y: float, shift: float, target: 
 
 func animate(speed: float, action: String, delta: float) -> void:
 	super.animate(speed,action,delta)
+	if _bag or not _drapes.is_empty():
+		_lap = move_toward(_lap,float(action == "sit" and speed <= 0.15),delta/0.35)
+		for cloth: MeshInstance3D in _drapes:
+			cloth.set_blend_shape_value(0,smoothstep(0.0,1.0,_lap))
+		if _bag:
+			Accessories.lift_bag(_bag,smoothstep(0.0,1.0,_lap))
 	if not street or not street.visible:
 		return
 	_rig.hide()

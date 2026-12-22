@@ -11,39 +11,18 @@ func _run() -> void:
 	var actor := preload("res://actor/local_avatar.gd").new()
 	root.add_child(actor)
 	actor.dress({})
-	if not actor.set_model("female"):
-		return _fail("The Studio woman is missing")
-	var body := _body(actor)
-	var whole := body.mesh
-	var full: int = whole.get_faces().size()/3
-	for id: String in Garments.ITEMS:
-		actor.dress_studio({Garments.ITEMS[id].slot:id})
-		var on: Array = _garments(actor)
-		if on.size() != 1 or on[0].skeleton != body.skeleton or on[0].skin.get_bind_count() == 0:
-			return _fail(id+" is not on the character's skeleton")
-		var hidden: int = full-body.mesh.get_faces().size()/3
-		if hidden < 2000 or hidden > full*.85:
-			return _fail("%s hides %d of %d body triangles"%[id,hidden,full])
-		if _arms(body.mesh,.40) != _arms(whole,.40):
-			return _fail(id+" cuts into the hands")
-		var triangles: int = on[0].mesh.get_faces().size()/3
-		if triangles > 8000:
-			return _fail("%s has %d triangles"%[id,triangles])
-	actor.dress_studio({"bottom":"wide_trousers"})
-	if _arms(body.mesh) != _arms(whole):
-		return _fail("Trousers cut into the arms")
-	actor.dress_studio({"top":"biker_jacket","bottom":"wide_trousers"})
-	if _garments(actor).size() != 2:
-		return _fail("Full outfit is incomplete")
-	for top: String in Garments.choices("top","female"):
-		for bottom: String in Garments.choices("bottom","female"):
-			actor.dress_studio({"top":top,"bottom":bottom})
-			if _garments(actor).size() != int(top != "")+int(bottom != ""):
-				return _fail("%s with %s is incomplete"%[top,bottom])
+	for model: String in ["female","male"]:
+		if not await _wardrobe(actor,model):
+			return
+	actor.set_model("female")
+	var full: int = _body(actor).get_meta("whole").get_faces().size()/3
 	actor.dress_studio({"top":"biker_jacket","bottom":"wide_trousers"})
 	actor.set_model("male")
-	if not _garments(actor).is_empty():
-		return _fail("The man was given the woman's clothes")
+	for cloth: MeshInstance3D in _garments(actor):
+		if not cloth.mesh.resource_path.contains("male_") and cloth.skeleton != _body(actor).skeleton:
+			return _fail("The man was given the woman's clothes")
+	if _garments(actor).size() != 2:
+		return _fail("The outfit did not follow to the man")
 	actor.set_model("female")
 	if _garments(actor).size() != 2:
 		return _fail("The outfit was lost after switching character")
@@ -52,18 +31,113 @@ func _run() -> void:
 		return _fail("The original outfit did not come back")
 	if Garments.sanitize({"top":"wide_trousers","bottom":4}) != Garments.EMPTY:
 		return _fail("Invalid clothes were accepted")
+	if Garments.sanitize_dyes({"hoodie":"Rust","hair":"Copper","cap":"Rust","long_coat":"Rust","blazer":7,3:"Black"}) != {"hoodie":"Rust","hair":"Copper"}:
+		return _fail("Invalid colours were accepted")
 	var saved := Profile.new()
 	saved.clothes.top = "biker_jacket"
+	saved.dyes = {"biker_jacket":"Cognac","hair":"Teal"}
+	saved.looks = [Profile.clean_look({"model":"male","clothes":{"top":"blazer"},"worn":{"wrist":"watch"},"dyes":{"blazer":"Black"}})]
 	if not saved.save():
 		return _fail("Could not save")
 	var again := Profile.new()
 	again.restore()
 	for path in [Profile.FILE,Profile.FILE+".old"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if again.dyes != saved.dyes or again.looks != saved.looks:
+		return _fail("Colours or outfits were not saved")
+	if not Profile.clean_look({"model":"../x"}).is_empty() or not Profile.clean_look("x").is_empty():
+		return _fail("An invalid outfit was accepted")
 	if again.clothes != saved.clothes:
 		return _fail("Clothes were not saved")
 	print("Garments passed")
 	quit()
+
+## Every garment on one character: right skeleton, sensible cover, bare hands,
+## working colours, a seated shape where there should be one, and all pairs.
+func _wardrobe(actor: Node3D, model: String) -> bool:
+	if not actor.set_model(model):
+		_fail("Missing character "+model)
+		return false
+	actor.dress_studio({},{})
+	var body := _body(actor)
+	var whole := body.mesh
+	var full: int = whole.get_faces().size()/3
+	var hands := _arms(whole,.40)
+	for id: String in Garments.ITEMS:
+		var item: Dictionary = Garments.ITEMS[id]
+		if model not in item["for"]:
+			continue
+		actor.dress_studio({item.slot:id})
+		var on: Array = _garments(actor)
+		if on.size() != 1 or on[0].skeleton != body.skeleton or on[0].skin.get_bind_count() == 0:
+			_fail(id+" is not on the character's skeleton")
+			return false
+		var hidden: int = full-body.mesh.get_faces().size()/3
+		if hidden < 2000 or hidden > full*.85:
+			_fail("%s hides %d of %d body triangles on %s"%[id,hidden,full,model])
+			return false
+		if _arms(body.mesh,.40) != hands:
+			_fail(id+" cuts into the hands of "+model)
+			return false
+		if item.slot == "bottom" and _arms(body.mesh,.21) != _arms(whole,.21):
+			_fail(id+" cuts into the arms of "+model)
+			return false
+		var cloth: Mesh = on[0].mesh
+		var triangles: int = cloth.get_faces().size()/3
+		if triangles > 8000 or cloth.get_surface_count() != 1:
+			_fail("%s has %d triangles in %d parts"%[id,triangles,cloth.get_surface_count()])
+			return false
+		# Nothing may stick out like a needle after fitting.
+		var box := cloth.get_aabb()
+		if box.position.y < -.01 or box.end.y > .90 or absf(box.position.z) > .46 or box.size.x > .30:
+			_fail("%s reaches outside %s: %s"%[id,model,box])
+			return false
+		if item.slot == "bottom" or id == "long_coat":
+			if cloth.get_blend_shape_count() != 1:
+				_fail(id+" has no seated shape")
+				return false
+			for i in 40:
+				actor.animate(0,"sit",.02)
+			if on[0].get_blend_shape_value(0) < .99:
+				_fail(id+" does not settle when sitting")
+				return false
+			for i in 40:
+				actor.animate(0,"",.02)
+			if on[0].get_blend_shape_value(0) > .01:
+				_fail(id+" stays seated")
+				return false
+		var colors: Dictionary = item.colors
+		if colors.size() < 3 or colors.size() > 5 or on[0].material_override != null:
+			_fail(id+" needs its original and three to five other colours")
+			return false
+		for color: String in colors:
+			actor.dress_studio({item.slot:id},{id:color})
+			var dye := _garments(actor)[0].material_override as ShaderMaterial
+			if not dye or dye.get_shader_parameter("albedo") == null or dye.get_shader_parameter("dye") != Garments._rgb(colors[color]):
+				_fail("%s in %s has no working colour"%[id,color])
+				return false
+		actor.dress_studio({item.slot:id},{})
+	for top: String in Garments.choices("top",model):
+		for bottom: String in Garments.choices("bottom",model):
+			actor.dress_studio({"top":top,"bottom":bottom})
+			var worn := _garments(actor)
+			if worn.size() != int(top != "")+int(bottom != ""):
+				_fail("%s with %s is incomplete"%[top,bottom])
+				return false
+			for cloth: MeshInstance3D in worn:
+				if String(cloth.get_meta("garment")) == bottom and cloth.mesh.get_blend_shape_count() != 1:
+					_fail(bottom+" lost its seated shape under "+top)
+					return false
+	for tint: String in Garments.HAIR:
+		actor.dress_studio({},{"hair":tint})
+		if not body.material_override is ShaderMaterial or body.material_override.get_shader_parameter("region") == null:
+			_fail("Hair colour %s does not work on %s"%[tint,model])
+			return false
+	actor.dress_studio({},{})
+	if body.material_override != null or body.mesh != whole:
+		_fail("The original look did not come back")
+		return false
+	return true
 
 func _arms(mesh: Mesh, from := .18) -> int:
 	var points := mesh.get_faces()

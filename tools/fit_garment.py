@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Fit a decoded Tripo garment to a Studio character and write a wearable GLB.
 
-python tools/fit_garment.py <garment> <decoded.glb>
+python tools/fit_garment.py <garment> <decoded.glb> [female|male]
+Recipes are written in the woman's space. For the man the placed garment is
+carried over by HIS below (matching joints, wider chest, thicker arms) and then
+pushed off his own body, so one recipe serves both; MALE holds what differs.
 Steps: place it with the recipe below, push it off the body and off anything
 worn beneath it, copy skin weights from the body, find which body faces it
 covers, and save it on the character's own skeleton.
@@ -25,22 +28,63 @@ AVATARS, OUT = Path("client/assets/avatars"), Path("client/assets/garments")
 # reach: (garment armpit, body armpit, garment cuff, body cuff) along the arm.
 trouser_area = lambda v: (v[:, 1] > .068) & (v[:, 1] < .615) & (abs(v[:, 2]) < .17)
 pullover_area = lambda v: (v[:, 1] > .52) & (v[:, 1] < .815) & (abs(v[:, 2]) < .389)
+# Under a closed jacket: sleeves, waist, chest and back. The neckline stays, with whatever shows there.
+jacket_area = lambda v: (v[:, 1] > .60) & (v[:, 1] < .778) & (abs(v[:, 2]) < .17) | (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .389) & (v[:, 1] > .70) | (v[:, 1] > .60) & (v[:, 1] < .70) & (abs(v[:, 2]) < .17) | (v[:, 0] < -.005) & (v[:, 1] > .60) & (v[:, 1] < .825) & (abs(v[:, 2]) < .389)
 RECIPES = {
-    "wide_trousers": dict(slot="bottom", y0=.045, sy=.592, s=.66, x=-.010, gap=.004, one_layer=True, flatten=.35, hide=lambda v: (v[:, 1] > .068) & (v[:, 1] < .615) & (abs(v[:, 2]) < .17)),
+    "wide_trousers": dict(slot="bottom", sit=.52, y0=.045, sy=.592, s=.66, x=-.010, gap=.004, one_layer=True, flatten=.35, hide=lambda v: (v[:, 1] > .068) & (v[:, 1] < .615) & (abs(v[:, 2]) < .17)),
     "biker_jacket": dict(slot="top", y0=.583, sy=.80, s=.84, x=0.0, gap=.007, over=["wide_trousers"],
                          reach=(.125, .105, .499, .392), back_panel=True, rough=.42, under_hair=True,
                          hide=lambda v: (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .389) & (v[:, 1] > .70) | (v[:, 1] > .60) & (v[:, 1] < .68) & (abs(v[:, 2]) < .17)
                          | (v[:, 0] < -.005) & (v[:, 1] > .62) & (v[:, 1] < .835) & (abs(v[:, 2]) < .389)),
-    "cargo_trousers": dict(slot="bottom", y0=.045, sy=.6, s=.52, sx=.70, x=-.010, gap=.004, one_layer=True, legs=.455, leg_width=.82,
+    "cargo_trousers": dict(slot="bottom", sit=.52, y0=.045, sy=.6, s=.52, sx=.70, x=-.010, gap=.004, one_layer=True, legs=.455, leg_width=.82,
                            ymap=((0, .64, .998), (.045, .452, .637)), rough=.8, hide=trouser_area),
     "hoodie": dict(slot="top", y0=.475, sy=.74, s=.74, sx=.70, x=-.018, gap=.006, one_layer=True, over=["wide_trousers", "cargo_trousers"], flatten=.75,
-                   reach=(.155, .114, .499, .394), sleeves=.72, rough=.85, hair_inside=.815, hide=pullover_area),
-    "knit_sweater": dict(slot="top", y0=.488, sy=.655, s=.66, sx=.60, x=-.018, gap=.006, one_layer=True, over=["wide_trousers", "cargo_trousers"],
-                         reach=(.185, .120, .499, .394), sleeves=.68, smooth=14, rough=.9, hair_inside=.815, hide=pullover_area),
+                   reach=(.155, .114, .499, .394), sleeves=.72, rough=.85, fine=3, bare=.535, hair_inside=.815, hide=pullover_area),
+    "knit_sweater": dict(slot="top", y0=.488, sy=.655, s=.66, sx=.60, x=-.018, gap=.006, over=["wide_trousers", "cargo_trousers"],
+                         reach=(.185, .120, .499, .394), sleeves=.68, smooth=22, rough=.9, fine=4, unseen=.14, bare=.545, hair_inside=.815, hide=pullover_area),
     "long_coat": dict(slot="top", y0=.300, sy=.619, s=.80, x=-.018, gap=.007, one_layer=True, over=["wide_trousers", "cargo_trousers"], flatten=.9, tint=(66, 67, 71),
-                      reach=(.150, .120, .499, .394), sleeves=1.0, rough=.85, under_hair=True, skirt=.50, flare=.25,
+                      reach=(.150, .120, .499, .394), sleeves=1.0, rough=.85, under_hair=True, skirt=.50, flare=.18, fine=2, sit=.54,
                       hide=lambda v: (v[:, 1] > .325) & (v[:, 1] < .70) & (abs(v[:, 2]) < .17) | (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .389) & (v[:, 1] > .70)
-                      | (v[:, 0] < -.005) & (v[:, 1] > .60) & (v[:, 1] < .835) & (abs(v[:, 2]) < .389))}
+                      | (v[:, 0] < -.005) & (v[:, 1] > .60) & (v[:, 1] < .835) & (abs(v[:, 2]) < .389)),
+    "denim_jacket": dict(slot="top", unseen=.14, y0=.535, sy=.478, s=.62, sx=.60, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.57,
+                         reach=(.225, .130, .499, .394), sleeves=.85, rough=.75, under_hair=True, hide=jacket_area),
+    "varsity_jacket": dict(slot="top", unseen=.14, y0=.545, sy=.60, s=.66, sx=.63, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.58,
+                           reach=(.185, .125, .499, .394), sleeves=.95, rough=.7, under_hair=True, hide=jacket_area),
+    "blazer": dict(slot="top", unseen=.14, y0=.500, sy=.42, s=.50, sx=.48, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.545,
+                   reach=(.275, .130, .499, .394), sleeves=.80, rough=.85, under_hair=True, hide=jacket_area),
+    "oxford_shirt": dict(slot="top", unseen=.14, y0=.508, sy=.585, s=.72, sx=.67, x=-.012, gap=.006, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.55,
+                         reach=(.175, .118, .499, .394), sleeves=.80, rough=.8, flatten=.5, tint=(243, 242, 239), under_hair=True, hide=jacket_area),
+    "joggers": dict(slot="bottom", sit=.52, unseen=.04, y0=.045, sy=.6, s=.60, sx=.62, x=-.006, gap=.004, legs=.455, fine=2,
+                    ymap=((0, .67, .998), (.050, .452, .637)), rough=.9, hide=trouser_area),
+    "straight_jeans": dict(slot="bottom", sit=.52, unseen=.04, y0=.045, sy=.6, s=.62, sx=.66, x=-.006, gap=.004, legs=.455, fine=2,
+                           ymap=((0, .70, .998), (.045, .452, .637)), rough=.8, hide=trouser_area)}
+
+# Heights on the woman and the same anatomy on the man; likewise along the arm.
+HIS_Y = ((-.1, 0, .078, .308, .455, .545, .606, .70, .777, .83, .87, .98), (-.075, 0, .057, .256, .385, .470, .547, .650, .728, .772, .818, .93))
+HIS_Z = ((0, .080, .108, .252, .392, .49), (0, .096, .119, .247, .384, .49))
+# Recipe keys that differ on the man: "wide"/"deep" scale the trunk, "arm" the
+# sleeves, "lift" moves heights (trousers sit lower on him, tops end higher).
+# "fine" relaxes folds and smooths shading, "bare" keeps the body above the hem.
+low_waist = lambda v: (v[:, 1] > .068) & (v[:, 1] < .562) & (abs(v[:, 2]) < .17)
+WAIST = ((0, .42, .575, 1), (0, .42, .527, 1))
+closed_top = lambda v: jacket_area(v) | (v[:, 1] > .60) & (v[:, 1] < .823) & (abs(v[:, 2]) < .17)  # his T-shirt reaches the neck
+MALE = {"varsity_jacket": dict(hide=closed_top), "oxford_shirt": dict(hide=closed_top), "joggers": dict(lift=WAIST, hide=low_waist), "straight_jeans": dict(lift=WAIST, hide=low_waist), "wide_trousers": dict(lift=WAIST, hide=low_waist), "cargo_trousers": dict(lift=WAIST, hide=low_waist),
+        "biker_jacket": dict(panel_top=(.015, .025), rough=.5, fine=1),
+        "hoodie": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1))), "knit_sweater": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1)))}
+
+def to_him(v, r):
+    """Carry a garment fitted in the woman's space over to the man."""
+    y, z = v[:, 1], np.abs(v[:, 2]); ease = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+    up = ease((y - .50) / .12); arm = ease((z - .10) / .05) * ease((y - .62) / .05); trunk = up * (1 - arm)
+    Y = np.interp(y, *HIS_Y); Z = z + up * (np.interp(z, *HIS_Z) - z)
+    X = v[:, 0] - .012 * trunk; Y += arm * (y - .777) * (r.get("arm", 1.2) - 1); X += arm * (v[:, 0] + .035) * (r.get("arm", 1.2) - 1)
+    X = X + trunk * (X + .015) * (r.get("deep", 1.08) - 1); Z = Z * (1 + trunk * (r.get("wide", 1.0) - 1))
+    return np.column_stack([X, Y, np.sign(v[:, 2]) * Z])
+
+def from_him(v):
+    """The man's points in the woman's space, for the areas written there."""
+    z = np.abs(v[:, 2]); up = np.clip((v[:, 1] - .42) / .1, 0, 1)
+    return np.column_stack([v[:, 0], np.interp(v[:, 1], HIS_Y[1], HIS_Y[0]), np.sign(v[:, 2]) * (z + up * (np.interp(z, HIS_Z[1], HIS_Z[0]) - z))])
 
 def load(path):
     g = Glb(path); p = g.j["meshes"][0]["primitives"][0]; a = p["attributes"]
@@ -69,10 +113,10 @@ def plain_patch(img, uv, f, target, size=90):
     if best[1] is None: raise SystemExit("No plain patch in the atlas")
     return best[1], size * .8 / w
 
-def add_back_panel(q):
+def add_back_panel(q, top=(.055, .075)):
     """Close a missing upper back with a smooth sheet through its rim."""
     v, f = q["v"], q["f"]; mesh = trimesh.Trimesh(v, f, process=False)
-    lo, hi = v.min(0), v.max(0); ys = np.linspace(lo[1] + .04, hi[1] - .055, 26); zs = np.linspace(-.13, .13, 30)
+    lo, hi = v.min(0), v.max(0); ys = np.linspace(lo[1] + .04, hi[1] - top[0], 26); zs = np.linspace(-.13, .13, 30)
     Z, Y = np.meshgrid(zs, ys); o = np.column_stack([np.full(Z.size, lo[0] - .1), Y.ravel(), Z.ravel()])
     loc, ray, _ = mesh.ray.intersects_location(o, np.tile([1., 0, 0], (len(o), 1)), multiple_hits=False)
     x = np.full(len(o), np.nan); x[ray] = loc[:, 0]
@@ -85,7 +129,7 @@ def add_back_panel(q):
     hole = binary_dilation(lab == 1 + int(np.argmax(sizes)), iterations=2)
     # Only the gap itself: cells with jacket on both sides, below the collar.
     left = np.maximum.accumulate(~(~solid).reshape(Z.shape), 1); right = np.maximum.accumulate(~(~solid).reshape(Z.shape)[:, ::-1], 1)[:, ::-1]
-    hole &= binary_dilation(left & right & (Y < hi[1] - .075), iterations=1)
+    hole &= binary_dilation(left & right & (Y < hi[1] - top[1]), iterations=1)
     px = fit(o[:, 1:]) + .004
     idx = np.arange(Z.size).reshape(Z.shape); faces = []
     for r in range(Z.shape[0] - 1):
@@ -150,12 +194,26 @@ def place(q, r):
         out[:, 0] = r["x"] + (out[:, 0] - r["x"]) * (1 + r["flare"] * t); out[:, 2] *= 1 + .3 * r["flare"] * t
     q["v"] = out
 
-def push_out(q, solid, gap, rounds=40, free=None):
+def nearest(solid, points, tries=16):
+    """Closest point on a mesh among the triangles around it; many times faster than
+    the full search. Large triangles are found through several points spread over them."""
+    if "tree" not in solid.metadata:
+        size = np.linalg.norm(solid.triangles - np.roll(solid.triangles, 1, 1), axis=2).max(1); P, T = [], []
+        for n in range(1, 25):
+            t = np.flatnonzero(np.clip(np.ceil(size / .012), 1, 24) == n)
+            if len(t):
+                b = np.array([(i + 1 / 3, j + 1 / 3, n - i - j - 2 / 3) for i in range(n) for j in range(n - i)]) / n
+                P.append(np.einsum("bk,tkx->tbx", b, solid.triangles[t]).reshape(-1, 3)); T.append(np.repeat(t, len(b)))
+        solid.metadata["tree"] = cKDTree(np.vstack(P)); solid.metadata["owner"] = np.concatenate(T)
+    idx = solid.metadata["owner"][solid.metadata["tree"].query(points, tries)[1]]; p = trimesh.triangles.closest_point(solid.triangles[idx.ravel()], np.repeat(points, tries, 0)).reshape(-1, tries, 3)
+    d = np.linalg.norm(p - points[:, None], axis=2); k = d.argmin(1); at = np.arange(len(points)); return p[at, k], d[at, k], idx[at, k]
+
+def push_out(q, solid, gap, rounds=40, free=None, find=trimesh.proximity.closest_point):
     """Move the cloth outside the body; nearby cloth, lining included, follows."""
     v = q["v"]; welded, inv = np.unique(v.round(5), axis=0, return_inverse=True); inv = inv.ravel()
     sm = solid.vertex_normals
     for k in range(rounds):
-        p, _, t = trimesh.proximity.closest_point(solid, welded)
+        p, _, t = find(solid, welded)
         bary = trimesh.triangles.points_to_barycentric(solid.triangles[t], p)
         n = np.einsum("ij,ijk->ik", np.nan_to_num(bary, nan=1 / 3), sm[solid.faces[t]]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
         d = np.einsum("ij,ij->i", welded - p, n); near = np.linalg.norm(welded - p, axis=1) < .06
@@ -168,7 +226,20 @@ def push_out(q, solid, gap, rounds=40, free=None):
         welded = welded + np.where((need > 0)[:, None], np.maximum(.75, 0) * mv, soft)
     q["v"] = welded[inv]; print("  push rounds", k + 1, "still inside", int((need > .002).sum()))
 
-def drop_lining(q, solid, keep_above=.80):
+def push_faces(q, solid, gap, above, rounds=6):
+    """The points can be clear of the body while a wide triangle between them is not."""
+    e = np.sort(solid.faces[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), 1); u, n = np.unique(e, axis=0, return_counts=True); edge = np.isin(solid.faces, u[n == 1]).any(1)
+    at = np.array([[1/3, 1/3, 1/3], [.5, .5, 0], [0, .5, .5], [.5, 0, .5], [.6, .2, .2], [.2, .6, .2], [.2, .2, .6]])
+    for k in range(rounds):
+        w, inv, f = welded(q); p = np.einsum("bk,tkx->tbx", at, w[f]).reshape(-1, 3); c, dist, t = nearest(solid, p); n = solid.face_normals[t]
+        d = np.einsum("ij,ij->i", p - c, n); need = np.where((d < gap) & (dist < .014) & ~edge[t] & (p[:, 1] > above), gap - d, 0); push = np.zeros((len(w), 3)); most = np.zeros(len(w))
+        if (need > .001).sum() < 3: break
+        for i in range(3):
+            v = np.repeat(f[:, i], len(at)); order = np.argsort(need); v, a, b = v[order], need[order], n[order]; on = a > most[v]; most[v[on]] = a[on]; push[v[on]] = a[on, None] * b[on]
+        w += .8 * push; q["v"] = w[inv]
+    print("  faces cleared in", k + 1)
+
+def drop_lining(q, solid, keep_above=.80, crease=60):
     """Generated clothes have an inside layer that would push through the outside
     one when fitted. The material is double sided, so the outside layer is enough."""
     m = trimesh.Trimesh(q["v"], q["f"], process=False); c = m.triangles_center; n = m.face_normals
@@ -181,14 +252,81 @@ def drop_lining(q, solid, keep_above=.80):
     _, weld = np.unique(q["v"].round(5), axis=0, return_inverse=True); w = trimesh.Trimesh(np.zeros((weld.max() + 1, 3)), weld.ravel()[q["f"]], process=False)
     adj = w.face_adjacency; adj = adj[drop[adj].all(1)]; keep = ~drop
     for part in trimesh.graph.connected_components(adj, nodes=np.flatnonzero(drop)):
-        if len(part) < 60: keep[part] = True
+        if len(part) < crease: keep[part] = True
     f = q["f"][keep]; used, inv = np.unique(f, return_inverse=True)
     print("  lining removed:", len(q["f"]) - len(f), "triangles")
     q["f"] = inv.reshape(-1, 3); q["v"], q["n"], q["uv"] = q["v"][used], q["n"][used], q["uv"][used]
 
-def tuck_under(q, hair, depth=.013):
+def drop_unseen(q, least=.14, rays=48, patch=6):
+    """Remove what nobody can see from outside: the lining, judged before fitting by
+    how much open space lies in front of each triangle."""
+    m = trimesh.Trimesh(q["v"], q["f"], process=False); n, c = m.face_normals, m.triangles_center; rng = np.random.default_rng(3)
+    a = np.cross(n, np.where(np.abs(n[:, :1]) > .8, [0, 1., 0], [1., 0, 0])); a /= np.linalg.norm(a, axis=1, keepdims=True) + 1e-9; b = np.cross(n, a); seen = np.zeros(len(c))
+    for k in range(rays):
+        r, t = np.sqrt((k + .5) / rays), k * 2.39996 + rng.random(); d = a * r * np.cos(t) + b * r * np.sin(t) + n * np.sqrt(1 - r * r); seen += ~m.ray.intersects_any(c + n * .0006, d)
+    drop = seen / rays < least; w, inv, _ = welded(q); mesh = trimesh.Trimesh(w, inv[q["f"]], process=False); adj = mesh.face_adjacency
+    for side in (True, False):  # single stray triangles follow their surroundings
+        for part in trimesh.graph.connected_components(adj[(drop[adj] == side).all(1)], nodes=np.flatnonzero(drop == side)):
+            if len(part) < patch: drop[part] = not side
+    f = q["f"][~drop]; used, at = np.unique(f, return_inverse=True); print("  unseen removed:", int(drop.sum()), "triangles")
+    q["f"] = at.reshape(-1, 3); q["v"], q["n"], q["uv"] = q["v"][used], q["n"][used], q["uv"][used]
+
+def welded(q):
+    w, inv = np.unique(q["v"].round(5), axis=0, return_inverse=True); inv = inv.ravel(); f = inv[q["f"]]
+    return w, inv, f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+
+def close_gaps(q, longest=.35, within=(0, 1)):
+    """Fill small holes the low-poly step or the lining left, never the neck, cuffs or hem."""
+    w, inv, f = welded(q); e = np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, n = np.unique(e, axis=0, return_counts=True); rim = u[n == 1]
+    first = np.full(len(w), -1); first[inv[::-1]] = np.arange(len(inv))[::-1]; made = 0; low, top = w[:, 1].min() + .04, w[:, 1].max() - .07
+    for loop in trimesh.graph.connected_components(rim, min_len=3):
+        own = rim[np.isin(rim, loop).all(1)]; size = np.linalg.norm(w[own[:, 0]] - w[own[:, 1]], axis=1).sum()
+        z, y = abs(w[loop].mean(0)[2]), w[loop].mean(0)[1]
+        if size > longest or z > .33 or z < .06 and size > .16 and (y > top or y < low) or not within[0] < y < within[1]: continue
+        mid = len(q["v"]); a = first[own[0, 0]]; at = np.arange(len(loop)) + mid + 1; where = dict(zip(loop, at)); src = first[loop]
+        q["v"] = np.vstack([q["v"], w[loop].mean(0), w[loop]]); q["n"] = np.vstack([q["n"], q["n"][src].mean(0), q["n"][src]]); q["uv"] = np.vstack([q["uv"], np.tile(q["uv"][a], (len(loop) + 1, 1))])
+        tri = np.array([[mid, where[i], where[j]] for i, j in own]); m = np.cross(q["v"][tri[:, 1]] - q["v"][tri[:, 0]], q["v"][tri[:, 2]] - q["v"][tri[:, 0]])
+        back = m @ q["n"][mid] < 0; tri[back] = tri[back][:, ::-1]; q["f"] = np.vstack([q["f"], tri]); made += 1
+    print("  gaps closed:", made)
+
+def ease_folds(q, push, rounds):
+    """Fitting folds the cloth over itself; those folds catch the light as specks.
+    Relax the surface, keep the rims in place, then clear the body again."""
+    for k in range(rounds):
+        w, inv, f = welded(q); e = np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, n = np.unique(e, axis=0, return_counts=True)
+        both = np.vstack([u, u[:, ::-1]]); deg = np.bincount(both[:, 0], minlength=len(w)); mean = lambda a: np.column_stack([np.bincount(both[:, 0], a[both[:, 1], c], len(w)) for c in range(3)]) / np.maximum(deg, 1)[:, None]
+        still = deg == 0; still[u[n == 1]] = True; x = w.copy()
+        for _ in range(3):
+            for by in (.5, -.47): d = mean(x) - x; d[still] = 0; x = x + by * d
+        # Hems and cuffs: even out single points along the edge itself.
+        edge = u[n == 1]; edge = np.vstack([edge, edge[:, ::-1]]); num = np.bincount(edge[:, 0], minlength=len(w)); on = num == 2
+        along = np.column_stack([np.bincount(edge[:, 0], x[edge[:, 1], c], len(w)) for c in range(3)]) / np.maximum(num, 1)[:, None]; x[on] = .6 * x[on] + .4 * along[on]
+        q["v"] = x[inv]; push()
+
+def calm_collar(q, above, reach=.009):
+    """Single points thrown out by the neck, the bust or a cuff go back to their neighbours."""
+    for _ in range(12):
+        w, inv, f = welded(q); e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.unique(np.vstack([e, e[:, ::-1]]), axis=0); deg = np.bincount(e[:, 0], minlength=len(w))
+        d = np.column_stack([np.bincount(e[:, 0], w[e[:, 1], c], len(w)) for c in range(3)]) / np.maximum(deg, 1)[:, None] - w; far = np.linalg.norm(d, axis=1)
+        on = (deg > 0) & (far > reach) & ((w[:, 1] > above) & (np.abs(w[:, 2]) < .10) | (np.abs(w[:, 2]) > .33)); w[on] += (d * (1 - reach / np.maximum(far, 1e-9))[:, None])[on]; q["v"] = w[inv]
+
+def smooth_normals(q):
+    """One normal per point, also across texture seams, so cuffs do not look blocky."""
+    w, inv, f = welded(q); a = np.cross(w[f[:, 1]] - w[f[:, 0]], w[f[:, 2]] - w[f[:, 0]]); n = np.zeros_like(w)
+    for k in range(3): np.add.at(n, f[:, k], a)
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12; q["n"] = n[inv]
+
+def pad(img, uv, f):
+    """Spread colour past the edge of every texture island, or seams show dark lines."""
+    from PIL import ImageDraw
+    from scipy.ndimage import distance_transform_edt
+    a = np.asarray(img); h, w = a.shape[:2]; u = Image.new("L", (w, h)); d = ImageDraw.Draw(u)
+    for t in uv[f] % 1.0001 * [w, h]: d.polygon([tuple(p) for p in t], fill=255)
+    on = (np.asarray(u) > 0) & (a.max(2) > 6); i = distance_transform_edt(~on, return_distances=False, return_indices=True); return Image.fromarray(a[i[0], i[1]])
+
+def tuck_under(q, hair, depth=.013, top=.835):
     """Long hair is one skin with the back; the cloth goes just inside it."""
-    v = q["v"]; back = np.flatnonzero((v[:, 0] < -.02) & (np.abs(v[:, 2]) < .12) & (v[:, 1] < .835))
+    v = q["v"]; back = np.flatnonzero((v[:, 0] < -.02) & (np.abs(v[:, 2]) < .12) & (v[:, 1] < top))
     o = v[back].copy(); o[:, 0] = -.3
     loc, ray, _ = hair.ray.intersects_location(o, np.tile([1., 0, 0], (len(o), 1)), multiple_hits=False)
     need = np.zeros(len(v)); need[back[ray]] = np.maximum(0, loc[:, 0] + depth - v[back[ray], 0])
@@ -203,22 +341,55 @@ def flatten(img, amount, tint=None):
     k = (np.maximum(lum, 1) / mid.mean()) ** amount
     a[on] = np.clip(mid * k[on][:, None], 0, 255); return Image.fromarray(a.astype(np.uint8))
 
-def weights(q, body, faces, joints, skirt=None):
+def weights(q, body, faces, joints, skirt=None, h=lambda y: y):
     mesh = trimesh.Trimesh(body["v"], body["f"][faces], process=False)
     W = np.zeros((len(body["v"]), joints)); np.add.at(W, (np.arange(len(W))[:, None], body["j"]), body["w"])
     p, _, t = trimesh.proximity.closest_point(mesh, q["v"])
     bary = np.clip(np.nan_to_num(trimesh.triangles.points_to_barycentric(mesh.triangles[t], p), nan=1 / 3), 0, 1)
     G = np.einsum("ij,ijk->ik", bary, W[mesh.faces[t]])
     dist, idx = cKDTree(q["v"]).query(q["v"], 32); same = np.sign(q["v"][idx][..., 2]) == np.sign(q["v"][:, None, 2])
-    leg = q["v"][:, 1:2] < .44  # never blend one trouser leg into the other
+    leg = q["v"][:, 1:2] < h(.44)  # never blend one trouser leg into the other
     w = np.exp(-(dist / .02) ** 2) * np.where(leg, same, True)
     for _ in range(3): G = (w[..., None] * G[idx]).sum(1) / w.sum(1, keepdims=True)
     if skirt:
         g = body["g"]; names = [g.j["nodes"][n].get("name", "") for n in g.j["skins"][0]["joints"]]
         at = lambda y, z: int(W[np.argmin(np.linalg.norm((body["v"] - [0, y, z])[:, 1:], axis=1))].argmax())
-        bones = at(.57, .0), at(.36, .07), at(.36, -.07); print("  skirt bones", [names[b] for b in bones]); G = hang(q, bones, G, skirt)
+        bones = at(h(.57), .0), at(h(.36), .07), at(h(.36), -.07); print("  skirt bones", [names[b] for b in bones]); G = hang(q, bones, G, skirt)
     j = np.argsort(-G, 1)[:, :4]; g = np.take_along_axis(G, j, 1)
     q["j"], q["w"] = j, g / g.sum(1, keepdims=True)
+
+def pose(g, clip, share=.5):
+    """Skin matrices of the character's skeleton somewhere in a clip."""
+    from scipy.spatial.transform import Rotation as R
+    nodes = g.j["nodes"]; T = [dict(translation=np.array(n.get("translation", [0, 0, 0]), float), rotation=np.array(n.get("rotation", [0, 0, 0, 1]), float), scale=np.array(n.get("scale", [1, 1, 1]), float)) for n in nodes]
+    a = next(x for x in g.j["animations"] if x["name"].lower().split(".")[0] == clip)
+    for c in a["channels"]:
+        if c["target"]["path"] in ("translation", "rotation", "scale"):
+            s = a["samplers"][c["sampler"]]; t = g.acc(s["input"]); v = g.acc(s["output"]); T[c["target"]["node"]][c["target"]["path"]] = v[min(int(len(t) * share), len(t) - 1)].astype(float)
+    M = {}
+    def walk(i, up):
+        m = np.eye(4); m[:3, :3] = R.from_quat(T[i]["rotation"]).as_matrix() * T[i]["scale"]; m[:3, 3] = T[i]["translation"]
+        if "matrix" in nodes[i]: m = np.array(nodes[i]["matrix"]).reshape(4, 4).T
+        M[i] = up @ m
+        for c in nodes[i].get("children", []): walk(c, M[i])
+    for i in g.j["scenes"][g.j.get("scene", 0)]["nodes"]: walk(i, np.eye(4))
+    ibm = g.acc(g.j["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1); return np.array([M[n] @ b for n, b in zip(g.j["skins"][0]["joints"], ibm)])
+
+def seated(q, body, top, low=0, near=.008, slack=.2):
+    """Offsets that lay the cloth on the legs when the character sits. The game blends them in."""
+    S = pose(body["g"], "sit"); w, inv, f = welded(q); first = np.zeros(len(w), int); first[inv[::-1]] = np.arange(len(inv))[::-1]
+    skin = lambda d, at: np.einsum("nk,nkij->nij", d["w"][at] / d["w"][at].sum(1, keepdims=True), S[d["j"][at]])
+    apply = lambda m, v: np.einsum("nij,nj->ni", m[:, :3, :3], v) + m[:, :3, 3]
+    m = skin(q, first); start = apply(m, w); x = start.copy(); legs = trimesh.Trimesh(apply(skin(body, np.arange(len(body["v"]))), body["v"]), body["f"][(body["v"][body["f"]][..., 1] < top + .06).all(1) & (np.abs(body["v"][body["f"]][..., 2]) < .17).all(1)], process=True)
+    share = np.clip((top - w[:, 1]) / .07, 0, 1) * np.clip((w[:, 1] - low) / .06, 0, 1); share = share * share * (3 - 2 * share)
+    e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.vstack([e, e[:, ::-1]]); deg = np.maximum(np.bincount(e[:, 0], minlength=len(w)), 1)
+    mean = lambda a: np.column_stack([np.bincount(e[:, 0], a[e[:, 1], k], len(w)) for k in range(3)]) / deg[:, None]
+    for k in range(30):
+        p, d, t = nearest(legs, x); out = np.einsum("ij,ij->i", x - p, legs.face_normals[t]) < 0; way = (x - p) / (d[:, None] + 1e-9)
+        goal = np.maximum(d - near, 0) * (1 - slack) * .35; mv = -way * goal[:, None]; mv[out] = -way[out] * (d[out] + near)[:, None]
+        x = x + share[:, None] * (.3 * mv + .7 * mean(mv)); x = x + share[:, None] * .25 * (mean(x) - x)
+    back = np.linalg.inv(m[:, :3, :3]); d = np.einsum("nij,nj->ni", back, x - start); d *= np.minimum(1, .12 / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9)); print("  seated shape moves up to %.3f" % np.linalg.norm(d, axis=1).max())
+    q["sit"] = d[inv]
 
 def covered(body, q, limit=.075):
     """Body faces with cloth in front of every corner and the centre."""
@@ -242,6 +413,8 @@ def save(q, body, path):
     f32 = lambda a: np.ascontiguousarray(a, np.float32)
     at = dict(POSITION=arr(f32(q["v"]), 5126, "VEC3", 34962, True), NORMAL=arr(f32(q["n"]), 5126, "VEC3", 34962), TEXCOORD_0=arr(f32(q["uv"]), 5126, "VEC2", 34962),
               JOINTS_0=arr(np.ascontiguousarray(q["j"], np.uint8), 5121, "VEC4", 34962), WEIGHTS_0=arr(f32(q["w"]), 5126, "VEC4", 34962))
+    prim = {}
+    if "sit" in q: prim["targets"] = [dict(POSITION=arr(f32(q["sit"]), 5126, "VEC3", 34962, True))]
     ind = arr(q["f"].astype(np.uint16).ravel(), 5123, "SCALAR", 34963)
     ibm = arr(f32(g.acc(j["skins"][0]["inverseBindMatrices"])), 5126, "MAT4")
     images = []
@@ -250,7 +423,7 @@ def save(q, body, path):
     j["skins"][0]["inverseBindMatrices"] = ibm
     j |= dict(accessors=acc, bufferViews=views, images=images, samplers=[{}], textures=[dict(source=i, sampler=0) for i in range(3)],
               materials=[dict(name=path.stem, doubleSided=True, normalTexture=dict(index=1), pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=2)))],
-              meshes=[dict(name=path.stem, primitives=[dict(attributes=at, indices=ind, material=0)])], buffers=[dict(byteLength=sum(map(len, blobs)))])
+              meshes=[dict(name=path.stem, primitives=[dict(attributes=at, indices=ind, material=0, **prim)], **(dict(extras=dict(targetNames=["sit"]), weights=[0.0]) if prim else {}))], buffers=[dict(byteLength=sum(map(len, blobs)))])
     for k in ("extensionsUsed", "extensionsRequired"): j.pop(k, None)
     for n in j["nodes"]:
         if "mesh" in n: n["name"] = path.stem
@@ -258,34 +431,57 @@ def save(q, body, path):
     path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(head) + len(body_)) + struct.pack("<I4s", len(head), b"JSON") + head + struct.pack("<I4s", len(body_), b"BIN\0") + body_)
 
 def main(name, source, who="female"):
-    r = RECIPES[name]; body = load(AVATARS / f"{who}-avatar-mobile.glb"); q = load(source); print(name)
-    if r.get("back_panel"): add_back_panel(q)
+    him = who == "male"; r = RECIPES[name] | (MALE.get(name, {}) if him else {}); h = (lambda y: float(np.interp(y, *HIS_Y))) if him else (lambda y: y)
+    body = load(AVATARS / f"{who}-avatar-mobile.glb"); q = load(source); print(name)
+    if r.get("back_panel"): add_back_panel(q, r.get("panel_top", (.055, .075)))
     if "smooth" in r:  # knit relief stays in the normal map; folded geometry does not survive fitting
         w, inv = np.unique(q["v"].round(5), axis=0, return_inverse=True); m = trimesh.Trimesh(w, inv.ravel()[q["f"]], process=False)
         trimesh.smoothing.filter_taubin(m, lamb=.5, nu=.51, iterations=r["smooth"]); q["v"] = np.asarray(m.vertices)[inv.ravel()]
         q["n"] = np.asarray(m.vertex_normals)[inv.ravel()]
-    place(q, r); onto_limbs(q, r, body)
+    if "unseen" in r: drop_unseen(q, r["unseen"])  # less between the legs, where little is seen but all is needed
+    her = load(AVATARS / "female-avatar-mobile.glb") if him else body
+    place(q, r); onto_limbs(q, r, her)
+    if "unseen" in r and r.get("under_hair") and not him:
+        # Small collars start inside her neck; carry their back half behind it, or it is pushed out at the throat.
+        x, t = q["v"][:, 0], np.clip((q["v"][:, 1] - .795) / .025, 0, 1) * (np.abs(q["v"][:, 2]) < .07); q["v"][:, 0] = np.where(x < -.012, -.012 + (x + .012) * (1 + .75 * t), x)
+    if "unseen" in r: drop_lining(q, trimesh.Trimesh(her["v"], her["f"], process=True), .80, 20)  # what is left of it, seen through the hem
+    if him: q["v"] = to_him(q["v"], r)
+    if him and "lift" in r: q["v"][:, 1] = np.where(np.abs(q["v"][:, 2]) < .5, np.interp(q["v"][:, 1], *r["lift"]), q["v"][:, 1])
     col = sample(body["base"], body["uv"]); v = body["v"]
-    hair = (col.sum(1) < 200) & (v[:, 1] > .655) & (np.abs(v[:, 2]) < .2)  # not the shadows between the fingers
+    hair = (col.sum(1) < 200) & (v[:, 1] > (.80 if him else .655)) & (np.abs(v[:, 2]) < .2)  # not the shadows between the fingers
+    if "unseen" in r and not him:  # her throat stays solid, so collars stay outside it
+        x, y, z = v[:, 0], v[:, 1], np.abs(v[:, 2]); hair = (col.mean(1) < 81) & (y > .655) & (z < .13) & ~((x > .030) & (z < .052) & (y < .92)) & ~((y < .80) & (x > -.03) & (z < .05))
     faces = ~hair[body["f"]].any(1)
-    inside = r.get("hair_inside")  # hair is worn under a pullover, over a jacket
+    inside = None if him else r.get("hair_inside")  # hair is worn under a pullover, over a jacket
     solid = trimesh.Trimesh(v, body["f"] if inside else body["f"][faces], process=True)
-    if r.get("one_layer"): drop_lining(q, solid)
+    if r.get("one_layer"): drop_lining(q, solid, h(.80))
     layers = []
     for under in r.get("over", []):
         u = load(OUT / f"{who}_{under}.glb"); lift = trimesh.Trimesh(u["v"], u["f"], process=False); lift.vertices = lift.vertices + lift.vertex_normals * .012
         lift = trimesh.Trimesh(lift.vertices, u["f"], process=True); layers.append(lift)
-    free = r["skirt"] - .08 if "skirt" in r else None
-    for _ in range(2):  # one layer at a time: inside the trousers can still be outside the body
-        push_out(q, solid, r["gap"], 25, free)
-        for lift in layers: push_out(q, lift, .002, 25, free)
-    if r.get("under_hair"): tuck_under(q, trimesh.Trimesh(v, body["f"][hair[body["f"]].all(1)], process=False))
+    free = h(r["skirt"] - .08) if "skirt" in r else None
+    def push():
+        push_out(q, solid, r["gap"], 25, free, find)
+        for lift in layers: push_out(q, lift, .002, 25, free, find)
+    fine = r.get("fine", 3 if him else 0); find = nearest if fine else trimesh.proximity.closest_point
+    if fine: close_gaps(q, within=(h(.10), h(.58)) if r["slot"] == "bottom" else (0, 1))
+    for _ in range(2): push()  # one layer at a time: inside the trousers can still be outside the body
+    if fine: ease_folds(q, push, fine)
+    if "unseen" in r and r["slot"] == "top": calm_collar(q, h(.68))
+    if "unseen" in r: push_faces(q, solid, .003, h(.785))
+    if r.get("under_hair") and not him: tuck_under(q, trimesh.Trimesh(v, body["f"][hair[body["f"]].all(1)], process=False), top=.875 if "unseen" in r else .835)
     if "flatten" in r: q["base"] = flatten(q["base"], r["flatten"], r.get("tint"))
     m = trimesh.Trimesh(q["v"], q["f"], process=False); fixed = m.vertex_normals
     flip = np.einsum("ij,ij->i", fixed, q["n"]) < 0; q["n"] = np.where(flip[:, None], q["n"], fixed)
-    weights(q, body, faces, len(body["g"].j["skins"][0]["joints"]), r.get("skirt"))
-    hide = (covered(body, q) | r["hide"](v)[body["f"]].all(1)) & faces
-    hide &= (np.abs(v[body["f"]][..., 2]) < .392).all(1)  # hands are always bare
+    if fine: smooth_normals(q); q["base"] = pad(q["base"], q["uv"], q["f"])
+    weights(q, body, faces, len(body["g"].j["skins"][0]["joints"]), h(r["skirt"]) if "skirt" in r else None, h)
+    if "sit" in r: seated(q, body, h(r["sit"]), h(.30) if r["slot"] == "bottom" else -1)
+    hide = (covered(body, q) | r["hide"](from_him(v) if him else v)[body["f"]].all(1)) & faces
+    if "unseen" in r and r["slot"] == "top":  # nothing of her or his own shirt through a buttonhole
+        m = trimesh.Trimesh(v.round(5), body["f"], process=False); m.merge_vertices(merge_tex=True, merge_norm=True); adj = m.face_adjacency; low = (v[body["f"]][..., 1] < h(.79)).all(1)
+        for _ in range(4): hide |= low & faces & (np.bincount(adj.ravel(), np.repeat(0, 2 * len(adj)) + hide[adj[:, ::-1].ravel()], len(hide)) >= 2)
+    if "bare" in r: hide &= (v[body["f"]][..., 1] > h(r["bare"])).all(1)  # seen from below when sitting
+    hide &= (np.abs(v[body["f"]][..., 2]) < (.384 if him else .392)).all(1)  # hands are always bare
     if inside: hide |= ~faces & (v[body["f"]][..., 1] < inside).all(1)
     rm = np.asarray(q["rm"]).copy(); lo = int(255 * r.get("rough", .7)); rm[..., 1] = np.maximum(rm[..., 1], lo); q["rm"] = Image.fromarray(rm)
     OUT.mkdir(parents=True, exist_ok=True); save(q, body, OUT / f"{who}_{name}.glb")
@@ -300,4 +496,4 @@ def main(name, source, who="female"):
     mask.save(OUT / f"{who}_{name}_mask.png")
     print("  triangles", len(q["f"]), "body faces hidden", int(hide.sum()))
 
-if __name__ == "__main__": main(sys.argv[1], sys.argv[2])
+if __name__ == "__main__": main(*sys.argv[1:4])

@@ -35,6 +35,7 @@ var social
 ## Shared rooms, other players and the online look. See online/session.gd.
 var link=preload("res://online/session.gd").new()
 var play=preload("res://game/play.gd").new()
+var closet
 var stage:=Camera3D.new()
 var room
 var home:=false
@@ -66,7 +67,7 @@ func _ready():
 	locals.game=self
 	add_child(locals)
 	avatar.wear(profile.worn)
-	avatar.dress_studio(profile.clothes)
+	avatar.dress_studio(profile.clothes,profile.dyes)
 	_sync_avatar_model()
 	hud.command.connect(command)
 	net.notice.connect(sheet.flash)
@@ -146,6 +147,7 @@ func _play():
 		_spawn()
 	if social:
 		social.close()
+	_close_closet()
 	if screen in ["wardrobe","edit"]:
 		_save()
 	screen="game"
@@ -397,50 +399,38 @@ func _select_model(id:String):
 	_save()
 	_wardrobe()
 
-## Each tap moves the slot to its next item; the last tap takes it off.
-func _next_wearable(slot:String):
-	var choices:Array=Wearables.SLOTS[slot]
-	profile.worn[slot]=choices[(choices.find(profile.worn[slot])+1)%choices.size()]
-	avatar.wear(profile.worn)
-	_save()
-	_wardrobe()
+## The picture wardrobe. For the editable avatar it holds the accessories only.
+func _open_closet():
+	sheet.clear()
+	if closet:
+		closet.refresh()
+		return
+	closet=load("res://ui/wardrobe.gd").new()
+	closet.setup(profile,avatar,stage)
+	closet.closed.connect(_play)
+	closet.model_wanted.connect(_select_model)
+	closet.turned.connect(func(amount):turn+=amount)
+	closet.saved.connect(_save)
+	closet.notice.connect(sheet.flash)
+	add_child(closet)
 
-func _next_garment(slot:String):
-	var choices:Array=Garments.choices(slot,avatar.get_model())
-	profile.clothes[slot]=choices[(choices.find(profile.clothes[slot])+1)%choices.size()]
-	avatar.dress_studio(profile.clothes)
-	_save()
-	_wardrobe()
+func _close_closet():
+	if closet:
+		closet.revert()
+		closet.queue_free()
+		closet=null
 
 func _wardrobe():
+	if avatar.get_model()!="":
+		_open_closet()
+		return
+	_close_closet()
 	sheet.open("Personal style")
-	var imported: String=avatar.get_model()
 	var model_row=sheet.row()
 	for choice in [["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]:
 		if avatar.model_available(choice[0]):
-			sheet.button(model_row,choice[1],_select_model.bind(choice[0]),imported==choice[0])
-	var extras=sheet.row()
-	for slot in Wearables.SLOTS:
-		var item:String=profile.worn[slot]
-		sheet.button(extras,play.price_tag(item) if item else "+ "+slot.capitalize(),_next_wearable.bind(slot),item!="")
-	play.trial_row(sheet,_wardrobe)
-	if not imported.is_empty():
-		var base:=Vector3(0,0,2 if home else 4)
-		stage.position=base+Vector3(0,1.42,2.85)
-		stage.fov=43
-		stage.look_at(base+Vector3(0,1,0))
-		if Garments.choices("top",imported).size()>1:
-			var closet=sheet.row()
-			for slot in Garments.EMPTY:
-				var id:String=profile.clothes[slot]
-				sheet.button(closet,slot.capitalize()+"   /   "+(play.price_tag(id) if id else "Original"),_next_garment.bind(slot),id!="")
-		else:
-			sheet.label("Studio character · fixed outfit")
-		sheet.label("Custom mode unlocks the editable face and hair.",16)
-		var imported_row=sheet.row()
-		sheet.button(imported_row,"Turn",func():turn+=PI/2)
-		sheet.button(imported_row,"Done",_play,true)
-		return
+			sheet.button(model_row,choice[1],_select_model.bind(choice[0]),choice[0]=="")
+	sheet.button(sheet.column,"Glasses, hats, bags and more",_open_closet)
 	var tabs=sheet.row()
 	sheet.button(tabs,"Outfit",_focus_face.bind(false),not portrait)
 	sheet.button(tabs,"Face & hair",_focus_face.bind(true),portrait)

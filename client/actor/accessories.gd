@@ -3,27 +3,52 @@ extends RefCounted
 ## (metres, facing -Z) and then follows one bone, so it stays put in every pose.
 
 const ITEMS := {
+	"round_glasses": {"slot":"eyes", "title":"Round glasses", "price":45, "bone":"head"},
 	"sunglasses": {"slot":"eyes", "title":"Tortoise sunglasses", "price":60, "bone":"head"},
-	"cap": {"slot":"head", "title":"Washed cap", "price":50, "bone":"head"},
-	"headphones": {"slot":"head", "title":"Studio headphones", "price":180, "bone":"head"},
-	"backpack": {"slot":"back", "title":"Canvas backpack", "price":130, "bone":"chest"}}
-const SLOTS := {"eyes":["","sunglasses"], "head":["","cap","headphones"], "back":["","backpack"]}
-const EMPTY := {"eyes":"", "head":"", "back":""}
-const BONES := {"head":["mixamorigHead","Head"], "chest":["mixamorigSpine2","Chest","Spine"]}
-## item -> character -> [position, scale, pitch in degrees]
+	"beanie": {"slot":"head", "title":"Ribbed beanie", "price":40, "bone":"head", "covers":.074},
+	"cap": {"slot":"head", "title":"Washed cap", "price":50, "bone":"head", "covers":.046},
+	"headphones": {"slot":"head", "title":"Studio headphones", "price":180, "level":2, "bone":"head"},
+	"necklace": {"slot":"neck", "title":"Pearl pendant", "price":90, "bone":"chest"},
+	"watch": {"slot":"wrist", "title":"Dress watch", "price":240, "level":3, "bone":"wrist"},
+	"backpack": {"slot":"back", "title":"Canvas backpack", "price":130, "bone":"chest"},
+	"crossbody_bag": {"slot":"back", "title":"Crossbody bag", "price":210, "level":2, "bone":"chest", "strap":true}}
+const SLOTS := {"eyes":["","round_glasses","sunglasses"], "head":["","beanie","cap","headphones"], "neck":["","necklace"], "wrist":["","watch"], "back":["","backpack","crossbody_bag"]}
+const EMPTY := {"eyes":"", "head":"", "neck":"", "wrist":"", "back":""}
+const BONES := {"head":["mixamorigHead","Head"], "chest":["mixamorigSpine2","Chest","Spine"], "wrist":["mixamorigLeftForeArm","Forearm.L","Elbow-1"]}
+const HANDS := ["mixamorigLeftHand","Hand.L"]
+## item -> character -> [position, scale, pitch in degrees]. Items on the wrist:
+## [distance up the arm from the hand joint, scale, distance towards the dial].
 const FIT := {
+	"round_glasses": {
+		"female":[Vector3(0,1.647,-.080),1.0,0.0], "male":[Vector3(0,1.642,-.103),1.02,0.0],
+		"street":[Vector3(0,1.590,-.091),1.0,0.0], "":[Vector3(0,1.632,-.118),1.14,0.0]},
 	"sunglasses": {
 		"female":[Vector3(0,1.622,-.004),1.0,0.0], "male":[Vector3(0,1.617,-.026),1.02,0.0],
 		"street":[Vector3(0,1.567,-.017),1.0,0.0], "":[Vector3(0,1.608,-.036),1.12,0.0]},
+	"beanie": {
+		"female":[Vector3(0,1.612,.012),1.03,14.0], "male":[Vector3(0,1.612,-.008),1.05,14.0],
+		"street":[Vector3(0,1.545,.012),1.0,14.0], "":[Vector3(0,1.600,-.010),1.17,12.0]},
 	"cap": {
 		"female":[Vector3(0,1.662,-.018),1.25,0.0], "male":[Vector3(0,1.655,-.036),1.36,0.0],
 		"street":[Vector3(0,1.585,-.012),1.42,0.0], "":[Vector3(0,1.655,-.012),1.56,0.0]},
 	"headphones": {
 		"female":[Vector3(0,1.555,.004),1.22,0.0], "male":[Vector3(0,1.55,.0),1.2,0.0],
 		"street":[Vector3(0,1.47,.0),1.38,0.0], "":[Vector3(0,1.5,.0),1.46,0.0]},
+	"necklace": {
+		"female":[Vector3(0,1.50,.03),1.0,0.0], "male":[Vector3(0,1.505,.022),1.25,0.0],
+		"street":[Vector3(0,1.43,-.012),1.1,0.0], "":[Vector3(0,1.512,-.050),1.15,0.0]},
+	"watch": {
+		"female":[.035,1.0,0.0], "male":[.035,1.15,0.0],
+		"street":[.002,1.0,0.0], "":[-.012,1.2,0.0]},
 	"backpack": {
 		"female":[Vector3(0,1.075,.075),.95,0.0], "male":[Vector3(0,1.065,.095),1.08,0.0],
-		"street":[Vector3(0,1.04,.075),.95,0.0], "":[Vector3(0,1.08,.07),1.0,0.0]}}
+		"street":[Vector3(0,1.04,.075),.95,0.0], "":[Vector3(0,1.08,.07),1.0,0.0]},
+	"crossbody_bag": {
+		"female":[Vector3(-.095,1.045,0),.86,0.0], "male":[Vector3(-.10,1.02,0),.95,0.0],
+		"street":[Vector3(-.095,1.02,0),.86,0.0], "":[Vector3(-.09,1.05,0),.86,0.0]}}
+## Where the bag's strap crosses the right shoulder, beside the neck.
+const SHOULDER := {"female":Vector2(.085,1.485), "male":Vector2(.10,1.475), "street":Vector2(.09,1.425), "":Vector2(.09,1.45)}
+static var _straps := {} # finished straps and heads under hats, by what they were made for
 
 ## Accept only known items in their own slot; anything else becomes empty.
 static func sanitize(value: Variant) -> Dictionary:
@@ -42,6 +67,10 @@ static func _find(rig: Skeleton3D, wanted: Array) -> int:
 	return -1
 
 static func clear(rig: Skeleton3D) -> void:
+	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+		if item.has_meta("bare_headed"):
+			item.mesh = item.get_meta("bare_headed")
+			item.remove_meta("bare_headed")
 	for old in rig.find_children("Worn_*","BoneAttachment3D",false,false):
 		rig.remove_child(old)
 		old.free()
@@ -63,8 +92,13 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 		if bone < 0:
 			continue
 		var fit: Array = FIT[item][model]
-		var facing := 0.0 if slot == "back" else PI
-		var place := Transform3D(Basis(Vector3.RIGHT,deg_to_rad(fit[2]))*Basis(Vector3.UP,facing).scaled(Vector3.ONE*float(fit[1])),fit[0])
+		var place := _on_wrist(rig,bone,to_rig,fit) if slot == "wrist" else Transform3D(Basis(Vector3.RIGHT,deg_to_rad(fit[2]))*Basis(Vector3.UP,0.0 if item == "backpack" else PI).scaled(Vector3.ONE*float(fit[1])),fit[0])
+		if ITEMS[item].has("covers"):
+			_tuck_hair(rig,to_rig,item,place,ITEMS[item].covers-(.024 if model == "street" else 0.0))
+		var strap: Dictionary = {}
+		if ITEMS[item].has("strap"):
+			strap = _strap(rig,to_rig,model,fit)
+			place.origin.z = strap.front
 		var holder := BoneAttachment3D.new()
 		holder.name = "Worn_"+item
 		rig.add_child(holder)
@@ -72,3 +106,139 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 		var visual := (load("res://assets/props/%s.glb"%item) as PackedScene).instantiate() as Node3D
 		holder.add_child(visual)
 		visual.transform = (to_rig*rig.get_bone_global_rest(bone)).affine_inverse()*place*visual.transform
+		if ITEMS[item].has("strap"):
+			# Lifted by lift_bag() while sitting, when the lap comes up to it.
+			holder.set_meta("rest",visual.transform)
+			holder.set_meta("lift",(to_rig*rig.get_bone_global_rest(bone)).affine_inverse().basis*Vector3(0,.075,-.085))
+		if not strap.is_empty():
+			var band := MeshInstance3D.new()
+			band.name = "Strap"
+			band.mesh = strap.mesh
+			band.transform = (to_rig*rig.get_bone_global_rest(bone)).affine_inverse()
+			holder.add_child(band)
+
+static func lift_bag(holder: Node3D, amount: float) -> void:
+	(holder.get_child(0) as Node3D).transform = (holder.get_meta("rest") as Transform3D).translated(holder.get_meta("lift")*amount)
+
+## Hair inside a hat would show through it. Everything of the head above the
+## brim is under the hat anyway, so it is left out while the hat is worn.
+static func _tuck_hair(rig: Skeleton3D, to_rig: Transform3D, item: String, place: Transform3D, height: float) -> void:
+	var brim := place.orthonormalized()
+	for body: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+		if not body.skin or not body.mesh or body.has_meta("garment"):
+			continue
+		var whole: Mesh = body.mesh
+		var key := "%s:%d:%s"%[item,whole.get_instance_id(),brim.origin]
+		if not _straps.has(key):
+			var to_brim := brim.affine_inverse()*to_rig
+			var made := ArrayMesh.new()
+			for surface in whole.get_surface_count():
+				var arrays := whole.surface_get_arrays(surface)
+				var points: PackedVector3Array = to_brim*(arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+				var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+				var kept := PackedInt32Array()
+				for t in range(0,index.size(),3):
+					if (points[index[t]].y+points[index[t+1]].y+points[index[t+2]].y)/3.0 < height:
+						kept.append_array([index[t],index[t+1],index[t+2]])
+				arrays[Mesh.ARRAY_INDEX] = kept if not kept.is_empty() else PackedInt32Array([0,0,0])
+				made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+				made.surface_set_material(surface,whole.surface_get_material(surface))
+			_straps[key] = made
+		body.set_meta("bare_headed",whole)
+		body.mesh = _straps[key]
+
+## Round the left wrist, dial on the back of the hand, whatever the rest pose is.
+static func _on_wrist(rig: Skeleton3D, bone: int, to_rig: Transform3D, fit: Array) -> Transform3D:
+	var elbow := (to_rig*rig.get_bone_global_rest(bone)).origin
+	var hand := _find(rig,HANDS)
+	var wrist := (to_rig*rig.get_bone_global_rest(hand)).origin if hand >= 0 else elbow+Vector3(0,-.245,0)
+	var along := (wrist-elbow).normalized()
+	# Arms out: the back of the hand is up. Arms down: it faces away from the body.
+	var dial := Vector3(-1,1,0)
+	dial = (dial-along*dial.dot(along)).normalized()
+	return Transform3D(Basis(along.cross(dial),along,dial).scaled(Vector3.ONE*float(fit[1])),wrist-along*float(fit[0])+dial*float(fit[2]))
+
+## A leather strap laid over whatever is worn: the outline of the body and its
+## clothes, cut by the plane from the right shoulder to the bag, pulled tight.
+static func _strap(rig: Skeleton3D, to_rig: Transform3D, model: String, fit: Array) -> Dictionary:
+	var worn: Array[MeshInstance3D] = []
+	var key := model
+	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+		if item.skin and item.mesh and not item.get_parent() is BoneAttachment3D:
+			worn.append(item)
+			key += ":"+str(item.mesh.get_instance_id())
+	if _straps.has(key):
+		return _straps[key]
+	var top: Vector2 = SHOULDER[model]
+	var low := Vector2(fit[0].x-.06,fit[0].y+.01)
+	var run := (low-top).normalized()
+	var across := Vector2(-run.y,run.x)
+	var cut := PackedVector2Array()
+	for item in worn:
+		# Long hair above the shoulder is not something a strap rests on.
+		var reach := .05 if item.has_meta("garment") else .004
+		for surface in item.mesh.get_surface_count():
+			var arrays := item.mesh.surface_get_arrays(surface)
+			var points: PackedVector3Array = to_rig*(arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			var side := PackedFloat32Array()
+			side.resize(points.size())
+			for i in points.size():
+				side[i] = across.dot(Vector2(points[i].x,points[i].y)-top)
+			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			for t in range(0,index.size(),3):
+				for e in 3:
+					var a := index[t+e]
+					var b := index[t+(e+1)%3]
+					if (side[a] > 0.0) != (side[b] > 0.0):
+						var p := points[a].lerp(points[b],side[a]/(side[a]-side[b]))
+						if absf(p.x) < .205 and p.y > low.y-.03 and p.y < top.y+reach:
+							cut.append(Vector2(run.dot(Vector2(p.x,p.y)-top),p.z))
+	var hull := Geometry2D.convex_hull(cut)
+	var line: Array = Geometry2D.offset_polygon(hull,.007,Geometry2D.JOIN_ROUND)
+	var outline: PackedVector2Array = line[0]
+	# Even steps, so the band bends smoothly.
+	var length := 0.0
+	for i in outline.size():
+		length += outline[i].distance_to(outline[(i+1)%outline.size()])
+	var steps := 72
+	var even := PackedVector2Array()
+	var walked := 0.0
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i+1)%outline.size()]
+		var part := a.distance_to(b)
+		while even.size() < steps and even.size()*length/steps < walked+part:
+			even.append(a.lerp(b,(even.size()*length/steps-walked)/maxf(part,.00001)))
+		walked += part
+	var turning := 1.0 if Geometry2D.is_polygon_clockwise(even) else -1.0
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var normal := Vector3(across.x,across.y,0)
+	const HALF := .0105
+	const THICK := .0035
+	var front := INF
+	for i in even.size()+1:
+		var p := even[i%even.size()]
+		var d := (even[(i+1)%even.size()]-even[(i-1+even.size())%even.size()]).normalized()
+		var o := Vector2(-d.y,d.x)*turning
+		var middle := Vector3(top.x+run.x*p.x,top.y+run.y*p.x,p.y)
+		var out := Vector3(run.x*o.x,run.y*o.x,o.y)
+		if middle.z < 0.0 and absf(middle.x-fit[0].x) < .02:
+			front = minf(front,middle.z)
+		for corner in [[-HALF,0.0,-normal],[-HALF,THICK,(out-normal).normalized()],[HALF,THICK,(out+normal).normalized()],[HALF,0.0,normal]]:
+			tool.set_normal(corner[2])
+			tool.set_uv(Vector2(i/8.0,corner[0]/HALF))
+			tool.add_vertex(middle+normal*corner[0]+out*corner[1])
+	for i in even.size():
+		for k in 3:
+			var a := i*4+k
+			for v in [a,a+4,a+1,a+1,a+4,a+5]:
+				tool.add_index(v)
+	var leather := StandardMaterial3D.new()
+	leather.albedo_color = Color("7a3a20")
+	leather.roughness = .55
+	leather.cull_mode = BaseMaterial3D.CULL_DISABLED
+	tool.set_material(leather)
+	# Half the bag's depth in front of the strap it hangs on.
+	_straps[key] = {"mesh":tool.commit(), "front":(front if is_finite(front) else -.15)-.052*float(fit[1])}
+	return _straps[key]
