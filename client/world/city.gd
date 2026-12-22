@@ -22,6 +22,11 @@ const SCALE := {"paving":Vector2(4.8,4.8),"brick":Vector2(1.9,1.0),"plaster":Vec
 	"wood":Vector2(1.6,2.4),"sand":Vector2(3.5,3.5),"facade":Vector2(12,12)}
 const ROUGH := {"paving":.82,"brick":.92,"plaster":.88,"wood":.6,"sand":.97,"facade":.6}
 
+## Fountain water: radius and height of the basin and the upper bowl.
+const COUNTER_TOP := 1.10
+const POOL := Vector2(1.33,.25)
+const BOWL := Vector2(.60,1.665)
+
 const DAY_SECONDS := 1200.0
 var hour := 17.5
 var cycling := true
@@ -150,6 +155,36 @@ func _prop(asset: String, p: Vector3, yaw := 0.0, size := 1.0) -> void:
 	if not _props.has(asset):
 		_props[asset] = []
 	_props[asset].append(Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*size),p))
+
+
+## Real water for the plaza fountain: two pools and a thin falling sheet.
+func _fountain(p: Vector3) -> void:
+	_prop("fountain",p)
+	var shape := CylinderShape3D.new()
+	shape.radius = 1.56
+	shape.height = 1.6
+	var item := CollisionShape3D.new()
+	item.shape = shape
+	item.position = p+Vector3.UP*.8
+	_solid.add_child(item)
+	for part: Array in [[POOL.x,POOL.x,.01,POOL.y,0.0],[BOWL.x,BOWL.x,.01,BOWL.y,0.0],[BOWL.x+.09,BOWL.x+.19,BOWL.y-POOL.y,(BOWL.y+POOL.y)*.5,1.0]]:
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = part[0]
+		mesh.bottom_radius = part[1]
+		mesh.height = part[2]
+		mesh.radial_segments = 40
+		mesh.rings = 0
+		mesh.cap_bottom = false
+		mesh.cap_top = part[4] < .5
+		var water := ShaderMaterial.new()
+		water.shader = preload("res://world/fountain.gdshader")
+		water.set_shader_parameter("falling",part[4])
+		mesh.material = water
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		node.position = p+Vector3.UP*part[3]
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
 
 
 func _submit_props() -> void:
@@ -433,6 +468,14 @@ func _palm(p: Vector3, height: float) -> void:
 
 
 func _street_detail() -> void:
+	_fountain(Vector3(0,0,-2))
+	var cart := Vector3(10.6,0,3)
+	_prop("food_cart",cart,-PI/2)
+	_block(cart+Vector3.UP*1.1,Vector3(1.25,2.2,1.95))
+	for i in 2:
+		var scooter := Vector3(-10.7,0,1.2+i*1.15)
+		_prop("scooter",scooter,PI/2+.16)
+		_block(scooter+Vector3.UP*.6,Vector3(1.85,1.2,.7))
 	# Keep new details outside the main travel corridor and discovery stops.
 	for side in [-1,1]:
 		for z in [-2.0,8.0]:
@@ -481,10 +524,11 @@ func _cafe_interior(x: float) -> void:
 	_sign("CAFÉ  SOL",origin+Vector3(0,4,.3),PEACH)
 	for i in 18:
 		_box(origin+Vector3((i-8.5)*.51,3.15,.8),Vector3(.51,.12,1.6),"e76d50" if i%2==0 else CREAM)
-	var counter := origin+Vector3(0,.55,-4.65)
-	_box(counter,Vector3(5,1.1,.85),"563643")
-	_box(counter+Vector3.UP*.57,Vector3(5.15,.12,1),STONE)
-	_block(counter,Vector3(5,1.2,.9))
+	var counter := origin+Vector3(0,0,-4.4)
+	_prop("bar_counter",counter)
+	_prop("coffee_machine",counter+Vector3(1.15,COUNTER_TOP,-.05),0.0)
+	_box(counter+Vector3(0,1.07,-.24),Vector3(4.0,.055,.62),"a87859")
+	_block(counter+Vector3.UP*.6,Vector3(4.1,1.2,1.0))
 	for side in [-1,1]:
 		var table := origin+Vector3(side*3.1,0,-2.4)
 		_prop("cafe_table",table)
@@ -576,6 +620,9 @@ func _nightclub() -> void:
 	_block(booth,Vector3(3.2,1.2,.9))
 	_prop("dj_console",booth+Vector3(0,.62,0),PI)
 	for side in [-1,1]:
+		var arcade := o+Vector3(side*3.72,0,-.95)
+		_prop("arcade_machine",arcade,-side*PI/2)
+		_block(arcade+Vector3.UP*.9,Vector3(.72,1.8,.76))
 		_box(o+Vector3(side*2.2,1.1,-5.45),Vector3(.55,1.6,.5),INK)
 		_block(o+Vector3(side*2.2,1.1,-5.45),Vector3(.55,1.6,.5))
 

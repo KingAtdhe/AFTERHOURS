@@ -1,7 +1,7 @@
 extends CharacterBody3D
 
 ## Third-person controller. The parent presents the avatar using facing and velocity.
-const WALK := 2.15
+const WALK := 1.75
 const RUN := 4.65
 const MIN_BOOM := 1.5
 const MAX_BOOM := 7.0

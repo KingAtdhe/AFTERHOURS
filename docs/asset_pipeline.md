@@ -74,3 +74,18 @@ Limits: the characters have their original clothes modelled in, so a garment mus
 | knit_sweater | `01a29d31-940a-7651-8aee-1404995da576` | `01a29d34-702e-77c2-bf79-e564a64fe2c0` |
 
 The fitting tool now also straightens drooping sleeves and splayed trouser legs onto the limbs, removes the inside layer of generated clothes, fits tops over both trousers one layer at a time and lets a coat hang from both thighs. Under the hoodie and sweater her long hair is worn inside the collar.
+
+## Batch 05: map models and rebuilt motion
+
+| Prop | Low-poly model ID |
+|---|---|
+| coffee_machine | `01a29d5e-d83c-7e61-84d3-9549fc741e36` |
+| bar_counter | `01a29d5d-e9e4-7153-9355-e1cd324637d1` |
+| food_cart | `01a29d5f-0d17-76f7-9983-45607d008b07` |
+| scooter | `01a29d5f-258e-793c-9814-e44d0f6c0f35` |
+| fountain | `01a29d5e-cd21-7a74-a480-38b6131a0fd5` |
+| arcade_machine | `01a29d5e-58ba-7491-9d1d-499a187cc770` |
+
+Standard geometry, 2K masters, baked low poly at 1024. The arcade picture is drawn by `tools/prepare_props.py`; the water is `client/world/fountain.gdshader`. Metal/roughness maps of props and garments import at 512.
+
+`tools/fix_motion.py <original export> <output>` rebuilds three clips in the character GLBs: the run (trunk lean reduced, calmer arms, same legs), the wave (standing idle with a waving right arm instead of the seated gesture) and sitting (upright loop with hands on the thighs). For a new export, apply `tools/repair_weights.py` first; never run fix_motion on its own output. `imported_model.gd` plays walk and run at the pace of the planted foot (1.18 and 4.25 m/s at normal playback) and keeps the stride in step when changing between them. Walking speed is 1.75 m/s; the old 2.15 made the feet skate.

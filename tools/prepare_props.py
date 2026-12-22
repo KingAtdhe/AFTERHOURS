@@ -20,7 +20,12 @@ PROPS = {
     "dj_console": ("x", 1.55, None, .3), "mannequin": ("z", 1.78, 0, .3),
     "palm": ("x", 3.6, 0, .55), "shrub": ("x", 1.75, 0, .5),
     "sunglasses": ("x", .150, 0, None), "cap": ("y", .275, 0, .7),
-    "headphones": ("x", .185, None, .3), "backpack": ("z", .42, 0, .45)}
+    "headphones": ("x", .185, None, .3), "backpack": ("z", .42, 0, .45),
+    "coffee_machine": ("x", .66, .25, .34), "bar_counter": ("x", 4.1, 0, .4),
+    "food_cart": ("z", 2.3, None, .45), "scooter": ("y", 1.85, None, .3),
+    "fountain": ("x", 3.1, 0, .75), "arcade_machine": ("z", 1.82, None, .35)}
+# Squeezed front to back to fit where it stands.
+DEPTH = {"bar_counter": .62}
 # The crown is kept as modelled; only the bare trunk below this share of the
 # height is lengthened, so people and the camera fit underneath.
 TRUNK = {"palm": (.20, 4.6)}
@@ -36,6 +41,34 @@ def clean(obj):
     bm.to_mesh(obj.data); bm.free()
     return len(doubled)
 
+def play_screen(obj):
+    """Draw an original attract screen on the blank arcade display and let it glow."""
+    import trimesh
+    me = obj.data; me.calc_loop_triangles(); v = np.array([q.co for q in me.vertices]); f = np.array([t.vertices for t in me.loop_triangles]); lp = np.array([t.loops for t in me.loop_triangles])
+    uvs = np.array([d.uv for d in me.uv_layers.active.data]); m = trimesh.Trimesh(v, f, process=False); w, h = np.ptp(v[:, 0]), v[:, 2].max()
+    image = next(n for n in obj.data.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].links[0].from_node
+    while image.type != "TEX_IMAGE": image = next(l.from_node for i in image.inputs for l in i.links)
+    tex = image.image; W, H = tex.size; px = np.array(tex.pixels[:], np.float32).reshape(H, W, 4); glow = np.zeros_like(px); glow[..., 3] = 1
+    rng = np.random.default_rng(7); art = np.zeros((96, 112, 3)); yy, xx = np.mgrid[0:96, 0:112]
+    art[..., 0], art[..., 1], art[..., 2] = .05 + .10 * yy / 96, .02, .14 + .12 * yy / 96
+    d = np.hypot(xx - 56, yy - 44); sun = (d < 21) & ((yy % 5 > 1) | (yy < 40)); art[sun] = np.stack([np.full(sun.sum(), 1.), .35 + .5 * (62 - yy[sun]) / 40, np.full(sun.sum(), .45)], 1)
+    for _ in range(46): art[rng.integers(2, 34), rng.integers(2, 110)] = (.9, .95, 1)
+    road = yy > 62; art[road] = (.10, .02, .20); t = np.maximum(yy - 62, .1); art[road & (np.abs(((xx - 56) * 14 / t + 80) % 8) < .9)] = (.1, .9, .95); art[np.isin(yy, [62, 64, 67, 72, 79, 89])] = (.1, .9, .95)
+    for y, row in enumerate(["..1111..", ".122221.", "11111111", "1.1111.1"]):
+        for x, c in enumerate(row):
+            if c != ".": art[80 + y * 3:83 + y * 3, 44 + x * 3:47 + x * 3] = (1, .25, .4) if c == "1" else (.6, .95, 1)
+    def paint(x0, x1, z0, z1, draw, power, n=520):
+        X, Z = np.meshgrid(np.linspace(x0, x1, n), np.linspace(z1, z0, n)); o = np.column_stack([X.ravel(), np.full(n * n, v[:, 1].min() - 1), Z.ravel()])
+        loc, ray, tri = m.ray.intersects_location(o, np.tile([0, 1., 0], (n * n, 1)), multiple_hits=False)
+        b = trimesh.triangles.points_to_barycentric(m.triangles[tri], loc); uv = (uvs[lp[tri]] * b[..., None]).sum(1); a = (uv[:, 0] % 1 * W).astype(int).clip(0, W - 1); c = (uv[:, 1] % 1 * H).astype(int).clip(0, H - 1)
+        if draw is not None: px[c, a, :3] = draw[(ray // n * draw.shape[0] // n), (ray % n * draw.shape[1] // n)]
+        glow[c, a, :3] = px[c, a, :3] * power
+    paint(-.415 * w, .415 * w, .545 * h, .768 * h, art, 1.0); paint(-.45 * w, .45 * w, .895 * h, .968 * h, None, .9)
+    tex.pixels[:] = px.ravel(); tex.update(); tex.pack()
+    lit = bpy.data.images.new("arcade_glow", W, H); lit.pixels[:] = glow.ravel(); lit.update(); lit.pack()
+    nodes = obj.data.materials[0].node_tree; node = nodes.nodes.new("ShaderNodeTexImage"); node.image = lit; bsdf = next(n for n in nodes.nodes if n.type == "BSDF_PRINCIPLED")
+    nodes.links.new(node.outputs["Color"], bsdf.inputs["Emission Color"]); bsdf.inputs["Emission Strength"].default_value = 1.0
+
 def fix_material(obj, metal, rough):
     for mat in obj.data.materials:
         nodes = mat.node_tree.nodes
@@ -50,6 +83,7 @@ def fix_material(obj, metal, rough):
 source, out = Path(sys.argv[1]), Path("client/assets/props")
 out.mkdir(parents=True, exist_ok=True)
 for name, (axis, metres, metal, rough) in PROPS.items():
+    if not (source / f"dec_{name}.glb").exists(): continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(source / f"dec_{name}.glb"))
     obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
@@ -61,12 +95,14 @@ for name, (axis, metres, metal, rough) in PROPS.items():
     k = metres / (hi - lo)["xyz".index(axis)]
     pivot = Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]))
     obj.data.transform(Matrix.Scale(k, 4) @ Matrix.Translation(-pivot))
+    if name in DEPTH: obj.data.transform(Matrix.Diagonal((1, DEPTH[name], 1, 1)))
     if name in TRUNK:
         share, longer = TRUNK[name]
         neck = share * max(v.co.z for v in obj.data.vertices)
         for v in obj.data.vertices:
             v.co.z = v.co.z * longer if v.co.z < neck else v.co.z + neck * (longer - 1)
     fix_material(obj, metal, rough)
+    if name == "arcade_machine": play_screen(obj)
     obj.name = obj.data.name = name
     bpy.ops.export_scene.gltf(filepath=str(out / f"{name}.glb"), export_format="GLB", export_image_format="JPEG", export_jpeg_quality=90)
     print(name, "doubled faces removed", removed, "size", np.round((hi - lo) * k, 3))

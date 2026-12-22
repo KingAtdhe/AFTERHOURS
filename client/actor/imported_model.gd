@@ -16,13 +16,18 @@ const ALIASES := {
 	"sit": ["sit", "sitting", "sit_down", "seated"],
 }
 const TARGET_HEIGHT := 1.78
-const CROSSFADE := 0.18
+const CROSSFADE := 0.22
+const SEAT_FADE := 0.35
 # Measurements from the two actual seated skin poses at gameplay scale. Lower
 # the female/male pelvis respectively to approach the apartment cushion while
 # preserving clearance at the shoes. These are visual, not player translations.
 const SEAT_ADJUST := {"female": -0.07, "male": -0.04}
-const WAVE_START := 2.35
-const WAVE_LENGTH := 2.30
+# Ground speed of each clip's planted foot at normal playback (metres per second,
+# measured on both characters). Playback follows it, so the feet do not slide.
+const WALK_PACE := 1.18
+const RUN_PACE := 4.25
+# Both clips hold two full strides. This is where a run stride lies in a walk stride.
+const RUN_PHASE := -0.35
 var _model: Node3D
 var _player: AnimationPlayer
 var _clips: Dictionary = {}
@@ -85,11 +90,11 @@ func prepare_scene(scene: PackedScene) -> bool:
 	normalized.add_child(_model)
 	if SEAT_ADJUST.has(_asset_id):
 		_prepare_runtime_clips(factor)
-	# Resource-scoped animation policy: essential locomotion/dance cycle, wave
-	# and sit are one-shot and retain their final pose until the action changes.
+	# Resource-scoped animation policy: locomotion, dance and sitting cycle;
+	# wave is one-shot and ends in the standing pose.
 	for role: String in _clips:
 		var clip := _player.get_animation(_clips[role])
-		clip.loop_mode = Animation.LOOP_NONE if role in ["wave", "sit"] else Animation.LOOP_LINEAR
+		clip.loop_mode = Animation.LOOP_NONE if role == "wave" else Animation.LOOP_LINEAR
 	_player.stop()
 	return true
 
@@ -97,76 +102,6 @@ func _bone_label(path: NodePath) -> String:
 	if path.get_subname_count() == 0:
 		return ""
 	return String(path.get_subname(0)).to_lower().replace("_", "").replace(".", "").replace("-", "").replace(":", "")
-
-func _lower_body(path: NodePath) -> bool:
-	var bone := _bone_label(path)
-	if bone.ends_with("hips") or bone.ends_with("pelvis"):
-		return true
-	for side: String in ["left", "right"]:
-		for joint: String in ["upleg", "leg", "foot", "toebase", "toeend", "toebaseend"]:
-			if bone.ends_with(side + joint):
-				return true
-	return false
-
-func _sample(clip: Animation, track: int, elapsed: float) -> Variant:
-	match clip.track_get_type(track):
-		Animation.TYPE_POSITION_3D:
-			return clip.position_track_interpolate(track, elapsed)
-		Animation.TYPE_ROTATION_3D:
-			return clip.rotation_track_interpolate(track, elapsed)
-		Animation.TYPE_SCALE_3D:
-			return clip.scale_track_interpolate(track, elapsed)
-	return null
-
-func _clear_keys(clip: Animation, track: int) -> void:
-	for key in range(clip.track_get_key_count(track) - 1, -1, -1):
-		clip.track_remove_key(track, key)
-
-## The selected provider wave is a 6.64s seated gesture. Its useful hand
-## movement is at 2.35–4.65s, while the actual game wave lasts 2.3s. Compose
-## that authored upper-body excerpt against the idle standing legs and hips,
-## rather than incorrectly sitting down or hiding the new avatar when waving.
-## All changes live in instance-local duplicate animations, not the source GLB.
-func _standing_wave() -> Animation:
-	var source := _player.get_animation(_clips["wave"])
-	var idle := _player.get_animation(_clips["idle"])
-	var end := WAVE_START + WAVE_LENGTH
-	if source.length < end:
-		return null
-	var result := source.duplicate(true) as Animation
-	var locked_hips := false
-	for track in result.get_track_count():
-		var path := source.track_get_path(track)
-		var type := source.track_get_type(track)
-		var baseline: Variant = _sample(source, track, WAVE_START)
-		if baseline == null:
-			return null
-		var times: Array[float] = [0.0]
-		var values: Array = []
-		if _lower_body(path):
-			var other := idle.find_track(path, type)
-			if other < 0 or idle.track_get_key_count(other) == 0:
-				return null
-			var planted: Variant = _sample(idle, other, 0.0)
-			values.append(planted)
-			times.append(WAVE_LENGTH)
-			values.append(planted)
-			if _bone_label(path).ends_with("hips") and type == Animation.TYPE_POSITION_3D:
-				locked_hips = true
-		else:
-			values.append(baseline)
-			for key in source.track_get_key_count(track):
-				var time := source.track_get_key_time(track, key)
-				if time > WAVE_START and time < end:
-					times.append(time - WAVE_START)
-					values.append(source.track_get_key_value(track, key))
-			times.append(WAVE_LENGTH)
-			values.append(_sample(source, track, end))
-		_clear_keys(result, track)
-		for key in times.size():
-			result.track_insert_key(track, times[key], values[key])
-	result.length = WAVE_LENGTH
-	return result if locked_hips else null
 
 func _fit_seated_clip(factor: float) -> Animation:
 	var result := _player.get_animation(_clips["sit"]).duplicate(true) as Animation
@@ -182,13 +117,6 @@ func _fit_seated_clip(factor: float) -> Animation:
 
 func _prepare_runtime_clips(factor: float) -> void:
 	var library := AnimationLibrary.new()
-	if _clips.has("wave"):
-		var standing := _standing_wave()
-		if standing:
-			library.add_animation("wave", standing)
-			_clips["wave"] = &"afterhours_runtime/wave"
-		else:
-			_clips.erase("wave")
 	if _clips.has("sit"):
 		var seated := _fit_seated_clip(factor)
 		if seated:
@@ -328,7 +256,7 @@ func drive(speed: float, action: String) -> bool:
 		# through the world; the procedural rig supports a moving wave.
 		if action == "wave":
 			return false
-		role = "run" if speed >= 3.3 else "walk"
+		role = "run" if speed >= (2.5 if _role == "run" else 2.8) else "walk"
 	elif action in ["wave", "dance", "sit"]:
 		role = action
 	if not _clips.has(role):
@@ -336,13 +264,18 @@ func drive(speed: float, action: String) -> bool:
 	show()
 	var playback := 1.0
 	if role == "walk":
-		playback = clampf(speed / 2.15, 0.5, 1.5)
+		playback = clampf(speed / WALK_PACE, 0.5, 1.9)
 	elif role == "run":
-		playback = clampf(speed / 4.65, 0.65, 1.4)
+		playback = clampf(speed / RUN_PACE, 0.68, 1.4)
 	# Use an actual AnimationPlayer blend when switching clips; don't restart
 	# an ongoing or completed one-shot clip on every process frame.
 	if _role != role:
-		_player.play(_clips[role], CROSSFADE)
+		var stride := -1.0
+		if _role in ["walk", "run"] and role in ["walk", "run"]:
+			stride = fposmod(_player.current_animation_position / _player.current_animation_length * 2.0 + (RUN_PHASE if role == "run" else -RUN_PHASE), 2.0) / 2.0
+		_player.play(_clips[role], SEAT_FADE if "sit" in [role, _role] else CROSSFADE)
+		if stride >= 0.0:
+			_player.seek(stride * _player.current_animation_length)
 		_player.advance(0.0)
 		_role = role
 	_player.speed_scale = playback

@@ -152,7 +152,7 @@ func _check() -> void:
 		var imported_player := players[0] as AnimationPlayer
 		var imported_rig := rigs[0] as Skeleton3D
 		var idle_hip := 0.0
-		for values in [[0.0, "", "idle"], [2.15, "", "walk"], [4.65, "", "run"], [0.0, "wave", "wave"], [0.0, "dance", "dance"], [0.0, "sit", "sit"]]:
+		for values in [[0.0, "", "idle"], [1.75, "", "walk"], [4.65, "", "run"], [0.0, "wave", "wave"], [0.0, "dance", "dance"], [0.0, "sit", "sit"]]:
 			if not String(values[1]).is_empty() and not actor.imported_action_available(values[1]):
 				return _fail("Current authored asset requires the six production clips; missing " + values[2] + " in " + id)
 			actor.animate(values[0], values[1], 1.0 / 60)
@@ -168,15 +168,20 @@ func _check() -> void:
 						return _fail("Non-finite imported bone transform in " + values[2] + " for " + id)
 				if not normalized_actual.transform.is_equal_approx(expected_transform):
 					return _fail("Animation moved the normalization wrapper.")
+				if values[2] in ["walk", "run", "wave", "sit"]:
+					# Measured from hip to neck: nobody may fold over again.
+					var trunk := _bone_point(imported_rig, "Neck")-_bone_point(imported_rig, "Hips")
+					if frame >= 15 and rad_to_deg(Vector2(trunk.x,trunk.z).length()/trunk.y) > 32.0:
+						return _fail("Body folds forward in " + values[2] + " for " + id)
 				if values[2] == "wave" and frame >= 15:
 					if absf(_bone_point(imported_rig, "Hips").y - idle_hip) > 0.075:
 						return _fail("Wave incorrectly changed to a seated pose.")
-					var hand := _bone_point(imported_rig, "LeftHand").y
+					var hand := _bone_point(imported_rig, "RightHand").y-_bone_point(imported_rig, "RightArm").y
 					wave_min = minf(wave_min, hand)
 					wave_max = maxf(wave_max, hand)
 			if values[2] == "idle":
 				idle_hip = _bone_point(imported_rig, "Hips").y
-			if values[2] == "wave" and wave_max - wave_min < 0.2:
+			if values[2] == "wave" and (wave_max < 0.12 or wave_max - wave_min < 0.2):
 				return _fail("Authored hand wave not visible inside gameplay duration.")
 			if values[2] == "sit":
 				# The current Cloud sofa uses 0.469m central cushion contact,
