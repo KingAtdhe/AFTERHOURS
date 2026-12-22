@@ -1,0 +1,394 @@
+extends Node3D
+## Everybody who lives in one district. Add it to a room (city, coast, roof) and
+## call open(); it finds the walkable ground itself and keeps the group moving.
+signal arrived(id: String, spot: Dictionary)
+signal ready_to_walk
+
+const Cast := preload("res://world/resident_cast.gd")
+const Resident := preload("res://world/resident.gd")
+const CELL := .35
+## Clear radius around a walking path; the body itself is .27 m.
+const CLEAR := .41
+const MAX_VISIBLE := 5
+const BOUNDS := {"downtown":Rect2(-14,-22,28,34), "coast":Rect2(-20,-35,40,50), "roof":Rect2(-14,-12,28,25)}
+static var _grids := {}
+
+var people: Array[Resident] = []
+var room: Node3D
+var place := ""
+var player: Node3D
+var grid: AStarGrid2D
+## Seats in use: index -> resident id, or "player".
+var taken := {}
+var _spots: Array = []
+var _rng := RandomNumberGenerator.new()
+var _rank := 0.0
+
+
+func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
+	place = where
+	room = in_room
+	player = who
+	_rng.randomize()
+	set_physics_process(false)
+	set_process(false)
+	# Colliders are in the space after a physics frame.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	if not _grids.has(place):
+		var built := await _survey()
+		if not built:
+			return
+		_grids[place] = built
+	grid = _grids[place]
+	_spots = room.hangouts().filter(func(s: Dictionary) -> bool: return _open_cell(s.at) != Vector2i.MAX)
+	for data: Dictionary in Cast.PLACES[place]:
+		var one := Resident.new()
+		add_child(one)
+		one.setup(data)
+		people.append(one)
+		var start := _choose(one)
+		one.spot = start
+		one.global_position = grid.get_point_position(_open_cell(start.at)).x*Vector3.RIGHT+grid.get_point_position(_open_cell(start.at)).y*Vector3.BACK
+		one.facing = start.yaw
+		one.left = _rng.randf_range(1.0,9.0)
+		_settle(one)
+		one.set_shadow(false)
+		# Dressing is the slow part: one resident per frame.
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	set_physics_process(true)
+	set_process(true)
+	ready_to_walk.emit()
+
+
+# ---------------------------------------------------------------- the ground
+func _survey() -> AStarGrid2D:
+	var area: Rect2 = BOUNDS[place]
+	var made := AStarGrid2D.new()
+	made.region = Rect2i(0,0,int(area.size.x/CELL),int(area.size.y/CELL))
+	made.cell_size = Vector2.ONE*CELL
+	made.offset = area.position+Vector2.ONE*CELL*.5
+	made.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	made.update()
+	var space := get_world_3d().direct_space_state
+	var hull := CapsuleShape3D.new()
+	hull.radius = CLEAR
+	hull.height = 1.6
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = hull
+	query.collision_mask = 1
+	if player is CollisionObject3D:
+		query.exclude = [player.get_rid()]
+	var done := 0
+	for y in made.region.size.y:
+		for x in made.region.size.x:
+			var at := made.get_point_position(Vector2i(x,y))
+			query.transform.origin = Vector3(at.x,.95,at.y)
+			var blocked := not space.intersect_shape(query,1).is_empty()
+			if not blocked:
+				var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x,.5,at.y),Vector3(at.x,-.3,at.y),1)
+				ray.exclude = query.exclude
+				blocked = space.intersect_ray(ray).is_empty()
+			made.set_point_solid(Vector2i(x,y),blocked)
+			done += 1
+			if done%1500 == 0:
+				await get_tree().physics_frame
+				if not is_inside_tree():
+					return null
+				space = get_world_3d().direct_space_state
+	return made
+
+
+func _cell(at: Vector3) -> Vector2i:
+	return Vector2i(((Vector2(at.x,at.z)-grid.offset)/CELL).round())
+
+
+## The nearest free cell to a point, or MAX when there is none close by.
+func _open_cell(at: Vector3) -> Vector2i:
+	var middle := _cell(at)
+	var best := Vector2i.MAX
+	var least := INF
+	for dx in range(-2,3):
+		for dy in range(-2,3):
+			var cell := middle+Vector2i(dx,dy)
+			if grid.is_in_boundsv(cell) and not grid.is_point_solid(cell):
+				var gap := grid.get_point_position(cell).distance_squared_to(Vector2(at.x,at.z))
+				if gap < least:
+					least = gap
+					best = cell
+	return best
+
+
+func _sees(a: Vector2, b: Vector2) -> bool:
+	var count := ceili(a.distance_to(b)/(CELL*.35))
+	for i in range(1,count):
+		var p := (a.lerp(b,float(i)/count)-grid.offset)/CELL
+		# Every cell around the point must be free, not only the nearest.
+		for x in [floori(p.x+.02),ceili(p.x-.02)]:
+			for y in [floori(p.y+.02),ceili(p.y-.02)]:
+				if grid.is_point_solid(Vector2i(x,y)):
+					return false
+	return true
+
+
+func _route(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var result := PackedVector3Array()
+	var a := _open_cell(from)
+	var b := _open_cell(to)
+	if a == Vector2i.MAX or b == Vector2i.MAX:
+		return result
+	var line := grid.get_point_path(a,b)
+	if line.is_empty():
+		return result
+	# Pull the string straight wherever the ground between is free.
+	var here := line[0]
+	result.append(Vector3(here.x,0,here.y))
+	var i := 0
+	while i < line.size()-1:
+		var j := line.size()-1
+		while j > i+1 and not _sees(line[i],line[j]):
+			j -= 1
+		result.append(Vector3(line[j].x,0,line[j].y))
+		i = j
+	return result
+
+
+func walkable(at: Vector3) -> bool:
+	var cell := _cell(at)
+	return grid != null and grid.is_in_boundsv(cell) and not grid.is_point_solid(cell)
+
+
+# ----------------------------------------------------------------- behaviour
+func _hour() -> float:
+	return room.hour
+
+
+func _choose(one: Resident) -> Dictionary:
+	var dark := Cast.part_of_day(_hour()) in ["evening","night"]
+	var likes: Array = one.person.night if dark else one.person.likes
+	var used := {}
+	for other in people:
+		if other != one and not other.spot.is_empty():
+			used[other.spot.at] = true
+	var free: Array = []
+	var weights: Array[float] = []
+	var total := 0.0
+	for s: Dictionary in _spots:
+		if used.has(s.at) or s == one.spot or (s.has("seat") and taken.has(s.seat)):
+			continue
+		if s.act == "sit" and absf(room.seats[s.seat].at.y-.48) > .12:
+			continue
+		var crowded := false
+		for at: Vector3 in used:
+			crowded = crowded or at.distance_to(s.at) < .7
+		if crowded:
+			continue
+		var weight := (5.0 if s.tag in likes else .35)*(.6 if s.act == "sit" else 1.0)
+		if s.act == "dance" and not dark:
+			weight *= .15
+		free.append(s)
+		weights.append(weight)
+		total += weight
+	var pick := _rng.randf()*total
+	for i in free.size():
+		pick -= weights[i]
+		if pick <= 0.0:
+			return free[i]
+	return free.back() if free else one.spot
+
+
+func _settle(one: Resident) -> void:
+	one.state = "stay"
+	one.path = PackedVector3Array()
+	one.left = _rng.randf_range(9.0,24.0)
+	one.action = "dance" if one.spot.act == "dance" else ""
+	if one.spot.act == "sit":
+		var index: int = one.spot.seat
+		if taken.has(index):
+			one.left = .5
+			return
+		taken[index] = one.person.id
+		one.left = _rng.randf_range(20.0,45.0)
+		one.rotation.y = one.facing
+		one.sit(room.seat_pose(index))
+
+
+func _leave(one: Resident) -> void:
+	if one.state == "sitting":
+		for index: int in taken.keys():
+			if taken[index] == one.person.id:
+				taken.erase(index)
+		one.rise()
+		one.left = .3
+		one.spot = {}
+		return
+	var next := _choose(one)
+	var line := _route(one.global_position,next.at)
+	if line.size() < 2:
+		one.left = 2.0
+		return
+	one.walk(line,next)
+
+
+## Something solid that moves (a person) directly ahead of a walker.
+func _ahead(one: Resident) -> Vector3:
+	if one.state != "walk" or one.path.is_empty():
+		return Vector3.INF
+	var way := one.path[0]-one.global_position
+	way.y = 0
+	way = way.normalized()
+	var others: Array[Vector3] = []
+	if player and player.is_inside_tree():
+		others.append(player.global_position)
+	for other in people:
+		if other != one and other.grounded():
+			others.append(other.global_position)
+	for at: Vector3 in others:
+		var gap := at-one.global_position
+		gap.y = 0
+		if gap.length() < .95 and gap.normalized().dot(way) > .35:
+			return at
+	return Vector3.INF
+
+
+func _detour(one: Resident) -> void:
+	var closed: Array[Vector2i] = []
+	var others: Array[Vector3] = []
+	if player and player.is_inside_tree():
+		others.append(player.global_position)
+	for other in people:
+		if other != one and other.grounded():
+			others.append(other.global_position)
+	var here := _cell(one.global_position)
+	for at: Vector3 in others:
+		var middle := _cell(at)
+		for dx in range(-2,3):
+			for dy in range(-2,3):
+				var cell := middle+Vector2i(dx,dy)
+				if cell != here and grid.is_in_boundsv(cell) and not grid.is_point_solid(cell) and Vector2(dx,dy).length()*CELL < .72:
+					closed.append(cell)
+	for cell in closed:
+		grid.set_point_solid(cell,true)
+	var line := _route(one.global_position,one.spot.at)
+	for cell in closed:
+		grid.set_point_solid(cell,false)
+	if line.size() >= 2:
+		one.path = line
+	else:
+		var line2 := PackedVector3Array()
+		one.spot = {}
+		one.state = "stay"
+		one.path = line2
+		one.left = 1.0
+	one.stuck = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	advance(delta)
+
+
+## One step of everyday life. Tests call it directly.
+func advance(delta: float) -> void:
+	var seen := player.global_position if player and player.is_inside_tree() else Vector3.INF
+	for one in people:
+		var near := one.global_position.distance_to(seen) if seen.is_finite() else INF
+		if near < 3.0 and one.greeted <= 0.0 and not one.busy and one.grounded() and one.action != "dance":
+			one.greet = 2.2
+			one.greeted = 50.0
+		var ahead := _ahead(one)
+		var blocked := ahead.is_finite()
+		if blocked and one.greet <= 0.0 and not one.busy:
+			one.stuck += delta
+			if one.stuck > .7:
+				_detour(one)
+		else:
+			one.stuck = 0.0
+		if one.step(delta,blocked,seen if seen.is_finite() else one.global_position):
+			arrived.emit(one.person.id,one.spot)
+			_settle(one)
+		if not one.busy and one.greet <= 0.0 and one.state in ["stay","sitting"]:
+			one.left -= delta
+			if one.left <= 0.0:
+				_leave(one)
+
+
+func _process(delta: float) -> void:
+	_rank -= delta
+	if _rank <= 0.0:
+		_rank = .2
+		_show_nearest()
+	for one in people:
+		one.animate(delta)
+
+
+## At most five skinned residents are drawn; those already on screen are kept.
+func _show_nearest() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if not camera:
+		return
+	var eye := camera.global_position
+	var ranked: Array = []
+	for one in people:
+		var gap := one.global_position.distance_to(eye)
+		var inside := false
+		for up in [.1,1.0,1.8]:
+			inside = inside or camera.is_position_in_frustum(one.global_position+Vector3.UP*up)
+		inside = inside or gap < 2.5
+		one.every = 1 if gap < 6.0 else (2 if gap < 11.0 else 4)
+		if inside:
+			ranked.append([gap-(2.5 if one.shown else 0.0)-(100.0 if one.busy else 0.0),one,gap])
+		else:
+			one.shown = false
+		if player:
+			one.set_near(one.global_position.distance_to(player.global_position) < 4.5)
+	ranked.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in ranked.size():
+		ranked[i][1].shown = i < MAX_VISIBLE
+		ranked[i][1].set_shadow(i < 2 and ranked[i][2] < 7.0)
+
+
+# ------------------------------------------------------------------- queries
+## The closest resident within reach of a point: {"id", "name", "distance", "node"} or {}.
+func resident_near(at: Vector3, reach := 2.2) -> Dictionary:
+	var best := {}
+	for one in people:
+		var gap := Vector2(one.global_position.x-at.x,one.global_position.z-at.z).length()
+		if gap < reach and gap < best.get("distance",INF):
+			best = {"id":one.person.id,"name":one.person.name,"distance":gap,"node":one}
+	return best
+
+
+## The resident under a screen position, for tapping.
+func resident_at(screen: Vector2, reach := 9.0) -> Resident:
+	var camera := get_viewport().get_camera_3d()
+	var from := camera.project_ray_origin(screen)
+	var to := from+camera.project_ray_normal(screen)*(reach+8.0)
+	var best: Resident
+	var least := .42
+	for one in people:
+		if not one.shown or (player and one.global_position.distance_to(player.global_position) > reach):
+			continue
+		var points := Geometry3D.get_closest_points_between_segments(from,to,one.global_position+Vector3.UP*.2,one.global_position+Vector3.UP*1.7)
+		var gap := points[0].distance_to(points[1])
+		if gap < least:
+			least = gap
+			best = one
+	return best
+
+
+## A free seat close to a point, as an index into room.seats, or -1.
+func seat_near(at: Vector3, reach := 1.25) -> int:
+	var best := -1
+	for i: int in room.seats.size():
+		if taken.has(i):
+			continue
+		var seat: Vector3 = room.seats[i].at
+		var gap := Vector2(seat.x-at.x,seat.z-at.z).length()
+		if gap < reach:
+			reach = gap
+			best = i
+	return best

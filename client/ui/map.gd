@@ -6,9 +6,9 @@ signal closed
 const INK:=Color("10131d")
 const LIME:=Color("d5ff61")
 const MILK:=Color("fff9eb")
-const NAMES:={"downtown":"Downtown", "home":"Atelier 06", "coast":"Coastline"}
-const PINS:={"downtown":Vector2(460,408), "home":Vector2(850,224), "coast":Vector2(968,560)}
-const STOPS:={"downtown":["Café Sol","Luma","West Pier","After Dark"], "coast":["Tide Club","Coral Beach","Sun Deck"]}
+const NAMES:={"downtown":"Downtown", "home":"Atelier 06", "coast":"Coastline", "roof":"Halcyon Roof"}
+const PINS:={"downtown":Vector2(460,408), "home":Vector2(850,224), "coast":Vector2(968,560), "roof":Vector2(296,268)}
+const STOPS:={"downtown":["Café Sol","Luma","West Pier","After Dark"], "coast":["Tide Club","Coral Beach","Sun Deck"], "roof":["Glass Pool","Fire Lounge","Lantern Garden"]}
 var _panel:=Control.new()
 var _current:=""
 var _buttons:={}
@@ -112,6 +112,9 @@ func _paint():
 	var route:=PackedVector2Array([PINS.home,Vector2(695,261),Vector2(620,367),PINS.downtown,Vector2(472,464),Vector2(605,436),Vector2(742,555),Vector2(810,582),PINS.coast])
 	_panel.draw_polyline(route,INK,10,true)
 	_panel.draw_polyline(route,Color("ffb894"),4,true)
+	var lift:=PackedVector2Array([PINS.downtown,Vector2(398,352),Vector2(330,336),PINS.roof])
+	_panel.draw_polyline(lift,INK,10,true)
+	_panel.draw_polyline(lift,Color("ffb894"),4,true)
 	for id in PINS:
 		var pt:Vector2=PINS[id]
 		var color:=LIME if id==_current else MILK
@@ -121,6 +124,6 @@ func _paint():
 	_panel.draw_style_box(_style(INK),Rect2(38,36,327,111))
 	_caption(Vector2(60,73),"A F T E R H O U R S     /     01",16,LIME)
 	_caption(Vector2(58,121),"City map",35,MILK)
-	_caption(Vector2(50,665),"Passport     %d / %d"%[_count,STOPS["downtown"].size()+STOPS["coast"].size()],23,MILK)
+	_caption(Vector2(50,665),"Passport     %d / %d"%[_count,STOPS.values().reduce(func(sum,list): return sum+list.size(),0)],23,MILK)
 	_caption(Vector2(49,693),"Tap a destination to travel",17,Color("aed7de"))
 	_caption(Vector2(1014,682),"A Z U R E    B A Y",17,Color("77acbb"))

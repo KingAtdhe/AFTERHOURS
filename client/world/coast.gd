@@ -56,20 +56,21 @@ func set_hour(value: float) -> void:
 
 
 func _sand() -> void:
-	_box(Vector3(0,-.55,1),Vector3(64,1.06,28),"e5c290")
+	_box(Vector3(0,-.55,1),Vector3(64,1.06,28),"dcb98a")
 	_block(Vector3(0,-.5,1),Vector3(40,1,28))
 	# Wet slope under the water's edge.
 	var tilt := Basis(Vector3.RIGHT,-.24)
-	_piece("box:sand",Vector3(0,-1.17,SHORE-3.9),Vector3(64,.4,8.2),"d8c3a4",tilt)
-	_piece("box:sand",Vector3(0,-.028,SHORE+.02),Vector3(64,.03,.7),"dcc7a8",Basis(Vector3.RIGHT,-.03))
+	_piece("box:sand",Vector3(0,-1.17,SHORE-3.9),Vector3(64,.4,8.2),"c9ae8c",tilt)
+	for i in 9:
+		_piece("box:sand",Vector3(0,-.030,SHORE+1.45-i*.18),Vector3(64,.03+i*.0008,.18),Color("efe0cc").lerp(Color("c9ae8c"),(i+1)/9.0).to_html(false))
 	for side in [-1,1]:
 		_block(Vector3(side*19.6,2,1),Vector3(.2,4,28))
 		_block(Vector3(side*11.3,2,SHORE-.1),Vector3(17.4,4,.2))
 		for i in 5:
 			_prop("beach_rocks",Vector3(side*(20.9+(i%2)*.8),-.12,-13.6+i*2.2),i*1.9+side,_rng.randf_range(1.3,2.1),"d9cbbb")
-		_prop("beach_rocks",Vector3(side*17.6,-.42,-15.2),side*.9,1.2,"d9cbbb")
+		_prop("beach_rocks",Vector3(side*17.6,-.72,-15.0),side*.9,1.3,"d9cbbb")
 	_block(Vector3(0,2,15.1),Vector3(40,4,.2))
-	_prop("beach_rocks",Vector3(-8.2,-.5,-16.6),2.0,1.0,"d9cbbb")
+	_prop("beach_rocks",Vector3(-8.2,-1.02,-16.4),2.0,1.15,"d9cbbb")
 	# Shells and pebbles, gathered in drifts.
 	for i in 120:
 		var x := _rng.randf_range(-19,19)
@@ -149,8 +150,8 @@ func _pier() -> void:
 		_prop("lantern",Vector3(side*4.5,0,far-3.1),.2)
 	_rope(Vector3(-4.85,.9,far-3.4),Vector3(4.85,.9,far-3.4))
 	_block(Vector3(0,1,far-3.65),Vector3(10,2,.12))
-	_bench(Vector3(-2.7,0,far-2.6),PI)
-	_bench(Vector3(2.7,0,far-2.6),PI)
+	_bench(Vector3(-2.7,0,far-1.3),PI)
+	_bench(Vector3(2.7,0,far-1.3),PI)
 	_lamp(Vector3(0,2.4,far-1.4),"ffcf94",1.4,6.5,0.0)
 	for item: Array in [["motor_boat",Vector3(3.15,-.52,-20.2),.04],["motor_boat",Vector3(-3.2,-.52,-25.4),PI+.05]]:
 		_float(item[0],item[1],item[2])
@@ -179,7 +180,7 @@ func _float(asset: String, p: Vector3, yaw: float) -> void:
 
 
 func _tide_club() -> void:
-	_box(Vector3(-11,-.03,-4),Vector3(11,.06,10),WOOD)
+	_box(Vector3(-11,-.03,-4),Vector3(11,.06,10),TEAK)
 	for x in [-16.2,-11,-5.8]:
 		_box(Vector3(x,3.5,-4),Vector3(.2,.26,9.7),"854d33")
 	for x in [-16.2,-5.8]:
@@ -195,7 +196,11 @@ func _tide_club() -> void:
 	_sign("T I D E   C L U B",Vector3(-11,3.72,1.07),LINEN,.0036)
 	_box(Vector3(-11,1.65,-8.5),Vector3(10.2,3.3,.16),"efe4d6")
 	_box(Vector3(-11,.55,-8.41),Vector3(10.2,1.1,.05),AQUA)
-	_block(Vector3(-11,1.65,-8.5),Vector3(10.2,3.3,.24))
+	for i in 42:
+		_box(Vector3(-16.02+i*.245,1.65,-8.61),Vector3(.20,3.3,.05),TEAK if i%5 else "a87859")
+	_box(Vector3(-11,2.0,-8.65),Vector3(4.6,.95,.05),AQUA)
+	_sign("T I D E   C L U B",Vector3(-11,2.0,-8.69),LINEN,.0058).rotation.y = PI
+	_block(Vector3(-11,1.65,-8.5),Vector3(10.2,3.3,.3))
 	for x in [-13.3,-8.7]:
 		_prop("back_bar",Vector3(x,0,-8.05),0.0,.93)
 		_block(Vector3(x,1.2,-8.05),Vector3(2.8,2.4,.55))
@@ -247,7 +252,7 @@ func _parasol(p: Vector3, tint: String) -> void:
 		var bed := p+Vector3(side*.98,0,-.15)
 		_prop("sun_lounger",bed,PI)
 		_block(bed+Vector3.UP*.4,Vector3(.86,.8,2.02))
-		_seat(bed+Vector3(-side*0.0,.455,-.30),0.0,"lounger")
+		_seat(bed+Vector3(side*.17,.455,.30),-side*PI/2,"lounger",bed+Vector3(side*.95,0,.30))
 
 
 func _volleyball() -> void:
@@ -380,7 +385,7 @@ func _headlands() -> void:
 
 func hangouts() -> Array:
 	var result := []
-	for item: Array in [[-2.9,-4.6,1.2,"idle","walk"],[2.9,3.6,-1.9,"idle","walk"],[-1.0,-11.4,0.0,"idle","pier"],[3.6,-31.6,.4,"idle","pier"],[-3.6,-31.4,-.4,"idle","pier"],
+	for item: Array in [[-2.9,-4.6,1.2,"idle","walk"],[2.9,3.6,-1.9,"idle","walk"],[-1.0,-11.4,0.0,"idle","pier"],[4.0,-33.3,.4,"idle","pier"],[-4.0,-33.3,-.4,"idle","pier"],
 			[9.2,6.6,-1.57,"idle","net"],[14.9,8.4,1.57,"idle","net"],[-7.4,-3.2,.3,"idle","bar"],[-9.0,-2.4,1.9,"dance","bar"],[-7.6,8.0,0.0,"idle","surf"],[-10.9,6.6,.8,"idle","fire"],
 			[8.9,-6.4,0.0,"idle","sand"],[13.4,-6.6,0.0,"idle","sand"]]:
 		result.append({"at":Vector3(item[0],0,item[1]),"yaw":item[2],"act":item[3],"tag":item[4]})

@@ -1,0 +1,321 @@
+extends CanvasLayer
+## Glue between the player and the residents of the current district: prompts to
+## talk or sit, the conversation panel, and friendship in the local save.
+## Friendship lives in life.stats ("friend_<id>"), gifts in life.done
+## ("gift_<id>_<level>"), so profile.gd needs nothing new.
+
+## A conversation reached its end (not when it is closed early).
+signal talked(id: String)
+signal friendship_changed(id: String, points: int, level: int)
+signal seated(title: String)
+
+const Cast := preload("res://world/resident_cast.gd")
+const Residents := preload("res://world/residents.gd")
+const INK := Color("10131d")
+const IVORY := Color("fff9eb")
+const LIME := Color("d5ff61")
+## The same person warms to you again only after this many seconds.
+const COOLDOWN := 75.0
+
+var game: Node
+var residents: Residents
+var talking := {}
+var seat := -1
+var _bar := HBoxContainer.new()
+var _talk: Button
+var _sit: Button
+var _near := {}
+var _seat_near := -1
+var _asked := {}          # topic titles already heard this session
+var _cool := {}           # id -> seconds until friendship can grow again
+var _press := Vector2.INF
+var _press_time := 0
+var _partner: Node3D
+
+
+func _ready() -> void:
+	layer = 6
+	add_child(_bar)
+	_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_bar.offset_bottom = -26
+	_bar.add_theme_constant_override("separation",12)
+	_talk = _pill(true)
+	_talk.pressed.connect(func(): if _near: start(_near.id))
+	_sit = _pill(false)
+	_sit.text = "Sit down"
+	_sit.pressed.connect(func(): if _seat_near >= 0: sit(_seat_near))
+	_bar.hide()
+
+
+func _pill(accent: bool) -> Button:
+	var button := Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(190,64)
+	button.add_theme_font_size_override("font_size",20)
+	for state: Array in [["normal",LIME if accent else Color("10131de6")],["hover",Color("e5ff98") if accent else Color("262a38")],["pressed",Color("b4d95a") if accent else Color("404554")]]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = state[1]
+		style.set_corner_radius_all(18)
+		style.set_content_margin_all(16)
+		style.set_border_width_all(1)
+		style.border_color = Color(IVORY,.14)
+		button.add_theme_stylebox_override(state[0],style)
+	for key in ["font_color","font_hover_color","font_pressed_color"]:
+		button.add_theme_color_override(key,INK if accent else IVORY)
+	_bar.add_child(button)
+	return button
+
+
+## Called after a room has been added to the game.
+func enter(district: String, room: Node3D) -> void:
+	_end()
+	residents = null
+	seat = -1
+	_near = {}
+	_seat_near = -1
+	_bar.hide()
+	if not Cast.PLACES.has(district):
+		return
+	residents = Residents.new()
+	room.add_child(residents)
+	residents.open(district,room,game.player)
+	game.player.collision_mask |= 2
+
+
+func resident_near(at: Vector3) -> Dictionary:
+	return residents.resident_near(at) if is_instance_valid(residents) else {}
+
+
+func points(id: String) -> int:
+	return int(game.profile.life.stats.get("friend_"+id,0))
+
+
+func level(id: String) -> int:
+	return Cast.level(points(id))
+
+
+func _process(delta: float) -> void:
+	for id: String in _cool:
+		_cool[id] = maxf(0.0,_cool[id]-delta)
+	if not is_instance_valid(residents):
+		return
+	if not talking.is_empty() and game.screen != "talk":
+		_end()
+	if seat >= 0 and game.screen != "sit":
+		residents.taken.erase(seat)
+		seat = -1
+	var free: bool = game.screen == "game" and game.player.is_on_floor()
+	_near = residents.resident_near(game.player.position) if free else {}
+	_seat_near = residents.seat_near(game.player.position) if free else -1
+	_talk.visible = not _near.is_empty()
+	_sit.visible = _seat_near >= 0
+	if _near:
+		_talk.text = "Talk to "+_near.name
+	_bar.visible = free and (_talk.visible or _sit.visible)
+
+
+# A short tap on a resident starts a conversation; drags still turn the camera.
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(residents) or game.screen != "game":
+		_press = Vector2.INF
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_press = event.position if not get_viewport().gui_get_hovered_control() else Vector2.INF
+			_press_time = Time.get_ticks_msec()
+		elif _press.is_finite():
+			if _press.distance_to(event.position) < 14.0 and Time.get_ticks_msec()-_press_time < 320:
+				tap(event.position)
+			_press = Vector2.INF
+
+
+func tap(at: Vector2) -> bool:
+	var one: Node3D = residents.resident_at(at)
+	if not one:
+		return false
+	if one.global_position.distance_to(game.player.global_position) > 3.6:
+		game.sheet.flash("Walk closer to talk to "+one.person.name)
+		return false
+	return start(one.person.id)
+
+
+# --------------------------------------------------------------------- seats
+func sit(index: int) -> void:
+	if index < 0 or residents.taken.has(index):
+		return
+	residents.taken[index] = "player"
+	var pose: Transform3D = game.room.global_transform*game.room.seat_pose(index)
+	game._pause("sit")
+	seat = index
+	game.player.facing = pose.basis.get_euler().y
+	game.avatar.global_transform = pose
+	game.action = "sit"
+	_frame(pose.origin+Vector3.UP*.86,-pose.basis.z,[0.0,.5,-.5,.95,-.95,1.4,-1.4],2.9,.45)
+	game.sheet.open("",true)
+	game.sheet.button(game.sheet.row(),"Stand up",game._play,true)
+	seated.emit(game.room.seats[index].title)
+
+
+## Puts the still camera on the clearest side of a point.
+func _frame(focus: Vector3, forward: Vector3, angles: Array, reach: float, rise: float) -> void:
+	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
+	var best := -INF
+	var place := focus+forward*reach
+	forward.y = 0
+	forward = forward.normalized()
+	for i in angles.size():
+		var way: Vector3 = (forward.rotated(Vector3.UP,angles[i])*reach+Vector3.UP*rise)
+		var ray := PhysicsRayQueryParameters3D.create(focus+forward*.45+Vector3.UP*.35,focus+way,1,[game.player.get_rid()])
+		var hit := space.intersect_ray(ray)
+		var share := 1.0
+		if hit:
+			share = clampf(((hit.position-focus).length()-.25)/way.length(),.15,1.0)
+		if share-.06*i > best:
+			best = share-.06*i
+			place = focus+way*share
+	game.stage.fov = 46
+	game.stage.look_at_from_position(place,focus)
+	game.stage.make_current()
+
+
+# -------------------------------------------------------------- conversations
+func start(id: String) -> bool:
+	if not is_instance_valid(residents) or game.screen != "game":
+		return false
+	for one in residents.people:
+		if one.person.id == id and one.state != "rising":
+			_partner = one
+	if not _partner or _partner.person.id != id:
+		return false
+	var person: Dictionary = _partner.person
+	talking = person
+	_partner.busy = true
+	_partner.greet = 0.0
+	_partner.set_near(false)
+	game._pause("talk")
+	game.action = ""
+	var me: Vector3 = game.player.global_position
+	var them := _partner.global_position
+	them.y = 0
+	# Step back a little when standing inside the other's space.
+	var gap := me-them
+	gap.y = 0
+	var way: Vector3 = gap.normalized() if gap.length() > .05 else -_partner.global_basis.z
+	game.player.facing = atan2(way.x,way.z)
+	game.avatar.position = Vector3.ZERO
+	if gap.length() < .95:
+		var spot: Vector3 = them+way*1.05
+		if residents.walkable(spot):
+			game.player.global_position = Vector3(spot.x,me.y,spot.z)
+			me = game.player.global_position
+	var middle := (me+them)*.5+Vector3.UP*(1.22 if _partner.state != "sitting" else 1.02)
+	var side := way.cross(Vector3.UP).normalized()
+	_frame(middle,side,[0.0,PI,.45,-.45,PI-.45,PI+.45],2.75,.28)
+	var part := Cast.part_of_day(game.room.hour)
+	var line: String = person.hello[part]
+	if _partner.state == "sitting":
+		line = person.doing.sit
+	elif _partner.action == "dance":
+		line = person.doing.dance
+	elif level(id) >= 2 and randf() < .5:
+		line = person.friend
+	_menu(line)
+	return true
+
+
+func _panel(line: String) -> void:
+	var sheet = game.sheet
+	sheet.open("",true)
+	sheet.column.custom_minimum_size.x = 780
+	var top = sheet.row()
+	var title := Label.new()
+	title.text = talking.name
+	title.add_theme_font_size_override("font_size",26)
+	title.add_theme_color_override("font_color",LIME)
+	top.add_child(title)
+	var job := Label.new()
+	job.text = "   City resident   ·   "+talking.job
+	job.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	job.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	job.add_theme_font_size_override("font_size",16)
+	job.add_theme_color_override("font_color",Color("bcbec9"))
+	top.add_child(job)
+	var mood := Label.new()
+	var now := level(talking.id)
+	mood.text = Cast.TITLES[now]+("   %d / %d"%[points(talking.id),Cast.LEVELS[now]] if now < Cast.LEVELS.size() else "")
+	mood.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mood.add_theme_font_size_override("font_size",16)
+	mood.add_theme_color_override("font_color",LIME)
+	top.add_child(mood)
+	var text: Label = sheet.label(line,21)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(780,58)
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+
+## The greeting and what can be talked about now: at most two topics and a hello.
+func _menu(line: String) -> void:
+	_panel(line)
+	var row = game.sheet.row()
+	var open := _topics()
+	for topic: Dictionary in open:
+		game.sheet.button(row,"Ask: "+topic.title,_topic.bind(topic),topic == open[0])
+	game.sheet.button(row,"Just saying hi",_finish.bind(1,talking.bye))
+
+
+func _topics() -> Array:
+	var now := level(talking.id)
+	var fresh: Array = []
+	var heard: Array = []
+	for topic: Dictionary in talking.talk:
+		if topic.need <= now:
+			(heard if _asked.has(talking.id+topic.title) else fresh).append(topic)
+	fresh.reverse()
+	return (fresh+heard).slice(0,2)
+
+
+func _topic(topic: Dictionary) -> void:
+	_asked[talking.id+topic.title] = true
+	_panel(topic.say)
+	var row = game.sheet.row()
+	for reply: Array in topic.ask:
+		game.sheet.button(row,reply[0],_finish.bind(reply[2],reply[1]))
+	game.sheet.button(row,"I have to go",game._play)
+
+
+## The resident's answer ends the exchange: friendship, gift, and a way on.
+func _finish(worth: int, line: String) -> void:
+	var id: String = talking.id
+	var life = game.profile.life
+	var before := level(id)
+	if _cool.get(id,0.0) <= 0.0:
+		_cool[id] = COOLDOWN
+		life.count("friend_"+id,worth)
+	life.count("talks")
+	var now := level(id)
+	_panel(line)
+	for step in range(before+1,now+1):
+		var gift := "gift_%s_%d"%[id,step]
+		if not life.done.has(gift):
+			life.done[gift] = true
+			life.reward(Cast.GIFTS[step-1],15)
+			var note: Label = game.sheet.label("%s is glad to know you   ·   gift of %d Credits"%[talking.name,Cast.GIFTS[step-1]],18,LIME)
+			note.name = "Gift"
+	game._save()
+	var row = game.sheet.row()
+	if line != talking.bye:
+		game.sheet.button(row,"Ask something else",_menu.bind("Sure. What else?"))
+	game.sheet.button(row,"See you around",game._play,true)
+	friendship_changed.emit(id,points(id),now)
+	talked.emit(id)
+
+
+func _end() -> void:
+	talking = {}
+	if is_instance_valid(_partner):
+		_partner.busy = false
+		_partner.greeted = 40.0
+		_partner.left = maxf(_partner.left,3.0)
+	_partner = null

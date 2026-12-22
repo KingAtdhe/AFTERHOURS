@@ -17,7 +17,7 @@ const SURFACES := {
 	"394664": ["plaster","8fa3bd"], "e7c4a4": ["plaster","f3e3d0"], "777486": ["plaster","b9b8c2"],
 	"a87859": ["wood","ffffff"], "a86a46": ["wood","f0d2b8"], "854d33": ["wood","c79a78"],
 	"c99060": ["wood","fff0e0"], "d29969": ["wood","ffffff"], "e5c290": ["sand","ffffff"],
-	"3a2b38": ["wood","6d4c5c"], "efe4d6": ["plaster","fbf2e6"], "d9cfc4": ["paving","efe8df"],
+	"3a2b38": ["wood","6d4c5c"], "dcb98a": ["sand","efe0cc"], "4a4560": ["plaster","6d667e"], "efe4d6": ["plaster","fbf2e6"], "d9cfc4": ["paving","efe8df"],
 	"e8bc83": ["sand","fff4e4"], "654f60": ["facade","ffffff"], "655259": ["plaster","8a8480"]}
 const SCALE := {"paving":Vector2(4.8,4.8),"brick":Vector2(1.9,1.0),"plaster":Vector2(3,3),
 	"wood":Vector2(1.6,2.4),"sand":Vector2(3.5,3.5),"facade":Vector2(12,12)}
@@ -254,8 +254,11 @@ func _lamp(p: Vector3, color: String, energy: float, reach: float, by_day := 1.0
 
 
 ## One place to sit. The avatar's feet land in front of it.
-func _seat(at: Vector3, yaw: float, title: String) -> void:
-	seats.append({"at":at,"yaw":yaw,"title":title})
+## Chairs at a table are entered from the side: give that point as exit.
+func _seat(at: Vector3, yaw: float, title: String, exit := Vector3.INF) -> void:
+	if not exit.is_finite():
+		exit = at+Basis(Vector3.UP,yaw)*Vector3(0,0,-.82)
+	seats.append({"at":at,"yaw":yaw,"title":title,"exit":Vector3(exit.x,0,exit.z)})
 
 
 ## Where to put a seated avatar: the sitting clip rests on a cushion .409 m high.
@@ -266,9 +269,7 @@ func seat_pose(index: int) -> Transform3D:
 
 ## Where someone stands before sitting down and after getting up.
 func seat_exit(index: int) -> Vector3:
-	var seat := seats[index]
-	var p: Vector3 = seat.at+Basis(Vector3.UP,seat.yaw)*Vector3(0,0,-.82)
-	return Vector3(p.x,0,p.z)
+	return seats[index].exit
 
 
 ## Points where residents like to spend time; "sit" uses a seat index.
@@ -432,7 +433,7 @@ func _skyline() -> void:
 			_piece("boxfar",pos+Vector3.UP*(high-2),Vector3(width+.1,.15,width+.1),ROSE)
 
 
-func _sign(title: String,p: Vector3,color: String,scale_ := .008) -> void:
+func _sign(title: String,p: Vector3,color: String,scale_ := .008) -> Label3D:
 	var label := Label3D.new()
 	label.text = title
 	label.position = p
@@ -443,6 +444,7 @@ func _sign(title: String,p: Vector3,color: String,scale_ := .008) -> void:
 	label.no_depth_test = false
 	label.double_sided = false
 	add_child(label)
+	return label
 
 
 ## Framed artwork; the image fills an upright 0.6 aspect panel facing +Z.
@@ -517,7 +519,7 @@ func _terrace() -> void:
 		_rod(center+Vector3.UP*.75,center+Vector3.UP*.86,.075,CREAM,true)
 		for side in [-1,1]:
 			_prop("cafe_chair",center+Vector3.RIGHT*side*.78,-side*PI/2)
-			_seat(center+Vector3(side*.78,.465,0),side*PI/2,"terrace")
+			_seat(center+Vector3(side*.78,.465,0),side*PI/2,"terrace",center+Vector3(side*.78,0,1.0))
 	_string_lights(Vector3(-4.1,3.3,-5),Vector3(4.1,3.3,-5),.46,16)
 
 
@@ -685,7 +687,7 @@ func _cafe_interior(x: float) -> void:
 		for z in [-.8,.8]:
 			var chair := table+Vector3(0,0,z)
 			_prop("cafe_chair",chair,PI if z>0 else 0.0)
-			_seat(chair+Vector3.UP*.465,0.0 if z>0 else PI,"cafe")
+			_seat(chair+Vector3.UP*.465,0.0 if z>0 else PI,"cafe",chair-Vector3(side*.85,0,0))
 			_block(chair+Vector3.UP*.4,Vector3(.5,.8,.5))
 	_lamp(origin+Vector3(0,2.35,-3),"ffd8a4",1.4,7)
 	_zone = ""
@@ -775,7 +777,7 @@ func _nightclub() -> void:
 		_block(stool+Vector3.UP*.45,Vector3(.4,.9,.4))
 	_lamp(o+Vector3(-2.9,2.6,-4.3),"ffb27a",1.1,3.4)
 	# Lounge on the right: velvet sofas and lit tables.
-	for z in [-3.35,-6.75]:
+	for z in [-3.3,-6.38]:
 		_club_sofa(o+Vector3(3.55,0,z),-PI/2)
 		var table := o+Vector3(2.32,0,z)
 		_prop("lounge_table",table,z)

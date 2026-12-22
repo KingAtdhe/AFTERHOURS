@@ -6,6 +6,8 @@ const Wearables=preload("res://actor/accessories.gd")
 const Garments:=preload("res://actor/garments.gd")
 const SPOTS={"Café Sol":Vector3(-9,0,-8),"Luma":Vector3(10,0,-8),"West Pier":Vector3(-11,0,6),"After Dark":Vector3(0,0,-14)}
 const BEACH={"Tide Club":Vector3(-10,0,-4),"Coral Beach":Vector3(10,0,-5),"Sun Deck":Vector3(0,0,-11)}
+const ROOF={"Glass Pool":Vector3(0,0,-5.1),"Fire Lounge":Vector3(-6.4,0,1.2),"Lantern Garden":Vector3(9.4,0,3.4)}
+var locals=preload("res://game/locals.gd").new()
 var district:="downtown"
 var atlas
 var portrait:=false
@@ -51,6 +53,8 @@ func _ready():
 	add_child(hud)
 	add_child(sheet)
 	add_child(net)
+	locals.game=self
+	add_child(locals)
 	net.link_changed.connect(_sync_avatar_model)
 	avatar.wear(profile.worn)
 	avatar.dress_studio(profile.clothes)
@@ -93,21 +97,23 @@ func _travel(destination:String):
 	if room:
 		_save()
 		net.leave()
-		if district=="downtown":
+		if not home:
 			hour=room.hour
 		room.free()
 	district=destination
 	home=district=="home"
-	stops=BEACH if district=="coast" else SPOTS
+	stops=BEACH if district=="coast" else (ROOF if district=="roof" else SPOTS)
 	match district:
 		"home": room=Home.new()
 		"coast": room=load("res://world/coast.gd").new()
+		"roof": room=load("res://world/roof.gd").new()
 		_: room=City.new()
 	add_child(room)
-	if district=="downtown": room.set_hour(hour)
+	if not home: room.set_hour(hour)
 	if home and profile.layout:
 		room.load_layout(profile.layout)
 	_spawn()
+	locals.enter(district,room)
 	previous_hint=""
 	_play()
 
@@ -197,6 +203,7 @@ func _track():
 		if nearby: hint=nearby+"   ·   Discovered"
 	var area:="Atelier 06  /  Home" if home else ("Downtown   ·   Online" if net.connected else "Downtown   ·   Solo")
 	if district=="coast": area="Coastline   ·   Solo"
+	if district=="roof": area="Halcyon Roof   ·   Solo"
 	if previous_hint!=area+hint:
 		hud.status(area,hint)
 		previous_hint=area+hint
@@ -213,7 +220,7 @@ func _journal():
 			var v:Vector3=stops[place]-player.position
 			var direction:=("East" if v.x>0 else "West") if abs(v.x)>abs(v.z) else ("South" if v.z>0 else "North")
 			sheet.label(place+"     /     "+("Collected" if place in profile.stamps else "%s · %d m"%[direction,ceili(v.length())]))
-		sheet.label("Title   /   "+("City guide" if profile.stamps.size()>=SPOTS.size()+BEACH.size() else ("Local" if profile.stamps.size()>=3 else "New arrival")),20,sheet.LIME)
+		sheet.label("Title   /   "+("City guide" if profile.stamps.size()>=SPOTS.size()+BEACH.size()+ROOF.size() else ("Local" if profile.stamps.size()>=3 else "New arrival")),20,sheet.LIME)
 	if not home:
 		if district=="downtown" and player.position.distance_to(SPOTS["After Dark"])<3.0:
 			sheet.button(sheet.column,"After Dark / Dance floor",_club_dance,true)
