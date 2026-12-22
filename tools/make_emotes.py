@@ -89,6 +89,7 @@ def solve(body, e):
     ch = lambda n, lag=0.0: curve((t - lag) % e["length"] if loop else np.clip(t - lag, 0, e["length"]), e.get(n, 0.0))
     # Pelvis: position and tilt first, then the spine shares the bend, then neck and head.
     mid = (body.pin["Left"][0] + body.pin["Right"][0]) / 2
+    if e.get("free"): return hands(body, e, t, q, p, ch, mid)       # legs and pelvis stay as in the clip
     p[hips] = np.column_stack([np.full(T, mid[0]), p[hips][:, 1] if "clip" in e else np.zeros(T), np.zeros(T)])
     still = body.sample("idle", np.arange(0, 15, .5))[1][hips][:, 1].max(); p[hips][:, 1] = still if "clip" not in e else p[hips][:, 1]; p[hips][:, 0] += .035 * L  # weight over the middle of the shoe
     p[hips] = p[hips] + np.column_stack([ch("px"), ch("py") * e.get("sink", .4), ch("pz")]) * L
@@ -114,7 +115,14 @@ def solve(body, e):
         G, tip, _ = body.limb(q, p, s + "UpLeg", s + "Leg", s + "Foot", ankle, pole); q[B[s + "UpLeg"]] = body.local(G, B[s + "UpLeg"]); q[B[s + "Leg"]] = body.local(G, B[s + "Leg"])
         G[B[s + "Foot"]] = ground * body.pin[s][1]; q[B[s + "Foot"]] = body.local(G, B[s + "Foot"]); rot = R.from_quat(np.tile(body.pin[s][2], (T, 1))); q[B[s + "ToeBase"]] = rot.as_quat()
         if np.abs(heel).max() > .5: body.turn(q, s + "ToeBase", R.from_rotvec(np.outer(np.radians(heel * .85), np.cross(body.toe[s], UP))))
-    # Hands.
+    return hands(body, e, t, q, p, ch, mid)
+
+def hands(body, e, t, q, p, ch, mid):
+    """The arms of solve(), on a finished body."""
+    B = body.id; T = len(t); loop = e.get("loop", False); f = FACE[body.who]; L, A = body.leg, body.arm
+    if e.get("free"):
+        eul = lambda pitch, yaw, roll: R.from_euler("yxz", np.column_stack([yaw, roll, -np.asarray(pitch)]), degrees=True)
+        body.turn(q, "Spine1", eul(ch("bend"), ch("twist"), ch("side"))); body.turn(q, "Head", eul(ch("nod"), ch("look"), ch("cock")))
     idle = {s: (q[B[s + "Arm"]].copy(), q[B[s + "ForeArm"]].copy(), q[B[s + "Hand"]].copy()) for s in ("Left", "Right")}
     for s in e.get("order", ("Right", "Left")):
         keys = e.get(s)
@@ -138,12 +146,15 @@ def solve(body, e):
             elif spot in f:
                 org = np.array([f["x"], f[spot], 0]); at = P[B["Head"]] + head.apply(org + pos * mirror * A - body.P0[B["Head"]]); Q = head
             elif spot == "elbow": at = P[B[other + "ForeArm"]] + chest.apply(np.tile(pos * mirror * A, (T, 1))); Q = chest
+            elif spot in e.get("spots", {}):   # a moving place given from outside (make_duets.py): metres and directions as written, not mirrored
+                at, Q = e["spots"][spot]; at = at + Q.apply(np.tile(pos / e["metre"], (T, 1)))
             elif spot == "knee": at = P[B[s + "Leg"]] + pos * mirror * L; Q = R.from_quat(np.tile([0, 0, 0, 1], (T, 1)))
             else: at = np.tile(np.array([mid[0], 0, mid[2]]) + pos * mirror * L, (T, 1)); Q = R.from_quat(np.tile([0, 0, 0, 1], (T, 1)))
-            fd = unit(np.array(fdir, float) * mirror); nd = np.array(ndir, float) * mirror; nd = unit(nd - fd * (nd @ fd)); m = R.from_matrix(np.column_stack([fd, nd, np.cross(fd, nd)])); m0 = R.from_matrix(np.column_stack([[0, 0, z], [0, -1, 0], np.cross([0, 0, z], [0, -1, 0])])); turn = Q * (m * m0.inv())
+            plain = np.ones(3) if spot in e.get("spots", {}) else mirror; fd = unit(np.array(fdir, float) * plain); nd = np.array(ndir, float) * plain; nd = unit(nd - fd * (nd @ fd)); m = R.from_matrix(np.column_stack([fd, nd, np.cross(fd, nd)])); m0 = R.from_matrix(np.column_stack([[0, 0, z], [0, -1, 0], np.cross([0, 0, z], [0, -1, 0])])); turn = Q * (m * m0.inv())
             touch = o.get("touch", "palm")
             if touch == "wrist": off = np.zeros((T, 3))
             elif touch == "palm": off = tip_offset(body, q, s, "Middle", 1) * .85 + np.array([0, -.014 if body.who == "female" else -.017, 0]) * (o.get("skin", 1))
+            elif touch == "knuckle": off = tip_offset(body, q, s, "Middle", 1) + np.array([0, .004, z * .013])
             else: off = tip_offset(body, q, s, touch, 4) + np.array([0, -.004, 0])
             goals.append(at - turn.apply(off)); offs.append(off); frames.append(turn.as_quat()); poles.append(Q.apply(np.tile(unit(np.array(o.get("pole", (-.35, -1, .55)), float) * mirror), (T, 1))))
         goals, frames, poles, offs = map(np.stack, (goals, frames, poles, offs)); held = np.empty((T, 3)); goal = np.empty((T, 3)); pole = np.empty((T, 3)); rot = np.empty((T, 4)); pad = [times[0] - 1, *times, times[-1] + 1]; pick = [0, *range(len(times)), len(times) - 1]
