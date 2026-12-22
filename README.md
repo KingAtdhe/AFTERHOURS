@@ -1,4 +1,4 @@
-# AFTERHOURS · 0.4.3
+# AFTERHOURS · 0.5.0
 
 A playable Godot 4.8 Android-first development build. Downtown with a 20-minute day cycle, a daytime beach district, a private studio apartment, optional multiplayer through a separately operated test server. No purchase service or public deployment.
 
@@ -18,6 +18,10 @@ Open client/project.godot in Godot 4.8 and press F5, or run `godot --path client
 
 Two locally selectable Studio characters use original H3.5 detailed master meshes, retopologized and baked to 2K textures with six skeletal motions per character. Their outfits are baked; choose Custom in Wardrobe for the existing modular face and clothing controls. Online play uses the customizable avatar until the network protocol supports Studio characters. The apartment sofa uses an optimized H3.5 mesh with the existing placement, collision and seating interactions. See [asset pipeline](docs/asset_pipeline.md).
 
+## New in 0.5.0
+
+A complete solo loop: earn Credits and levels with three jobs (barista, courier, dancer), daily tasks, goals and a daily bonus; spend them in the shop on clothes, accessories and furniture. Decorating mode with 45 pieces, wall and floor finishes, and a second home. Downtown, Coastline and the new Halcyon Roof have 19 residents to talk to. Picture wardrobe with colours, hair tints and saved outfits for both Studio characters. 18 emotes, music, ambience and effects. Online protocol 3: real characters, clothes, emotes, districts and home visits; needs your own server, see [server](server/README.md). Solo and online Credits are separate.
+
 ## New in 0.4.3
 
 A plaza fountain with moving water, a food cart, scooters, a café bar with espresso machine and arcade machines in the club. Running, waving and sitting are rebuilt for both Studio characters, and walking and running speed now match the feet.
@@ -33,12 +37,6 @@ First separate clothes for the Studio woman: a biker jacket and wide trousers, w
 ## New in 0.4.0
 
 The Studio woman and man are the main characters; Street 01 and the editable Custom avatar are in the same wardrobe row. Sunglasses, cap, headphones and backpack can be worn by all four and are saved. Downtown, Coastline and the apartment use real brick, stone, plaster, oak and sand textures, a natural sky, artwork and modelled palms, planting, café furniture, mannequins and a DJ console. Online play still shows the Custom avatar without accessories. See [asset pipeline](docs/asset_pipeline.md).
-
-## New in 0.2.0
-
-Map opens a three-stop travel screen. Coastline and Home run locally. Leaving Downtown disconnects its multiplayer session. Coastline has three additional passport stops at Tide Club, Coral Beach and Sun Deck. Collect all six stamps for the City guide title. Swimming and beach commerce are outside this build. Downtown time is local and pauses while away. See [lighting](docs/daylight.md).
-
-In Downtown, join the supplied server and use Social → Friends to message an online mutual friend. The server can read these messages. They have no offline delivery. Use the updated backend for new appearance fields and messaging. Existing local looks default to Oval and Cocoa.
 
 ## Code and assets
 

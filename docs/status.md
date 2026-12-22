@@ -1,3 +1,14 @@
+# 0.5.0 full solo game
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| Solo loop | tests/play.gd, scripted rendered session | Mini-games by touch, balance with real players |
+| Homes | tests/home.gd | Finger dragging on a phone |
+| World and residents | tests/world.gd (three simulated minutes per place) | Frame rate on phones |
+| Wardrobe | tests/garments.gd, wardrobe.gd, props.gd, rendered sheets | |
+| Sound and emotes | tests/sound.gd, emotes.gd; loudness and loops measured | Nobody has listened to the mix |
+| Online | server/test_room.py, two real clients, 60 simulated players | No public server; container and TLS files were never run |
+
 # 0.4.0 merge, city art and accessories
 
 | Area | Verified | Remaining |
