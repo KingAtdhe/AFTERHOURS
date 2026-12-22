@@ -12,7 +12,7 @@ for gender in female male; do
 done
 timeout 45 godot --headless --path client -s ../tests/tripo_asset.gd -- "$PWD/client/assets/furniture/cloud-sofa-mobile.glb" --mobile-textures 2>&1 | tee "$XDG_DATA_HOME/asset.log"
 if grep -q 'ERROR:' "$XDG_DATA_HOME/asset.log"; then exit 1; fi
-for script in control/test_player.gd world/test_city.gd ../tests/coast.gd ../tests/avatar.gd ../tests/avatar_import.gd ../tests/props.gd ../tests/garments.gd character_test.gd ../tests/home.gd ../tests/migration.gd ../tests/session.gd; do
+for script in control/test_player.gd world/test_city.gd ../tests/coast.gd ../tests/avatar.gd ../tests/avatar_import.gd ../tests/props.gd ../tests/garments.gd character_test.gd ../tests/home.gd ../tests/migration.gd ../tests/play.gd ../tests/session.gd; do
   timeout 45 godot --headless --path client --fixed-fps 60 -s "$script" 2>&1 | tee "$XDG_DATA_HOME/output.log"
   if grep -q 'ERROR:' "$XDG_DATA_HOME/output.log"; then exit 1; fi
 done

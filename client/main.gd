@@ -26,6 +26,7 @@ var hud=preload("res://ui/hud.gd").new()
 var sheet=preload("res://ui/sheet.gd").new()
 var net=preload("res://net.gd").new()
 var social
+var play=preload("res://game/play.gd").new()
 var stage:=Camera3D.new()
 var room
 var home:=false
@@ -60,6 +61,8 @@ func _ready():
 	net.snapshot.connect(_snapshot)
 	net.chat_line.connect(func(line):
 		if screen=="game": sheet.flash(line))
+	play.setup(self)
+	add_child(play)
 	_travel("downtown")
 	command("menu")
 
@@ -71,7 +74,7 @@ func _quality():
 func _save():
 	if home:
 		profile.layout=room.save_layout()
-	if not profile.save():
+	if not play.save_owned_only(profile.save):
 		sheet.flash("Local save failed")
 
 func _spawn():
@@ -112,6 +115,7 @@ func _travel(destination:String):
 	_play()
 
 func _play():
+	play.leave_screen()
 	if is_instance_valid(atlas):
 		atlas.queue_free()
 		atlas=null
@@ -176,6 +180,7 @@ func command(id:String):
 			if not social:
 				social=load("res://ui/social.gd").new()
 			social.open(sheet,net,peers,_play,_spawn)
+		_: play.command(id)
 
 func _track():
 	nearby=""
@@ -203,6 +208,7 @@ func _track():
 
 func _journal():
 	sheet.open("Atelier 06" if home else "City passport")
+	if play.journal(): return
 	if home:
 		sheet.label("Your starter apartment")
 		sheet.button(sheet.column,"Relax on sofa",_sit)
@@ -215,8 +221,6 @@ func _journal():
 			sheet.label(place+"     /     "+("Collected" if place in profile.stamps else "%s · %d m"%[direction,ceili(v.length())]))
 		sheet.label("Title   /   "+("City guide" if profile.stamps.size()>=SPOTS.size()+BEACH.size() else ("Local" if profile.stamps.size()>=3 else "New arrival")),20,sheet.LIME)
 	if not home:
-		if district=="downtown" and player.position.distance_to(SPOTS["After Dark"])<3.0:
-			sheet.button(sheet.column,"After Dark / Dance floor",_club_dance,true)
 		sheet.button(sheet.column,"Dance challenge   /   Best %d"%profile.best_score,_dance_game,true)
 	shots=PackedStringArray()
 	for f in DirAccess.get_files_at("user://"):
@@ -286,15 +290,12 @@ func _sit():
 	sheet.open("",true)
 	sheet.button(sheet.row(),"Stand up",_play,true)
 
-func _club_dance():
-	_play()
-	action="dance"
-
 func _dance_game():
 	_pause("rhythm")
 	action="dance"
 	rhythm=load("res://ui/rhythm.gd").new()
 	rhythm.finished.connect(_score)
+	rhythm.pay=play.dance_round
 	add_child(rhythm)
 
 func _score(points:int):
@@ -358,7 +359,8 @@ func _wardrobe():
 	var extras=sheet.row()
 	for slot in Wearables.SLOTS:
 		var item:String=profile.worn[slot]
-		sheet.button(extras,Wearables.ITEMS[item].title if item else "+ "+slot.capitalize(),_next_wearable.bind(slot),item!="")
+		sheet.button(extras,play.price_tag(item) if item else "+ "+slot.capitalize(),_next_wearable.bind(slot),item!="")
+	play.trial_row(sheet,_wardrobe)
 	if not imported.is_empty():
 		var base:=Vector3(0,0,2 if home else 4)
 		stage.position=base+Vector3(0,1.42,2.85)
@@ -368,7 +370,7 @@ func _wardrobe():
 			var closet=sheet.row()
 			for slot in Garments.EMPTY:
 				var id:String=profile.clothes[slot]
-				sheet.button(closet,slot.capitalize()+"   /   "+(Garments.ITEMS[id].title if id else "Original"),_next_garment.bind(slot),id!="")
+				sheet.button(closet,slot.capitalize()+"   /   "+(play.price_tag(id) if id else "Original"),_next_garment.bind(slot),id!="")
 		else:
 			sheet.label("Studio character · fixed outfit")
 		sheet.label("Custom mode unlocks the editable face and hair.",16)
@@ -451,6 +453,7 @@ func _photo():
 	var pic=get_viewport().get_texture().get_image()
 	var path="user://Afterhours-%d.png"%int(Time.get_unix_time_from_system()*1000)
 	var ok=pic!=null and pic.save_png(path)==OK
+	if ok: play.did("photo")
 	_play()
 	sheet.flash("Photo saved   /   Tap the location to view" if ok else "Photo could not be saved")
 
@@ -506,6 +509,7 @@ func _unhandled_input(event):
 		_back()
 
 func _back():
+	if play.back(): return
 	if screen=="rhythm":
 		rhythm._exit()
 		return

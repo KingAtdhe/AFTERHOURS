@@ -5,9 +5,10 @@ extends RefCounted
 signal changed
 signal levelled(level: int)
 
-const START := 600
+const Balance := preload("res://game/balance.gd")
+const START := Balance.START
 const MAX_CREDITS := 9_999_999
-const DAILY := [60, 80, 100, 130, 160, 200, 300]
+const DAILY := Balance.DAILY
 ## Every purchasable thing, by globally unique id. Each catalogue is a script with
 ## `const ITEMS := {id: {"title": String, "price": int, ...}}`; price 0 is free.
 const CATALOGS := ["res://actor/garments.gd", "res://actor/accessories.gd", "res://world/furniture.gd"]
@@ -30,7 +31,7 @@ static func item(id: String) -> Dictionary:
 
 ## Total experience needed to reach a level: 0, 100, 250, 450, 700 ...
 static func needed(level: int) -> int:
-	return 25 * (level - 1) * (level + 2)
+	return Balance.needed(level)
 
 func level() -> int:
 	var value := 1
@@ -56,8 +57,8 @@ func buy(id: String) -> String:
 		return "This item is not available"
 	if owns(id):
 		return "You already own this"
-	if level() < int(entry.get("level", 1)):
-		return "Reach level %d first" % int(entry.level)
+	if level() < Balance.lock(entry):
+		return "Reach level %d first" % Balance.lock(entry)
 	if credits < int(entry.price):
 		return "You need %d more Credits" % (int(entry.price) - credits)
 	credits -= int(entry.price)
@@ -80,7 +81,7 @@ func daily(today := Time.get_date_string_from_system()) -> int:
 	streak = streak % DAILY.size() + 1 if gap == 1 else 1
 	last_day = today
 	var amount: int = DAILY[streak - 1]
-	reward(amount, 10)
+	reward(amount, Balance.DAILY_XP)
 	return amount
 
 func pack() -> Dictionary:

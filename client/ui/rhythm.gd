@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Local dance challenge. No currency or account rewards are issued.
+## Local dance challenge. `pay` is called once per finished round with its score and
+## returns the line shown under it.
 signal finished(score: int)
 
 const INK := Color("10131df2")
@@ -28,6 +29,8 @@ var flash := 0.0
 var last_pad := -1
 var ended := false
 var latency := 0.0
+var pay := Callable()
+var earned := ""
 
 func _ready() -> void:
 	layer = 12
@@ -131,6 +134,7 @@ func _advance(now: float) -> void:
 	if elapsed >= 18.0:
 		ended = true
 		best = maxi(best,score)
+		earned = pay.call(score) if pay.is_valid() else ""
 		replay.show()
 	board.queue_redraw()
 
@@ -190,7 +194,8 @@ func _paint() -> void:
 	if ended:
 		_label("Round complete",0,214,488,28,CREAM)
 		_label("%d / 3200" % score,0,295,488,48,LIME)
-		_label("Best this session   %d" % best,0,470,488,20,MUTED)
+		_label(earned,0,447,488,22,LIME)
+		_label("Best this session   %d" % best,0,490,488,20,MUTED)
 		return
 	_label("%04d" % score,32,132,90,30,CREAM)
 	_label("Streak  %d" % streak,318,130,138,20,MUTED)
