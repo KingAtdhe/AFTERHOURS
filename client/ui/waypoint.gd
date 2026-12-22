@@ -86,7 +86,7 @@ func _paint() -> void:
 	if not camera or not is_instance_valid(walker):
 		return
 	var above := goal + Vector3.UP * 2.75
-	var inner := Rect2(Vector2(250, 190), _mark.size - Vector2(250 + 190, 190 + 210))
+	var inner := Rect2(Vector2(250, 120), _mark.size - Vector2(250 + 190, 120 + 210))
 	var point := camera.unproject_position(above)
 	var behind := camera.is_position_behind(above)
 	var center := inner.get_center()

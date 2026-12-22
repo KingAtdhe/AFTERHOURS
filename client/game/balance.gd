@@ -10,7 +10,7 @@ const DAILY_XP := 10
 const LEVEL_XP := 25
 ## Credits on reaching a level: this times the level.
 const LEVEL_GIFT := 20
-## An item without its own "level" is locked by its price: [from price, level].
+## Clothes and accessories without their own "level" are locked by price: [from price, level].
 const LOCKS := [[1000, 9], [700, 7], [450, 5], [300, 3], [200, 2]]
 
 ## Pay for the 1st, 2nd, 3rd ... run of one job on one day; the last value repeats.
@@ -34,6 +34,8 @@ static func needed(level: int) -> int:
 static func lock(entry: Dictionary) -> int:
 	if entry.has("level"):
 		return int(entry.level)
+	if not entry.has("slot"):
+		return 1
 	for rule: Array in LOCKS:
 		if int(entry.get("price", 0)) >= rule[0]:
 			return rule[1]

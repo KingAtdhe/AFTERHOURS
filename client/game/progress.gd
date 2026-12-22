@@ -87,11 +87,18 @@ func did(key: String, by := 1) -> void:
 func today(key: String) -> int:
 	return int(life.stats.get("d_" + key, 0))
 
+## Everything owned, with furniture counted piece by piece.
+func pieces() -> int:
+	var total := 0
+	for id: String in life.owned:
+		total += maxi(1, int(life.stats.get("have_" + id, 1)))
+	return total
+
 func value(key: String) -> int:
 	match key:
 		"level": return life.level()
 		"streak": return maxi(life.streak, int(life.stats.get("best_streak", 0)))
-		"owned": return life.owned.size()
+		"owned": return pieces()
 		"best_dance": return profile.best_score
 		"stamps": return profile.stamps.size()
 		"stamps_downtown": return DOWNTOWN.filter(func(id): return id in profile.stamps).size()

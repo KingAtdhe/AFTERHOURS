@@ -49,6 +49,7 @@ var _bonus_hidden := false
 var _card_time := 0.0
 var _seen := {"screen": "", "district": "", "nearby": "", "action": ""}
 var _style := 0
+var _pieces := 0
 var _layout := ""
 var _sums := {}
 var _yaw := 0.0
@@ -87,7 +88,8 @@ func _ready() -> void:
 	_prompts.alignment = BoxContainer.ALIGNMENT_CENTER
 	_prompts.add_theme_constant_override("separation", 12)
 	_prompts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	life.changed.connect(func(): _dirty = true)
+	_pieces = progress.pieces()
+	life.changed.connect(_changed)
 	life.levelled.connect(_levelled)
 	_style = _look_id()
 
@@ -98,6 +100,15 @@ func solo() -> bool:
 func did(key: String, by := 1) -> void:
 	if solo():
 		progress.did(key, by)
+
+## Counts purchases wherever they are made: shop, wardrobe or decorating.
+func _changed() -> void:
+	_dirty = true
+	var pieces: int = progress.pieces()
+	var gained := pieces - _pieces
+	_pieces = pieces
+	if gained > 0:
+		did("buy", gained)
 
 func _sum(key: String, amount: float, unit: int) -> void:
 	_sums[key] = float(_sums.get(key, 0)) + amount
@@ -192,7 +203,6 @@ func purchase(id: String) -> bool:
 	if problem:
 		main.sheet.flash(problem)
 		return false
-	did("buy")
 	main.sheet.flash("%s is yours" % Life.item(id).title)
 	main._save()
 	return true
@@ -214,7 +224,6 @@ func open_shop(tab_id := "Clothes") -> void:
 	add_child(shop)
 	shop.closed.connect(main._play)
 	shop.bought.connect(func(id):
-		did("buy")
 		main.sheet.flash("%s is yours" % Life.item(id).title)
 		main._save())
 	shop.wear.connect(_wear)

@@ -28,6 +28,10 @@ var _scroll := ScrollContainer.new()
 var _empty: Label
 var _cards := {}
 var _credits: Label
+var _flat := TextureRect.new()
+var _kinds := HBoxContainer.new()
+var _kind_row := ScrollContainer.new()
+var _kind := ""
 var _side: Panel
 var _title: Label
 var _price: Label
@@ -40,6 +44,7 @@ var _actor
 var _thing: Node3D
 var _spin := 0.0
 var _turned := 0.0
+var _sway := 0.0
 var _drag := false
 var _photo := SubViewport.new()
 var _photo_camera := Camera3D.new()
@@ -107,6 +112,16 @@ func _build_list(back: Control) -> void:
 	_grid.add_theme_constant_override("h_separation", 12)
 	_grid.add_theme_constant_override("v_separation", 12)
 	_scroll.resized.connect(_fit_columns)
+	back.add_child(_kind_row)
+	_kind_row.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_kind_row.offset_left = 32
+	_kind_row.offset_top = 94
+	_kind_row.offset_right = -452
+	_kind_row.offset_bottom = 164
+	_kind_row.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_kind_row.scroll_deadzone = 12
+	_kind_row.add_child(_kinds)
+	_kinds.add_theme_constant_override("separation", 8)
 	_empty = Kit.text(back, "", 20, Kit.MUTED)
 	Kit.place(_empty, Rect2(40, 110, 600, 60))
 
@@ -134,6 +149,12 @@ func _build_side(back: Control) -> void:
 	frame.offset_right = -10
 	frame.offset_bottom = -208
 	frame.gui_input.connect(_drag_view)
+	frame.add_sibling(_flat)
+	_flat.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_flat.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_flat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flat.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_flat.offset_bottom = -208
 	_view.own_world_3d = true
 	_view.msaa_3d = Viewport.MSAA_2X
 	frame.add_child(_view)
@@ -169,6 +190,28 @@ func _studio(view: Node, color: Color) -> void:
 		light.light_energy = lamp[2]
 		view.add_child(light)
 
+func _show_kinds(items: Dictionary) -> void:
+	for old in _kinds.get_children():
+		_kinds.remove_child(old)
+		old.queue_free()
+	var names: Dictionary = {}
+	if ResourceLoader.exists(TABS[tab]):
+		names = (load(TABS[tab]) as GDScript).get_script_constant_map().get("KINDS", {})
+	var used := names.keys().filter(func(kind): return items.values().any(func(entry): return entry.get("kind", "") == kind))
+	_kind_row.visible = used.size() > 1
+	_scroll.offset_top = 170 if _kind_row.visible else 98
+	if not _kind_row.visible:
+		_kind = ""
+		return
+	if _kind not in used:
+		_kind = used[0]
+	for kind: String in used:
+		var btn := Kit.button(_kinds, names[kind], func():
+			_kind = kind
+			open_tab(tab), kind == _kind, 17)
+		btn.mouse_filter = Control.MOUSE_FILTER_PASS
+		btn.custom_minimum_size = Vector2(76, 56)
+
 func open_tab(id: String) -> void:
 	tab = id
 	for name: String in _tabs:
@@ -179,7 +222,8 @@ func open_tab(id: String) -> void:
 	_cards.clear()
 	_scroll.scroll_vertical = 0
 	var items := catalog(TABS[id])
-	var ids := items.keys().filter(func(key): return int(items[key].get("price", 0)) > 0)
+	_show_kinds(items)
+	var ids := items.keys().filter(func(key): return int(items[key].get("price", 0)) > 0 and (_kind.is_empty() or items[key].get("kind", "") == _kind))
 	# What the current character can wear first, then by level and price.
 	ids.sort_custom(func(a, b):
 		if _fits(items[a]) != _fits(items[b]):
@@ -230,7 +274,9 @@ func _add_card(id: String, entry: Dictionary) -> void:
 	state.offset_top = -36
 	state.offset_bottom = -8
 	_cards[id] = {"button": card, "picture": picture, "coin": coin, "state": state}
-	if _thumbs.has(id):
+	if _icon(id):
+		picture.texture = _icon(id)
+	elif _thumbs.has(id):
 		picture.texture = _thumbs[id]
 	else:
 		_photo_queue.append(id)
@@ -248,12 +294,15 @@ func _refresh() -> void:
 	for id: String in _cards:
 		var entry: Dictionary = Life.item(id)
 		var card: Dictionary = _cards[id]
-		var owned: bool = life.owns(id)
+		var count := _count_of(id)
+		var owned: bool = life.owns(id) and count < 0
 		var locked: bool = not owned and life.level() < Balance.lock(entry)
 		card.coin.visible = not owned and not locked
 		card.state.offset_left = 38 if card.coin.visible else 14
 		card.state.text = "Owned" if owned else ("Level %d" % Balance.lock(entry) if locked else Kit.number(entry.price))
 		card.state.add_theme_color_override("font_color", Kit.LIME if owned else (Kit.CORAL if locked else Kit.GOLD))
+		if count > 0:
+			card.state.text += "   ·   have %d" % count
 		var edge := Kit.LIME if id == chosen else Color.TRANSPARENT
 		card.button.add_theme_stylebox_override("normal", Kit.box(Kit.PANEL, 18, 0, edge))
 		card.button.add_theme_stylebox_override("hover", Kit.box(Color("222738"), 18, 0, edge))
@@ -265,12 +314,14 @@ func _refresh() -> void:
 	var need := Balance.lock(entry)
 	var short: int = int(entry.price) - life.credits
 	_title.text = entry.title
-	_coin.visible = not life.owns(chosen)
+	var count := _count_of(chosen)
+	var owned: bool = life.owns(chosen) and count < 0
+	_coin.visible = not owned
 	_price.offset_left = 56 if _coin.visible else 22
 	_price.text = Kit.number(entry.price) if _coin.visible else "Owned"
 	_note.add_theme_color_override("font_color", Kit.MUTED)
 	_buy.disabled = false
-	if life.owns(chosen):
+	if owned:
 		if tab == "Furniture":
 			_buy.text = "Go home"
 			_note.text = "Yours. Place it in Atelier 06."
@@ -294,10 +345,12 @@ func _refresh() -> void:
 		_note.add_theme_color_override("font_color", Kit.CORAL)
 		_note.text = "You need %s more Credits." % Kit.number(short)
 	else:
-		_buy.text = "Buy"
+		_buy.text = "Buy another" if count > 0 else "Buy"
 		_note.text = "" if _fits(entry) else "Made for: %s. Your current character cannot wear it." % _made_for(entry)
 		if not _fits(entry):
 			_note.add_theme_color_override("font_color", Kit.CORAL)
+		elif count > 0:
+			_note.text = "You have %d. Place them with Decorate at home." % count
 
 func _made_for(entry: Dictionary) -> String:
 	return ", ".join(entry["for"].map(func(id): return PEOPLE.get(id, id)))
@@ -307,7 +360,7 @@ func _worn(id: String) -> bool:
 
 func _pressed_buy() -> void:
 	var life = profile.life
-	if not life.owns(chosen):
+	if not life.owns(chosen) or _count_of(chosen) >= 0:
 		if life.level() >= Balance.lock(Life.item(chosen)) and life.credits < int(Life.item(chosen).price):
 			work.emit()
 			return
@@ -350,6 +403,23 @@ static func piece(id: String) -> Node3D:
 			return (load(path) as PackedScene).instantiate() as Node3D
 	return null
 
+## How many of a countable piece are owned, or -1 for things bought once.
+func _count_of(id: String) -> int:
+	if not Life.item(id).has("stack"):
+		return -1
+	var script := load(TABS.Furniture) as GDScript
+	if "stock" in script.get_script_method_list().map(func(method): return method.name):
+		return script.call("stock", profile.life, id)
+	return int(profile.life.stats.get("have_" + id, 0))
+
+func _icon(id: String) -> Texture2D:
+	if tab != "Furniture":
+		return null
+	var script := load(TABS.Furniture) as GDScript
+	if "icon" in script.get_script_method_list().map(func(method): return method.name):
+		return script.call("icon", id)
+	return null
+
 func _show_preview() -> void:
 	if is_instance_valid(_thing):
 		_thing.free()
@@ -358,11 +428,17 @@ func _show_preview() -> void:
 	_turned = 0
 	if _actor:
 		_actor.hide()
+	_flat.texture = null
 	if chosen.is_empty():
 		return
 	var entry: Dictionary = Life.item(chosen)
 	if tab == "Furniture":
 		_thing = piece(chosen)
+		var solid: bool = _thing != null and (_thing is MeshInstance3D or not _thing.find_children("*", "MeshInstance3D", true, false).is_empty())
+		_flat.texture = null if solid else _icon(chosen)
+		if _thing and not solid:
+			_thing.free()
+			_thing = null
 		if _thing:
 			_view.add_child(_thing)
 			_frame(_camera, _thing, 1.3)
@@ -414,12 +490,14 @@ static func _frame(camera: Camera3D, thing: Node3D, room: float) -> void:
 	camera.look_at(center)
 
 func _process(delta: float) -> void:
-	if not _drag:
-		_spin += delta * 0.35
+	_sway += delta
 	if is_instance_valid(_thing):
+		if not _drag:
+			_spin += delta * 0.35
 		_thing.rotation.y = _spin
 	elif _actor and _actor.visible:
-		_actor.rotation.y = _turned + _spin
+		# A slow half turn each way, so the front stays in view; dragging turns further.
+		_actor.rotation.y = _turned + _spin + sin(_sway * 0.7) * 0.45
 		_actor.animate(0, "", delta)
 	if not _photo_busy and not _photo_queue.is_empty() and DisplayServer.get_name() != "headless":
 		_take_picture(_photo_queue.pop_front())
