@@ -139,5 +139,7 @@ func visits(game) -> void:
 			game._travel(place)
 			for k in 60:
 				await process_frame
+			while not game.locals.residents.is_physics_processing(): # everybody is dressed
+				await process_frame
 		counts.append(int(Performance.get_monitor(Performance.OBJECT_COUNT)))
 	check(counts[4]-counts[2] <= 2,"every visit leaves objects behind: %s"%[counts])
