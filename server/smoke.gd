@@ -143,6 +143,9 @@ func go() -> void:
 		await until(func() -> bool: return game.net.look.wear.garments.top == "hoodie", "hoodie accepted")
 		game.social._wear("garments", "bottom", "cargo_trousers")
 		await until(func() -> bool: return worn_by(game.avatar, "cargo_trousers"), "both worn")
+		if game.net.Protocol.palette("hoodie"):
+			game.social._dye("hoodie")
+			await until(func() -> bool: return game.net.look.colors.has("hoodie"), "in another colour")
 	else:
 		await press("Accessories")
 		game.net.buy("cap", 50)
@@ -161,6 +164,9 @@ func go() -> void:
 	else:
 		await until(func() -> bool: return worn_by(person().avatar, "hoodie") and worn_by(person().avatar, "cargo_trousers"), "Ira wears her clothes")
 		check(person().avatar.get_model() == "female" and person().name == "Ira", "Ira is the Studio woman")
+		var colors: Array = game.net.Protocol.palette("hoodie")
+		if colors:
+			await until(func() -> bool: return person().avatar.dyes.get("hoodie") == colors[0], "in the colour she chose")
 		check(not worn_by(person().avatar, "biker_jacket"), "but not the jacket she only owns solo")
 	say("dressed")
 	await heard("dressed")

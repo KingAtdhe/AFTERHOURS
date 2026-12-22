@@ -576,6 +576,8 @@ func _shop_page() -> void:
 				_fill(), true), 120)
 			buy.disabled = _net.buying.has(id)
 		elif look.wear.has(_kind) and fits:
+			if worn and not Protocol.palette(id).is_empty():
+				_small(_ui.button(row, look.colors.get(id, "Original colour"), _dye.bind(id)), 150)
 			_small(_ui.button(row, "Take off" if worn else "Wear", _wear.bind(_kind, item.slot, "" if worn else id), not worn), 120)
 	if shown == 0:
 		_note("Nothing here for this character yet.", list)
@@ -591,8 +593,22 @@ func _characters(list: VBoxContainer, look: Dictionary) -> void:
 				var next := _look()
 				next.model = id
 				_net.wear(next), true), 120)
+	if look.model in ["female", "male"] and not Protocol.palette("hair").is_empty():
+		var hair := _entry(list, "Hair colour", "")
+		_small(_ui.button(hair, look.colors.get("hair", "Original"), _dye.bind("hair")), 120)
 	var copy := _entry(list, "Solo look", "Character, face, hair and the items you also own online")
 	_small(_ui.button(copy, "Copy", func() -> void: _net.wear(Protocol.look_of(_game.profile))), 120)
+
+
+## The next colour; after the last one the original again.
+func _dye(id: String) -> void:
+	var next := _look()
+	var names := [""] + Protocol.palette(id)
+	var color: String = names[(names.find(next.colors.get(id, "")) + 1) % names.size()]
+	next.colors.erase(id)
+	if color:
+		next.colors[id] = color
+	_net.wear(next)
 
 
 func _wear(kind: String, slot: String, id: String) -> void:
