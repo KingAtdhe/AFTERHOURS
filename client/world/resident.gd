@@ -34,6 +34,7 @@ var _from := Transform3D.IDENTITY
 var _seat := Transform3D.IDENTITY
 var _tag := Label3D.new()
 var _player: AnimationPlayer
+var _room: SkeletonModifier3D # keeps the hands outside the clothes
 var _owed := 0.0
 var _frame := 0
 
@@ -88,6 +89,8 @@ func _dress() -> void:
 	else:
 		avatar.dress_studio(items)
 	avatar.wear(person.worn)
+	var rooms := avatar.find_children("ArmRoom","SkeletonModifier3D",true,false)
+	_room = rooms[0] if rooms else null
 	for mesh: MeshInstance3D in avatar.get_node("ImportedAvatar").find_children("*","MeshInstance3D",true,false):
 		if mesh.skin and not mesh.has_meta("garment") and not mesh.has_meta("strap"):
 			var original := mesh.mesh.surface_get_material(0) as BaseMaterial3D
@@ -233,6 +236,8 @@ func step(delta: float, blocked: bool, player: Vector3) -> bool:
 ## Runs the animation; far residents get fewer, longer steps.
 func animate(delta: float) -> void:
 	visible = shown
+	if is_instance_valid(_room): # nobody sees from afar whether a hand touches a coat
+		_room.active = shown and every < 4
 	if not shown:
 		return
 	_owed += delta
