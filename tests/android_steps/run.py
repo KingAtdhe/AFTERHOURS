@@ -587,7 +587,7 @@ def people_in_view(p):
     graphics(p, "High")
     s = p.d.state()
     near = lambda q: sum(math.dist(q["pos"], o["pos"]) < 7 for o in s["people"])
-    p.steer(*max(s["people"], key=near)["pos"], near=2.6, limit=60)
+    p.steer(*max(s["people"], key=near)["pos"], near=2.6, limit=150)
     most = 0
     for _ in range(8):
         shown = sum(q["shown"] for q in p.d.state()["people"])
