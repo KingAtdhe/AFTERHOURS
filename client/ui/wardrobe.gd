@@ -186,7 +186,7 @@ func _show_all() -> void:
 	_empty(_tabs)
 	for id: String in tabs():
 		var made := _button(_tabs,TABS[id],open_tab.bind(id),id == tab)
-		made.custom_minimum_size.y = 56
+		made.custom_minimum_size.y = 50 # ten of them fit without scrolling
 		made.mouse_filter = Control.MOUSE_FILTER_PASS
 		made.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_show_grid()
@@ -286,7 +286,7 @@ func _card(key: String, request: Dictionary, title: String, tag: String, chosen:
 	var name := _label(card,title,14,LIME if chosen else IVORY)
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name.position = Vector2(4,108)
-	name.size = Vector2(116,40)
+	name.set_deferred("size",Vector2(116,40)) # once it may wrap, or a long name keeps its full width
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name.add_theme_constant_override("line_spacing",-3)
@@ -313,7 +313,7 @@ func _show_bar() -> void:
 		_text("Hair colour","Free, change it whenever you like")
 		return
 	if _picked.is_empty():
-		_text("The outfit it came with" if tab in ["top","bottom"] else "Nothing worn here","Tap an item to try it on")
+		_text("The outfit it came with" if tab in ["top","bottom","shoes"] else "Nothing worn here","Tap an item to try it on")
 		return
 	var item := entry(_picked)
 	var owned: bool = _profile.life.owns(_picked)
