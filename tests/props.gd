@@ -2,7 +2,9 @@ extends SceneTree
 ## Every wearable must load, fit all four characters and stay inside the phone budget.
 const Wearables = preload("res://actor/accessories.gd")
 const PROPS := ["cafe_chair","cafe_table","dj_console","mannequin","palm","shrub","sunglasses","cap","headphones","backpack",
-	"coffee_machine","bar_counter","food_cart","scooter","fountain","arcade_machine"]
+	"coffee_machine","bar_counter","food_cart","scooter","fountain","arcade_machine",
+	"sun_lounger","motor_boat","terrace_sofa","back_bar","clothes_rail","parasol","bar_stool","club_speaker","fire_pit","lounge_table","lantern","rattan_lamp",
+	"beach_rocks","surfboard","beach_towel","sail_boat","grass_planter","luma_desk","cocktail_bar","beach_bar"]
 
 func _initialize() -> void:
 	_run.call_deferred()

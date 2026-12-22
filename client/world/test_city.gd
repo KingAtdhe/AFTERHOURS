@@ -2,7 +2,8 @@
 extends SceneTree
 
 const CHECKPOINTS := [
-	Vector3(0,0,6), Vector3(-9,0,-8), Vector3(10,0,-8), Vector3(-11,0,6)
+	Vector3(0,0,6), Vector3(-9,0,-8), Vector3(10,0,-8), Vector3(-11,0,6), Vector3(0,0,-14),
+	Vector3(0,0,-12.6), Vector3(.3,0,-18.2), Vector3(-10,0,-13), Vector3(9,0,-13)
 ]
 
 
@@ -42,5 +43,12 @@ func _initialize() -> void:
 			push_error("Missing floor or obstructed city stop at %s" % point)
 			quit(1)
 			return
-	print("Downtown spawn and three discovery points clear.")
+	# Lamps inside stay inside, and no batch is reached by more than eight of them.
+	for zone: String in scene.ROOMS:
+		var lamps := scene.find_children("*","OmniLight3D",true,false).filter(func(l): return l.light_cull_mask & scene._layer(zone))
+		if lamps.size() > 8:
+			push_error("%d lamps reach the batches of '%s'"%[lamps.size(),zone])
+			quit(1)
+			return
+	print("Downtown spawn, discovery points, club floor and shop aisles clear.")
 	quit()

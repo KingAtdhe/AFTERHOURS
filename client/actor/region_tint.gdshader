@@ -11,12 +11,11 @@ uniform vec4 bottom : source_color = vec4(0.0);
 uniform vec4 hair : source_color = vec4(0.0);
 uniform vec3 skin = vec3(1.0);
 
-vec3 to_srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(.41667)) - .055, step(.0031308, c)); }
-vec3 to_linear(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
+// The Compatibility renderer works on display (sRGB) values, so nothing is converted.
 vec3 dye(vec3 raw, vec4 want, float mean, float mask) {
 	float fold = dot(raw, vec3(.299, .587, .114)) / mean;
-	vec3 base = to_srgb(want.rgb);
-	vec3 fresh = base * pow(fold, fold > 1.0 ? .7 : 1.0);
+	vec3 base = want.rgb;
+	vec3 fresh = base * pow(fold, fold > 1.0 ? .85 : 1.0);
 	fresh /= max(1.0, max(fresh.r, max(fresh.g, fresh.b)));
 	return mix(raw, fresh, mask * step(.5, want.a));
 }
@@ -24,12 +23,12 @@ vec3 dye(vec3 raw, vec4 want, float mean, float mask) {
 void fragment() {
 	vec4 m = texture(regions, UV);
 	m.a = clamp((m.a - .25) / .75, 0.0, 1.0);
-	vec3 c = to_srgb(texture(albedo, UV).rgb);
+	vec3 c = texture(albedo, UV).rgb;
 	c = dye(c, top, usual.x, m.r);
 	c = dye(c, bottom, usual.y, m.g);
 	c = dye(c, hair, usual.z, m.b);
-	c = mix(c, pow(c, mix(vec3(1.0), 1.0 / skin, .35)) * mix(vec3(1.0), skin, .75), m.a);
-	ALBEDO = to_linear(clamp(c, 0.0, 1.0));
+	c = mix(c, pow(c, mix(vec3(1.0), 1.0 / skin, .35)) * skin, m.a);
+	ALBEDO = clamp(c, 0.0, 1.0);
 	vec3 rm = texture(surface, UV).rgb;
 	ROUGHNESS = rm.g;
 	METALLIC = rm.b;

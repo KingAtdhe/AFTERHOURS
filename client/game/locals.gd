@@ -106,6 +106,10 @@ func _process(delta: float) -> void:
 	if seat >= 0 and game.screen != "sit":
 		residents.taken.erase(seat)
 		seat = -1
+	residents.limit = 3 if game.profile.low else 5
+	if residents.tags != (game.screen == "game"):
+		residents.tags = game.screen == "game"
+		residents._rank = 0.0
 	var free: bool = game.screen == "game" and game.player.is_on_floor()
 	_near = residents.resident_near(game.player.position) if free else {}
 	_seat_near = residents.seat_near(game.player.position) if free else -1

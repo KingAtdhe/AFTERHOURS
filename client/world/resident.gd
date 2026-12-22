@@ -72,7 +72,16 @@ func _dress() -> void:
 	for slot: String in ["top","bottom"]:
 		var wanted: String = person[slot]
 		items[slot] = wanted if wanted in Avatar.Garments.choices(slot,person.model) else ""
-	avatar.dress_studio(items)
+	# Colourways, once garments offer them; the same person always picks the same.
+	var dyes := {}
+	for id: String in items.values():
+		var colors: Dictionary = Avatar.Garments.ITEMS.get(id,{}).get("colors",{})
+		if colors:
+			dyes[id] = colors.keys()[posmod(hash(person.id+id),colors.size())]
+	if dyes:
+		avatar.callv("dress_studio",[items,dyes])
+	else:
+		avatar.dress_studio(items)
 	avatar.wear(person.worn)
 	for mesh: MeshInstance3D in avatar.get_node("ImportedAvatar").find_children("*","MeshInstance3D",true,false):
 		if mesh.skin and not mesh.has_meta("garment"):
@@ -207,7 +216,9 @@ func animate(delta: float) -> void:
 	if _frame%every:
 		return
 	var doing := action
-	if greet > 0.0 and state != "sitting" and action != "dance":
+	if busy and state != "sitting":
+		doing = ""
+	elif greet > 0.0 and state != "sitting" and action != "dance":
 		doing = "wave"
 	avatar.animate(speed if speed > .16 else 0.0,"" if speed > .16 else doing,_owed)
 	_player.advance(_owed)
