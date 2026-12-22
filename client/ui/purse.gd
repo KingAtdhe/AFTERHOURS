@@ -37,6 +37,10 @@ func setup(owner_progress) -> void:
 	life.changed.connect(refresh)
 	refresh()
 
+## The parts that change; plate and coin are drawn into the HUD picture.
+func live() -> Array:
+	return [_credits, _level, _bar, _badge]
+
 func refresh() -> void:
 	var level: int = life.level()
 	_level.text = "Level %d" % level

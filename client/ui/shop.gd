@@ -215,6 +215,8 @@ func _show_kinds(items: Dictionary) -> void:
 			open_tab(tab), kind == _kind, 17)
 		btn.mouse_filter = Control.MOUSE_FILTER_PASS
 		btn.custom_minimum_size = Vector2(76, 56)
+		if kind == _kind:
+			_kind_row.ensure_control_visible.call_deferred(btn)
 
 func open_tab(id: String) -> void:
 	tab = id

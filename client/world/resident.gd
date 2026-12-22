@@ -55,11 +55,11 @@ func setup(data: Dictionary) -> void:
 	add_child(body)
 	_tag.text = "%s\nCity resident"%data.name
 	_tag.font_size = 40
-	_tag.pixel_size = .0032
+	_tag.pixel_size = .0021
 	_tag.outline_size = 10
 	_tag.outline_modulate = Color("10131dcc")
 	_tag.modulate = Color("fff9eb")
-	_tag.position.y = 2.0
+	_tag.position.y = 1.95
 	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_tag.hide()
 	add_child(_tag)

@@ -58,7 +58,7 @@ func _show_level(entry: Dictionary) -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_theme_stylebox_override("panel", Kit.box(Color("10131df0"), 24, 20, Kit.LIME))
 	add_child(card)
-	Kit.place(card, Rect2(0, 156, 0, 0), Vector2(0.5, 0))
+	Kit.place(card, Rect2(0, 164, 0, 0), Vector2(0.5, 0))
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.custom_minimum_size.x = 400
 	var column := VBoxContainer.new()

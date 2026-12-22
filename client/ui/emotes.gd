@@ -27,6 +27,9 @@ func configure(model: String, recent: Array, playing: String) -> void:
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	panel.offset_bottom = -14
+	# Left of the button column on the right edge.
+	panel.offset_left = -68
+	panel.offset_right = -68
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation",10)
 	panel.add_child(column)

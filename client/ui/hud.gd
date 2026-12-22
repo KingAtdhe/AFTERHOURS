@@ -15,6 +15,12 @@ var _hint: Label
 var _home: Button
 var _city: Button
 var _bold := FontVariation.new()
+## Plates, icons and captions never move, so they are drawn once into this picture
+## and shown as two pieces of it: 2 draw calls instead of about 70 every frame.
+var _picture := SubViewport.new()
+var _art := Control.new()
+var _pieces: Array[TextureRect] = []
+var _art_of := {}
 
 class Glyph extends Control:
 	var symbol: String
@@ -91,7 +97,81 @@ func _ready() -> void:
 		root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_menu()
 	_build_game()
+	_build_picture()
 	show_screen("menu")
+
+func _build_picture() -> void:
+	_picture.transparent_bg = true
+	_picture.disable_3d = true
+	_picture.size_2d_override_stretch = true
+	_picture.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_picture)
+	_picture.add_child(_art)
+	for i in 2:
+		var piece := TextureRect.new()
+		var cut := AtlasTexture.new()
+		cut.atlas = _picture.get_texture()
+		piece.texture = cut
+		piece.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		piece.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# What a transparent viewport holds is already multiplied by its alpha.
+		piece.material = CanvasItemMaterial.new()
+		piece.material.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+		_game.add_child(piece)
+		_game.move_child(piece,i)
+		_pieces.append(piece)
+	for button in _game.get_children():
+		if button is Button:
+			bake(button,[_place,_hint])
+	get_viewport().size_changed.connect(_fit_picture)
+	_fit_picture()
+
+## Moves a button's plate and still children into the picture. `live` stays.
+func bake(button: Button, live: Array) -> void:
+	var plate := Panel.new()
+	plate.add_theme_stylebox_override("panel",button.get_theme_stylebox("normal"))
+	_box(_art,plate,Rect2(button.offset_left,button.offset_top,button.offset_right-button.offset_left,button.offset_bottom-button.offset_top),Vector2(button.anchor_left,button.anchor_top))
+	for child in button.get_children():
+		if child not in live:
+			child.reparent(plate,false)
+	for state in ["normal","hover"]:
+		button.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+	button.add_theme_stylebox_override("pressed",_pressed())
+	plate.visible = button.visible
+	_art_of[button] = plate
+	button.visibility_changed.connect(func():
+		if plate.visible != button.visible:
+			plate.visible = button.visible
+			_redraw())
+	_redraw()
+
+func _pressed() -> StyleBoxFlat:
+	var style := _surface(Color(IVORY,.22))
+	return style
+
+func _fit_picture() -> void:
+	var logical := get_viewport().get_visible_rect().size
+	var pixels := Vector2(get_window().size)
+	if logical.x < 1 or pixels.x < 1:
+		return
+	_picture.size = Vector2i(pixels)
+	_picture.size_2d_override = Vector2i(logical)
+	_art.size = logical
+	var scale_by := pixels/logical
+	for i in 2:
+		var area: Rect2 = [Rect2(0,0,logical.x,96),Rect2(logical.x-132,96,132,logical.y-96)][i]
+		_pieces[i].texture.region = Rect2(area.position*scale_by,area.size*scale_by)
+		_pieces[i].position = area.position
+		_pieces[i].size = area.size
+	_redraw()
+
+func _redraw() -> void:
+	_picture.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+func _notification(what: int) -> void:
+	# Android may drop the picture while the app is in the background.
+	if what == NOTIFICATION_APPLICATION_RESUMED and _picture.is_inside_tree():
+		_redraw()
 
 func show_screen(id: String) -> void:
 	_menu.visible = id == "menu"

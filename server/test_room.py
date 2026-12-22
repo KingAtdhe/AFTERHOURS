@@ -573,6 +573,10 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
                          (dict(v=2, data=[["cap", 1, 2]]), ["gold_throne"]))
         self.assertEqual(catalogue.clean_layout(dict(v=2, data=dict(items=[dict(id="cap", x=1)])), set()),
                          (dict(v=2, data=dict(items=[])), ["cap"]))
+        # The starter furniture stands in every home without being bought.
+        start = dict(v=2, data=[["sofa_cloud", -2, -5, 0], ["armchair_rust", 0, 2, 0]])
+        self.assertEqual(catalogue.clean_layout(start, set()),
+                         (dict(v=2, data=start["data"][:1]), ["armchair_rust"]))
         deep = []
         for _ in range(200):
             deep = [deep]

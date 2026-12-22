@@ -40,6 +40,9 @@ static func catalogue() -> Dictionary:
 			for key: String in ["slot", "for"]:
 				if entries[id].has(key):
 					entry[key] = entries[id][key]
+			# Every home comes with one of these.
+			if entries[id].has("starter"):
+				entry["starter"] = true
 			kind[id] = entry
 		kinds[path.get_file().get_basename()] = kind
 	var districts := {}

@@ -68,7 +68,9 @@ class Catalogue:
         self.prices = {key: item["price"] for key, item in self.items.items() if item["price"] > 0}
 
     def usable(self, item, owned):
-        return item in self.items and (item not in self.prices or item in owned)
+        """Free, bought here, or part of the furniture every home starts with."""
+        return item in self.items and (item not in self.prices or item in owned
+                                       or self.items[item].get("starter", False))
 
     @staticmethod
     def plain_look():

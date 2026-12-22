@@ -229,7 +229,9 @@ func go() -> void:
 		var layout: Array = game.room.save_layout()
 		game.command("quests")
 		game._edit()
-		game._place("E")
+		game.room.select(0)
+		for way: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN]:
+			if game.room.move_item(way.x, way.y): break
 		check(game.room.save_layout() != layout, "moved the sofa")
 		game._play()
 		await press_social("Places")
@@ -252,7 +254,7 @@ func go() -> void:
 		check(game.room.save_layout()[0] != game.Home.DEFAULT[0], "her sofa stands where she put it")
 		check(game.profile.layout == mine, "my own layout is untouched")
 		game.command("quests")
-		check(not buttons().has("Arrange furniture"), "a visitor cannot arrange furniture")
+		check(not buttons().has("Decorate"), "a visitor cannot arrange furniture")
 		game._play()
 		await until(func() -> bool: return person() and person().dressed and person().action == "sit", "Ira sits")
 		var seat: Transform3D = game.room.global_transform * game.room.seat_transform()

@@ -75,6 +75,7 @@ func _ready() -> void:
 	purse = Purse.new()
 	main.hud._game.add_child(purse)
 	purse.setup(progress)
+	main.hud.bake(purse, purse.live())
 	purse.pressed.connect(func():
 		tab = "Today"
 		main.command("quests"))
@@ -204,11 +205,11 @@ func open_shop(tab_id := "Clothes") -> void:
 	shop = Shop.new()
 	shop.setup(profile, main.avatar.get_model())
 	shop.tab = tab_id
-	add_child(shop)
 	shop.from_decor = _from_decor
+	add_child(shop)
 	shop.closed.connect(_leave_shop)
 	shop.bought.connect(func(id):
-		main.sheet.flash("%s is yours" % Life.item(id).title)
+		main.sheet.flash("Yours now   /   %s" % Life.item(id).title)
 		main._save())
 	shop.wear.connect(_wear)
 	shop.work.connect(func(): lead_to("cafe"))
@@ -429,7 +430,7 @@ func _jobs_page(list: Control) -> void:
 		_line(list, "%s   ·   %s" % [progress.JOBS[job], JOB_PLACES[job][0]], JOB_WORDS[job], -1, true, false, lead_to.bind(job), "Show way")
 		var stars := int(life.stats.get("stars_" + job, 0))
 		var level: int = progress.skill(job)
-		var next := "best skill" if level >= Balance.SKILL_STARS.size() else "%d stars to skill %d" % [Balance.SKILL_STARS[level] - stars, level + 1]
+		var next := "best skill" if level >= Balance.SKILL_STARS.size() else "%d of %d stars for skill %d" % [stars, Balance.SKILL_STARS[level], level + 1]
 		var words: Control = list.get_child(-1).get_child(0).get_child(0)
 		Kit.text(words, "Skill %d   ·   %s   ·   %s" % [level, next, "full pay today" if share >= 1.0 else "%d%% pay today" % roundi(share * 100)], 16, Kit.GOLD if share >= 1.0 else Kit.CORAL)
 	var note := Kit.text(list, "The first three runs of each job pay in full every day. Stars raise your skill: harder work, better pay.", 16, Kit.MUTED)
@@ -442,6 +443,7 @@ func _jobs_on_map() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	main.atlas._panel.add_child(row)
+	Kit.place(Kit.text(main.atlas._panel, "Work Downtown", 18, Kit.LIME, true), Rect2(394, 602, 300, 28))
 	Kit.place(row, Rect2(390, 636, 600, 60))
 	for job: String in progress.JOBS:
 		Kit.button(row, "%s   ·   %s" % [progress.JOBS[job], JOB_PLACES[job][0]], lead_to.bind(job), false, 17)
@@ -512,13 +514,20 @@ func claim_bonus() -> int:
 func intro_step() -> int:
 	return -1 if life.done.has("intro") else int(life.stats.get("intro", 0))
 
-## Moves on only when the current step was really done.
+## Steps are shown in order, but one that was already done on the way is not asked
+## for again.
 func _intro_done(step: int) -> void:
-	if intro_step() != step or not solo():
+	var now := intro_step()
+	if now < 0 or not solo():
 		return
-	if step + 1 < INTRO.size():
-		life.stats["intro"] = step + 1
-		_dirty = true
+	var mask := int(life.stats.get("intro_mask", 0)) | (1 << step)
+	life.stats["intro_mask"] = mask
+	if step == now:
+		while now < INTRO.size() and mask & (1 << now):
+			now += 1
+	_dirty = true
+	if now < INTRO.size():
+		life.stats["intro"] = now
 		return
 	life.done["intro"] = true
 	life.reward(Balance.INTRO.credits, Balance.INTRO.xp)
@@ -714,18 +723,15 @@ func _watch(delta: float, in_world: bool) -> void:
 		_sum("night_time", delta, 5)
 	var pace := Vector2(main.player.velocity.x, main.player.velocity.z).length()
 	_sum("walk", pace * delta, 10)
-	match intro_step():
-		0:
-			_walked += pace * delta
-			if _walked > 4.0:
-				_intro_done(0)
-			_yaw = main.player._orbit_yaw
-		1:
-			_looked += absf(angle_difference(_yaw, main.player._orbit_yaw))
-			_yaw = main.player._orbit_yaw
-			if _looked > 0.7:
-				_intro_done(1)
-		2:
-			if main.district == "downtown" and CAFE_AREA.has_point(Vector2(main.player.position.x, main.player.position.z)):
-				_intro_done(2)
-				_end_guide()
+	if intro_step() < 0:
+		return
+	_walked += pace * delta
+	_looked += absf(angle_difference(_yaw, main.player._orbit_yaw))
+	_yaw = main.player._orbit_yaw
+	if _walked > 2.5:
+		_intro_done(0)
+	if _looked > 0.7:
+		_intro_done(1)
+	if main.district == "downtown" and CAFE_AREA.has_point(Vector2(main.player.position.x, main.player.position.z)):
+		_intro_done(2)
+		_end_guide()

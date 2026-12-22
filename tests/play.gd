@@ -274,7 +274,7 @@ func session() -> void:
 	check(play._card_id == "intro0" and game.player.active, "the first step shows and the player can move")
 	# First steps check what is really done.
 	play._intro_done(3)
-	check(play.intro_step() == 0, "steps cannot be skipped by doing a later one")
+	check(play.intro_step() == 0, "a later step does not skip the current one")
 	game.player._stick.axis = Vector2(0, -1)
 	await frames(100)
 	game.player._stick.axis = Vector2.ZERO
@@ -286,7 +286,7 @@ func session() -> void:
 	check(is_instance_valid(play.guide), "the café is marked")
 	game.player.position = Vector3(-9, 0, -8.6)
 	await frames(5)
-	check(play.intro_step() == 3 and play._prompt_ids == ["cafe", "delivery"], "the café offers work")
+	check(play.intro_step() == 4 and play._prompt_ids == ["cafe", "delivery"], "the café offers work, and a step done earlier is not asked again")
 	game.command("wardrobe")
 	await frames(2)
 	check(play.intro_step() == 4, "opening the wardrobe finishes step 4")

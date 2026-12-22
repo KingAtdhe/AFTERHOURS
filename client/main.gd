@@ -71,7 +71,7 @@ func _ready():
 	_sync_avatar_model()
 	hud.command.connect(command)
 	net.notice.connect(sheet.flash)
-	net.chat_line.connect(func(_line): audio.play("message"))
+	net.chat_line.connect(func(_id,_name,_line): audio.play("message"))
 	play.setup(self)
 	add_child(play)
 	_travel("downtown")

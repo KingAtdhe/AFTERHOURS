@@ -10,12 +10,13 @@ const ITEMS := {
 	"headphones": {"slot":"head", "title":"Studio headphones", "price":180, "level":2, "bone":"head"},
 	"necklace": {"slot":"neck", "title":"Pearl pendant", "price":90, "bone":"chest"},
 	"watch": {"slot":"wrist", "title":"Dress watch", "price":240, "level":3, "bone":"wrist"},
-	"backpack": {"slot":"back", "title":"Canvas backpack", "price":130, "bone":"chest"},
+	"backpack": {"slot":"back", "title":"Canvas backpack", "price":130, "bone":"chest", "deep":1.17},
 	"crossbody_bag": {"slot":"back", "title":"Crossbody bag", "price":210, "level":2, "bone":"chest", "strap":true}}
 const SLOTS := {"eyes":["","round_glasses","sunglasses"], "head":["","beanie","cap","headphones"], "neck":["","necklace"], "wrist":["","watch"], "back":["","backpack","crossbody_bag"]}
 const EMPTY := {"eyes":"", "head":"", "neck":"", "wrist":"", "back":""}
 const BONES := {"head":["mixamorigHead","Head"], "chest":["mixamorigSpine2","Chest","Spine"], "wrist":["mixamorigLeftForeArm","Forearm.L","Elbow-1"]}
 const HANDS := ["mixamorigLeftHand","Hand.L"]
+## deep stretches front to back, so shoulder straps clear the chest.
 ## item -> character -> [position, scale, pitch in degrees]. Items on the wrist:
 ## [distance up the arm from the hand joint, scale, distance towards the dial].
 const FIT := {
@@ -41,7 +42,7 @@ const FIT := {
 		"female":[.035,1.0,0.0], "male":[.035,1.15,0.0],
 		"street":[.002,1.0,0.0], "":[-.012,1.2,0.0]},
 	"backpack": {
-		"female":[Vector3(0,1.075,.075),.95,0.0], "male":[Vector3(0,1.065,.095),1.08,0.0],
+		"female":[Vector3(0,1.075,.060),.95,0.0], "male":[Vector3(0,1.065,.092),1.08,0.0],
 		"street":[Vector3(0,1.04,.075),.95,0.0], "":[Vector3(0,1.08,.07),1.0,0.0]},
 	"crossbody_bag": {
 		"female":[Vector3(-.095,1.045,0),.86,0.0], "male":[Vector3(-.10,1.02,0),.95,0.0],
@@ -92,7 +93,7 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 		if bone < 0:
 			continue
 		var fit: Array = FIT[item][model]
-		var place := _on_wrist(rig,bone,to_rig,fit) if slot == "wrist" else Transform3D(Basis(Vector3.RIGHT,deg_to_rad(fit[2]))*Basis(Vector3.UP,0.0 if item == "backpack" else PI).scaled(Vector3.ONE*float(fit[1])),fit[0])
+		var place := _on_wrist(rig,bone,to_rig,fit) if slot == "wrist" else Transform3D(Basis(Vector3.RIGHT,deg_to_rad(fit[2]))*Basis(Vector3.UP,0.0 if item == "backpack" else PI).scaled(Vector3(1,1,ITEMS[item].get("deep",1.0))*float(fit[1])),fit[0])
 		if ITEMS[item].has("covers"):
 			_tuck_hair(rig,to_rig,item,place,ITEMS[item].covers-(.024 if model == "street" else 0.0))
 		var strap: Dictionary = {}
