@@ -12,13 +12,13 @@ Package `org.afterhours.world`, landscape in both directions, Android 7 (API 24)
 
 ### Size
 
-Textures are ETC2, which Godot stores uncompressed. `tools/shrink_apk.py` deflates them, aligns the APK again and signs it; every file keeps its exact bytes. Version 0.5.1:
+Textures are ETC2, which Godot stores uncompressed. `tools/shrink_apk.py` deflates them, aligns the APK again and signs it; every file keeps its exact bytes. Sizes in MB:
 
-| | MB |
-|---|---:|
-| exported by Godot, both processors | 198 |
-| after `shrink_apk.py` | 151 |
-| the same with ARM64 only | about 122 |
+| | 0.5.1 | with own characters and duets (0.6.0) |
+|---|---:|---:|
+| exported by Godot, both processors | 198 | 231 |
+| after `shrink_apk.py` | 151 | 167 |
+| the same with ARM64 only | about 122 | about 139 |
 
 One APK with both processors stays the playtest default: people get one file that always fits. ARMv7 costs 28 MB and is needed only by phones from about 2016 and cheap ones sold later with 32 bit Android. On Google Play the AAB solves this by itself, because each phone downloads its own part.
 
@@ -43,11 +43,11 @@ Android installs an update only when it is signed with the same key as the insta
 
 ### Store bundle
 
-The AAB needs Godot's Gradle template: `godot --headless --path client --install-android-build-template --export-release "Android store (AAB)" build/afterhours.aab` with the release key given in the environment (`GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD`). `client/android/` is generated and stays out of the repository.
+The AAB needs Godot's Gradle template (`android_source.zip` from the export templates): `godot --headless --path client --install-android-build-template --export-release "Android store (AAB)" build/afterhours.aab` with the release key given in the environment (`GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD`). `client/android/` is generated and stays out of the repository.
 
 ## Playing it on a virtual phone
 
-`.github/workflows/android-emulator.yml` runs for every push to `agent/android` and by hand. It builds the test preset, starts emulators with KVM and plays the course in `tests/android_steps/run.py`: menu, settings, first steps, stick and camera with one and two fingers, café shift, delivery, shop, wardrobe, emotes, dance challenge, conversation, sitting, all districts, decorating by finger, photo, online page with the keyboard and a real room server, home button, screen off, rotation, back button, restart, an old save and a camera cutout.
+`.github/workflows/android-emulator.yml` runs for every push to `agent/android` and by hand. It builds the test preset, starts emulators with KVM and plays the course in `tests/android_steps/run.py`: the character creator with a typed name, menu, settings, first steps, stick and camera with one and two fingers, café shift, delivery, shop, wardrobe, emotes, dance challenge, conversation, a fist bump with a resident, sitting, five people in view at High, all districts, decorating by finger, photo, online page with the keyboard and a real room server, home button, screen off, rotation, back button, restart, an old save, a camera cutout and a twelve minute run that watches memory.
 
 On your own emulator or phone (the test preset holds x86_64 only; tick your processor in it for a phone):
 
@@ -58,14 +58,24 @@ python3 tests/android_steps/run.py --out out --only first_start,settings,home  #
 
 It removes an installed AFTERHOURS first when `--apk` is given, with its save. Results in `out/`: a picture per step, `report.json`, `summary.md`, `logcat.txt`, `errors.txt`, memory dumps. Exit code 1 means a failed step, a crash or an error line from Godot.
 
-Every action is a touch or key sent by Android. The probe only answers what is on the screen and where; it never acts for the player, except that `scale` lowers the 3D resolution while walking, because the emulator draws in software. A new step is a function with `@step` in `run.py`; `[steps: name,name]` in a commit message on the branch runs only those.
+Every action is a touch or key sent by Android. The probe only answers what is on the screen and where; it never acts for the player, except that `scale` lowers the 3D resolution while walking, because the emulator draws in software. `edges` and `comeback` are extra steps for diagnosis and run only when named.
+
+The emulator must draw through ANGLE (`-gpu swangle_indirect`). With the older `swiftshader_indirect` nearly the whole 3D picture is missing: that driver counts uniform blocks against the limit for loose uniforms and refuses Godot's shaders.
+
+Results also go to the branch `agent/android-results` as small pictures, numbers and log excerpts: one commit, overwritten by every run.
+
+A new step is a function with `@step` in `run.py`; `[steps: name,name]` in a commit message on the branch runs only those.
 
 ## What the game does on a phone
 
 - `game/quality.gd`: low, medium and high; at the first start chosen from the graphics chip and memory, then corrected from measured frame rate. 30 or 60 frames are a separate choice. After 30 seconds without a touch the game runs at 30 frames, after three minutes the screen may turn off.
 - `ui/safe.gd`: moves controls out of camera cutouts. It works for every control placed directly on a CanvasLayer; see the comment there for backgrounds and layers that follow the 3D picture.
 - `ui/cover.gd`: loading picture for the start and for travelling; the place is drawn once behind it, so shaders compile and textures load there and not while walking.
-- `game/phone.gd`: silent during calls, own music steps back when another app is already playing, Back in the menu leaves the game.
+- `game/phone.gd`: silent during calls, own music steps back when another app is already playing, Back in the menu leaves the game. It also stops drawing as soon as the window loses the focus.
+
+## Known limit
+
+Godot 4.8 can come back from the background with a black, frozen picture when a frame was being drawn while Android took the window away (`EGL_BAD_SURFACE` in the log). Leaving and returning once more repairs it. On the emulator, which needs half a second for a frame, this happened in 10 of 64 returns before the game stopped drawing on focus loss and in 1 of 48 after. Phones draw a frame in a fraction of that time, so it should be far rarer there; it needs a fix in the engine.
 
 ## Only a real phone can tell
 
