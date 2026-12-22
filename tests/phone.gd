@@ -131,15 +131,20 @@ func fingers(game) -> void:
 	check(game.player._finger == -1 and game.player._orbit.is_empty(),"no finger is left behind")
 
 
+func dressed(game) -> void:
+	while not game.locals.residents.is_physics_processing():
+		await process_frame
+
+
 ## Leaving and entering a place again and again must not add up.
 func visits(game) -> void:
 	var counts := []
+	await dressed(game)
 	for i in 5:
 		for place in ["coast","downtown"]:
 			game._travel(place)
 			for k in 60:
 				await process_frame
-			while not game.locals.residents.is_physics_processing(): # everybody is dressed
-				await process_frame
+			await dressed(game)
 		counts.append(int(Performance.get_monitor(Performance.OBJECT_COUNT)))
 	check(counts[4]-counts[2] <= 2,"every visit leaves objects behind: %s"%[counts])
