@@ -28,6 +28,7 @@ var sheet=preload("res://ui/sheet.gd").new()
 var net=preload("res://net.gd").new()
 var audio=preload("res://game/audio.gd").new()
 var picker
+var settings_back:="play"
 var social
 var stage:=Camera3D.new()
 var room
@@ -175,6 +176,8 @@ func command(id:String):
 			var back:=screen
 			_pause("settings")
 			_settings(back)
+		_:
+			if Emotes.ITEMS.has(id): _emote(id)
 		"photo": _photo()
 		"quests":
 			_pause(id)
@@ -214,9 +217,12 @@ func _close_picker():
 		picker=null
 
 func _settings(back:String):
-	load("res://ui/settings.gd").open(sheet,profile,audio,_quality,func():
-		_save()
-		command("menu" if back=="menu" else "play"))
+	settings_back="menu" if back=="menu" else "play"
+	load("res://ui/settings.gd").open(sheet,profile,audio,_quality,_leave_settings)
+
+func _leave_settings():
+	_save()
+	command(settings_back)
 
 func _track():
 	nearby=""
@@ -548,6 +554,9 @@ func _unhandled_input(event):
 func _back():
 	if picker:
 		_close_picker()
+		return
+	if screen=="settings":
+		_leave_settings()
 		return
 	if screen=="rhythm":
 		rhythm._exit()

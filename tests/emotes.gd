@@ -45,7 +45,7 @@ func _run() -> void:
 			actor.animate(0.0,id,1.0/30)
 			if driver.active_role() != id:
 				return _fail("%s did not start for %s"%[id,model])
-			if (driver._phone.visible if driver._phone else false) != (item.get("prop") == "phone"):
+			if is_instance_valid(driver._phone) != (item.get("prop") == "phone"):
 				return _fail("The phone is wrong in "+id)
 			var start := {}
 			var moved := 0.0

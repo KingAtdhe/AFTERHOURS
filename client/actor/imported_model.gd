@@ -34,7 +34,8 @@ var _player: AnimationPlayer
 var _clips: Dictionary = {}
 var _role := ""
 var _asset_id := ""
-var _phone: BoneAttachment3D
+var _phone: BoneAttachment3D # only there while it is held
+var _factor := 1.0
 
 ## Only fixed, packaged resource IDs are accepted; no path supplied by a profile
 ## or multiplayer peer is ever loaded. prepare_scene is separate for unit tests.
@@ -139,9 +140,7 @@ func _add_emotes(factor: float) -> void:
 	_player.add_animation_library(&"emotes", library)
 	for id: StringName in library.get_animation_list():
 		_clips[String(id)] = StringName("emotes/" + id)
-	_phone = Emotes.phone(_model.find_children("*", "Skeleton3D", true, false)[0], factor)
-	if _phone:
-		_phone.hide()
+	_factor = factor
 
 func _discard() -> void:
 	_model.free()
@@ -297,8 +296,7 @@ func drive(speed: float, action: String) -> bool:
 			_player.play(_clips[role], SEAT_FADE if "sit" in [role, _role] or _role == "sit_ground" else CROSSFADE)
 		if role == "sit_ground":
 			_player.queue(_clips["sit_ground_loop"])
-		if _phone:
-			_phone.visible = Emotes.ITEMS.get(role, {}).get("prop") == "phone"
+		_hold_phone(Emotes.ITEMS.get(role, {}).get("prop") == "phone")
 		if stride >= 0.0:
 			_player.seek(stride * _player.current_animation_length)
 		_player.advance(0.0)
@@ -307,6 +305,13 @@ func drive(speed: float, action: String) -> bool:
 		playback = _follow_music(role)
 	_player.speed_scale = playback
 	return true
+
+func _hold_phone(wanted: bool) -> void:
+	if wanted and not _phone:
+		_phone = Emotes.phone(_model.find_children("*", "Skeleton3D", true, false)[0], _factor)
+	elif _phone and not wanted:
+		_phone.free()
+		_phone = null
 
 ## Keeps a dance on the beat of the music: the first frame lands on a bar, small
 ## differences are made up by playing slightly faster or slower.
@@ -335,6 +340,5 @@ func suspend() -> void:
 	if _player and not _role.is_empty():
 		_player.stop(true)
 	_role = ""
-	if _phone:
-		_phone.hide()
+	_hold_phone(false)
 	hide()

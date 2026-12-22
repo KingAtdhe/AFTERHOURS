@@ -89,7 +89,7 @@ static func _phone_mesh() -> ArrayMesh:
 	shell.metallic = .55
 	shell.roughness = .35
 	_slab(mesh,half,.012,.0,.0078,shell)
-	_slab(mesh,half-Vector2(.0025,.0025),.010,.0078,.0081,glass)
+	_slab(mesh,half-Vector2(.0025,.0025),.010,.0078,.0092,glass)
 	for y in [.058,.044]:
 		_slab(mesh,Vector2(.006,.006),.0059,-.0016,.0,glass if y < .05 else shell,Vector2(.021,y))
 	return mesh
