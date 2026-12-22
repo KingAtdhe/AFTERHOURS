@@ -42,6 +42,7 @@ class Store:
                 reporter TEXT, target TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
         """)
         self._column("profiles", "recovery", "TEXT")
+        self._column("profiles", "card", "TEXT")
         self._column("reports", "reason", "TEXT NOT NULL DEFAULT 'other'")
         self.db.execute("CREATE UNIQUE INDEX IF NOT EXISTS recovery_codes ON profiles(recovery)")
 
@@ -96,6 +97,39 @@ class Store:
 
     def rename(self, uid, name):
         self.db.execute("UPDATE profiles SET name=? WHERE uid=?", (name, uid))
+
+    def name_of(self, uid):
+        row = self.db.execute("SELECT name FROM profiles WHERE uid=?", (uid,)).fetchone()
+        return row[0] if row else "A friend"
+
+    def card(self, uid):
+        row = self.db.execute("SELECT card FROM profiles WHERE uid=?", (uid,)).fetchone()
+        return json.loads(row[0]) if row and row[0] else None
+
+    def save_card(self, uid, card):
+        self.db.execute("UPDATE profiles SET card=? WHERE uid=?", (encode(card), uid))
+
+    def has_blocked(self, uid, target):
+        return self.db.execute("SELECT 1 FROM blocks WHERE owner=? AND target=?", (uid, target)).fetchone() is not None
+
+    def everything(self, uid):
+        """All that is stored about one player, for that player."""
+        name, look, card = self.db.execute("SELECT name,look,card FROM profiles WHERE uid=?", (uid,)).fetchone()
+        return dict(player=uid, name=name, appearance=json.loads(look), profile=json.loads(card) if card else None,
+                    has_recovery_code=self.db.execute("SELECT recovery IS NOT NULL FROM profiles WHERE uid=?",
+                                                      (uid,)).fetchone()[0] == 1,
+                    contacts=[dict(name=name, status=status) for name, status in self.contacts(uid).values()],
+                    blocked=list(self.blocked(uid).values()),
+                    reports_made=[dict(zip(("created", "reason"), row)) for row in self.db.execute(
+                        "SELECT created,reason FROM reports WHERE reporter=?", (uid,))])
+
+    def erase(self, uid):
+        self.db.execute("BEGIN IMMEDIATE")
+        for table, columns in (("blocks", ("owner", "target")), ("requests", ("sender", "recipient")),
+                               ("reports", ("reporter", "target")), ("profiles", ("uid",))):
+            for column in columns:
+                self.db.execute(f"DELETE FROM {table} WHERE {column}=?", (uid,))
+        self.db.execute("COMMIT")
 
     def save_look(self, uid, look):
         self.db.execute("UPDATE profiles SET look=? WHERE uid=?", (encode(look), uid))

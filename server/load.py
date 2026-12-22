@@ -53,7 +53,7 @@ async def player(url, index, seconds, start):
                             TOTAL["gaps"].append(now - last)
                     last = now
 
-        await send(type="join", version=3, of_age=True, name=f"Load_{index}", place="downtown")
+        await send(type="join", version=4, of_age=True, name=f"Load_{index}", place="downtown")
         reader = asyncio.create_task(read())
         while not entry:
             await asyncio.sleep(.02)

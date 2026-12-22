@@ -135,14 +135,14 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         return player
 
     async def join(self, name="Ira", **data):
-        player = await self.raw(**(dict(type="join", version=3, of_age=True, name=name) | data))
+        player = await self.raw(**(dict(type="join", version=4, of_age=True, name=name) | data))
         joined = await player.get("joined")
         player.id, player.token = joined["id"], joined["token"]
         await player.until(lambda: hasattr(player, "room"))
         return player
 
     async def refused(self, part, **data):
-        player = await self.raw(**(dict(type="join", version=3, of_age=True, name="Ira") | data))
+        player = await self.raw(**(dict(type="join", version=4, of_age=True, name="Ira") | data))
         await player.until(lambda: player.closed)
         self.assertEqual(player.closed[0], 1008)
         self.assertIn(part, player.closed[1])
@@ -163,7 +163,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         old = await self.raw(type="join", name="Ira", token="")
         await old.until(lambda: old.closed)
         self.assertIn("Update the app", old.closed[1])
-        await self.refused("older version", version=4)
+        await self.refused("older version", version=5)
         await self.refused("Confirm your age", of_age=False)
         await self.refused("Confirm your age", of_age="yes")
         await self.refused("Guest unavailable", token="forged")
@@ -606,6 +606,281 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         with self.suppress_closed():
             await cheat.send("home", layout=shared(items=[["x" * 20000, 0, 0, 0]]))
         await cheat.until(lambda: cheat.closed)
+
+    # Together
+
+    async def pair(self, model="female"):
+        a, b = await self.join("Ira"), await self.join("Tao")
+        for one in (a, b):
+            await one.send("wear", look=outfit(model=model))
+        await a.pose(x=0, z=6)
+        await b.pose(x=1.5, z=6)
+        await a.until(lambda: b.id in a.peers and a.poses.get(b.id, [0])[0] == 150 and a.peers[b.id]["look"]["model"] == model)
+        await b.until(lambda: a.id in b.peers and b.peers[a.id]["look"]["model"] == model)
+        return a, b
+
+    async def test_duet(self):
+        a, b = await self.pair()
+        c = await self.join("Observer")
+        await a.send("ask", id=b.id, duet="hug", x=.75, z=6, yaw=-1.5)
+        asked = await b.get("asked")
+        self.assertEqual((asked["id"], asked["name"], asked["duet"]), (a.id, "Ira", "hug"))
+        self.assertEqual(self.hub.duets, {})   # nothing happens without a yes
+        await b.send("answer", id=a.id, yes=True)
+        seen = [await one.get("duet") for one in (a, b, c)]
+        self.assertEqual(seen[0], seen[2])
+        self.assertEqual((seen[0]["a"], seen[0]["b"], seen[0]["x"], seen[0]["z"]), (a.id, b.id, .75, 6))
+        duet = self.hub.online[a.id].duet
+        self.assertGreater(duet.start, time.monotonic() + .3)
+        # The server holds both in place, whatever a client says.
+        await a.pose(x=-9, z=-9)
+        await asyncio.sleep(.2)
+        self.assertAlmostEqual(self.hub.online[a.id].x, .5, delta=.02)
+        self.assertAlmostEqual(self.hub.online[b.id].x, 1.0, delta=.02)
+        late = await self.join("Late")
+        self.assertEqual((await late.get("duet"))["n"], seen[0]["n"])
+        duet.ends = time.monotonic()
+        self.assertEqual((await c.get("duet_end"))["n"], seen[0]["n"])
+        self.assertIsNone(self.hub.online[a.id].duet)
+
+    async def test_duet_needs_consent(self):
+        a, b = await self.pair()
+        ask = dict(id=b.id, duet="hug", x=.75, z=6, yaw=0)
+        await a.send("ask", **ask)
+        await b.get("asked")
+        await a.send("ask", **ask)
+        await a.notice("Wait for the answer")
+        await a.send("answer", id=b.id, yes=True)      # nobody can say yes for someone else
+        await a.notice("too late")
+        await b.send("answer", id=a.id, yes=False)
+        await a.notice("not now")
+        await a.send("ask", **ask)
+        await a.notice("already said no")
+        for rule, part in (("none", "does not take requests"), ("friends", "does not take requests")):
+            await b.send("card", card=dict(status="", badges=[], asks=rule))
+            await b.until(lambda: self.hub.online[b.id].card["asks"] == rule)
+            await a.send("ask", **ask | dict(duet="high_five"))
+            await a.notice(part)
+        await self.befriend(a, b)
+        await a.send("ask", **ask | dict(duet="high_five"))
+        await b.get("asked")
+        # An old question cannot be answered, and nobody is pulled across the room.
+        waiting = self.hub.online[b.id].asked
+        waiting[a.id] = (*waiting[a.id][:3], time.monotonic() - 1, 0)
+        await b.send("answer", id=a.id, yes=True)
+        await b.notice("did not work out")
+        await a.send("ask", **ask | dict(duet="handshake", x=12))
+        await a.notice("closer")
+        self.assertEqual(self.hub.duets, {})
+        for forged in (dict(duet="kiss"), dict(duet=["hug"]), dict(x="1"), dict(yaw=1e9), dict(id="x")):
+            cheat = await self.join("Cheat")
+            await cheat.send("ask", **ask | forged)
+            await cheat.until(lambda: cheat.closed)
+            self.assertEqual(cheat.closed[0], 1008, forged)
+
+    async def test_duet_ends(self):
+        a, b = await self.pair("male")
+
+        async def dance(kind="dance_salsa"):
+            self.hub.online[a.id].limits.clear()
+            self.hub.online[b.id].limits.clear()
+            await a.send("ask", id=b.id, duet=kind, x=.75, z=6, yaw=0)
+            await b.get("asked")
+            await b.send("answer", id=a.id, yes=True)
+            await a.get("duet")
+            self.assertEqual(len(self.hub.duets), 1)
+
+        await dance()
+        await b.send("stop")
+        await a.get("duet_end")
+        await dance()
+        await a.send("cheese")
+        self.assertEqual((await a.get("cheese"))["t"], (await b.get("cheese"))["t"])
+        await b.send("enter", place="coast")
+        await a.get("duet_end")
+        await b.send("enter", place="downtown")
+        await b.until(lambda: b.room["place"] == "downtown")
+        await a.pose(x=0, z=6)
+        await b.pose(x=1.5, z=6)
+        await a.until(lambda: b.id in a.peers)
+        await asyncio.sleep(.2)
+        # Hand in hand the asker leads and the server moves the other along.
+        await dance("hold_hands")
+        duet = self.hub.online[a.id].duet
+        duet.start = time.monotonic()
+        await a.pose(x=.2, z=5, yaw=0)
+        await a.until(lambda: self.hub.online[a.id].z == 5)
+        self.assertAlmostEqual(self.hub.online[b.id].x, .82, delta=.02)
+        self.assertAlmostEqual(self.hub.online[b.id].z, 5, delta=.02)
+        await b.pose(x=9, z=9)
+        await asyncio.sleep(.15)
+        self.assertAlmostEqual(self.hub.online[b.id].z, 5, delta=.02)
+        await a.send("block", id=b.id)
+        await a.get("duet_end")
+        self.assertEqual(self.hub.duets, {})
+
+    async def test_duet_is_hidden_from_the_blocked(self):
+        a, b = await self.pair()
+        c = await self.join("Other")
+        await c.until(lambda: a.id in c.peers and b.id in c.peers)
+        await c.send("block", id=b.id)
+        await c.until(lambda: b.id not in c.peers)
+        c.inbox.clear()
+        await a.send("ask", id=b.id, duet="dance_slow", x=.75, z=6, yaw=0)
+        await b.get("asked")
+        await b.send("answer", id=a.id, yes=True)
+        await a.get("duet")
+        await asyncio.sleep(.3)
+        self.assertFalse([m for m in c.inbox if m["type"] == "duet"])
+        self.assertNotIn(b.id, json.dumps([m for m in c.inbox if m["type"] == "tick"]))
+
+    async def test_one_seat_each(self):
+        a, b = await self.pair()
+        await a.pose(x=2, y=.1, z=4, action="sit")
+        await a.until(lambda: self.hub.online[a.id].seat)
+        await b.pose(x=2, y=.1, z=4, action="sit")
+        await b.get("stand")
+        self.assertIsNone(self.hub.online[b.id].seat)
+        await b.pose(x=2.62, y=.1, z=4, action="sit")
+        await b.until(lambda: self.hub.online[b.id].seat)
+
+    async def test_party(self):
+        host, friend, guest = await self.join("Host"), await self.join("Friend"), await self.join("Guest")
+        await self.befriend(host, friend)
+        await self.befriend(host, guest)
+        party = dict(title="dance", music="club", mood="lights")
+        await host.send("party", party=party)
+        await friend.notice("Host is having a party: Dance night.")
+        await friend.until(lambda: [m for m in friend.inbox if m["type"] == "contacts"
+                                    and m["contacts"].get(host.id, {}).get("party") == "dance"])
+        await friend.send("visit", id=host.id, home=True)
+        await friend.until(lambda: friend.room["place"] == "home")
+        self.assertEqual(friend.room["party"], party)
+        self.assertEqual(friend.room["guests"], [])
+        # A guest list shuts out everybody who is not on it, also those inside.
+        await host.send("guests", ids=[guest.id, "0" * 16])
+        await host.send("home", access="list")
+        await friend.until(lambda: friend.room["place"] == "downtown")
+        await friend.send("visit", id=host.id, home=True)
+        await friend.notice("not open")
+        await guest.send("visit", id=host.id, home=True)
+        await guest.until(lambda: guest.room["place"] == "home")
+        self.assertEqual(self.hub.homes[host.id].guests, {guest.id})
+        await host.send("party", party=dict(party, music="home"))
+        await guest.until(lambda: [m for m in guest.inbox if m["type"] == "party" and m["party"]["music"] == "home"])
+        await host.send("party", party=None)
+        await guest.until(lambda: [m for m in guest.inbox if m["type"] == "party" and m["party"] is None])
+        await host.send("party", party=dict(party, title="Free text <b>"))
+        await host.until(lambda: host.closed)
+        self.assertEqual(host.closed[0], 1008)
+
+    async def test_gifts(self):
+        a, b, c = await self.join("Giver"), await self.join("Friend"), await self.join("Stranger")
+        price = SHARED.prices["cap"]
+        gift = dict(id=b.id, item="cap", price=price, request="a" * 16)
+
+        async def give(**changes):
+            self.hub.online[a.id].limits.clear()
+            a.inbox.clear()
+            await a.send("gift", **gift | changes)
+            return (await a.get("gifted"))["problem"], (await a.get("wallet"))
+
+        self.assertIn("for friends", (await give())[0])
+        await self.befriend(a, b)
+        # The starter Credits cannot be passed on.
+        problem, wallet = await give()
+        self.assertIn("daily bonuses", problem)
+        self.assertEqual((wallet["balance"], wallet["giftable"]), (500, 0))
+        await a.send("bonus")
+        await a.notice("Daily bonus")
+        for _ in range(3):     # repeated after a lost answer: paid and delivered once
+            problem, wallet = await give()
+            self.assertEqual((problem, wallet["balance"], wallet["giftable"]), ("", 600 - price, 100 - price))
+        arrived = await b.get("gift")
+        self.assertEqual((arrived["item"], arrived["name"]), ("cap", "Giver"))
+        await b.send("unwrap", n=arrived["n"])
+        await b.until(lambda: [m for m in b.inbox if m["type"] == "wallet" and m["owned"] == ["cap"]])
+        self.assertEqual(self.hub.economy.wrapped(b.id), [])
+        await b.send("wear", look=outfit(accessories={"head": "cap"}))
+        await a.until(lambda: a.peers.get(b.id, {}).get("look", {}).get("wear", {}).get("accessories") == {"head": "cap"})
+        self.assertIn("already has", (await give(request="b" * 16))[0])
+        self.assertIn("already used", (await give(item="beanie", price=SHARED.prices["beanie"]))[0])
+        self.assertIn("price", (await give(price=1, request="c" * 16))[0])
+        self.assertIn("not sold", (await give(item="sofa_cloud", request="d" * 16))[0])
+        self.assertIn("for friends", (await give(id=c.id, request="e" * 16))[0])
+        economy = self.hub.economy
+        for i in range(12):
+            economy.bonus(a.id, f"2026-01-{i + 1:02d}")
+        for i, item in enumerate(("beanie", "round_glasses")):
+            self.assertEqual((await give(item=item, price=SHARED.prices[item], request=f"f{i}" * 8))[0], "")
+        self.assertIn("3 gifts a day", (await give(item="sunglasses", price=SHARED.prices["sunglasses"], request="g" * 16))[0])
+        # Offline friends find it at the next login.
+        await b.stop()
+        again = await self.join("Friend", token=b.token)
+        self.assertEqual({(await again.get("gift"))["item"] for _ in range(2)}, {"beanie", "round_glasses"})
+
+    async def test_card(self):
+        a, b = await self.join("Ira"), await self.join("Tao")
+        await b.until(lambda: a.id in b.peers)
+        self.assertEqual(b.peers[a.id]["card"], dict(status="", badges=[], asks=True))
+        await a.send("card", card=dict(status="dance", badges=["Luma", "Moon", "Café Sol"], asks="none"))
+        shown = await b.get("card")
+        self.assertEqual(shown["card"], dict(status="dance", badges=["Café Sol", "Luma"], asks=False))
+        await a.stop()
+        a = await self.join("Ira", token=a.token)
+        self.assertEqual((await a.get("mycard"))["card"]["asks"], "none")
+        for forged in (dict(status="call me 555"), dict(badges=["x"] * 41), dict(asks="maybe"), dict(bio="hello")):
+            cheat = await self.join("Cheat")
+            await cheat.send("card", card=dict(status="", badges=[], asks="all") | forged)
+            await cheat.until(lambda: cheat.closed)
+            self.assertEqual(cheat.closed[0], 1008, forged)
+
+    async def test_person(self):
+        catalogue = self.hub.catalogue
+        catalogue.person = {"face": {"ids": {"female": ["f1"], "male": ["m1"]}}, "skin": {"range": [0, 9]},
+                            "hair": {"ids": ["bob", ""]}, "tune": {"range": [-5, 5], "count": 3}}
+        look = dict(outfit(), person=dict(face="f1", skin=3, hair="", tune=[1, 0, -5]))
+        self.assertEqual(catalogue.clean_look(look, set())[0]["person"], look["person"])
+        odd = dict(outfit(), person=dict(face="m1", skin=12, hair="res://x", tune=[1, 2], wings=4))
+        self.assertNotIn("person", catalogue.clean_look(odd, set())[0])
+        self.assertNotIn("person", catalogue.clean_look(dict(look, model=""), set())[0])
+        for forged in ([], "x", {str(i): 1 for i in range(30)}, dict(face="x" * 700), {"../x": 1}):
+            with self.assertRaises(ValueError):
+                catalogue.clean_look(dict(outfit(), person=forged), set())
+
+    async def test_export_and_erase(self):
+        a, b = await self.join("Ira"), await self.join("Tao")
+        await self.befriend(a, b)
+        await a.send("bonus")
+        await a.notice("Daily bonus")
+        await a.send("gift", id=b.id, item="cap", price=SHARED.prices["cap"], request="a" * 16)
+        await a.get("gifted")
+        await a.send("buy", item="beanie", price=SHARED.prices["beanie"], request="b" * 16)
+        await a.get("bought")
+        await a.send("recovery")
+        code = (await a.get("recovery"))["code"]
+        await a.send("export")
+        text = (await a.get("export"))["data"]
+        data = json.loads(text)
+        self.assertEqual((data["name"], data["contacts"], data["has_recovery_code"]), ("Ira", [dict(name="Tao", status="friend")], True))
+        self.assertEqual({row["sku"] for row in data["economy"]["movements"]}, {"starter", "daily_bonus", "gift_cap", "beanie"})
+        for secret in (a.token, code, b.id):
+            self.assertNotIn(secret, text)
+        await a.send("erase", name="Somebody")
+        await a.notice("Nothing was deleted")
+        await a.send("erase", name="Ira")
+        await a.until(lambda: a.closed)
+        self.assertEqual(a.closed[0], 4002)
+        await b.until(lambda: a.id not in b.peers and not self.hub.online[b.id].contacts)
+        for path in (self.path,):
+            db = sqlite3.connect(path)
+            tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+            for table in tables:
+                self.assertNotIn(a.id, str(db.execute(f"SELECT * FROM {table}").fetchall()), table)
+            db.close()
+        self.assertEqual(self.hub.economy.inventory(b.id), ["cap"])
+        await self.refused("Guest unavailable", token=a.token)
+        await self.refused("not valid", recover=code)
 
     async def test_version_two_database(self):
         await self.halt()
