@@ -147,14 +147,14 @@ func _build_side(back: Control) -> void:
 	frame.offset_left = 10
 	frame.offset_top = 10
 	frame.offset_right = -10
-	frame.offset_bottom = -208
+	frame.offset_bottom = -220
 	frame.gui_input.connect(_drag_view)
 	frame.add_sibling(_flat)
 	_flat.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_flat.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_flat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flat.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_flat.offset_bottom = -208
+	_flat.offset_bottom = -220
 	_view.own_world_3d = true
 	_view.msaa_3d = Viewport.MSAA_2X
 	frame.add_child(_view)
@@ -162,14 +162,14 @@ func _build_side(back: Control) -> void:
 	_camera.fov = 34
 	_view.add_child(_camera)
 	_title = Kit.text(side, "", 25, Kit.IVORY, true)
-	Kit.place(_title, Rect2(22, -198, 360, 36), Vector2(0, 1))
+	Kit.place(_title, Rect2(22, -212, 360, 36), Vector2(0, 1))
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	side.add_child(_coin)
-	Kit.place(_coin, Rect2(22, -156, 26, 26), Vector2(0, 1))
+	Kit.place(_coin, Rect2(22, -171, 26, 26), Vector2(0, 1))
 	_price = Kit.text(side, "", 21, Kit.GOLD, true)
-	Kit.place(_price, Rect2(56, -160, 320, 34), Vector2(0, 1))
+	Kit.place(_price, Rect2(56, -175, 320, 34), Vector2(0, 1))
 	_note = Kit.text(side, "", 16, Kit.MUTED)
-	Kit.place(_note, Rect2(22, -126, 356, 44), Vector2(0, 1))
+	Kit.place(_note, Rect2(22, -140, 356, 52), Vector2(0, 1))
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_buy = Kit.button(side, "", _pressed_buy, true, 21)
 	Kit.place(_buy, Rect2(20, -76, 360, 60), Vector2(0, 1))
@@ -433,7 +433,8 @@ func _show_preview() -> void:
 		return
 	var entry: Dictionary = Life.item(chosen)
 	if tab == "Furniture":
-		_thing = piece(chosen)
+		# Homes and finishes are shown by their picture, wall pieces from the front.
+		_thing = null if entry.get("kind", "") in ["home", "wall", "floor"] and _icon(chosen) else piece(chosen)
 		var solid: bool = _thing != null and (_thing is MeshInstance3D or not _thing.find_children("*", "MeshInstance3D", true, false).is_empty())
 		_flat.texture = null if solid else _icon(chosen)
 		if _thing and not solid:
@@ -494,7 +495,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_thing):
 		if not _drag:
 			_spin += delta * 0.35
-		_thing.rotation.y = _spin
+		_thing.rotation.y = _spin if Life.item(chosen).get("kind", "") != "wallart" else sin(_spin * 2.0) * 0.6
 	elif _actor and _actor.visible:
 		# A slow half turn each way, so the front stays in view; dragging turns further.
 		_actor.rotation.y = _turned + _spin + sin(_sway * 0.7) * 0.45
