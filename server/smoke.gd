@@ -33,11 +33,11 @@ func process_mode_stop() -> void:
 	OS.kill(OS.get_process_id())   # nothing after a failed step makes sense
 
 
-func until(test: Callable, what: String, seconds := 25.0) -> void:
+func until(test: Callable, what: String, seconds := 25.0, detail := Callable()) -> void:
 	var end := Time.get_ticks_msec() + seconds * (4000 if shots else 1000)
 	while not test.call():
 		if Time.get_ticks_msec() > end:
-			check(false, "timed out: " + what)
+			check(false, "timed out: " + what + (" (" + detail.call() + ")" if detail.is_valid() else ""))
 			return
 		await process_frame
 	check(true, what)
@@ -63,7 +63,8 @@ func buttons() -> Dictionary:
 
 
 func press(title: String) -> void:
-	await until(func() -> bool: return buttons().has(title) and not buttons()[title].disabled, "button " + title)
+	await until(func() -> bool: return buttons().has(title) and not buttons()[title].disabled, "button " + title, 25.0,
+		func() -> String: return "screen %s, buttons %s" % [game.screen, buttons().keys()])
 	buttons()[title].pressed.emit()
 
 
@@ -141,6 +142,10 @@ func social(one: bool) -> void:
 		await until(func() -> bool: return game.together._shutter == 0.0, "click")
 		await create_timer(.5).timeout
 		game._play()
+	if not shots.is_empty():     # the photo waits for a drawn frame
+		RenderingServer.render_loop_enabled = true
+		await until(func() -> bool: return game.together._shutter == 0.0 and game.sheet.visible, "the photo is taken")
+		RenderingServer.render_loop_enabled = false
 	await until(func() -> bool: return not game.together.holds(), "leaving the pose")
 
 	# Hand in hand: Ira leads, Remy is taken along, and sees her walk beside him.
@@ -223,6 +228,7 @@ func social(one: bool) -> void:
 		await press("Copy my data")
 		await until(func() -> bool: return FileAccess.get_file_as_string("user://Afterhours-my-data.json").contains("Remy"), "my data")
 		await press("Delete account")
+		await shot("delete")
 		check(game.net.has_guest(OS.get_environment("TEST_ROOM")), "there is a guest key")
 		game.sheet.root.find_children("*", "LineEdit", true, false)[0].text = "Remy"
 		await press("Delete permanently")

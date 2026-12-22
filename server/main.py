@@ -826,6 +826,8 @@ class Hub(Together):
             beat += 1
             if beat % 50 == 0:
                 self.drop_banned()
+            if beat % 36000 == 1:
+                self.store.expire_cases()   # at the start and every hour
             self.tick_ms.append((time.perf_counter() - begun) * 1000)
 
     def drop_banned(self):

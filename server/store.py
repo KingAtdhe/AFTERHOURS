@@ -10,6 +10,7 @@ from rules import Catalogue, encode
 # Letters and digits that cannot be mistaken for one another on paper.
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ"
 MAX_CONTACTS = 64
+CASE_DAYS = 90           # how long reports about a deleted account are kept
 
 
 def digest(secret):
@@ -44,6 +45,7 @@ class Store:
         self._column("profiles", "recovery", "TEXT")
         self._column("profiles", "card", "TEXT")
         self._column("reports", "reason", "TEXT NOT NULL DEFAULT 'other'")
+        self._column("reports", "expires", "TEXT")
         self.db.execute("CREATE UNIQUE INDEX IF NOT EXISTS recovery_codes ON profiles(recovery)")
 
     def _column(self, table, name, kind):
@@ -124,12 +126,25 @@ class Store:
                         "SELECT created,reason FROM reports WHERE reporter=?", (uid,))])
 
     def erase(self, uid):
+        """Remove an account, banned or not: its key and recovery code never work again.
+        Reports about it stay for CASE_DAYS under a random case id, with reason and time
+        only. Reports it made keep counting, under another random id."""
         self.db.execute("BEGIN IMMEDIATE")
-        for table, columns in (("blocks", ("owner", "target")), ("requests", ("sender", "recipient")),
-                               ("reports", ("reporter", "target")), ("profiles", ("uid",))):
-            for column in columns:
-                self.db.execute(f"DELETE FROM {table} WHERE {column}=?", (uid,))
-        self.db.execute("COMMIT")
+        try:
+            self.db.execute("UPDATE reports SET target=?,expires=datetime('now',?) WHERE target=?",
+                            ("case-" + secrets.token_hex(6), f"+{CASE_DAYS} days", uid))
+            self.db.execute("UPDATE reports SET reporter=? WHERE reporter=?", ("gone-" + secrets.token_hex(6), uid))
+            for table, columns in (("blocks", ("owner", "target")), ("requests", ("sender", "recipient")),
+                                   ("profiles", ("uid",))):
+                for column in columns:
+                    self.db.execute(f"DELETE FROM {table} WHERE {column}=?", (uid,))
+            self.db.execute("COMMIT")
+        except BaseException:
+            self.db.execute("ROLLBACK")
+            raise
+
+    def expire_cases(self):
+        return self.db.execute("DELETE FROM reports WHERE expires<=datetime('now')").rowcount
 
     def save_look(self, uid, look):
         self.db.execute("UPDATE profiles SET look=? WHERE uid=?", (encode(look), uid))

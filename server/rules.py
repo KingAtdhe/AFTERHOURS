@@ -107,7 +107,7 @@ class Catalogue:
                 if isinstance(values, list) and len(values) == rule.get("count", 1) \
                         and all(type(one) in (int, float) and one == int(one) and low <= one <= high for one in values):
                     clean[key] = [int(one) for one in values] if rule.get("count") else int(value)
-        return clean
+        return clean if "face" in clean else {}   # as Person.sanitize() in the client
 
     def usable(self, item, owned):
         return item in self.items and (item not in self.prices or item in owned)
