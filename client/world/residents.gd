@@ -9,6 +9,10 @@ const Resident := preload("res://world/resident.gd")
 const CELL := .35
 ## Clear radius around a walking path; the body itself is .27 m.
 const CLEAR := .41
+## People keep this far apart; hangouts further, so that they look at ease.
+const APART := .5
+const APART_PLAYER := .62
+const ROOM := .9
 const MAX_VISIBLE := 5
 ## The game lowers this in its battery mode.
 var limit := MAX_VISIBLE
@@ -23,6 +27,8 @@ var grid: AStarGrid2D
 ## Seats in use: index -> resident id, or "player".
 var taken := {}
 var _spots: Array = []
+## A fixed course of events for tests; 0 is different every time.
+var chance := 0
 var _rng := RandomNumberGenerator.new()
 var _rank := 0.0
 ## Name tags; off outside normal play (photos, menus).
@@ -33,7 +39,10 @@ func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
 	place = where
 	room = in_room
 	player = who
-	_rng.randomize()
+	if chance:
+		_rng.seed = chance
+	else:
+		_rng.randomize()
 	set_physics_process(false)
 	set_process(false)
 	# Colliders are in the space after a physics frame.
@@ -47,7 +56,14 @@ func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
 			return
 		_grids[place] = built
 	grid = _grids[place]
-	_spots = room.hangouts().filter(func(s: Dictionary) -> bool: return _open_cell(s.at) != Vector2i.MAX)
+	_spots = []
+	for s: Dictionary in room.hangouts():
+		var cell := _open_cell(s.at)
+		if cell != Vector2i.MAX:
+			# Paths end on the grid, so distances are measured from there.
+			var stand := grid.get_point_position(cell)
+			s.stand = Vector3(stand.x,0,stand.y)
+			_spots.append(s)
 	for data: Dictionary in Cast.PLACES[place]:
 		var one := Resident.new()
 		add_child(one)
@@ -55,7 +71,7 @@ func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
 		people.append(one)
 		var start := _choose(one)
 		one.spot = start
-		one.global_position = grid.get_point_position(_open_cell(start.at)).x*Vector3.RIGHT+grid.get_point_position(_open_cell(start.at)).y*Vector3.BACK
+		one.global_position = start.stand
 		one.facing = start.yaw
 		one.left = _rng.randf_range(1.0,9.0)
 		_settle(one)
@@ -174,21 +190,22 @@ func _hour() -> float:
 func _choose(one: Resident) -> Dictionary:
 	var dark := Cast.part_of_day(_hour()) in ["evening","night"]
 	var likes: Array = one.person.night if dark else one.person.likes
-	var used := {}
+	# Not where somebody stands, is getting up, or is on the way to.
+	var used := _standing(one)
 	for other in people:
-		if other != one and not other.spot.is_empty():
-			used[other.spot.at] = true
+		if other != one and other.spot.has("stand"):
+			used.append(other.spot.stand)
 	var free: Array = []
 	var weights: Array[float] = []
 	var total := 0.0
 	for s: Dictionary in _spots:
-		if used.has(s.at) or s == one.spot or (s.has("seat") and taken.has(s.seat)):
+		if s == one.spot or (s.has("seat") and taken.has(s.seat)):
 			continue
 		if s.act == "sit" and absf(room.seats[s.seat].at.y-.48) > .12:
 			continue
 		var crowded := false
 		for at: Vector3 in used:
-			crowded = crowded or at.distance_to(s.at) < .7
+			crowded = crowded or at.distance_to(s.stand) < ROOM
 		if crowded:
 			continue
 		var weight := (5.0 if s.tag in likes else .35)*(.6 if s.act == "sit" else 1.0)
@@ -202,7 +219,7 @@ func _choose(one: Resident) -> Dictionary:
 		pick -= weights[i]
 		if pick <= 0.0:
 			return free[i]
-	return free.back() if free else one.spot
+	return free.back() if free else {}
 
 
 func _settle(one: Resident) -> void:
@@ -218,11 +235,17 @@ func _settle(one: Resident) -> void:
 		taken[index] = one.person.id
 		one.left = _rng.randf_range(20.0,45.0)
 		one.rotation.y = one.facing
+		one.seat = index
 		one.sit(room.seat_pose(index))
 
 
 func _leave(one: Resident) -> void:
 	if one.state == "sitting":
+		# Wait until there is room to stand up.
+		for at: Vector3 in _standing(one):
+			if at.distance_to(one.standing_place()) < ROOM:
+				one.left = 1.2
+				return
 		for index: int in taken.keys():
 			if taken[index] == one.person.id:
 				taken.erase(index)
@@ -231,64 +254,90 @@ func _leave(one: Resident) -> void:
 		one.spot = {}
 		return
 	var next := _choose(one)
-	var line := _route(one.global_position,next.at)
+	if next.is_empty():
+		one.left = 3.0
+		return
+	var line := _route(one.global_position,next.stand)
 	if line.size() < 2:
 		one.left = 2.0
 		return
 	one.walk(line,next)
 
 
+## Everybody else who needs the ground: residents on their feet or getting up, and the player.
+func _standing(one: Resident) -> Array[Vector3]:
+	var result: Array[Vector3] = []
+	for other in people:
+		if other != one and other.footing().is_finite():
+			result.append(other.footing())
+	if player and player.is_inside_tree() and "player" not in taken.values():
+		result.append(Vector3(player.global_position.x,0,player.global_position.z))
+	return result
+
+
 ## Something solid that moves (a person) directly ahead of a walker.
 func _ahead(one: Resident) -> Vector3:
 	if one.state != "walk" or one.path.is_empty():
 		return Vector3.INF
-	var way := one.path[0]-one.global_position
-	way.y = 0
-	way = way.normalized()
-	var others: Array[Vector3] = []
-	if player and player.is_inside_tree():
-		others.append(player.global_position)
-	for other in people:
-		if other != one and other.grounded():
-			others.append(other.global_position)
-	for at: Vector3 in others:
-		var gap := at-one.global_position
-		gap.y = 0
-		if gap.length() < .95 and gap.normalized().dot(way) > .35:
-			return at
+	# Follow the route for the next steps: a person beside it is no obstacle, or
+	# two people who meet would wait for each other for ever.
+	var from := one.global_position
+	var left := .5
+	var others := _standing(one)
+	for next: Vector3 in one.path:
+		var way := next-from
+		way.y = 0
+		var to := from+way.limit_length(left)
+		for at: Vector3 in others:
+			if at.distance_to(one.global_position) > 1.6:
+				continue
+			var close := Geometry3D.get_closest_point_to_segment(at,from,to)
+			if close.distance_to(at) < APART_PLAYER and _closes_in(close,one.global_position,at,APART_PLAYER):
+				return at
+		left -= way.length()
+		from = to
+		if left <= 0.0:
+			break
 	return Vector3.INF
+
+
+func _wait(one: Resident, delta: float) -> void:
+	one.stuck += delta
+	if one.stuck > one.patience:
+		_detour(one)
 
 
 func _detour(one: Resident) -> void:
 	var closed: Array[Vector2i] = []
-	var others: Array[Vector3] = []
-	if player and player.is_inside_tree():
-		others.append(player.global_position)
-	for other in people:
-		if other != one and other.grounded():
-			others.append(other.global_position)
+	var others := _standing(one)
 	var here := _cell(one.global_position)
 	for at: Vector3 in others:
 		var middle := _cell(at)
-		for dx in range(-2,3):
-			for dy in range(-2,3):
+		for dx in range(-3,4):
+			for dy in range(-3,4):
 				var cell := middle+Vector2i(dx,dy)
-				if cell != here and grid.is_in_boundsv(cell) and not grid.is_point_solid(cell) and Vector2(dx,dy).length()*CELL < .72:
+				if cell != here and grid.is_in_boundsv(cell) and not grid.is_point_solid(cell) and grid.get_point_position(cell).distance_to(Vector2(at.x,at.z)) < .74:
 					closed.append(cell)
 	for cell in closed:
 		grid.set_point_solid(cell,true)
-	var line := _route(one.global_position,one.spot.at)
+	var line := _route(one.global_position,one.spot.stand)
 	for cell in closed:
 		grid.set_point_solid(cell,false)
-	if line.size() >= 2:
+	one.tries += 1
+	if line.size() >= 2 and one.tries < 5:
+		# Skip the step back to the middle of the present cell where possible.
+		if _sees((Vector2(one.global_position.x,one.global_position.z)),Vector2(line[1].x,line[1].z)):
+			line.remove_at(0)
 		one.path = line
 	else:
-		var line2 := PackedVector3Array()
+		# No way past: do something else instead.
+		one.tries = 0
 		one.spot = {}
 		one.state = "stay"
-		one.path = line2
+		one.path = PackedVector3Array()
 		one.left = 1.0
 	one.stuck = 0.0
+	one.patience = _rng.randf_range(.3,1.1)
 
 
 func _physics_process(delta: float) -> void:
@@ -306,23 +355,28 @@ func advance(delta: float) -> void:
 		var ahead := _ahead(one)
 		var blocked := ahead.is_finite()
 		if blocked and one.greet <= 0.0 and not one.busy:
-			one.stuck += delta
-			if one.stuck > .7:
-				_detour(one)
-		else:
+			_wait(one,delta)
+		elif one.speed > .4:
 			one.stuck = 0.0
+			one.tries = 0
 		var before := one.global_position
 		var there: bool = one.step(delta,blocked,seen if seen.is_finite() else one.global_position)
 		if one.grounded() and _bumps(one,before):
 			# Two routes met faster than either saw the other: wait, then go around.
 			one.global_position = before
-			one.stuck += delta
-			if one.stuck > .7:
-				_detour(one)
+			one.speed = 0.0
+			_wait(one,delta)
 			continue
 		if there:
 			arrived.emit(one.person.id,one.spot)
 			_settle(one)
+		if near < APART and one.state == "stay" and not one.busy:
+			one.greet = 0.0
+			one.left = 0.0      # the player is standing in the same place
+		elif one.state == "rising" and near < 3.0 and "player" not in taken.values() and one.standing_place().distance_to(Vector3(seen.x,0,seen.z)) < APART_PLAYER and not taken.has(one.seat):
+			one.settle_back()   # the player has just stepped in front of the seat
+			taken[one.seat] = one.person.id
+			one.left = 1.5
 		if not one.busy and one.greet <= 0.0 and one.state in ["stay","sitting"]:
 			one.left -= delta
 			if one.left <= 0.0:
@@ -331,11 +385,13 @@ func advance(delta: float) -> void:
 
 func _bumps(one: Resident, before: Vector3) -> bool:
 	for other in people:
-		if other != one and other.grounded():
-			var gap := one.global_position.distance_to(other.global_position)
-			if gap < .42 and gap < before.distance_to(other.global_position)-.0001:
-				return true
-	return false
+		if other != one and _closes_in(one.global_position,before,other.footing(),APART):
+			return true
+	return player and player.is_inside_tree() and "player" not in taken.values() and _closes_in(one.global_position,before,Vector3(player.global_position.x,0,player.global_position.z),APART_PLAYER)
+
+
+func _closes_in(now: Vector3, before: Vector3, at: Vector3, least: float) -> bool:
+	return at.is_finite() and now.distance_to(at) < least and now.distance_to(at) < before.distance_to(at)-.0001
 
 
 func _process(delta: float) -> void:

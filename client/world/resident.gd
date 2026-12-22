@@ -20,6 +20,9 @@ var left := 3.0            # seconds left at this hangout
 var greet := 0.0           # seconds of waving left
 var greeted := 0.0         # seconds until the next greeting
 var stuck := 0.0
+var patience := .7        # seconds of waiting before going around
+var tries := 0             # detours since the last real step
+var seat := -1            # index of the last seat used
 var busy := false          # in conversation
 var look_at_player := false
 var shown := true
@@ -128,6 +131,19 @@ func grounded() -> bool:
 	return state in ["stay","walk"]
 
 
+## Where this person needs room to stand: while getting up, the place in front of
+## the seat. Infinite while sitting, when nobody can be in the way.
+func footing() -> Vector3:
+	if state == "sitting":
+		return Vector3.INF
+	return standing_place() if state == "rising" else global_position
+
+
+## The ground in front of the seat in use.
+func standing_place() -> Vector3:
+	return Vector3(_from.origin.x,0,_from.origin.z)
+
+
 func walk(points: PackedVector3Array, where: Dictionary) -> void:
 	path = points
 	spot = where
@@ -150,6 +166,12 @@ func rise() -> void:
 	state = "rising"
 	action = ""
 	_slide = 0.0
+
+
+func settle_back() -> void:
+	state = "sitting"
+	action = "sit"
+	_slide = 1.0-_slide
 
 
 ## Moves and turns. Returns true when a walk has just ended.
