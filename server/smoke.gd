@@ -16,7 +16,7 @@ var step := "start"
 func _initialize() -> void:
 	go.call_deferred()
 	# A script error only stops go(); do not leave the test waiting for its limit.
-	create_timer(100).timeout.connect(func() -> void: check(false, "stuck after: " + step))
+	create_timer(400 if shots else 110).timeout.connect(func() -> void: check(false, "stuck after: " + step))
 
 
 func check(good: bool, what: String) -> void:
@@ -83,6 +83,172 @@ func heard(word: String) -> void:
 	await until(func() -> bool: return talk.any(func(line: Array) -> bool: return line[0] == other and line[1] == word), "heard " + word)
 
 
+## Being together: a hug, a refusal, a dance in step, a photo, a stroll, a party, a gift.
+func social(one: bool) -> void:
+	game.profile.model_id = "female" if one else "male"
+	game._sync_avatar_model()
+	game.profile.life.done["intro"] = true
+	game.profile.stamps = ["Luma", "Café Sol"]
+	game.command("play")
+	game.player.position = Vector3(0, 0, 6) if one else Vector3(1.6, 0, 5)
+	game.net.join(OS.get_environment("TEST_ROOM"), "Ira" if one else "Remy", true)
+	await until(func() -> bool: return game.net.connected and game.net.look and game.net.peers.size() == 1, "joined")
+	other = game.net.peers.keys()[0]
+	await until(func() -> bool: return person() and person().avatar and person().dressed and person().look.model == ("male" if one else "female"), "the other is here")
+	game.net.set_card({"status": "dance", "badges": game.profile.stamps, "asks": "all"})
+	await until(func() -> bool: return game.net.peers[other].card.status == "dance" and game.net.peers[other].card.badges.size() == 2, "status and badges")
+	await create_timer(1.5).timeout
+
+	# A question, a refusal, another question, a yes.
+	if one:
+		game.company._ask(other, "handshake")
+		await until(func() -> bool: return notices.any(func(text: String) -> bool: return text.contains("not now")), "Remy says not now")
+		check(not game.together.holds(), "and nothing happens")
+	else:
+		await until(func() -> bool: return game.company._card != null, "a question on screen")
+		await shot("ask")
+		game.company._reply(false)
+	await together(one, "hug")
+	await until(func() -> bool: return game.together._clock(game.together.mine) > game.together.mine.start + 1900, "in the middle of it")
+	check(game.avatar._imported.active_role().begins_with("hug") and person().avatar._imported.active_role().begins_with("hug"), "both hug")
+	check(absf(game.player.global_position.distance_to(person().root.global_position) - .5) < .06, "at the right distance")
+	await shot("hug")
+	await until(func() -> bool: return not game.together.holds(), "the hug ends by itself")
+	check(game.screen == "game" and game.player.active and not person().held, "both are free again")
+
+	await together(one, "dance_salsa")
+	await until(func() -> bool: return game.together._clock(game.together.mine) > game.together.mine.start + 1500, "dancing")
+	var mine: AnimationPlayer = game.avatar._imported._player
+	var theirs: AnimationPlayer = person().avatar._imported._player
+	var apart := 0.0
+	for i in 30:
+		await process_frame
+		apart = maxf(apart, absf(wrapf(mine.current_animation_position - theirs.current_animation_position, -2, 2)))
+	check(apart < .06, "in step, %.3f s apart" % apart)
+	await shot("salsa")
+	if one:
+		await create_timer(.5).timeout
+		game.together.stop()
+	await until(func() -> bool: return not game.together.holds(), "one of them stops")
+
+	await together(one, "pose_friends")
+	await until(func() -> bool: return game.together._clock(game.together.mine) > game.together.mine.start + 600, "posing")
+	if one:
+		game.net.say_cheese()
+	await until(func() -> bool: return game.together._shutter > 0.0, "the timer runs on both phones")
+	await shot("pose")
+	if not one:
+		await until(func() -> bool: return game.together._shutter == 0.0, "click")
+		await create_timer(.5).timeout
+		game._play()
+	await until(func() -> bool: return not game.together.holds(), "leaving the pose")
+
+	# Hand in hand: Ira leads, Remy is taken along, and sees her walk beside him.
+	await together(one, "hold_hands")
+	await until(func() -> bool: return game.together._clock(game.together.mine) > game.together.mine.start + 300, "holding hands")
+	var from: Vector3 = game.player.global_position
+	if one:
+		game.player._stick.axis = Vector2(0, -1)
+	await until(func() -> bool: return from.distance_to(game.player.global_position) > 2.0, "walking together")
+	check(absf(game.player.global_position.distance_to(person().root.global_position) - .62) < .15, "side by side, %.2f m" % game.player.global_position.distance_to(person().root.global_position))
+	check(person().avatar._imported.active_role().begins_with("hands_walk"), "in step")
+	await shot("stroll")
+	if one:
+		await create_timer(1).timeout
+		game.player._stick.axis = Vector2.ZERO
+	else:
+		await create_timer(3).timeout
+		game.together.stop()
+	await until(func() -> bool: return not game.together.holds(), "letting go")
+
+	# Friends; then a party at Ira's.
+	if one:
+		await create_timer(.5).timeout
+		game.net.about("befriend", other)
+	else:
+		await until(func() -> bool: return game.net.contacts.has(other), "a friend request")
+		game.net.about("befriend", other)
+	await until(func() -> bool: return game.net.contacts.get(other, {}).get("status") == "friend", "friends")
+	if one:
+		game.net.claim_bonus()
+		await until(func() -> bool: return game.net.giftable == 100, "Credits to give")
+		await shot_gift_list()
+		game.net.give(other, "cap", 50)
+		game.net.give(other, "cap", 50)
+		await until(func() -> bool: return game.net.giftable == 50 and game.net.balance == 550, "one gift, paid once")
+		game.command("online")
+		game.social.show_tab("Places")
+		game.social._open_part("party")
+		await shot("party-plan")
+		await press("Start the party")
+		await until(func() -> bool: return game.home and game.net.room.party.get("title") == "house", "the party is on")
+	else:
+		await until(func() -> bool: return game.company._present != null, "a present")
+		await shot("present")
+		var unwrap: Button = game.company._present.find_children("*", "Button", true, false)[0]
+		unwrap.pressed.emit()
+		await until(func() -> bool: return game.company._present.find_children("*", "Button", true, false).size() == 3, "unwrapped")
+		await shot("unwrapped")
+		for button: Button in game.company._present.find_children("*", "Button", true, false):
+			if button.text == "Put it on":
+				button.pressed.emit()
+		await until(func() -> bool: return game.net.look.wear.accessories.head == "cap", "and worn")
+		await until(func() -> bool: return game.net.contacts[other].party == "house", "Ira's party is in the list")
+		game.net.visit(other, true)
+	await until(func() -> bool: return game.home and person() and person().dressed, "both at the party")
+	check(game.room.has_node("Party") and game.room.get_node("Party").mood == "lights", "with party light")
+	await until(func() -> bool: return game.audio.music == "club", "and club music")
+	if one:
+		await create_timer(1).timeout
+		await together(one, "dance_boogie")
+	else:
+		game.player.position = Vector3(1.5, 0, 3.5)
+		await together(one, "dance_boogie")
+	await until(func() -> bool: return game.together._clock(game.together.mine) > game.together.mine.start + 900, "dancing at the party")
+	await shot("party")
+	await create_timer(1).timeout
+	if one:
+		game.net.throw_party({})
+		await until(func() -> bool: return not game.room.has_node("Party"), "the lights go out")
+		await until(func() -> bool: return not game.net.contacts.has(other), "Remy has deleted his account", 30)
+	else:
+		await until(func() -> bool: return not game.room.has_node("Party"), "the party ends")
+		game.together.stop()
+		await until(func() -> bool: return not game.together.holds(), "the dance ends")
+		game.command("online")
+		game.social.show_tab("Profile")
+		await shot("profile")
+		game.social._open_part("account")
+		await press("Copy my data")
+		await until(func() -> bool: return FileAccess.get_file_as_string("user://Afterhours-my-data.json").contains("Remy"), "my data")
+		await press("Delete account")
+		check(game.net.has_guest(OS.get_environment("TEST_ROOM")), "there is a guest key")
+		game.sheet.root.find_children("*", "LineEdit", true, false)[0].text = "Remy"
+		await press("Delete permanently")
+		await until(func() -> bool: return not game.net.connected and not game.net.pending(), "signed out")
+		check(not game.net.has_guest(OS.get_environment("TEST_ROOM")), "the key is gone too")
+		check(game.district == "downtown", "back in the solo city")
+	print("SMOKE PASS")
+	quit()
+
+
+func shot_gift_list() -> void:
+	game.company.open_gifts(other)
+	await shot("gifts")
+	game._play()
+
+
+## Ira asks, Remy says yes.
+func together(one: bool, kind: String) -> void:
+	if one:
+		await create_timer(.4).timeout
+		game.company._ask(other, kind)
+	else:
+		await until(func() -> bool: return game.company._card != null, "asked for " + kind)
+		game.company._reply(true)
+	await until(func() -> bool: return game.together.holds() and game.together.mine.kind == kind, kind + " begins")
+
+
 func go() -> void:
 	var one := role == "one"
 	# Software rendering takes seconds per frame: draw only while taking a picture.
@@ -92,6 +258,9 @@ func go() -> void:
 	await process_frame
 	game.net.notice.connect(func(text: String) -> void: notices.append(text))
 	game.net.chat_line.connect(func(id: String, _name: String, text: String) -> void: talk.append([id, text]))
+	if OS.get_environment("TEST_PART") == "social":
+		await social(one)
+		return
 	# The solo save owns clothes that the server has never heard of.
 	game.profile.model_id = "female" if one else "male"
 	game.profile.clothes = {"top": "biker_jacket", "bottom": ""} if one else {"top": "", "bottom": ""}

@@ -35,6 +35,9 @@ var social
 ## Shared rooms, other players and the online look. See online/session.gd.
 var link=preload("res://online/session.gd").new()
 var play=preload("res://game/play.gd").new()
+## Emotes for two, and the cards to ask, answer and give. See game/together.gd.
+var together=preload("res://game/together.gd").new()
+var company=preload("res://ui/company.gd").new()
 var closet
 var stage:=Camera3D.new()
 var room
@@ -77,6 +80,10 @@ func _ready():
 		if not line.begins_with("You:"): audio.play("message"))
 	play.setup(self)
 	add_child(play)
+	together.game=self
+	add_child(together)
+	company.game=self
+	add_child(company)
 	_travel("downtown")
 	command("menu")
 
@@ -109,6 +116,7 @@ func _map():
 func _travel(destination:String):
 	if link.travel(destination):
 		return
+	together.clear()
 	if room: audio.play("door")
 	sheet.toast.hide()
 	if room:
@@ -136,6 +144,7 @@ func _travel(destination:String):
 	_play()
 
 func _play():
+	together.leave_screen()
 	_close_picker()
 	play.leave_screen()
 	if is_instance_valid(atlas):
@@ -499,6 +508,9 @@ func _move_home(id:String):
 	_travel("home")
 
 func _photo():
+	if together.holds():
+		together._capture()
+		return
 	_pause("photo")
 	audio.play("camera")
 	sheet.toast.hide()
@@ -517,9 +529,9 @@ func _process(delta):
 	wave_time-=delta
 	if speed>0.15 or (wave_time<0 and action!="" and not Emotes.ITEMS.get(action,{"loop":true}).loop):
 		action=""
-	if screen!="sit":
+	if screen!="sit" and not together.holds():
 		avatar.rotation.y=PI+turn-0.18 if screen in ["wardrobe","menu","fitting"] else player.facing
-	avatar.animate(speed,action,delta)
+	if not together.holds(): avatar.animate(speed,action,delta)
 	audio.follow(self,delta)
 	link.step()
 

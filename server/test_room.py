@@ -901,14 +901,18 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         """Two separate Godot processes play together; see smoke.gd."""
         await godot_pair(self.url, self.temp.name)
 
+    async def test_two_friends(self):
+        """The same for being together: hug, dance, photo, stroll, party, gift, deletion."""
+        await godot_pair(self.url, self.temp.name, "social")
 
-async def godot_pair(url, folder):
+
+async def godot_pair(url, folder, part=""):
     root = Path(__file__).resolve().parents[1]
     procs = []
     for role in ("one", "two"):
         home = Path(folder) / role
         home.mkdir()
-        env = dict(os.environ, XDG_DATA_HOME=str(home), TEST_ROOM=url, TEST_ROLE=role, AFTERHOURS_TEST="1")
+        env = dict(os.environ, XDG_DATA_HOME=str(home), TEST_ROOM=url, TEST_ROLE=role, TEST_PART=part, AFTERHOURS_TEST="1")
         procs.append(await asyncio.create_subprocess_exec(
             "godot", "--headless", "--path", root / "client", "--script", root / "server/smoke.gd",
             env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT))

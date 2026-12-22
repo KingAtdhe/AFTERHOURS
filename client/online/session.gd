@@ -27,6 +27,13 @@ func setup(game) -> void:
 	_net.look_changed.connect(_dress)
 	_net.layout_changed.connect(_rearrange)
 	_net.chat_line.connect(_spoken)
+	_net.duet_began.connect(func(info: Dictionary) -> void: _game.together.begin_online(info))
+	_net.duet_ended.connect(func(number: int) -> void: _game.together.end(number))
+	_net.photo_timer.connect(func(at: float) -> void: _game.together.timer(at))
+	_net.seat_refused.connect(func() -> void:
+		if _game.screen == "sit":
+			_game._play()
+			_game.sheet.flash("That seat was just taken"))
 
 
 ## True when the server decides about this trip; it answers with a room.
@@ -83,6 +90,8 @@ func _solo_pause() -> void:
 
 func _link() -> void:
 	_solo_pause()
+	if not _net.connected:
+		_game.together.clear()
 	if _net.connected:
 		if not _met:
 			crowd.warm_up()
@@ -142,30 +151,65 @@ func _rearrange(layout: Dictionary) -> void:
 
 ## Someone else already sits there.
 func seat_taken(at: Vector3) -> bool:
+	var who := someone_on(at)
+	if who:
+		_game.sheet.flash(who + " is sitting there")
+	return who != ""
+
+
+## Name of the player on a seat. Neighbours on a sofa are forty centimetres apart.
+func someone_on(at: Vector3) -> String:
 	for person: Crowd.Person in crowd.people.values():
-		if person.action == "sit" and person.root.global_position.distance_to(at) < .45:
-			_game.sheet.flash(person.name + " is sitting there")
-			return true
-	return false
+		if person.action == "sit" and person.root.global_position.distance_to(at) < .3:
+			return person.name
+	if is_instance_valid(_game.locals.residents):
+		for one in _game.locals.residents.people:
+			if one.state == "sitting" and one.global_position.distance_to(at) < .3:
+				return one.person.name
+	return ""
 
 
 func _spoken(id: String, _speaker: String, message: String) -> void:
 	crowd.speak("" if id == _net.id else id, message)
 
 
+## The party in the home this player is in, or nothing.
+func party() -> Dictionary:
+	return _net.room.get("party", {}) if _net.connected and _game.home else {}
+
+
+## Light the room for the party that is on, and put it out afterwards.
+func _light() -> void:
+	var on := party()
+	var lights: Node = _game.room.get_node_or_null("Party") if _game.room else null
+	if lights and (on.is_empty() or lights.mood != on.mood):
+		lights.name = "Over"
+		lights.queue_free()
+		_game.room.set_hour(_game.room.hour)
+		lights = null
+	if not lights and on and on.mood != "day":
+		lights = load("res://world/party_lights.gd").new()
+		lights.name = "Party"
+		lights.mood = on.mood
+		_game.room.add_child(lights)
+
+
 func title() -> String:
 	var info: Dictionary = _net.room
+	if party() and _game.home:
+		return Protocol.PARTY.title[info.party.title] + "   ·   " + ("My home" if not visiting else info.owner_name + "'s home")
 	if visiting:
 		return info.owner_name + "'s home   ·   Online"
 	if info.owner:
-		return "My home   ·   " + {"closed": "Online, closed", "friends": "Open to friends", "code": "Open by code"}[_net.home.get("access", "closed")]
+		return "My home   ·   " + {"closed": "Online, closed", "friends": "Open to friends", "code": "Open by code", "list": "Guest list"}[_net.home.get("access", "closed")]
 	return info.title + ("  %d" % info.copy if info.copy > 1 else "") + "   ·   Online"
 
 
 func step() -> void:
+	_light()
 	crowd.small = _game.profile.low
 	crowd.own_anchor = _game.avatar
-	crowd.talking = _game.screen in ["game", "sit"] and not _game.picker
+	crowd.talking = _game.screen in ["game", "sit", "together"] and not _game.picker
 	if not _net.connected or _net.room.is_empty():
 		return
 	if _game.screen == "sit":

@@ -255,6 +255,11 @@ func follow(game: Node, delta: float) -> void:
 	var p: Vector3 = game.player.position
 	var hour: float = game.room.hour if "hour" in game.room else game.hour
 	var want := mix(game.district,game.screen,p,hour)
+	var party: Dictionary = game.link.party()
+	if party and game.screen != "rhythm":
+		want.tune = party.music
+		want.music = {party.music:1.0}
+		want.cutoff = 20000.0
 	_targets = {}
 	for id: String in want.music:
 		_targets["music_"+id] = want.music[id]

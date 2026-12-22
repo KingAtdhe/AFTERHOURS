@@ -26,6 +26,7 @@ var patience := .7        # seconds of waiting before going around
 var tries := 0             # detours since the last real step
 var seat := -1            # index of the last seat used
 var busy := false          # in conversation
+var held := false          # in an emote for two: game/together.gd moves this person
 var look_at_player := false
 var shown := true
 var every := 1
@@ -180,6 +181,9 @@ func settle_back() -> void:
 func step(delta: float, blocked: bool, player: Vector3) -> bool:
 	greet = maxf(0.0,greet-delta)
 	greeted = maxf(0.0,greeted-delta)
+	if held:
+		facing = rotation.y
+		return false
 	var arrived := false
 	match state:
 		"sitting":
@@ -232,6 +236,9 @@ func step(delta: float, blocked: bool, player: Vector3) -> bool:
 
 ## Runs the animation; far residents get fewer, longer steps.
 func animate(delta: float) -> void:
+	if held:
+		visible = true
+		return
 	visible = shown
 	if not shown:
 		return

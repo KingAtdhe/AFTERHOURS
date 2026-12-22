@@ -15,6 +15,17 @@ signal look_changed
 signal home_changed
 signal layout_changed(layout: Dictionary)
 signal recovery_code(code: String)
+signal asked(request: Dictionary)          # id, name, duet, ms
+signal answered(id: String, yes: bool)
+signal duet_began(info: Dictionary)        # n, duet, a, b, x, z, yaw, t
+signal duet_ended(number: int)
+signal photo_timer(server_ms: float)
+signal seat_refused
+signal party_changed
+signal gift_arrived(gift: Dictionary)      # n, item, name
+signal card_changed
+signal copy_ready(text: String)
+signal erased
 
 const Protocol := preload("res://online/protocol.gd")
 const SETTINGS := "user://online.cfg"
@@ -34,6 +45,10 @@ var balance := 0
 var owned := {}
 var bonus := 0
 var look := {}           # accepted appearance, empty before the first one
+var giftable := 0
+var card := {"status": "", "badges": [], "asks": "all"}
+var gifts: Array = []    # not unwrapped yet
+var _giving := {}        # friend and item -> request id, like buying
 var buying := {}         # item -> request id, kept until the server answers
 var history: Array = []  # [id, name, text]
 var threads := {}
@@ -139,6 +154,9 @@ func leave() -> void:
 	threads.clear()
 	unread.clear()
 	buying.clear()
+	_giving.clear()
+	gifts.clear()
+	giftable = 0
 	room = {}
 	home = {}
 	look = {}
@@ -198,7 +216,9 @@ func _process(_delta: float) -> void:
 		return
 	if state == WebSocketPeer.STATE_CLOSED:
 		# 1008: refused for a reason. 4001: the same guest joined elsewhere.
-		if _peer.get_close_code() in [1008, 4001]:
+		if _peer.get_close_code() == 4002:
+			_forget_guest()
+		elif _peer.get_close_code() in [1008, 4001]:
 			var reason := _peer.get_close_reason()
 			leave()
 			notice.emit(reason.left(120))
@@ -242,6 +262,58 @@ func _receive(data: Dictionary) -> void:
 			if not value.is_empty() and data.get("id") is String and peers.has(data.id):
 				peers[data.id].look = value
 				roster_changed.emit()
+		"card":
+			if data.get("id") is String and peers.has(data.id):
+				peers[data.id].card = _card(data.get("card"))
+				roster_changed.emit()
+		"mycard":
+			if data.get("card") is Dictionary and data.card.get("asks") in ["all", "friends", "none"]:
+				var mine := _card(data.card)
+				card = {"status": mine.status, "badges": mine.badges, "asks": data.card.asks}
+				card_changed.emit()
+		"asked":
+			if _is_id(data.get("id")) and _is_name(data.get("name")) and Protocol.Duets.ITEMS.has(data.get("duet")) and Protocol.is_whole(data.get("ms"), 1000, 60000):
+				if muted.has(data.id):
+					answer(data.id, false)
+				else:
+					asked.emit(data)
+		"asking":
+			if _is_id(data.get("id")):
+				notice.emit("Waiting for %s…" % peers.get(data.id, {}).get("name", "an answer"))
+		"answered":
+			if _is_id(data.get("id")) and data.get("yes") is bool:
+				answered.emit(data.id, data.yes)
+		"duet":
+			var good: bool = Protocol.Duets.ITEMS.has(data.get("duet")) and _is_id(data.get("a")) and _is_id(data.get("b")) and Protocol.is_whole(data.get("n"), 1, 1 << 50)
+			if good and _bounded(data.get("x"), 100) and _bounded(data.get("z"), 100) and _bounded(data.get("yaw"), 4) and _bounded(data.get("t"), 1e12):
+				duet_began.emit(data)
+		"duet_end":
+			if Protocol.is_whole(data.get("n"), 1, 1 << 50):
+				duet_ended.emit(int(data.n))
+		"cheese":
+			if _bounded(data.get("t"), 1e12):
+				photo_timer.emit(float(data.t))
+		"stand":
+			seat_refused.emit()
+		"party":
+			room["party"] = _party(data.get("party"))
+			party_changed.emit()
+		"gift":
+			if Protocol.is_whole(data.get("n"), 1, 1 << 50) and data.get("name") is String and not Protocol.Life.item(str(data.get("item"))).is_empty():
+				var gift := {"n": int(data.n), "item": data.item, "name": data.name.left(20)}
+				if not gifts.any(func(one: Dictionary) -> bool: return one.n == gift.n):
+					gifts.append(gift)
+					gift_arrived.emit(gift)
+		"gifted":
+			if data.get("problem") is String:
+				_giving.clear()
+				notice.emit(data.problem.left(140) if data.problem else "Your gift is on its way.")
+				wallet_changed.emit()
+		"export":
+			if data.get("data") is String:
+				copy_ready.emit(data.data)
+		"erased":
+			erased.emit()
 		"layout":
 			if data.get("layout") is Dictionary:
 				layout_changed.emit(data.layout)
@@ -255,6 +327,7 @@ func _receive(data: Dictionary) -> void:
 			if Protocol.is_whole(data.get("balance"), 0, 1_000_000_000) and Protocol.is_whole(data.get("bonus"), 0, 100000):
 				balance = int(data.balance)
 				bonus = int(data.bonus)
+				giftable = int(data.giftable) if Protocol.is_whole(data.get("giftable"), 0, 1_000_000_000) else 0
 				owned = {}
 				for item in _strings(data.get("owned")):
 					owned[item] = true
@@ -320,7 +393,7 @@ func _tick(data: Dictionary) -> void:
 				continue
 			var value := Protocol.clean_look(entry.get("look"))
 			if not value.is_empty():
-				peers[key] = {"name": entry.name, "look": value}
+				peers[key] = {"name": entry.name, "look": value, "card": _card(entry.get("card"))}
 				changed = true
 	if changed:
 		roster_changed.emit()
@@ -342,14 +415,14 @@ func _room(value: Variant) -> Dictionary:
 	if not value is Dictionary or not value.get("place") is String or not value.get("title") is String:
 		return {}
 	var result := {"place": value.place, "title": value.title.left(40), "copy": 1, "owner": "", "owner_name": "",
-		"access": "closed", "code": "", "layout": {}}
+		"access": "closed", "code": "", "layout": {}, "party": _party(value.get("party")), "guests": _strings(value.get("guests"))}
 	if Protocol.is_whole(value.get("copy"), 1, 10000):
 		result.copy = int(value.copy)
 	if _is_id(value.get("owner")):
 		result.owner = value.owner
 		if _is_name(value.get("owner_name")):
 			result.owner_name = value.owner_name
-		if value.get("access") in ["closed", "friends", "code"]:
+		if value.get("access") in ["closed", "friends", "code", "list"]:
 			result.access = value.access
 		if value.get("code") is String:
 			result.code = value.code.left(12)
@@ -373,7 +446,8 @@ func _contacts(data: Dictionary) -> void:
 		if entry.get("status") not in ["friend", "incoming", "outgoing"]:
 			continue
 		result[key] = {"name": entry.name, "status": entry.status, "online": entry.get("online") == true,
-			"place": str(entry.get("place")).left(40), "join": entry.get("join") == true, "home": entry.get("home") == true}
+			"place": str(entry.get("place")).left(40), "join": entry.get("join") == true, "home": entry.get("home") == true,
+			"party": entry.party if Protocol.PARTY.title.has(entry.get("party")) else ""}
 	contacts = result
 	blocked = {}
 	for key: Variant in others:
@@ -482,6 +556,83 @@ func claim_bonus() -> void:
 
 func new_recovery_code() -> void:
 	_send({"type": "recovery"})
+
+
+func ask(target: String, duet: String, at: Vector3, yaw: float) -> void:
+	_send({"type": "ask", "id": target, "duet": duet, "x": snappedf(at.x, .01), "z": snappedf(at.z, .01), "yaw": snappedf(wrapf(yaw, -PI, PI), .001)})
+
+
+func answer(target: String, yes: bool) -> void:
+	_send({"type": "answer", "id": target, "yes": yes})
+
+
+func stop_duet() -> void:
+	_send({"type": "stop"})
+
+
+func say_cheese() -> void:
+	_send({"type": "cheese"})
+
+
+## An empty party ends it.
+func throw_party(party: Dictionary) -> void:
+	_send({"type": "party", "party": party if party else null})
+
+
+func invite(ids: Array) -> void:
+	_send({"type": "guests", "ids": ids})
+
+
+## Like buy(): pressing twice, or again after a lost connection, gives once.
+func give(target: String, item: String, price: int) -> void:
+	var key := target + item
+	if not _giving.has(key):
+		_giving[key] = Crypto.new().generate_random_bytes(16).hex_encode()
+	_send({"type": "gift", "id": target, "item": item, "price": price, "request": _giving[key]})
+
+
+func unwrap(number: int) -> void:
+	gifts = gifts.filter(func(one: Dictionary) -> bool: return one.n != number)
+	_send({"type": "unwrap", "n": number})
+
+
+func set_card(value: Dictionary) -> void:
+	_send({"type": "card", "card": value})
+
+
+func request_copy() -> void:
+	_send({"type": "export"})
+
+
+func erase_account() -> void:
+	_send({"type": "erase", "name": nickname})
+
+
+## The account is gone; its key on this phone would only be refused.
+func _forget_guest() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_path()))
+	_token = ""
+	leave()
+	notice.emit("Your online account and its data were deleted.")
+
+
+func _card(value: Variant) -> Dictionary:
+	var result := {"status": "", "badges": [], "asks": true}
+	if value is Dictionary:
+		if Protocol.STATUSES.has(value.get("status")):
+			result.status = value.status
+		result.badges = _strings(value.get("badges")).filter(func(one: String) -> bool: return one in Protocol.BADGES)
+		result.asks = value.get("asks") is bool and value.asks
+	return result
+
+
+func _party(value: Variant) -> Dictionary:
+	if value is Dictionary:
+		for key: String in Protocol.PARTY:
+			if not Protocol.PARTY[key].has(value.get(key)):
+				return {}
+		return {"title": value.title, "music": value.music, "mood": value.mood}
+	return {}
 
 
 ## Muting is a private choice on this phone; the other player is not told.

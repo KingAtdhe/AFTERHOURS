@@ -45,6 +45,9 @@ var _mouse_drag := false
 var _distance := 3.95
 var _orbit_yaw := 0.0
 var _orbit_pitch := -0.19
+## Hand in hand (game/together.gd): slower, with wider turns.
+var limit := INF
+var turning := 16.0
 var active := false:
 	set(value):
 		active = value
@@ -196,9 +199,9 @@ func _physics_process(delta: float) -> void:
 		if keys != Vector2.ZERO:
 			motion = keys.normalized()
 			speed = RUN if Input.is_key_pressed(KEY_SHIFT) else WALK
-	var target := Vector3(motion.x, 0, motion.y).rotated(Vector3.UP, _boom.rotation.y) * speed
+	var target := Vector3(motion.x, 0, motion.y).rotated(Vector3.UP, _boom.rotation.y) * minf(speed, limit)
 	if motion != Vector2.ZERO:
-		facing = lerp_angle(facing, atan2(-target.x, -target.z), 1 - exp(-16 * delta))
+		facing = lerp_angle(facing, atan2(-target.x, -target.z), 1 - exp(-turning * delta))
 	var rate := BRAKING if motion == Vector2.ZERO else ACCELERATION
 	var planar := Vector3(velocity.x, 0, velocity.z).move_toward(target, rate * delta)
 	velocity = Vector3(planar.x, 0 if is_on_floor() else maxf(-30, velocity.y - 16 * delta), planar.z)

@@ -78,6 +78,8 @@ func enter(district: String, room: Node3D) -> void:
 	_near = {}
 	_seat_near = -1
 	_bar.hide()
+	if district == "home":
+		_guest(room)
 	if not Cast.PLACES.has(district):
 		return
 	residents = Residents.new()
@@ -85,6 +87,58 @@ func enter(district: String, room: Node3D) -> void:
 	residents.alone = game.profile.life.paused
 	residents.open(district,room,game.player)
 	game.player.collision_mask |= 2
+
+
+## A friend from the city who was asked along. They stay until the player leaves home.
+var invited := ""
+
+func _guest(room: Node3D) -> void:
+	var person := Cast.find(invited) if invited else {}
+	invited = ""
+	if person.is_empty() or game.profile.life.paused or room.has_meta("visited"):
+		return
+	residents = Residents.new()
+	room.add_child(residents)
+	residents.alone = true
+	residents.open("home",room,game.player)
+	var one := Residents.Resident.new()
+	residents.add_child(one)
+	one.setup(person)
+	one.left = INF
+	one.greeted = 6.0
+	residents.people.append(one)
+	# Comfortable on the first free seat, or standing where there is room.
+	one.global_position = Vector3(.9,0,2.6)
+	one.facing = PI
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not is_instance_valid(one):
+		return
+	for piece in room._layout.size():
+		var seats: Array = room.Furniture.ITEMS[room._layout[piece][0]].get("seats",[])
+		for seat in seats.size():
+			if one.state != "sitting" and room.Furniture.ITEMS[room._layout[piece][0]].kind == "seat" and room.seat_open(piece,seat):
+				var pose: Transform3D = room.global_transform*room.seat_transform(piece,seat)
+				var front := pose.origin-pose.basis.z*.85
+				one.global_transform = Transform3D(pose.basis,Vector3(front.x,0,front.z))
+				one.sit(pose)
+	if one.state != "sitting":
+		for at: Vector3 in [Vector3(.9,0,2.6),Vector3(-.9,0,2.6),Vector3(1.5,0,1.4),Vector3(-1.5,0,1.4)]:
+			if game.together.room_at(at):
+				one.global_position = at
+				break
+	residents.set_physics_process(true)
+	residents.set_process(true)
+	game.sheet.flash(person.name+" came along")
+
+
+## Something nice was done together; it counts like a short talk.
+func shared(id: String) -> void:
+	if Cast.find(id).is_empty() or _cool.get(id,0.0) > 0.0:
+		return
+	_cool[id] = COOLDOWN
+	game.profile.life.count("friend_"+id,1)
+	friendship_changed.emit(id,points(id),level(id))
 
 
 func resident_near(at: Vector3) -> Dictionary:
@@ -276,6 +330,8 @@ func _menu(line: String) -> void:
 	var open := _topics()
 	for topic: Dictionary in open:
 		game.sheet.button(row,"Ask: "+topic.title,_topic.bind(topic),topic == open[0])
+	if level(talking.id) >= 1:
+		game.sheet.button(row,"Together",game.company.open_resident.bind(talking.id))
 	game.sheet.button(row,"Just saying hi",_finish.bind(1,talking.bye))
 
 
