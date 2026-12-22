@@ -20,7 +20,7 @@ Two locally selectable Studio characters use original H3.5 detailed master meshe
 
 ## New in 0.6.1
 
-Fixes from full runs on Android 11, 15 and 16 emulators: returning to the game no longer hangs, home visits free their memory, the keyboard and Back button behave.
+Fixes from full runs on Android 11, 15 and 16 emulators: the freeze when returning to the game is much rarer (1 in 48 returns, before 10 in 64), home visits free their memory, the keyboard and Back button behave.
 
 ## New in 0.6.0
 
