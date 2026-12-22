@@ -26,6 +26,7 @@ AVATARS, OUT = Path("client/assets/avatars"), Path("client/assets/garments")
 # legs: height where the legs start; moves splayed legs onto the body's.
 # skirt: height where cloth stops following one leg and hangs from both.
 # reach: (garment armpit, body armpit, garment cuff, body cuff) along the arm.
+OUTSIDE = ["wide_trousers", "cargo_trousers", "leather_trousers"]  # the thickest trousers; fit them before any top
 trouser_area = lambda v: (v[:, 1] > .068) & (v[:, 1] < .615) & (abs(v[:, 2]) < .17)
 pullover_area = lambda v: (v[:, 1] > .52) & (v[:, 1] < .815) & (abs(v[:, 2]) < .370)
 # Under a closed jacket: sleeves, waist, chest and back. The neckline stays, with whatever shows there.
@@ -38,32 +39,32 @@ RECIPES = {
                          | (v[:, 0] < -.005) & (v[:, 1] > .62) & (v[:, 1] < .835) & (abs(v[:, 2]) < .370)),
     "cargo_trousers": dict(slot="bottom", sit=.52, y0=.045, sy=.6, s=.52, sx=.70, x=-.010, gap=.004, one_layer=True, legs=.455, leg_width=.82,
                            ymap=((0, .64, .998), (.045, .452, .637)), rough=.8, hide=trouser_area),
-    "hoodie": dict(slot="top", y0=.475, sy=.74, s=.74, sx=.70, x=-.018, gap=.006, one_layer=True, over=["wide_trousers", "cargo_trousers"], flatten=.75,
+    "hoodie": dict(slot="top", y0=.475, sy=.74, s=.74, sx=.70, x=-.018, gap=.006, one_layer=True, over=OUTSIDE, flatten=.75,
                    reach=(.155, .114, .499, .376), sleeves=.72, rough=.85, fine=3, bare=.535, hair_inside=.815, hide=pullover_area),
-    "knit_sweater": dict(slot="top", y0=.488, sy=.655, s=.66, sx=.60, x=-.018, gap=.006, over=["wide_trousers", "cargo_trousers"],
+    "knit_sweater": dict(slot="top", y0=.488, sy=.655, s=.66, sx=.60, x=-.018, gap=.006, over=OUTSIDE,
                          reach=(.185, .120, .499, .376), sleeves=.68, smooth=22, rough=.9, fine=4, unseen=.14, bare=.545, hair_inside=.815, hide=pullover_area),
-    "long_coat": dict(slot="top", y0=.300, sy=.619, s=.80, x=-.018, gap=.007, one_layer=True, over=["wide_trousers", "cargo_trousers"], flatten=.9, tint=(66, 67, 71),
+    "long_coat": dict(slot="top", y0=.300, sy=.619, s=.80, x=-.018, gap=.007, one_layer=True, over=OUTSIDE, flatten=.9, tint=(66, 67, 71),
                       reach=(.150, .120, .499, .376), sleeves=1.0, rough=.85, under_hair=True, skirt=.50, flare=.18, fine=2, sit=.54, tight=True,
                       hide=lambda v: (v[:, 1] > .325) & (v[:, 1] < .70) & (abs(v[:, 2]) < .17) | (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .370) & (v[:, 1] > .70)
                       | (v[:, 0] < -.005) & (v[:, 1] > .60) & (v[:, 1] < .835) & (abs(v[:, 2]) < .370)),
-    "denim_jacket": dict(slot="top", unseen=.14, y0=.535, sy=.478, s=.62, sx=.60, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.57,
+    "denim_jacket": dict(slot="top", unseen=.14, y0=.535, sy=.478, s=.62, sx=.60, x=-.012, gap=.007, over=OUTSIDE, fine=3, bare=.57,
                          reach=(.225, .130, .499, .376), sleeves=.85, rough=.75, under_hair=True, hide=jacket_area),
-    "varsity_jacket": dict(slot="top", unseen=.14, y0=.545, sy=.60, s=.66, sx=.63, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.58,
+    "varsity_jacket": dict(slot="top", unseen=.14, y0=.545, sy=.60, s=.66, sx=.63, x=-.012, gap=.007, over=OUTSIDE, fine=3, bare=.58,
                            reach=(.185, .125, .499, .376), sleeves=.95, rough=.7, under_hair=True, hide=jacket_area),
-    "blazer": dict(slot="top", inner=175, unseen=.14, y0=.500, sy=.42, s=.50, sx=.48, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.545,
+    "blazer": dict(slot="top", inner=175, unseen=.14, y0=.500, sy=.42, s=.50, sx=.48, x=-.012, gap=.007, over=OUTSIDE, fine=3, bare=.545,
                    reach=(.275, .130, .499, .376), sleeves=.80, rough=.85, under_hair=True, hide=jacket_area),
-    "oxford_shirt": dict(slot="top", unseen=.14, y0=.508, sy=.585, s=.72, sx=.67, x=-.012, gap=.006, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.55,
+    "oxford_shirt": dict(slot="top", unseen=.14, y0=.508, sy=.585, s=.72, sx=.67, x=-.012, gap=.006, over=OUTSIDE, fine=3, bare=.55,
                          reach=(.175, .118, .499, .376), sleeves=.80, rough=.8, flatten=.5, tint=(243, 242, 239), under_hair=True, hide=jacket_area),
     "joggers": dict(slot="bottom", sit=.52, unseen=.04, y0=.045, sy=.6, s=.60, sx=.62, x=-.006, gap=.004, legs=.455, fine=2,
                     ymap=((0, .67, .998), (.050, .452, .637)), rough=.9, hide=trouser_area),
     "ankle_boots": dict(slot="shoes", length=.166, wide=1.0, tall=.92, top=.112, bare=.088, rough=.45),
     "suede_sneakers": dict(slot="shoes", length=.166, wide=1.0, tall=1.0, top=.112, bare=.088, rough=.7),
-    "puffer_jacket": dict(slot="top", unseen=.06, y0=.535, sy=.485, s=.64, sx=.62, x=-.012, gap=.012, over=["wide_trousers", "cargo_trousers"], fine=1, bare=.57,
+    "puffer_jacket": dict(slot="top", unseen=.06, y0=.535, sy=.485, s=.64, sx=.62, x=-.012, gap=.012, over=OUTSIDE, fine=1, bare=.57,
                           reach=(.190, .128, .499, .376), sleeves=.95, rough=.66, flatten=.85, tint=(46, 78, 158), under_hair=True, hide=jacket_area),
-    "trench_coat": dict(slot="top", unseen=.14, y0=.300, sy=.655, s=.84, sx=.80, x=-.018, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3,
+    "trench_coat": dict(slot="top", unseen=.14, y0=.300, sy=.655, s=.84, sx=.80, x=-.018, gap=.007, over=OUTSIDE, fine=3,
                         reach=(.185, .122, .499, .376), sleeves=.85, rough=.8, flatten=.75, tint=(168, 148, 116), tight=True, under_hair=True, skirt=.50, flare=.05, sit=.54,
                         hide=lambda v: (v[:, 1] > .325) & (v[:, 1] < .70) & (abs(v[:, 2]) < .17) | jacket_area(v)),
-    "turtleneck": dict(slot="top", unseen=.10, cut=.418, y0=.545, sy=.755, s=.86, sx=.86, x=-.012, gap=.005, over=["leather_trousers", "cargo_trousers"], fine=2, bare=.575,
+    "turtleneck": dict(slot="top", unseen=.10, cut=.418, y0=.545, sy=.755, s=.86, sx=.86, x=-.012, gap=.005, over=OUTSIDE, fine=2, bare=.575,
                        reach=(.150, .118, .415, .376), sleeves=.80, rough=.85, under_hair=True, hide=pullover_area),
     "leather_trousers": dict(slot="bottom", sit=.52, unseen=.04, y0=.045, sy=.6, s=.60, sx=.64, x=-.006, gap=.004, legs=.455, fine=2,
                              ymap=((0, .70, .998), (.045, .452, .637)), rough=.42, hide=trouser_area),
