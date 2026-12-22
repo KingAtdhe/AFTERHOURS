@@ -1,0 +1,104 @@
+{
+  "actions": [
+    "wave",
+    "dance",
+    "sit"
+  ],
+  "districts": {
+    "coast": {
+      "bounds": [
+        -20,
+        -13,
+        20,
+        15
+      ],
+      "title": "Coastline"
+    },
+    "downtown": {
+      "bounds": [
+        -20,
+        -24,
+        20,
+        16
+      ],
+      "title": "Downtown"
+    }
+  },
+  "home_bounds": [
+    -16,
+    -16,
+    16,
+    20
+  ],
+  "kinds": {
+    "accessories": {
+      "backpack": {
+        "price": 130,
+        "slot": "back"
+      },
+      "cap": {
+        "price": 50,
+        "slot": "head"
+      },
+      "headphones": {
+        "price": 180,
+        "slot": "head"
+      },
+      "sunglasses": {
+        "price": 60,
+        "slot": "eyes"
+      }
+    },
+    "garments": {
+      "biker_jacket": {
+        "for": [
+          "female"
+        ],
+        "price": 320,
+        "slot": "top"
+      },
+      "cargo_trousers": {
+        "for": [
+          "female"
+        ],
+        "price": 150,
+        "slot": "bottom"
+      },
+      "hoodie": {
+        "for": [
+          "female"
+        ],
+        "price": 140,
+        "slot": "top"
+      },
+      "knit_sweater": {
+        "for": [
+          "female"
+        ],
+        "price": 160,
+        "slot": "top"
+      },
+      "long_coat": {
+        "for": [
+          "female"
+        ],
+        "price": 380,
+        "slot": "top"
+      },
+      "wide_trousers": {
+        "for": [
+          "female"
+        ],
+        "price": 120,
+        "slot": "bottom"
+      }
+    }
+  },
+  "models": [
+    "",
+    "female",
+    "male",
+    "street"
+  ],
+  "protocol": 3
+}
