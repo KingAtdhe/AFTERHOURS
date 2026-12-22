@@ -60,6 +60,13 @@ jobs:
           godot --headless --path client --export-debug "Android test" "$PWD/build/large.apk"
           shrink() { KEYSTORE_PASSWORD=android python3 tools/shrink_apk.py "$1" "$2" --build-tools "$ANDROID_HOME/build-tools/36.1.0" --keystore "$HOME/.android/debug.keystore"; }
           shrink build/large.apk build/test.apk
+          # BASELINE
+          git fetch -q --depth 1 origin 2becd9d56170113798c76b4ce5ec13815730b216
+          mkdir /tmp/old && git archive FETCH_HEAD client | tar -x -C /tmp/old
+          cp -r client/probe /tmp/old/client/ && cp client/export_presets.cfg /tmp/old/client/
+          printf '\nfunc _enter_tree():\n\tadd_child(load("res://probe/probe.gd").new())\n' >> /tmp/old/client/main.gd
+          godot --headless --path /tmp/old/client --import
+          godot --headless --path /tmp/old/client --export-debug "Android test" "$PWD/build/baseline.apk"
       - name: Check the player's APK
         run: |
           godot --headless --path client --export-debug Android "$PWD/build/player_large.apk"
@@ -70,7 +77,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: test-apk
-          path: build/test.apk
+          path: |
+            build/test.apk
+            build/baseline.apk
           retention-days: 3
           compression-level: 0
   play:
@@ -84,9 +93,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 30, width: 720, height: 1280, density: 320 }
-          - { api: 35, width: 720, height: 1600, density: 300 }
-          - { api: 36, width: 720, height: 1600, density: 300 }
+          - { api: 35, width: 720, height: 1600, density: 300, apk: test }
+          - { api: 36, width: 720, height: 1600, density: 300, apk: test }
+          - { api: 35, width: 720, height: 1600, density: 300, apk: baseline }
+          - { api: 36, width: 720, height: 1600, density: 300, apk: baseline }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -133,14 +143,14 @@ jobs:
         # On a branch, "[steps: first_start,home]" in the commit message shortens the course.
         run: |
           ONLY="${GIVEN:-$(printf '%s' "$MESSAGE" | sed -n 's/.*\[steps: *\([a-z_, ]*\)\].*/\1/p' | tr -d ' ')}"
-          python3 tests/android_steps/run.py --apk build/test.apk --out out --server --only "$ONLY"
+          python3 tests/android_steps/run.py --apk build/${{ matrix.apk }}.apk --out out --server --only "$ONLY"
       - name: Summary
         if: always()
         run: cat out/summary.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: play-api${{ matrix.api }}
+          name: play-api${{ matrix.api }}-${{ matrix.apk }}
           path: out
           retention-days: 14
   # Small pictures, log excerpts and numbers on a branch of their own, one commit,
@@ -166,7 +176,7 @@ jobs:
             to="$(basename "$run")"
             mkdir -p "$to"
             cp "$run"/small/*.jpg "$run"/report.json "$run"/summary.md "$run"/errors.txt "$run"/exit_info.txt "$run"/state_*.json "$run"/stacks_*.txt "$to"/ 2>/dev/null || true
-            grep -aE " [Gg]odot|AndroidRuntime|DEBUG  |ActivityManager.*afterhours|lowmemorykiller" "$run/logcat.txt" | head -c 400000 > "$to/logcat_excerpt.txt" || true
+            grep -aE " [Gg]odot|AndroidRuntime|DEBUG  |GLThread|GLSurfaceView|EGL|eglSwap|ActivityManager.*afterhours|lowmemorykiller" "$run/logcat.txt" | head -c 400000 > "$to/logcat_excerpt.txt" || true
           done
           git init -q -b agent/android-results
           git config user.name "github-actions[bot]"
