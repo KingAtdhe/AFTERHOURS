@@ -15,6 +15,8 @@ func model_available(id: String) -> bool:
 	return id in ["", "street"] or imported_model_available(id)
 
 func set_model(id: String) -> bool:
+	_drapes = []
+	_bag = null
 	if id != "street" and not set_imported_model(id):
 		return false
 	if id == "street":

@@ -14,6 +14,9 @@ const Accessories := preload("res://actor/accessories.gd")
 var worn := Accessories.EMPTY.duplicate()
 const Garments := preload("res://actor/garments.gd")
 var clothes := Garments.EMPTY.duplicate()
+## Colour chosen per garment id, and "hair". Up to six complete outfits.
+var dyes := {}
+var looks := []
 ## Solo Credits, level and owned items.
 var life := preload("res://game/life.gd").new()
 var best_score:=0
@@ -57,6 +60,9 @@ func restore() -> void:
 		low=data.get("low")==true
 		worn=Accessories.sanitize(data.get("worn"))
 		clothes=Garments.sanitize(data.get("clothes"))
+		dyes=Garments.sanitize_dyes(data.get("dyes"))
+		if data.get("looks") is Array:
+			looks=data.looks.map(clean_look).filter(func(entry): return not entry.is_empty()).slice(0,6)
 		life.unpack(data.get("life"))
 		# Saves from before the shop keep what they were already wearing.
 		if not data.has("life"):
@@ -65,11 +71,16 @@ func restore() -> void:
 					life.owned[id]=true
 		return
 
+static func clean_look(value:Variant) -> Dictionary:
+	if not value is Dictionary or not value.get("model") is String or value.model not in ["female","male","street"]:
+		return {}
+	return {"model":value.model,"clothes":Garments.sanitize(value.get("clothes")),"worn":Accessories.sanitize(value.get("worn")),"dyes":Garments.sanitize_dyes(value.get("dyes"))}
+
 func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn,"clothes":clothes,"life":life.pack()}))
+	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn,"clothes":clothes,"dyes":dyes,"looks":looks,"life":life.pack()}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()

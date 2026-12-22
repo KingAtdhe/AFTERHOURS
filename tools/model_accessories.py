@@ -92,12 +92,12 @@ def watch():
 
 def necklace():
     """Chain lying on a tilted oval; accessories.gd scales it to each neck."""
-    s = Shape(); a, b, drop = .066, .072, .062; n = 74
+    s = Shape(); a, b, drop = .066, .072, .062; n = 60
     path = lambda t: Vector((a * math.sin(t), -b * math.cos(t), -drop * (.5 + .5 * math.cos(t)) ** 1.6))
     # Interlocked links, each turned a quarter from the last.
     for i in range(n):
         t = 2 * math.pi * i / n; p = path(t); d = (path(t + .02) - path(t - .02)).normalized(); out = Vector((math.sin(t), -math.cos(t), 0)); out = (out - d * out.dot(d)).normalized(); up = d.cross(out)
-        side = out if i % 2 else up; s.tube([p + d * (.0040 * math.cos(q)) + side * (.0019 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 9)[:-1]], .00062, "gold", 5, True)
+        side = out if i % 2 else up; s.tube([p + d * (.0048 * math.cos(q)) + side * (.0021 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 9)[:-1]], .00062, "gold", 5, True)
     p = path(0); s.tube(circle(p + Vector((0, -.0008, -.0022)), .0020, 10, (1, 0, 0), (0, 0, 1)), .0005, "gold", 5, True)
     face = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0))); s.lathe([(.0002, -.0004), (.0078, -.0004), (.0086, 0), (.0086, .0009), (.0078, .0014), (.0066, .0011), (.0064, .0008), (.0002, .0009)], "gold", p + Vector((0, -.0010, -.0126)), face, 32)
     s.lathe([(.0022, .0008), (.0020, .0018), (.0012, .0025), (.0002, .0027)], "pearl", p + Vector((0, -.0010, -.0126)), face, 16); return s
