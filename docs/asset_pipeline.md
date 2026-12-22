@@ -33,3 +33,22 @@ The sofa retains the old collision envelope, editable placement and local save l
 ## Release gates
 
 Before releasing a build, run `bash tests/check.sh`, validate both real imported avatar scenes and all six clips, and confirm the sofa interaction. Test the APK on physical Android hardware, including memory, frame rate, touch input, lighting, animation deformation and collisions. A signed local test APK is not a production or Play Store release. A production signing key, public backend, moderation, creator-content rights review, and commercial use/distribution checks remain separate requirements. Preserve keys and private data outside source control. Provider credit charges are not reported by the connected Studio service; do not infer actual charges from reference prices.
+
+## Batch 03: city props, accessories and surfaces
+
+Ten props were generated from text with H3.5 detailed geometry and 4K textures, then reduced with baked Smart Low Poly and exported at 1024. `tools/prepare_props.py` sets real size, pivot and facing, removes doubled faces and corrects material values (the cotton cap arrived as 80% metal). It also lengthens the palm trunk. Masters stay in the Tripo account.
+
+| Prop | Low-poly model ID |
+|---|---|
+| cafe_chair | `01a29c80-5efa-749c-8ebe-d6d6ebd02ef3` |
+| cafe_table | `01a29c80-1de1-7d5b-8ea7-cd2ce4e56519` |
+| dj_console | `01a29c80-720a-7b27-b3e8-5af09dd6de5b` |
+| mannequin | `01a29c80-a14a-7e3b-bb3f-d6270360f036` |
+| palm | `01a29c80-e34e-7898-ab82-f8b79f5ac8d8` |
+| shrub | `01a29c80-b9c5-7462-859d-e1285beefbef` |
+| sunglasses | `01a29c80-5ff8-7dbf-bc2a-f1a8c96a56c5` |
+| cap | `01a29c7f-e835-73d0-8caa-6c8b64245631` |
+| headphones | `01a29c80-ba93-7ba3-a72f-8d8797c69b24` |
+| backpack | `01a29c80-3737-7e12-b5f3-bc304436c538` |
+
+Surface images in `art/surfaces` were generated in ElevenLabs. `python tools/build_surfaces.py` writes the tiling textures and relief maps in `client/assets/surfaces`. `client/world/surface.gdshader` projects them in world space, so any box in the city shows them at real scale; `SURFACES` in city.gd maps colours to materials. Street furniture from `tools/model_street_assets.py` is now committed instead of being built during the APK export.

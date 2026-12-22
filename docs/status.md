@@ -1,3 +1,14 @@
+# 0.4.0 merge, city art and accessories
+
+| Area | Verified | Remaining |
+|---|---|---|
+| Branches | 0.3.0 Studio work and main (interiors, Street 01, camera) are one line again | Nothing on other branches is newer |
+| City art | Six tiling surfaces with relief, three artworks, ten modelled props; rendered at sunset, noon and night | Boats, parasols, club seating, kitchen and bed are still simple shapes |
+| Accessories | Four items on four characters, checked by tests/props.gd | Online sync, more items, shop |
+| Cost | Downtown about 140 to 185 draw calls on desktop GL | Frame time and memory on real phones |
+
+The APK workflow runs tests/check.sh and stops on any failure.
+
 # 0.3.0 Studio asset playtest
 
 | Area | Verified | Remaining |

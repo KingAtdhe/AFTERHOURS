@@ -10,6 +10,18 @@ const CREAM := "ffecc6"
 const CYAN := "65efef"
 const ROSE := "ff648b"
 
+## Which modelled colour is which real material, and the tint it takes.
+## Colours that are not listed stay plain (trim, glass, metal, lights).
+const SURFACES := {
+	"935851": ["brick","ffffff"], "975f56": ["brick","e8d8cc"], "30243f": ["brick","a596b0"],
+	"394664": ["plaster","8fa3bd"], "e7c4a4": ["plaster","f3e3d0"], "777486": ["plaster","b9b8c2"],
+	"a87859": ["wood","ffffff"], "a86a46": ["wood","f0d2b8"], "854d33": ["wood","c79a78"],
+	"c99060": ["wood","fff0e0"], "d29969": ["wood","ffffff"], "e5c290": ["sand","ffffff"],
+	"e8bc83": ["sand","fff4e4"], "654f60": ["facade","ffffff"], "655259": ["plaster","8a8480"]}
+const SCALE := {"paving":Vector2(4.8,4.8),"brick":Vector2(1.9,1.0),"plaster":Vector2(3,3),
+	"wood":Vector2(1.6,2.4),"sand":Vector2(3.5,3.5),"facade":Vector2(12,12)}
+const ROUGH := {"paving":.82,"brick":.92,"plaster":.88,"wood":.6,"sand":.97,"facade":.6}
+
 const DAY_SECONDS := 1200.0
 var hour := 17.5
 var cycling := true
@@ -21,9 +33,9 @@ var bay := ShaderMaterial.new()
 var sun := DirectionalLight3D.new()
 var fill := DirectionalLight3D.new()
 var env := Environment.new()
-var _windows: StandardMaterial3D
-var _towers: StandardMaterial3D
+var _towers: ShaderMaterial
 var _batches := {}
+var _props := {}
 var _solid := StaticBody3D.new()
 var _rng := RandomNumberGenerator.new()
 
@@ -48,7 +60,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_club_phase = fmod(_club_phase+delta,TAU)
 	for i in _club_lights.size():
-		_club_lights[i].light_energy = .85+.25*sin(_club_phase*2.0+i*PI)
+		_club_lights[i].light_energy = 1.9+.5*sin(_club_phase*2.0+i*PI)
 	if not cycling:
 		return
 	_tick += delta
@@ -59,7 +71,7 @@ func _process(delta: float) -> void:
 
 func set_hour(value: float) -> void:
 	hour = fposmod(value,24.0)
-	if not _windows:
+	if not _towers:
 		return
 	var angle := (hour - 12.0) * TAU / 24.0
 	var altitude := cos(angle)
@@ -77,8 +89,9 @@ func set_hour(value: float) -> void:
 	sun.rotation_degrees = Vector3(-28 - 39 * daylight - 18 * night,55 + 90 * sin(angle),0)
 	fill.light_color = Color("ffdddf").lerp(Color("d4ebff"),daylight).lerp(Color("ffc4d8"),night)
 	fill.light_energy = .45 - .15 * night - .12 * daylight
-	_windows.albedo_color = Color.WHITE.lerp(Color("7396b7"),daylight)
-	_towers.albedo_color = Color.WHITE.lerp(Color("686197"),night)
+	_towers.set_shader_parameter("light",Color("d99a80").lerp(Color("e8ecf0"),daylight).lerp(Color("232a48"),night))
+	_towers.set_shader_parameter("haze",Color("d98c86").lerp(Color("b9d2e4"),daylight).lerp(Color("1c2140"),night))
+	_towers.set_shader_parameter("night",clampf(night+.55*(1.0-daylight)*(1.0-night),0.0,1.0))
 
 
 func _atmosphere() -> void:
@@ -121,7 +134,43 @@ func _piece(kind: String, p: Vector3, size: Vector3, tint: String, axes := Basis
 	_batches[kind].append([Transform3D(axes * Basis.from_scale(size),p),Color(tint)])
 
 
+func _surface(kind: String) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/surface.gdshader")
+	mat.set_shader_parameter("surface",load("res://assets/surfaces/%s.jpg"%kind))
+	if ResourceLoader.exists("res://assets/surfaces/%s_n.png"%kind):
+		mat.set_shader_parameter("relief",load("res://assets/surfaces/%s_n.png"%kind))
+	mat.set_shader_parameter("metres",SCALE[kind])
+	mat.set_shader_parameter("rough",ROUGH[kind])
+	return mat
+
+
+## Modelled props (assets/props). Copies share one mesh and one draw call.
+func _prop(asset: String, p: Vector3, yaw := 0.0, size := 1.0) -> void:
+	if not _props.has(asset):
+		_props[asset] = []
+	_props[asset].append(Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*size),p))
+
+
+func _submit_props() -> void:
+	for asset: String in _props:
+		var scene := (load("res://assets/props/%s.glb"%asset) as PackedScene).instantiate()
+		var source := scene.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = source.mesh
+		batch.instance_count = _props[asset].size()
+		for i in batch.instance_count:
+			batch.set_instance_transform(i,_props[asset][i])
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = batch
+		add_child(node)
+		scene.free()
+	_props.clear()
+
+
 func _submit() -> void:
+	_submit_props()
 	for key: String in _batches:
 		var mesh: PrimitiveMesh
 		if key == "leaf":
@@ -135,21 +184,23 @@ func _submit() -> void:
 			mesh.rings = 0
 		else:
 			mesh = BoxMesh.new()
-		var mat := StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo = true
-		mat.vertex_color_is_srgb = true
-		mat.roughness = .78
-		if key == "paving":
-			mat.albedo_texture = _paving_texture()
-			mat.roughness = .92
+		var kind := key.trim_prefix("box:")
+		if key == "boxfar":
+			_towers = ShaderMaterial.new()
+			_towers.shader = preload("res://world/facade.gdshader")
+			_towers.set_shader_parameter("surface",load("res://assets/surfaces/facade.jpg"))
+			mesh.material = _towers
+		elif kind in SCALE:
+			mesh.material = _surface(kind)
 		var distant := key.ends_with("far") or key.ends_with("lit")
-		if distant:
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		if key=="windowsfar":
-			_windows=mat
-		elif key=="boxfar":
-			_towers=mat
-		mesh.material = mat
+		if not mesh.material:
+			var mat := StandardMaterial3D.new()
+			mat.vertex_color_use_as_albedo = true
+			mat.vertex_color_is_srgb = true
+			mat.roughness = .7
+			if distant:
+				mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mesh.material = mat
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
 		batch.use_colors = true
@@ -176,6 +227,9 @@ func _block(p: Vector3, size: Vector3) -> void:
 
 
 func _box(p: Vector3, s: Vector3, color: String, lit := false) -> void:
+	if not lit and SURFACES.has(color):
+		_piece("box:"+SURFACES[color][0],p,s,SURFACES[color][1])
+		return
 	_piece("boxlit" if lit else "box", p,s,color)
 
 
@@ -192,10 +246,10 @@ func _promenade() -> void:
 	_block(base,extent)
 	for x in range(-7,7):
 		for z in range(-6,6):
-			var color: String = ["ad9993","b29d95","bfa69b","b59e95"][_rng.randi_range(0,3)]
+			var color: String = ["ddd3c8","dfd8cf","dccfc3","d5ccc3"][_rng.randi_range(0,3)]
 			if abs(x+.5)<1:
-				color = "776975"
-			_piece("paving",Vector3(2*x+1,-.052,2*z+1),Vector3(1.982,.1,1.982),color)
+				color = "a89e9a"
+			_piece("paving",Vector3(2*x+1,-.052,2*z+1),Vector3(2,.1,2),color)
 	for side in [-1,1]:
 		_box(Vector3(2*side,.001,0),Vector3(.06,.008,24),BRASS)
 		for z in range(-11,12,2):
@@ -224,7 +278,7 @@ func _skyline() -> void:
 		if abs(dir.x)<.17 and dir.z<0:
 			continue
 		var width := _rng.randf_range(4,8)
-		var tone: String = ["483653","36304b","6a4260","583858"][i%4]
+		var tone: String = ["fff4ea","e9dfe0","f3d9c6","d8d8e2"][i%4]
 		_piece("boxfar",pos+Vector3.UP*(high*.5-2),Vector3(width,high,width),tone)
 		if high > 9:
 			_piece("boxfar",pos+Vector3.UP*(high-1),Vector3(width*.54,2.1,width*.54),tone)
@@ -233,15 +287,6 @@ func _skyline() -> void:
 				_piece("boxfar",pos+Vector3.UP*(high+3),Vector3(.23,.23,.23),ROSE)
 		if i%3==0:
 			_piece("boxfar",pos+Vector3.UP*(high-2),Vector3(width+.1,.15,width+.1),ROSE)
-		for floor_index in int(high/1.6):
-			for j in 3:
-				if _rng.randf()<.58:
-					continue
-				var offset := dir.rotated(Vector3.UP,PI*.5)*(j-1)*width*.28
-				var face := Vector3(signf(dir.x),0,0) if abs(dir.x)>abs(dir.z) else Vector3(0,0,signf(dir.z))
-				offset -= face*offset.dot(face)
-				var win := pos-face*(width*.5+.03)+offset+Vector3.UP*(1.6*floor_index-1)
-				_piece("windowsfar",win,Vector3(1.1,.55,1.1)-face.abs()*1.04,["edac82","92617b","809dc2"][j])
 
 
 func _sign(title: String,p: Vector3,color: String) -> void:
@@ -254,6 +299,27 @@ func _sign(title: String,p: Vector3,color: String) -> void:
 	label.modulate = Color(color)
 	label.no_depth_test = false
 	add_child(label)
+
+
+## Framed artwork; the image fills an upright 0.6 aspect panel facing +Z.
+func _poster(asset: String, p: Vector3, height: float, glow := 0.0) -> void:
+	var size := Vector2(height*.593,height)
+	_box(p-Vector3(0,0,.03),Vector3(size.x+.12,size.y+.12,.05),INK)
+	var quad := QuadMesh.new()
+	quad.size = size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load("res://assets/surfaces/poster_%s.jpg"%asset)
+	mat.roughness = .45
+	if glow > 0.0:
+		mat.emission_enabled = true
+		mat.emission_texture = mat.albedo_texture
+		mat.emission_energy_multiplier = glow
+	quad.material = mat
+	var panel := MeshInstance3D.new()
+	panel.mesh = quad
+	panel.position = p
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(panel)
 
 
 func _store(x: float, title: String, accent: String, cafe: bool) -> void:
@@ -303,18 +369,10 @@ func _store(x: float, title: String, accent: String, cafe: bool) -> void:
 func _terrace() -> void:
 	for center in [Vector3(-11.8,0,-8.6),Vector3(-6.5,0,-8.6)]:
 		_block(center+Vector3.UP*.43,Vector3(2.42,.86,1.05))
-		_rod(center,center+Vector3.UP*.08,.5,INK)
-		_rod(center,center+Vector3.UP*.76,.095,BRASS)
-		_rod(center+Vector3.UP*.76,center+Vector3.UP*.84,1.02,STONE)
-		_rod(center+Vector3.UP*.84,center+Vector3.UP*1.04,.135,CREAM,true)
+		_prop("cafe_table",center)
+		_rod(center+Vector3.UP*.75,center+Vector3.UP*.86,.075,CREAM,true)
 		for side in [-1,1]:
-			var chair: Vector3 = center+Vector3.RIGHT*side*.88
-			for i in [-1,1]:
-				for j in [-1,1]:
-					var leg := chair + Vector3(.16*i,0,.16*j)
-					_rod(leg,leg+Vector3.UP*.48,.046,INK)
-			_rod(chair+Vector3.UP*.44,chair+Vector3.UP*.53,.55,"d46b53")
-			_box(chair+Vector3(.22*side,.71,0),Vector3(.08,.47,.45),"d46b53")
+			_prop("cafe_chair",center+Vector3.RIGHT*side*.78,-side*PI/2)
 	# Low catenary between the two seafront light posts.
 	var last := Vector3(-4.1,3.3,-5)
 	for i in range(1,17):
@@ -329,10 +387,6 @@ func _terrace() -> void:
 func _east_wall() -> void:
 	_block(Vector3(16,6,0),Vector3(5,12,24))
 	_box(Vector3(16,6,0),Vector3(5,12,24),"654f60")
-	for i in range(-5,6):
-		for j in 4:
-			_box(Vector3(13.45,1.55+j*3,i*2),Vector3(.12,2.6,1.83),"272943" if (j+i)%5 else "f7af81")
-		_box(Vector3(13.22,5.9,i*2+1),Vector3(.6,11.8,.12),BRASS)
 	for h in [3,6,9,12]:
 		_box(Vector3(13.2,h,0),Vector3(1,.27,24),INK)
 		_box(Vector3(12.68,h,0),Vector3(.04,.04,24),ROSE,true)
@@ -346,12 +400,8 @@ func _landscape() -> void:
 			_block(p+Vector3.UP*.6,Vector3(3.7,1.2,1.62))
 			_box(p+Vector3.UP*.56,Vector3(3.7,.1,1.5),STONE)
 			_box(p+Vector3.UP*.62,Vector3(3.44,.04,1.22),"392d39")
-			for i in 24:
-				var pos := p+Vector3(_rng.randf_range(-1.48,1.48),.82,_rng.randf_range(-.42,.42))
-				_piece("leaf",pos,Vector3(.61,_rng.randf_range(.42,.95),.63),["235153","356750","739361"][i%3],Basis(Vector3.RIGHT,_rng.randf_range(-.56,.56)))
-			for i in 12:
-				var pos := p+Vector3(_rng.randf_range(-1.5,1.5),1.,_rng.randf_range(-.48,.48))
-				_piece("leaf",pos,Vector3(.15,.55,.13),["ffa687","f37984","743663"][i%3],Basis(Vector3.RIGHT,_rng.randf_range(-.8,.8)))
+			for i in [-1,1]:
+				_prop("shrub",p+Vector3(i*.92,.6,0),_rng.randf_range(-.5,.5)+(PI if i>0 else 0.0),_rng.randf_range(.72,.8))
 			_palm(p,_rng.randf_range(4.9,6.1))
 			var seat := p+Vector3(0,0,1.1)
 			_block(seat+Vector3.UP*.24,Vector3(2.9,.48,.7))
@@ -379,38 +429,7 @@ func _landscape() -> void:
 
 
 func _palm(p: Vector3, height: float) -> void:
-	var top := p+Vector3.UP*height+Vector3(signf(p.x)*.5,0,0)
-	_rod(p,top,.29,"71443c")
-	for i in 12:
-		var angle := i*2.4
-		var axis := Vector3(cos(angle),0,sin(angle))
-		var rise := 2.45 if i%2 else .7
-		var prev := top
-		for j in 5:
-			var u := (j+1)*.2
-			var point := top + axis*(u*2.35)+Vector3.UP*(rise*u-1.6*u*u)
-			var slope := point-prev
-			var normal := slope.normalized()
-			var across := normal.cross(Vector3.UP).normalized()
-			var rot := Basis(across, normal.cross(across), normal)
-			var hue: String = ["306751","19545a","49835e"][i%3]
-			_piece("leaf",(prev+point)*.5,Vector3(.86*(1.-u*.83),.105,slope.length()+.21),hue,rot)
-			prev = point
-
-# Small deterministic material texture, shared by every paving instance.
-func _paving_texture() -> ImageTexture:
-	var image := Image.create(128,128,false,Image.FORMAT_RGB8)
-	var noise := FastNoiseLite.new()
-	noise.seed = 42018
-	noise.frequency = .18
-	for y in 128:
-		for x in 128:
-			var grain := noise.get_noise_2d(x,y)*.12
-			var edge := mini(mini(x,127-x),mini(y,127-y))
-			var value := clampf(.91+grain-(.13 if edge<2 else 0.0),0.0,1.0)
-			image.set_pixel(x,y,Color(value,value,value))
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	_prop("palm",p,_rng.randf()*TAU,height/5.6)
 
 
 func _street_detail() -> void:
@@ -419,16 +438,14 @@ func _street_detail() -> void:
 		for z in [-2.0,8.0]:
 			var p := Vector3(side*9.5,0,z)
 			if _generated_prop("urban_planter",p,0.0):
+				_prop("shrub",p+Vector3.UP*.8,_rng.randf()*TAU,.5)
 				_block(p+Vector3.UP*.42,Vector3(1.05,.84,1.05))
 				continue
 			_box(p+Vector3.UP*.055,Vector3(1.25,.11,.7),"726c70")
 			_box(p+Vector3.UP*.42,Vector3(1.15,.62,.56),"333b43")
 			_box(p+Vector3.UP*.77,Vector3(1.24,.12,.65),"b18b67")
 			_block(p+Vector3.UP*.42,Vector3(1.25,.84,.7))
-			for j in 7:
-				var stem := p+Vector3((j-3)*.14,.83,0)
-				_rod(stem,stem+Vector3.UP*.24,.025,"547453")
-				_piece("leaf",stem+Vector3.UP*.25,Vector3(.22,.22,.26),["66845a","8caa71","d6b1a1"][j%3])
+			_prop("shrub",p+Vector3.UP*.8,_rng.randf()*TAU,.5)
 		for z in [-1.0,6.0]:
 			var p := Vector3(side*3.4,0,z)
 			if not _generated_prop("modern_streetlamp",p,side*PI/2):
@@ -455,7 +472,7 @@ func _cafe_interior(x: float) -> void:
 		var front := origin+Vector3(side*3.1,1.8,0)
 		_box(front,Vector3(3.8,3.6,.25),"935851")
 		_block(front,Vector3(3.8,3.6,.25))
-		_box(front+Vector3(0,.1,.15),Vector3(3.1,2.4,.05),"704052")
+		_poster("cafe",front+Vector3(0,.1,.2),2.3,.15)
 	var back := origin+Vector3(0,1.8,-5.85)
 	_box(back,Vector3(10,3.6,.3),"935851")
 	_block(back,Vector3(10,3.6,.3))
@@ -470,17 +487,12 @@ func _cafe_interior(x: float) -> void:
 	_block(counter,Vector3(5,1.2,.9))
 	for side in [-1,1]:
 		var table := origin+Vector3(side*3.1,0,-2.4)
-		_rod(table,table+Vector3.UP*.76,.12,BRASS)
-		_rod(table+Vector3.UP*.76,table+Vector3.UP*.84,1.05,STONE)
-		_block(table+Vector3.UP*.42,Vector3(1.05,.84,1.05))
-		for z in [-.85,.85]:
+		_prop("cafe_table",table)
+		_block(table+Vector3.UP*.42,Vector3(.85,.84,.85))
+		for z in [-.8,.8]:
 			var chair := table+Vector3(0,0,z)
-			_box(chair+Vector3.UP*.46,Vector3(.48,.12,.48),PEACH)
-			_box(chair+Vector3(0,.72,signf(z)*.22),Vector3(.48,.48,.08),PEACH)
-			_block(chair+Vector3.UP*.4,Vector3(.48,.8,.48))
-			for a in [-1,1]:
-				for b in [-1,1]:
-					_rod(chair+Vector3(a*.18,0,b*.18),chair+Vector3(a*.18,.42,b*.18),.045,INK)
+			_prop("cafe_chair",chair,PI if z>0 else 0.0)
+			_block(chair+Vector3.UP*.4,Vector3(.5,.8,.5))
 	var light := OmniLight3D.new()
 	light.position = origin+Vector3(0,3,-3)
 	light.light_color = Color("ffd8a4")
@@ -500,16 +512,11 @@ func _luma_interior() -> void:
 		var front := o+Vector3(side*2.65,1.8,0)
 		_box(front,Vector3(2.7,3.6,.25),"394664")
 		_block(front,Vector3(2.7,3.6,.25))
-		_box(front+Vector3(0,.15,.15),Vector3(2.2,2.4,.05),"33516b")
+		_poster("luma",front+Vector3(0,.15,.2),2.4,.2)
 		var rack := o+Vector3(side*2.75,0,-2.5)
-		for z in [-1.1,1.1]:
-			_rod(rack+Vector3(0,0,z),rack+Vector3(0,1.65,z),.075,BRASS)
-		_rod(rack+Vector3(0,1.65,-1.1),rack+Vector3(0,1.65,1.1),.065,BRASS)
-		for i in 6:
-			var p := rack+Vector3(0,1.22,(i-2.5)*.34)
-			var hue: String = [ROSE,CYAN,CREAM,"a47cd8","ba374e","127a80"][i]
-			_box(p,Vector3(.43,.58,.13),hue)
-			_box(p+Vector3(0,.19,0),Vector3(.65,.2,.13),hue)
+		for z in [-.75,.75]:
+			_box(rack+Vector3(0,.04,z),Vector3(.8,.08,.8),STONE)
+			_prop("mannequin",rack+Vector3(0,.08,z),-side*PI/2)
 		_block(rack+Vector3.UP*.8,Vector3(.8,1.6,2.4))
 	var back := o+Vector3(0,1.8,-5.85)
 	_box(back,Vector3(8,3.6,.3),"394664")
@@ -541,7 +548,8 @@ func _nightclub() -> void:
 		var front := o+Vector3(side*3.35,1.8,0)
 		_box(front,Vector3(2.1,3.6,.25),"30243f")
 		_block(front,Vector3(2.1,3.6,.25))
-		_box(front+Vector3(0,0,.16),Vector3(.08,3.2,.08),ROSE,true)
+		_box(front+Vector3(-side*.96,0,.16),Vector3(.08,3.2,.08),ROSE,true)
+		_poster("club",front+Vector3(side*.1,-.05,.2),2.3,.6)
 		var sofa := o+Vector3(side*3.35,0,-2.8)
 		_box(sofa+Vector3.UP*.25,Vector3(.95,.5,2.4),"653951")
 		_box(sofa+Vector3(side*.4,.65,0),Vector3(.18,.65,2.4),"82476a")
@@ -566,8 +574,8 @@ func _nightclub() -> void:
 	_box(booth+Vector3.UP*.56,Vector3(3.3,.12,.95),"72627c")
 	_box(booth+Vector3(0,.15,.44),Vector3(2.9,.08,.04),CYAN,true)
 	_block(booth,Vector3(3.2,1.2,.9))
+	_prop("dj_console",booth+Vector3(0,.62,0),PI)
 	for side in [-1,1]:
-		_rod(booth+Vector3(side*.8,.62,0),booth+Vector3(side*.8,.66,0),.48,INK)
 		_box(o+Vector3(side*2.2,1.1,-5.45),Vector3(.55,1.6,.5),INK)
 		_block(o+Vector3(side*2.2,1.1,-5.45),Vector3(.55,1.6,.5))
 

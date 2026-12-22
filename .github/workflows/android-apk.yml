@@ -42,15 +42,10 @@ jobs:
           mkdir -p "$HOME/.android" "$HOME/.config/godot" build
           keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.8.tres"
-      - name: Generate production street meshes
+      - name: Run the full test suite
         run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
-          blender -b --python-exit-code 1 --python tools/model_street_assets.py
-          blender -b --python-exit-code 1 --python tools/refine_street_character.py
-          for model in teak_bench modern_streetlamp urban_planter illuminated_bollard; do
-            test -s "client/assets/generated/$model.glb"
-          done
+          python3 -m pip install --break-system-packages -r server/requirements.txt
+          bash tests/check.sh
       - name: Export and verify APK
         run: |
           godot --headless --path client --import

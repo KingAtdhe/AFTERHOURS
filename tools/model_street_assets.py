@@ -31,6 +31,14 @@ def rod(name,a,b,r,m):
     o=bpy.context.object; o.rotation_euler=d.to_track_quat("Z","Y").to_euler()
     return finish(o,name,m,.004)
 def export(name):
+    # One object per prop: every separate slat would cost the phone a draw call.
+    bpy.ops.object.select_all(action="DESELECT")
+    parts=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+    for o in parts:
+        bpy.context.view_layer.objects.active=o
+        for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+        o.select_set(True)
+    bpy.ops.object.join()
     bpy.ops.export_scene.gltf(filepath=str(out/(name+".glb")),export_format="GLB",export_apply=True)
 reset()
 wood=mat("Warm teak",(.34,.16,.065),0,.38)

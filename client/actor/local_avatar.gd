@@ -20,7 +20,30 @@ func set_model(id: String) -> bool:
 	if id == "street":
 		set_imported_model("")
 	set_street(id == "street")
+	_apply_worn()
 	return true
+
+const Accessories = preload("res://actor/accessories.gd")
+var worn := Accessories.EMPTY.duplicate()
+
+func wear(items: Dictionary) -> void:
+	worn = Accessories.sanitize(items)
+	_apply_worn()
+
+func _apply_worn() -> void:
+	if not is_instance_valid(_rig):
+		return
+	var id := get_model()
+	# Hidden characters give their items back before the current one is dressed.
+	Accessories.clear(_rig)
+	if skeleton:
+		Accessories.clear(skeleton)
+	var rig: Skeleton3D = _rig
+	if id == "street":
+		rig = skeleton
+	elif not id.is_empty():
+		rig = _imported.find_children("*","Skeleton3D",true,false)[0]
+	Accessories.apply(self,rig,id,worn)
 
 func set_street(enabled: bool) -> void:
 	if enabled and not street:

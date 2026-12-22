@@ -2,6 +2,7 @@ extends Node3D
 const City=preload("res://world/city.gd")
 const Home=preload("res://world/home.gd")
 const Avatar=preload("res://actor/avatar.gd")
+const Wearables=preload("res://actor/accessories.gd")
 const SPOTS={"Café Sol":Vector3(-9,0,-8),"Luma":Vector3(10,0,-8),"West Pier":Vector3(-11,0,6),"After Dark":Vector3(0,0,-14)}
 const BEACH={"Tide Club":Vector3(-10,0,-4),"Coral Beach":Vector3(10,0,-5),"Sun Deck":Vector3(0,0,-11)}
 var district:="downtown"
@@ -50,6 +51,7 @@ func _ready():
 	add_child(sheet)
 	add_child(net)
 	net.link_changed.connect(_sync_avatar_model)
+	avatar.wear(profile.worn)
 	_sync_avatar_model()
 	hud.command.connect(command)
 	net.notice.connect(sheet.flash)
@@ -328,6 +330,14 @@ func _select_model(id:String):
 	_save()
 	_wardrobe()
 
+## Each tap moves the slot to its next item; the last tap takes it off.
+func _next_wearable(slot:String):
+	var choices:Array=Wearables.SLOTS[slot]
+	profile.worn[slot]=choices[(choices.find(profile.worn[slot])+1)%choices.size()]
+	avatar.wear(profile.worn)
+	_save()
+	_wardrobe()
+
 func _wardrobe():
 	sheet.open("Personal style")
 	var imported: String=avatar.get_model()
@@ -336,6 +346,10 @@ func _wardrobe():
 		for choice in [["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]:
 			if avatar.model_available(choice[0]):
 				sheet.button(model_row,choice[1],_select_model.bind(choice[0]),imported==choice[0])
+	var extras=sheet.row()
+	for slot in Wearables.SLOTS:
+		var item:String=profile.worn[slot]
+		sheet.button(extras,Wearables.ITEMS[item].title if item else "+ "+slot.capitalize(),_next_wearable.bind(slot),item!="")
 	if not imported.is_empty():
 		var base:=Vector3(0,0,2 if home else 4)
 		stage.position=base+Vector3(0,1.42,2.85)

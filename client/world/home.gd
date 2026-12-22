@@ -276,6 +276,24 @@ func _lighting() -> void:
 		light.position = at
 		add_child(light)
 
+## Fixed architecture only: the texture is projected in world space, so it must
+## not be used on furniture that moves.
+func _box_surface(kind:String,at:Vector3,size:Vector3,tint:String) -> void:
+	var box := BoxMesh.new()
+	box.size = size
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/surface.gdshader")
+	mat.set_shader_parameter("surface",load("res://assets/surfaces/%s.jpg"%kind))
+	mat.set_shader_parameter("relief",load("res://assets/surfaces/%s_n.png"%kind))
+	mat.set_shader_parameter("metres",Vector2(1.6,2.4) if kind=="wood" else Vector2(3,3))
+	mat.set_shader_parameter("rough",.55 if kind=="wood" else .9)
+	mat.set_shader_parameter("paint",Color(tint))
+	box.material = mat
+	var node := MeshInstance3D.new()
+	node.mesh = box
+	node.position = at
+	add_child(node)
+
 func _envelope() -> void:
 	var shell := StaticBody3D.new()
 	add_child(shell)
@@ -283,17 +301,15 @@ func _envelope() -> void:
 	_box(_ceiling,Vector3(0,4.1,1.75),Vector3(12,.2,13.5),IVORY)
 	_box(self,Vector3(0,-.12,1.75),Vector3(12,.21,13.5),OAK)
 	_collision(shell,Vector3(0,-.1,1.75),Vector3(12,.2,13.5))
-	for j in 54:
-		for i in 4:
-			_box(self,Vector3(-4.5+3*i,-.028,-4.875+j*.25),Vector3(2.994,.055,.245),["ad7852","bd8962","b48058","c89771"][(j*7+i*5+floori(j/3.0))%4])
+	_box_surface("wood",Vector3(0,-.028,1.75),Vector3(12,.055,13.5),"f2dcc8")
 	for side in [-1,1]:
 		var at := Vector3(side*6.1,2,1.75)
-		_box(self,at,Vector3(.2,4,13.5),"e2b797" if side < 0 else "4a3848")
+		_box_surface("plaster",at,Vector3(.2,4,13.5),"ecd2ba" if side < 0 else "8c8794")
 		_collision(shell,at,Vector3(.2,4,13.5))
 		_box(self,Vector3(side*5.96,.09,1.75),Vector3(.08,.18,13.5),DARK)
 		_box(self,Vector3(side*5.94,3.8,1.75),Vector3(.12,.03,13.5),"ffca88",true)
 	_collision(shell,Vector3(0,2,8.6),Vector3(12,4,.2))
-	_box(self,Vector3(0,2,8.6),Vector3(12,4,.2),"c78e75")
+	_box_surface("plaster",Vector3(0,2,8.6),Vector3(12,4,.2),"dcb8a0")
 	_collision(shell,Vector3(0,2,-5.1),Vector3(12,4,.2))
 	for i in 9:
 		_box(self,Vector3(-6+i*1.5,2,-5),Vector3(.075,4,.12),DARK)
@@ -314,7 +330,17 @@ func _envelope() -> void:
 	for i in 3:
 		_box(self,Vector3(5.96,2,-3.3+i*1.35),Vector3(.1,1.84,1.18),GOLD)
 		_box(self,Vector3(5.89,2,-3.3+i*1.35),Vector3(.045,1.75,1.1),IVORY)
-		_add(self,"disc",Vector3(5.85,2.25-i*.23,-3.3+i*1.35),Vector3(.84,.05,.84),[RUST,OAK,DARK][i],false,Vector3(0,0,PI/2))
+		var art := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(.93,1.57)
+		var paint := StandardMaterial3D.new()
+		paint.albedo_texture = load("res://assets/surfaces/poster_%s.jpg"%["cafe","luma","club"][i])
+		paint.roughness = .6
+		quad.material = paint
+		art.mesh = quad
+		art.position = Vector3(5.86,2,-3.3+i*1.35)
+		art.rotation.y = -PI/2
+		add_child(art)
 	_collision(shell,Vector3(-5.5,.5,1.5),Vector3(1,1,5.4))
 
 func _skyline() -> void:

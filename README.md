@@ -1,4 +1,4 @@
-# AFTERHOURS · 0.3.0
+# AFTERHOURS · 0.4.0
 
 A playable Godot 4.8 Android-first development build. Downtown with a 20-minute day cycle, a daytime beach district, a private studio apartment, optional multiplayer through a separately operated test server. No purchase service or public deployment.
 
@@ -17,6 +17,10 @@ Open client/project.godot in Godot 4.8 and press F5, or run `godot --path client
 ## New in 0.3.0
 
 Two locally selectable Studio characters use original H3.5 detailed master meshes, retopologized and baked to 2K textures with six skeletal motions per character. Their outfits are baked; choose Custom in Wardrobe for the existing modular face and clothing controls. Online play uses the customizable avatar until the network protocol supports Studio characters. The apartment sofa uses an optimized H3.5 mesh with the existing placement, collision and seating interactions. See [asset pipeline](docs/asset_pipeline.md).
+
+## New in 0.4.0
+
+The Studio woman and man are the main characters; Street 01 and the editable Custom avatar are in the same wardrobe row. Sunglasses, cap, headphones and backpack can be worn by all four and are saved. Downtown, Coastline and the apartment use real brick, stone, plaster, oak and sand textures, a natural sky, artwork and modelled palms, planting, café furniture, mannequins and a DJ console. Online play still shows the Custom avatar without accessories. See [asset pipeline](docs/asset_pipeline.md).
 
 ## New in 0.2.0
 
