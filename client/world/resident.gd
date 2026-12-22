@@ -89,7 +89,7 @@ func _dress() -> void:
 		avatar.dress_studio(items)
 	avatar.wear(person.worn)
 	for mesh: MeshInstance3D in avatar.get_node("ImportedAvatar").find_children("*","MeshInstance3D",true,false):
-		if mesh.skin and not mesh.has_meta("garment"):
+		if mesh.skin and not mesh.has_meta("garment") and not mesh.has_meta("strap"):
 			var original := mesh.mesh.surface_get_material(0) as BaseMaterial3D
 			var tint := ShaderMaterial.new()
 			tint.shader = preload("res://actor/region_tint.gdshader")

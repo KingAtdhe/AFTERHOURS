@@ -26,36 +26,48 @@ AVATARS, OUT = Path("client/assets/avatars"), Path("client/assets/garments")
 # legs: height where the legs start; moves splayed legs onto the body's.
 # skirt: height where cloth stops following one leg and hangs from both.
 # reach: (garment armpit, body armpit, garment cuff, body cuff) along the arm.
+OUTSIDE = ["wide_trousers", "cargo_trousers", "leather_trousers"]  # the thickest trousers; fit them before any top
 trouser_area = lambda v: (v[:, 1] > .068) & (v[:, 1] < .615) & (abs(v[:, 2]) < .17)
-pullover_area = lambda v: (v[:, 1] > .52) & (v[:, 1] < .815) & (abs(v[:, 2]) < .389)
+pullover_area = lambda v: (v[:, 1] > .52) & (v[:, 1] < .815) & (abs(v[:, 2]) < .370)
 # Under a closed jacket: sleeves, waist, chest and back. The neckline stays, with whatever shows there.
-jacket_area = lambda v: (v[:, 1] > .60) & (v[:, 1] < .778) & (abs(v[:, 2]) < .17) | (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .389) & (v[:, 1] > .70) | (v[:, 1] > .60) & (v[:, 1] < .70) & (abs(v[:, 2]) < .17) | (v[:, 0] < -.005) & (v[:, 1] > .60) & (v[:, 1] < .825) & (abs(v[:, 2]) < .389)
+jacket_area = lambda v: (v[:, 1] > .60) & (v[:, 1] < .778) & (abs(v[:, 2]) < .17) | (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .370) & (v[:, 1] > .70) | (v[:, 1] > .60) & (v[:, 1] < .70) & (abs(v[:, 2]) < .17) | (v[:, 0] < -.005) & (v[:, 1] > .60) & (v[:, 1] < .825) & (abs(v[:, 2]) < .370)
 RECIPES = {
     "wide_trousers": dict(slot="bottom", sit=.52, y0=.045, sy=.592, s=.66, x=-.010, gap=.004, one_layer=True, flatten=.35, hide=lambda v: (v[:, 1] > .068) & (v[:, 1] < .615) & (abs(v[:, 2]) < .17)),
     "biker_jacket": dict(slot="top", y0=.583, sy=.80, s=.84, x=0.0, gap=.007, over=["wide_trousers"],
-                         reach=(.125, .105, .499, .392), back_panel=True, rough=.42, under_hair=True,
-                         hide=lambda v: (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .389) & (v[:, 1] > .70) | (v[:, 1] > .60) & (v[:, 1] < .68) & (abs(v[:, 2]) < .17)
-                         | (v[:, 0] < -.005) & (v[:, 1] > .62) & (v[:, 1] < .835) & (abs(v[:, 2]) < .389)),
+                         reach=(.125, .105, .499, .376), back_panel=True, rough=.42, under_hair=True,
+                         hide=lambda v: (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .370) & (v[:, 1] > .70) | (v[:, 1] > .60) & (v[:, 1] < .68) & (abs(v[:, 2]) < .17)
+                         | (v[:, 0] < -.005) & (v[:, 1] > .62) & (v[:, 1] < .835) & (abs(v[:, 2]) < .370)),
     "cargo_trousers": dict(slot="bottom", sit=.52, y0=.045, sy=.6, s=.52, sx=.70, x=-.010, gap=.004, one_layer=True, legs=.455, leg_width=.82,
                            ymap=((0, .64, .998), (.045, .452, .637)), rough=.8, hide=trouser_area),
-    "hoodie": dict(slot="top", y0=.475, sy=.74, s=.74, sx=.70, x=-.018, gap=.006, one_layer=True, over=["wide_trousers", "cargo_trousers"], flatten=.75,
-                   reach=(.155, .114, .499, .394), sleeves=.72, rough=.85, fine=3, bare=.535, hair_inside=.815, hide=pullover_area),
-    "knit_sweater": dict(slot="top", y0=.488, sy=.655, s=.66, sx=.60, x=-.018, gap=.006, over=["wide_trousers", "cargo_trousers"],
-                         reach=(.185, .120, .499, .394), sleeves=.68, smooth=22, rough=.9, fine=4, unseen=.14, bare=.545, hair_inside=.815, hide=pullover_area),
-    "long_coat": dict(slot="top", y0=.300, sy=.619, s=.80, x=-.018, gap=.007, one_layer=True, over=["wide_trousers", "cargo_trousers"], flatten=.9, tint=(66, 67, 71),
-                      reach=(.150, .120, .499, .394), sleeves=1.0, rough=.85, under_hair=True, skirt=.50, flare=.18, fine=2, sit=.54,
-                      hide=lambda v: (v[:, 1] > .325) & (v[:, 1] < .70) & (abs(v[:, 2]) < .17) | (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .389) & (v[:, 1] > .70)
-                      | (v[:, 0] < -.005) & (v[:, 1] > .60) & (v[:, 1] < .835) & (abs(v[:, 2]) < .389)),
-    "denim_jacket": dict(slot="top", unseen=.14, y0=.535, sy=.478, s=.62, sx=.60, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.57,
-                         reach=(.225, .130, .499, .394), sleeves=.85, rough=.75, under_hair=True, hide=jacket_area),
-    "varsity_jacket": dict(slot="top", unseen=.14, y0=.545, sy=.60, s=.66, sx=.63, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.58,
-                           reach=(.185, .125, .499, .394), sleeves=.95, rough=.7, under_hair=True, hide=jacket_area),
-    "blazer": dict(slot="top", unseen=.14, y0=.500, sy=.42, s=.50, sx=.48, x=-.012, gap=.007, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.545,
-                   reach=(.275, .130, .499, .394), sleeves=.80, rough=.85, under_hair=True, hide=jacket_area),
-    "oxford_shirt": dict(slot="top", unseen=.14, y0=.508, sy=.585, s=.72, sx=.67, x=-.012, gap=.006, over=["wide_trousers", "cargo_trousers"], fine=3, bare=.55,
-                         reach=(.175, .118, .499, .394), sleeves=.80, rough=.8, flatten=.5, tint=(243, 242, 239), under_hair=True, hide=jacket_area),
+    "hoodie": dict(slot="top", y0=.475, sy=.74, s=.74, sx=.70, x=-.018, gap=.006, one_layer=True, over=OUTSIDE, flatten=.75,
+                   reach=(.155, .114, .499, .376), sleeves=.72, rough=.85, fine=3, bare=.535, hair_inside=.815, hide=pullover_area),
+    "knit_sweater": dict(slot="top", y0=.488, sy=.655, s=.66, sx=.60, x=-.018, gap=.006, over=OUTSIDE,
+                         reach=(.185, .120, .499, .376), sleeves=.68, smooth=22, rough=.9, fine=4, unseen=.14, bare=.545, hair_inside=.815, hide=pullover_area),
+    "long_coat": dict(slot="top", y0=.300, sy=.619, s=.80, x=-.018, gap=.007, one_layer=True, over=OUTSIDE, flatten=.9, tint=(66, 67, 71),
+                      reach=(.150, .120, .499, .376), sleeves=1.0, rough=.85, under_hair=True, skirt=.50, flare=.18, fine=2, sit=.54, tight=True,
+                      hide=lambda v: (v[:, 1] > .325) & (v[:, 1] < .70) & (abs(v[:, 2]) < .17) | (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .370) & (v[:, 1] > .70)
+                      | (v[:, 0] < -.005) & (v[:, 1] > .60) & (v[:, 1] < .835) & (abs(v[:, 2]) < .370)),
+    "denim_jacket": dict(slot="top", unseen=.14, y0=.535, sy=.478, s=.62, sx=.60, x=-.012, gap=.007, over=OUTSIDE, fine=3, bare=.57,
+                         reach=(.225, .130, .499, .376), sleeves=.85, rough=.75, under_hair=True, hide=jacket_area),
+    "varsity_jacket": dict(slot="top", unseen=.14, y0=.545, sy=.60, s=.66, sx=.63, x=-.012, gap=.007, over=OUTSIDE, fine=3, bare=.58,
+                           reach=(.185, .125, .499, .376), sleeves=.95, rough=.7, under_hair=True, hide=jacket_area),
+    "blazer": dict(slot="top", inner=175, unseen=.14, y0=.500, sy=.42, s=.50, sx=.48, x=-.012, gap=.007, over=OUTSIDE, fine=3, bare=.545,
+                   reach=(.275, .130, .499, .376), sleeves=.80, rough=.85, under_hair=True, hide=jacket_area),
+    "oxford_shirt": dict(slot="top", unseen=.14, y0=.508, sy=.585, s=.72, sx=.67, x=-.012, gap=.006, over=OUTSIDE, fine=3, bare=.55,
+                         reach=(.175, .118, .499, .376), sleeves=.80, rough=.8, flatten=.5, tint=(243, 242, 239), under_hair=True, hide=jacket_area),
     "joggers": dict(slot="bottom", sit=.52, unseen=.04, y0=.045, sy=.6, s=.60, sx=.62, x=-.006, gap=.004, legs=.455, fine=2,
                     ymap=((0, .67, .998), (.050, .452, .637)), rough=.9, hide=trouser_area),
+    "ankle_boots": dict(slot="shoes", length=.166, wide=1.0, tall=.92, top=.112, bare=.088, rough=.45),
+    "suede_sneakers": dict(slot="shoes", length=.166, wide=1.0, tall=1.0, top=.112, bare=.088, rough=.7),
+    "puffer_jacket": dict(slot="top", unseen=.06, y0=.535, sy=.485, s=.64, sx=.62, x=-.012, gap=.012, over=OUTSIDE, fine=1, bare=.57,
+                          reach=(.190, .128, .499, .376), sleeves=.95, rough=.66, flatten=.85, tint=(46, 78, 158), under_hair=True, hide=jacket_area),
+    "trench_coat": dict(slot="top", unseen=.14, y0=.300, sy=.655, s=.84, sx=.80, x=-.018, gap=.007, over=OUTSIDE, fine=3,
+                        reach=(.185, .122, .499, .376), sleeves=.85, rough=.8, flatten=.75, tint=(168, 148, 116), tight=True, under_hair=True, skirt=.50, flare=.05, sit=.54,
+                        hide=lambda v: (v[:, 1] > .325) & (v[:, 1] < .70) & (abs(v[:, 2]) < .17) | jacket_area(v)),
+    "turtleneck": dict(slot="top", unseen=.10, cut=.418, y0=.545, sy=.755, s=.86, sx=.86, x=-.012, gap=.005, over=OUTSIDE, fine=2, bare=.575,
+                       reach=(.150, .118, .415, .376), sleeves=.80, rough=.85, under_hair=True, hide=pullover_area),
+    "leather_trousers": dict(slot="bottom", sit=.52, unseen=.04, y0=.045, sy=.6, s=.60, sx=.64, x=-.006, gap=.004, legs=.455, fine=2,
+                             ymap=((0, .70, .998), (.045, .452, .637)), rough=.42, hide=trouser_area),
     "straight_jeans": dict(slot="bottom", sit=.52, unseen=.04, y0=.045, sy=.6, s=.62, sx=.66, x=-.006, gap=.004, legs=.455, fine=2,
                            ymap=((0, .70, .998), (.045, .452, .637)), rough=.8, hide=trouser_area)}
 
@@ -68,7 +80,7 @@ HIS_Z = ((0, .080, .108, .252, .392, .49), (0, .096, .119, .247, .384, .49))
 low_waist = lambda v: (v[:, 1] > .068) & (v[:, 1] < .562) & (abs(v[:, 2]) < .17)
 WAIST = ((0, .42, .575, 1), (0, .42, .527, 1))
 closed_top = lambda v: jacket_area(v) | (v[:, 1] > .60) & (v[:, 1] < .823) & (abs(v[:, 2]) < .17)  # his T-shirt reaches the neck
-MALE = {"varsity_jacket": dict(hide=closed_top), "oxford_shirt": dict(hide=closed_top), "joggers": dict(lift=WAIST, hide=low_waist), "straight_jeans": dict(lift=WAIST, hide=low_waist), "wide_trousers": dict(lift=WAIST, hide=low_waist), "cargo_trousers": dict(lift=WAIST, hide=low_waist),
+MALE = {"varsity_jacket": dict(hide=closed_top), "puffer_jacket": dict(hide=closed_top), "turtleneck": dict(hide=closed_top), "leather_trousers": dict(lift=WAIST, hide=low_waist), "oxford_shirt": dict(hide=closed_top), "joggers": dict(lift=WAIST, hide=low_waist), "straight_jeans": dict(lift=WAIST, hide=low_waist), "wide_trousers": dict(lift=WAIST, hide=low_waist), "cargo_trousers": dict(lift=WAIST, hide=low_waist),
         "biker_jacket": dict(panel_top=(.015, .025), fine=1),
         "hoodie": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1))), "knit_sweater": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1)))}
 
@@ -148,7 +160,7 @@ def add_back_panel(q, top=(.055, .075)):
     q["v"], q["n"] = np.vstack([v, pv]), np.vstack([q["n"], n])
     q["uv"] = np.vstack([q["uv"], np.column_stack([cu + c[:, 1], cv - c[:, 0]])])
     q["f"] = np.vstack([f, remap[faces]])
-    print("  back panel:", len(faces), "triangles")
+    print("  back panel:", len(faces), "triangles"); return len(v), len(q["v"])
 
 def centreline(v, along, at, step=.02):
     """Middle of the cloth or limb in the two other directions, along one axis."""
@@ -178,7 +190,7 @@ def onto_limbs(q, r, body):
 def hang(q, W_names, G, top):
     """Below the hips a skirt is shared by both thighs, without a seam between them."""
     y, z = q["v"][:, 1], q["v"][:, 2]; t = np.clip((top - y) / .10, 0, 1); t = t * t * (3 - 2 * t)
-    left = 1 / (1 + np.exp(-z / .022)); hips, one, two = W_names; S = np.zeros_like(G); k = .92 * t
+    front = q["v"][:, 0] > 0; left = 1 / (1 + np.exp(-z / np.where(front, .014, .022))); hips, one, two = W_names; S = np.zeros_like(G); k = np.where(front, 1, .92) * t  # the open front goes with its own leg
     S[:, one] = k * left; S[:, two] = k * (1 - left); S[:, hips] = 1 - k
     return G * (1 - t)[:, None] + S * t[:, None]
 
@@ -232,7 +244,7 @@ def push_faces(q, solid, gap, above, rounds=6):
     at = np.array([[1/3, 1/3, 1/3], [.5, .5, 0], [0, .5, .5], [.5, 0, .5], [.6, .2, .2], [.2, .6, .2], [.2, .2, .6]])
     for k in range(rounds):
         w, inv, f = welded(q); p = np.einsum("bk,tkx->tbx", at, w[f]).reshape(-1, 3); c, dist, t = nearest(solid, p); n = solid.face_normals[t]
-        d = np.einsum("ij,ij->i", p - c, n); need = np.where((d < gap) & (dist < .014) & ~edge[t] & (p[:, 1] > above), gap - d, 0); push = np.zeros((len(w), 3)); most = np.zeros(len(w))
+        d = np.einsum("ij,ij->i", p - c, n); need = np.where((d < gap) & (dist < .014) & ~edge[t] & (p[:, 1] > above) & (np.abs(p[:, 2]) < .30), gap - d, 0); push = np.zeros((len(w), 3)); most = np.zeros(len(w))
         if (need > .001).sum() < 3: break
         for i in range(3):
             v = np.repeat(f[:, i], len(at)); order = np.argsort(need); v, a, b = v[order], need[order], n[order]; on = a > most[v]; most[v[on]] = a[on]; push[v[on]] = a[on, None] * b[on]
@@ -310,11 +322,30 @@ def calm_collar(q, above, reach=.009):
         d = np.column_stack([np.bincount(e[:, 0], w[e[:, 1], c], len(w)) for c in range(3)]) / np.maximum(deg, 1)[:, None] - w; far = np.linalg.norm(d, axis=1)
         on = (deg > 0) & (far > reach) & ((w[:, 1] > above) & (np.abs(w[:, 2]) < .10) | (np.abs(w[:, 2]) > .33)); w[on] += (d * (1 - reach / np.maximum(far, 1e-9))[:, None])[on]; q["v"] = w[inv]
 
+def round_cuffs(q, body, cuff, reach=.030):
+    """No corner of a cuff stands further from the arm than its neighbours do."""
+    v = q["v"]; arm = body["v"][np.abs(np.abs(body["v"][:, 2]) - cuff) < .02]
+    for s in (1, -1):
+        mid = arm[arm[:, 2] * s > 0][:, :2]; mid = (mid.min(0) + mid.max(0)) / 2; on = np.flatnonzero(v[:, 2] * s > cuff - reach); d = v[on][:, :2] - mid; r = np.linalg.norm(d, axis=1); most = np.percentile(r, 60) * 1.03
+        v[on, :2] = mid + d * np.minimum(1, most / np.maximum(r, 1e-9))[:, None]; far = v[:, 2] * s > cuff + .004; v[far, 2] = s * (cuff + .004)
+
+def drop_scraps(q, below, least=10):
+    """Loose bits of lining hanging out under a hem."""
+    w, inv, _ = welded(q); m = trimesh.Trimesh(w, inv[q["f"]], process=False); keep = np.ones(len(q["f"]), bool)
+    for part in trimesh.graph.connected_components(m.face_adjacency, nodes=np.arange(len(q["f"]))):
+        if len(part) < least and m.triangles_center[part, 1].mean() < below: keep[part] = False
+    print("  scraps removed:", int((~keep).sum())); q["f"] = q["f"][keep]
+
 def smooth_normals(q):
     """One normal per point, also across texture seams, so cuffs do not look blocky."""
     w, inv, f = welded(q); a = np.cross(w[f[:, 1]] - w[f[:, 0]], w[f[:, 2]] - w[f[:, 0]]); n = np.zeros_like(w)
     for k in range(3): np.add.at(n, f[:, k], a)
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12; q["n"] = n[inv]
+
+def join_panel(q, lo, hi):
+    """The rim beside the back panel takes the panel's direction, or it glitters."""
+    a = trimesh.Trimesh(q["v"], q["f"], process=False); mine = ((q["f"] >= lo) & (q["f"] < hi)).all(1); f = q["f"][mine]; on = np.unique(f); n = np.zeros_like(q["v"]); np.add.at(n, f.ravel(), np.repeat(a.face_normals[mine], 3, 0)); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
+    d, i = cKDTree(q["v"][on]).query(q["v"]); w = np.clip(1.6 - d / .008, 0, 1)[:, None]; m = q["n"] * (1 - w) + n[on][i] * w; q["n"] = m / (np.linalg.norm(m, axis=1, keepdims=True) + 1e-9)
 
 def pad(img, uv, f):
     """Spread colour past the edge of every texture island, or seams show dark lines."""
@@ -341,7 +372,7 @@ def flatten(img, amount, tint=None):
     k = (np.maximum(lum, 1) / mid.mean()) ** amount
     a[on] = np.clip(mid * k[on][:, None], 0, 255); return Image.fromarray(a.astype(np.uint8))
 
-def weights(q, body, faces, joints, skirt=None, h=lambda y: y):
+def weights(q, body, faces, joints, skirt=None, h=lambda y: y, sleeves=False):
     mesh = trimesh.Trimesh(body["v"], body["f"][faces], process=False)
     W = np.zeros((len(body["v"]), joints)); np.add.at(W, (np.arange(len(W))[:, None], body["j"]), body["w"])
     p, _, t = trimesh.proximity.closest_point(mesh, q["v"])
@@ -351,6 +382,14 @@ def weights(q, body, faces, joints, skirt=None, h=lambda y: y):
     leg = q["v"][:, 1:2] < h(.44)  # never blend one trouser leg into the other
     w = np.exp(-(dist / .02) ** 2) * np.where(leg, same, True)
     for _ in range(3): G = (w[..., None] * G[idx]).sum(1) / w.sum(1, keepdims=True)
+    if sleeves:  # a sleeve bends in whole rings; the hand never pulls at the cuff
+        names = [body["g"].j["nodes"][n].get("name", "") for n in body["g"].j["skins"][0]["joints"]]; v = q["v"]; z = np.abs(v[:, 2])
+        for S in ("Left", "Right"):
+            fore = names.index(f"mixamorig:{S}ForeArm"); hand = [i for i, n in enumerate(names) if n.startswith(f"mixamorig:{S}Hand")]; G[:, fore] += G[:, hand].sum(1); G[:, hand] = 0
+        arm = (z > .10) & (v[:, 1] > h(.70)); H = G.copy()
+        for i in np.flatnonzero(arm):
+            near = arm & (np.sign(v[:, 2]) == np.sign(v[i, 2])); w = near * np.exp(-((z - z[i]) / .014) ** 2); H[i] = w @ G / w.sum()
+        t = np.clip((z - .125) / .04, 0, 1)[:, None] * arm[:, None]; G = G * (1 - t) + H * t
     if skirt:
         g = body["g"]; names = [g.j["nodes"][n].get("name", "") for n in g.j["skins"][0]["joints"]]
         at = lambda y, z: int(W[np.argmin(np.linalg.norm((body["v"] - [0, y, z])[:, 1:], axis=1))].argmax())
@@ -430,14 +469,41 @@ def save(q, body, path):
     head = json.dumps(j, separators=(",", ":")).encode(); head += b" " * (-len(head) % 4); body_ = b"".join(blobs)
     path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(head) + len(body_)) + struct.pack("<I4s", len(head), b"JSON") + head + struct.pack("<I4s", len(body_), b"BIN\0") + body_)
 
+def shoes(name, r, q, body, who):
+    """One generated shoe becomes a pair on the character's own feet."""
+    v, col = body["v"], sample(body["base"], body["uv"]); W = np.zeros((len(v), len(body["g"].j["skins"][0]["joints"]))); np.add.at(W, (np.arange(len(v))[:, None], body["j"]), body["w"])
+    drop_unseen(q, .06); a = q["v"].copy(); long = int(np.ptp(a[:, 2]) > np.ptp(a[:, 0])) * 2; end = lambda s: a[a[:, long] * s > .8 * np.abs(a[:, long]).max(), 1].max()
+    sign = 1 if end(1) < end(-1) else -1; ahead = a[:, long] * sign; side = a[:, 2 - long] * (sign if long == 0 else -sign)  # ahead, up, right of the wearer: no mirroring
+    ahead -= (ahead.min() + ahead.max()) / 2; side -= (side.min() + side.max()) / 2; k = r["length"] / np.ptp(ahead); parts = []
+    for right in (True, False):
+        s = 1 if right else -1; foot = v[(v[:, 1] < .035) & (v[:, 2] * s > 0)]; toe = foot[foot[:, 0] > np.percentile(foot[:, 0], 85)]; heel = foot[foot[:, 0] < np.percentile(foot[:, 0], 15)]
+        d = (toe.mean(0) - heel.mean(0))[[0, 2]]; d /= np.linalg.norm(d); mid = (foot.min(0) + foot.max(0))[[0, 2]] / 2; x, z = ahead * k, side * k * r["wide"] * (1 if right else -1)
+        p = np.column_stack([mid[0] + x * d[0] - z * d[1], a[:, 1] * k * r["tall"], mid[1] + x * d[1] + z * d[0]]); p[:, 0] += r.get("x", 0); keep = p[:, 1] < r["top"]
+        m = np.column_stack([q["n"][:, long] * sign, q["n"][:, 1], q["n"][:, 2 - long] * (sign if long == 0 else -sign) * (1 if right else -1)]); n = np.column_stack([m[:, 0] * d[0] - m[:, 2] * d[1], m[:, 1], m[:, 0] * d[1] + m[:, 2] * d[0]])
+        parts.append((p, n, q["uv"], q["f"][keep[q["f"]].all(1)] if right else q["f"][keep[q["f"]].all(1)][:, ::-1]))
+    n0 = len(a); q["v"] = np.vstack([parts[0][0], parts[1][0]]); q["n"] = np.vstack([parts[0][1], parts[1][1]]); q["uv"] = np.vstack([q["uv"], q["uv"]]); q["f"] = np.vstack([parts[0][3], parts[1][3] + n0]); used, at = np.unique(q["f"], return_inverse=True)
+    q["f"] = at.reshape(-1, 3); q["v"], q["n"], q["uv"] = q["v"][used], q["n"][used], q["uv"][used]
+    # Foot and toe bend it; the shaft goes with the shin.
+    names = [body["g"].j["nodes"][i]["name"] for i in body["g"].j["skins"][0]["joints"]]; J = np.linalg.inv(body["g"].acc(body["g"].j["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1))[:, :3, 3]; G = np.zeros((len(q["v"]), len(names))); ease = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+    for S, s in (("Right", 1), ("Left", -1)):
+        leg, foot, toe = (names.index(f"mixamorig:{S}{b}") for b in ("Leg", "Foot", "ToeBase")); on = q["v"][:, 2] * s > 0; up = ease((q["v"][:, 1] - J[foot, 1] + .012) / .035); fore = ease((q["v"][:, 0] - J[toe, 0] + .012) / .024) * (1 - up)
+        G[on, leg] = up[on]; G[on, toe] = fore[on]; G[on, foot] = (1 - up - fore)[on]
+    j = np.argsort(-G, 1)[:, :4]; q["j"], q["w"] = j, np.take_along_axis(G, j, 1); lum = col.mean(1); tri = v[body["f"]]
+    ankle = sum(W[:, names.index(f"mixamorig:{S}{b}")] for S in ("Left", "Right") for b in ("Leg", "Foot", "ToeBase", "Toe_End"))
+    return (tri[..., 1] < r["bare"]).all(1) & (ankle[body["f"]] > .5).all(1) & (((lum[body["f"]] > 72).sum(1) >= 2) | (tri[..., 1].mean(1) < .036))
+
 def main(name, source, who="female"):
     him = who == "male"; r = RECIPES[name] | (MALE.get(name, {}) if him else {}); h = (lambda y: float(np.interp(y, *HIS_Y))) if him else (lambda y: y)
     body = load(AVATARS / f"{who}-avatar-mobile.glb"); q = load(source); whole = q["uv"], q["f"]; print(name)
-    if r.get("back_panel"): add_back_panel(q, r.get("panel_top", (.055, .075)))
+    if r["slot"] == "shoes":
+        hide = shoes(name, r, q, body, who); q["base"] = pad(q["base"], *whole); return finish(name, r, q, body, who, hide)
+    panel = add_back_panel(q, r.get("panel_top", (.055, .075))) if r.get("back_panel") else None
     if "smooth" in r:  # knit relief stays in the normal map; folded geometry does not survive fitting
         w, inv = np.unique(q["v"].round(5), axis=0, return_inverse=True); m = trimesh.Trimesh(w, inv.ravel()[q["f"]], process=False)
         trimesh.smoothing.filter_taubin(m, lamb=.5, nu=.51, iterations=r["smooth"]); q["v"] = np.asarray(m.vertices)[inv.ravel()]
         q["n"] = np.asarray(m.vertex_normals)[inv.ravel()]
+    if "cut" in r:  # a generated hand or anything else past the cuff
+        q["f"] = q["f"][(np.abs(q["v"][q["f"]][..., 2]) < r["cut"]).all(1)]
     if "unseen" in r: drop_unseen(q, r["unseen"])  # less between the legs, where little is seen but all is needed
     her = load(AVATARS / "female-avatar-mobile.glb") if him else body
     place(q, r); onto_limbs(q, r, her)
@@ -459,7 +525,7 @@ def main(name, source, who="female"):
     for under in r.get("over", []):
         u = load(OUT / f"{who}_{under}.glb"); lift = trimesh.Trimesh(u["v"], u["f"], process=False); lift.vertices = lift.vertices + lift.vertex_normals * .012
         lift = trimesh.Trimesh(lift.vertices, u["f"], process=True); layers.append(lift)
-    free = h(r["skirt"] - .08) if "skirt" in r else None
+    free = h(r["skirt"] - .08) if "skirt" in r and "tight" not in r else None
     def push():
         push_out(q, solid, r["gap"], 25, free, find)
         for lift in layers: push_out(q, lift, .002, 25, free, find)
@@ -468,22 +534,31 @@ def main(name, source, who="female"):
     for _ in range(2): push()  # one layer at a time: inside the trousers can still be outside the body
     if fine: ease_folds(q, push, fine)
     if "unseen" in r and r["slot"] == "top": calm_collar(q, h(.68))
+    if fine and "reach" in r: round_cuffs(q, body, .3685 if him else .376)
+    if fine: drop_scraps(q, h(r["y0"] + .06)) if r["slot"] == "top" else drop_scraps(q, 1, 25)
+    if "inner" in r:  # the modelled-in T-shirt must not come through the chest of the jacket
+        lum = sample(q["base"], q["uv"]).mean(1)[q["f"]].min(1); c = q["v"][q["f"]].mean(1); q["f"] = q["f"][~((lum > r["inner"]) & (np.abs(c[:, 2]) > .040) & (c[:, 1] < h(.775)))]
     if "unseen" in r: push_faces(q, solid, .003, h(.785))
     if r.get("under_hair") and not him: tuck_under(q, trimesh.Trimesh(v, body["f"][hair[body["f"]].all(1)], process=False), top=.875 if "unseen" in r else .835)
     if "flatten" in r: q["base"] = flatten(q["base"], r["flatten"], r.get("tint"))
     m = trimesh.Trimesh(q["v"], q["f"], process=False); fixed = m.vertex_normals
     flip = np.einsum("ij,ij->i", fixed, q["n"]) < 0; q["n"] = np.where(flip[:, None], q["n"], fixed)
     if fine: smooth_normals(q)
+    if fine and panel: join_panel(q, *panel)
     q["base"] = pad(q["base"], *whole)
-    weights(q, body, faces, len(body["g"].j["skins"][0]["joints"]), h(r["skirt"]) if "skirt" in r else None, h)
-    if "sit" in r: seated(q, body, h(r["sit"]), h(.30) if r["slot"] == "bottom" else -1)
+    weights(q, body, faces, len(body["g"].j["skins"][0]["joints"]), h(r["skirt"]) if "skirt" in r else None, h, bool(fine) and r["slot"] == "top")
+    if "sit" in r: seated(q, body, h(r["sit"]), h(.30) if r["slot"] == "bottom" else -1, .008 if r["slot"] == "bottom" else .020)
     hide = (covered(body, q) | r["hide"](from_him(v) if him else v)[body["f"]].all(1)) & faces
     if "unseen" in r and r["slot"] == "top":  # nothing of her or his own shirt through a buttonhole
         m = trimesh.Trimesh(v.round(5), body["f"], process=False); m.merge_vertices(merge_tex=True, merge_norm=True); adj = m.face_adjacency; low = (v[body["f"]][..., 1] < h(.79)).all(1)
         for _ in range(4): hide |= low & faces & (np.bincount(adj.ravel(), np.repeat(0, 2 * len(adj)) + hide[adj[:, ::-1].ravel()], len(hide)) >= 2)
     if "bare" in r: hide &= (v[body["f"]][..., 1] > h(r["bare"])).all(1)  # seen from below when sitting
-    hide &= (np.abs(v[body["f"]][..., 2]) < (.384 if him else .392)).all(1)  # hands are always bare
+    hide &= (np.abs(v[body["f"]][..., 2]) < (.366 if him else .374)).all(1)  # hands are always bare
     if inside: hide |= ~faces & (v[body["f"]][..., 1] < inside).all(1)
+    finish(name, r, q, body, who, hide)
+
+def finish(name, r, q, body, who, hide):
+    """Write the garment and the mask of the body it covers."""
     rm = np.asarray(q["rm"]).copy(); lo = int(255 * r.get("rough", .7)); rm[..., 1] = np.maximum(rm[..., 1], lo); q["rm"] = Image.fromarray(rm)
     OUT.mkdir(parents=True, exist_ok=True); save(q, body, OUT / f"{who}_{name}.glb")
     # The game drops a body triangle when its centre falls on a white pixel here.
@@ -492,7 +567,9 @@ def main(name, source, who="female"):
     for t in (body["uv"] % 1)[body["f"][hide]] * 2048: d.polygon([tuple(x) for x in t], fill=255)
     # Slivers can spill onto a neighbouring island: settle every centre pixel.
     c = ((body["uv"] % 1)[body["f"]].mean(1) * 2048).astype(int).clip(0, 2047); px = np.asarray(mask).copy()
-    px[c[hide][:, 1], c[hide][:, 0]] = 255; px[c[~hide][:, 1], c[~hide][:, 0]] = 0; mask = Image.fromarray(px)
+    for dy in (-1, 0, 1):  # the game's packed coordinates can land one pixel beside
+        for dx in (-1, 0, 1): px[(c[hide][:, 1] + dy).clip(0, 2047), (c[hide][:, 0] + dx).clip(0, 2047)] = 255
+    px[c[~hide][:, 1], c[~hide][:, 0]] = 0; mask = Image.fromarray(px)
     got = px[c[:, 1], c[:, 0]] > 0; print("  mask mismatches", int((got != hide).sum()))
     mask.save(OUT / f"{who}_{name}_mask.png")
     print("  triangles", len(q["f"]), "body faces hidden", int(hide.sum()))

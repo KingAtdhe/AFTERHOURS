@@ -104,7 +104,7 @@ Standard geometry, 2K masters, baked low poly at 1024. The arcade picture is dra
 | crossbody_bag | `01a29deb-5608-79b7-94f2-498951b9c3c4` | `01a29df4-5eea-795e-a0ea-1e7be921c169` |
 | watch (rejected: dial lay on top of the strap loop) | `01a29dff-0c22-7aac-8856-2d2b7125ef7e` | `01a29e0c-9dd3-7e80-bc1f-7c720628b99d` |
 
-`python tools/fit_garment.py <name> <decoded.glb> female|male`. Recipes are written once, in the woman's space. For the man the placed garment is carried over by matching joints (`HIS_Y`, `HIS_Z`), widened over chest and arms and pushed off his own body; `MALE` holds the few keys that differ. Fit `wide_trousers` and `cargo_trousers` first: tops are fitted over them. New steps: `unseen` drops the lining by how much open space lies in front of it, `fine` relaxes folds and smooths shading across texture seams (this removed the specks in the sweater and the blocky hoodie cuffs), `sit` stores a seated shape as a blend shape that lies on the legs. `local_avatar.gd` blends it in while sitting, for all trousers and the long coat.
+`python tools/fit_garment.py <name> <decoded.glb> female|male`. Recipes are written once, in the woman's space. For the man the placed garment is carried over by matching joints (`HIS_Y`, `HIS_Z`), widened over chest and arms and pushed off his own body; `MALE` holds the few keys that differ. Fit `wide_trousers`, `cargo_trousers` and `leather_trousers` first: tops are fitted over them. New steps: `unseen` drops the lining by how much open space lies in front of it, `fine` relaxes folds and smooths shading across texture seams (this removed the specks in the sweater and the blocky hoodie cuffs), `sit` stores a seated shape as a blend shape that lies on the legs. `local_avatar.gd` blends it in while sitting, for all trousers and the long coat.
 
 Colours: `ITEMS[id].cloth` is the colour a garment was made in and `colors` its other colourways. `client/actor/cloth.gdshader` exchanges them at draw time on the same mesh and texture and leaves other hues (cream sleeves, buttons, stitching) alone within `keep`. The choice is saved per garment id in `profile.dyes`; the key `hair` tints the Studio characters' hair inside the area painted by `tools/hair_mask.py` (`client/assets/avatars/*-hair.png`). The man's sideburns, beard and the inside of his forelock keep their natural colour.
 
@@ -117,3 +117,20 @@ Colours: `ITEMS[id].cloth` is the colour a garment was made in and `colors` its 
 `python tools/optimise_assets.py` runs after every new model, then import again; `tests/check.sh` runs it with `--check`. GLBs name the picture files beside them instead of carrying a copy, both fits of a garment share one set of pictures, everything seen in 3D is ETC2 on phones, relief and metal/roughness are 512 (relief 1024 on the Studio characters), colour stays full size.
 
 Measured on 22 Dec 2026 with `godot --headless --path client --export-pack Android out.zip`: 256.7 MB of game data before, 134.2 MB after; compressed as in an APK 223.7 MB before, 88.5 MB after. Texture memory in Downtown (desktop driver, S3TC instead of ETC2, same sizes) 382 MB before, 104 MB after. The APK adds the engine for two processor types on top of this.
+
+## Batch 07: second wardrobe set
+
+| Item | Master | Low-poly model ID |
+|---|---|---|
+| ankle_boots | `01a29e9f-1afe-7e9c-ab57-d7293fed8a15` | `01a29ea0-c77c-7415-ba53-5c0fb8af8392` |
+| puffer_jacket | `01a29e9f-34e6-7cbd-a2d7-2573b9b15eb6` | `01a29ea0-920f-77e6-9626-6d8adc078843` |
+| turtleneck | `01a29ea9-064c-7b4b-a457-6ded70479433` | `01a29eab-69a9-7d86-b506-f55877c04a79` |
+| leather_trousers | `01a29ea9-bc01-7b34-a240-dcf70e27f30f` | `01a29eb1-9019-7b26-bf9d-4fd6b2bcb31b` |
+| suede_sneakers | `01a29eac-b11b-7693-b4d6-a6e6e223ff0b` | `01a29eb1-87f9-773f-ab96-bc643d626513` |
+| trench_coat | `01a29eb6-c94a-73fb-b65e-321550733c41` | `01a29eb9-b968-7d67-b1ab-99ab0220e1f2` |
+| bucket_hat | `01a29eb6-615a-72ea-afcf-76b30b376fd5` | `01a29eb8-c1f6-7540-9abb-eb75b9e35185` |
+| shield_sunglasses | `01a29ebb-0be6-7941-b9e3-972fdfcf6e75` | `01a29ebc-bc7f-73c5-ad12-91871f9e76ac` |
+
+Shoes are a third clothing slot. One generated shoe becomes a pair on the character's own feet; the mask leaves out the modelled-in trainers, and a boot shaft is left out under separate trousers. All sleeves now end at the wrist, so a watch sits just outside them. `closed` tops leave a necklace off. The strap of the crossbody bag is skinned like the trunk.
+
+Street 01 was reduced from 51,716 to 20,141 triangles with `tools/lighten_street.py`; the full model is `client/actor/street.glb` at commit `62224af`.

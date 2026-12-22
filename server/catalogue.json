@@ -222,6 +222,10 @@
         "price": 40,
         "slot": "head"
       },
+      "bucket_hat": {
+        "price": 55,
+        "slot": "head"
+      },
       "cap": {
         "price": 50,
         "slot": "head"
@@ -240,6 +244,10 @@
       },
       "round_glasses": {
         "price": 45,
+        "slot": "eyes"
+      },
+      "shield_sunglasses": {
+        "price": 120,
         "slot": "eyes"
       },
       "sunglasses": {
@@ -555,6 +563,19 @@
       }
     },
     "garments": {
+      "ankle_boots": {
+        "colors": [
+          "Chestnut",
+          "Sand",
+          "Oxblood"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 220,
+        "slot": "shoes"
+      },
       "biker_jacket": {
         "colors": [
           "Oxblood",
@@ -650,6 +671,19 @@
         "price": 160,
         "slot": "top"
       },
+      "leather_trousers": {
+        "colors": [
+          "Chocolate",
+          "Burgundy",
+          "Forest"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 280,
+        "slot": "bottom"
+      },
       "long_coat": {
         "colors": [
           "Camel",
@@ -677,6 +711,20 @@
         "price": 110,
         "slot": "top"
       },
+      "puffer_jacket": {
+        "colors": [
+          "Black",
+          "Olive",
+          "Silver",
+          "Tangerine"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 300,
+        "slot": "top"
+      },
       "straight_jeans": {
         "colors": [
           "Indigo",
@@ -689,6 +737,47 @@
         ],
         "price": 140,
         "slot": "bottom"
+      },
+      "suede_sneakers": {
+        "colors": [
+          "Navy",
+          "Forest",
+          "Charcoal",
+          "Mustard"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 160,
+        "slot": "shoes"
+      },
+      "trench_coat": {
+        "colors": [
+          "Black",
+          "Navy",
+          "Olive"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 460,
+        "slot": "top"
+      },
+      "turtleneck": {
+        "colors": [
+          "Black",
+          "Burgundy",
+          "Moss",
+          "Ice blue"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 130,
+        "slot": "top"
       },
       "varsity_jacket": {
         "colors": [
