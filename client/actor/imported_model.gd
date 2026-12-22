@@ -6,6 +6,11 @@ const PATHS := {
 	"female": "res://assets/avatars/female-avatar-mobile.glb",
 	"male": "res://assets/avatars/male-avatar-mobile.glb",
 }
+const PEOPLE := {
+	"female": "res://assets/people/female.glb",
+	"male": "res://assets/people/male.glb",
+}
+const Person := preload("res://actor/person.gd")
 const REQUIRED := ["idle", "walk", "run"]
 const ALIASES := {
 	"idle": ["idle", "standing_idle", "stand_idle", "idle_animation"],
@@ -36,13 +41,17 @@ var _role := ""
 var _asset_id := ""
 var _phone: BoneAttachment3D # only there while it is held
 var _factor := 1.0
+var _tall := 0.0 # height in model units when it is not measured
 
 ## Only fixed, packaged resource IDs are accepted; no path supplied by a profile
 ## or multiplayer peer is ever loaded. prepare_scene is separate for unit tests.
-func prepare(id: String) -> bool:
-	if not PATHS.has(id) or not ResourceLoader.exists(PATHS[id], "PackedScene"):
+## person: the skeleton for a person of one's own (person.gd) on the same clips.
+func prepare(id: String, person := false) -> bool:
+	var paths := PEOPLE if person else PATHS
+	if not paths.has(id) or not ResourceLoader.exists(paths[id], "PackedScene"):
 		return false
-	var scene := ResourceLoader.load(PATHS[id], "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+	var scene := ResourceLoader.load(paths[id], "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+	_tall = Person.TALL[id] if person else 0.0
 	_asset_id = id
 	return prepare_scene(scene)
 
@@ -77,6 +86,8 @@ func prepare_scene(scene: PackedScene) -> bool:
 	var box := boxes[0]
 	for i in range(1, boxes.size()):
 		box = box.merge(boxes[i])
+	if _tall > 0.0:
+		box = AABB(Vector3(-.1, 0.0, -.1), Vector3(.2, _tall, .2))
 	if not box.position.is_finite() or not box.size.is_finite() or box.size.y <= 0.001:
 		_discard()
 		return false

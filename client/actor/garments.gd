@@ -104,6 +104,13 @@ static func sanitize(value: Variant) -> Dictionary:
 				result[slot] = id
 	return result
 
+static func worn_ids(model: String, wanted: Dictionary) -> Array[String]:
+	var worn: Array[String] = []
+	for slot: String in EMPTY:
+		if wanted.get(slot,"") in choices(slot,model) and wanted.get(slot,"") != "":
+			worn.append(wanted[slot])
+	return worn
+
 ## Dresses the character and returns the garments that have a seated shape
 ## (blend shape 0), which local_avatar.gd blends in while sitting.
 static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -> Array:
@@ -112,18 +119,16 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 		if item.has_meta("garment"):
 			item.get_parent().remove_child(item)
 			item.free()
-		elif item.skin and not item.has_meta("strap"):
+		elif item.skin and not item.has_meta("strap") and item.get_meta("part","body") == "body":
 			body = item
 	if not body:
 		return []
-	if not body.has_meta("whole"):
-		body.set_meta("whole",body.mesh)
-	var worn: Array[String] = []
-	for slot: String in EMPTY:
-		if wanted.get(slot,"") in choices(slot,model) and wanted.get(slot,"") != "":
-			worn.append(wanted[slot])
-	body.material_override = _hair(model,body.get_meta("whole").surface_get_material(0),dyes.get("hair",""))
-	body.mesh = _uncovered(body.get_meta("whole"),model,worn)
+	var worn := worn_ids(model,wanted)
+	if not body.has_meta("part"): # a person of one's own is already undressed there by person.gd
+		if not body.has_meta("whole"):
+			body.set_meta("whole",body.mesh)
+		body.material_override = _hair(model,body.get_meta("whole").surface_get_material(0),dyes.get("hair",""))
+		body.mesh = _uncovered(body.get_meta("whole"),model,worn)
 	var drapes := []
 	for id in worn:
 		var scene := (load("res://assets/garments/%s_%s.glb"%[model,id]) as PackedScene).instantiate()

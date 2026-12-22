@@ -16,6 +16,7 @@ const MODEL_IDS := ["female", "male"]
 static var _imported_availability: Dictionary = {}
 var _imported: Node3D
 var _imported_id := ""
+var _imported_person := false
 
 class Joint:
 	var index: int
@@ -91,23 +92,25 @@ func imported_action_available(action: String) -> bool:
 
 ## Empty ID restores the original customizable avatar. Failure leaves the
 ## current actor valid and unchanged; there are no inert/missing asset modes.
-func set_imported_model(id: String) -> bool:
-	if id == _imported_id:
+func set_imported_model(id: String, person := false) -> bool:
+	if id == _imported_id and person == _imported_person:
 		return true
 	if id.is_empty():
 		if is_instance_valid(_imported):
 			_imported.free()
 		_imported = null
 		_imported_id = ""
+		_imported_person = false
 		if is_instance_valid(_rig):
 			_rig.show()
 		return true
 	if not MODEL_IDS.has(id):
 		return false
 	var candidate := ImportedModel.new()
-	if not candidate.prepare(id):
+	if not candidate.prepare(id, person):
 		candidate.free()
-		_imported_availability[id] = false
+		if not person:
+			_imported_availability[id] = false
 		return false
 	if is_instance_valid(_imported):
 		_imported.free()
@@ -115,6 +118,7 @@ func set_imported_model(id: String) -> bool:
 	add_child(candidate)
 	_imported = candidate
 	_imported_id = id
+	_imported_person = person
 	_imported_availability[id] = true
 	animate(0.0, "", 0.0)
 	return true

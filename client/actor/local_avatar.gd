@@ -17,7 +17,8 @@ func model_available(id: String) -> bool:
 func set_model(id: String) -> bool:
 	_drapes = []
 	_bag = null
-	if id != "street" and not set_imported_model(id):
+	var custom := Person.sanitize(person,id)
+	if id != "street" and not set_imported_model(id,not custom.is_empty()) and not set_imported_model(id):
 		return false
 	if id == "street":
 		set_imported_model("")
@@ -35,6 +36,9 @@ func footfall() -> Array:
 
 const Accessories = preload("res://actor/accessories.gd")
 const Garments = preload("res://actor/garments.gd")
+const Person = preload("res://actor/person.gd")
+## Face, skin, hair and shape of a person of one's own; {} is the Studio character.
+var person := {}
 var worn := Accessories.EMPTY.duplicate()
 var clothes := Garments.EMPTY.duplicate()
 
@@ -44,6 +48,13 @@ var dyes := {}
 var _drapes: Array = []
 var _lap := 0.0
 var _bag: Node3D
+
+## Call before set_model(), or at any time later.
+func set_person(value: Variant) -> void:
+	var id := get_model()
+	person = value.duplicate(true) if value is Dictionary else {}
+	if id in ["female","male"]:
+		set_model(id)
 
 func dress_studio(items: Dictionary, colors: Variant = null) -> void:
 	clothes = Garments.sanitize(items)
@@ -79,6 +90,9 @@ func _apply_worn() -> void:
 	# Before dressing: the garments must find the whole body, without strap or hat.
 	Accessories.clear(rig)
 	if id in ["female","male"]:
+		var custom := Person.sanitize(person,id) if _imported_person else {}
+		if not custom.is_empty():
+			Person.apply(_imported,id,custom,Garments.worn_ids(id,clothes))
 		_drapes = Garments.apply(_imported,id,clothes,dyes)
 	Accessories.apply(self,rig,id,worn)
 	_bag = null
