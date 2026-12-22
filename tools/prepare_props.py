@@ -23,9 +23,12 @@ PROPS = {
     "headphones": ("x", .185, None, .3), "backpack": ("z", .42, 0, .45),
     "coffee_machine": ("x", .66, .25, .34), "bar_counter": ("x", 4.1, 0, .4),
     "food_cart": ("z", 2.3, None, .45), "scooter": ("y", 1.85, None, .3),
-    "fountain": ("x", 3.1, 0, .75), "arcade_machine": ("z", 1.82, None, .35)}
+    "fountain": ("x", 3.1, 0, .75), "arcade_machine": ("z", 1.82, None, .35),
+    "sun_lounger": ("y", 2.0, 0, .55), "motor_boat": ("y", 5.2, None, .25),
+    "terrace_sofa": ("x", 1.9, None, .5), "back_bar": ("x", 3.0, None, .25),
+    "clothes_rail": ("x", 1.6, None, .5)}
 # Squeezed front to back to fit where it stands.
-DEPTH = {"bar_counter": .62}
+DEPTH = {"bar_counter": .62, "back_bar": .5, "clothes_rail": .7}
 # The crown is kept as modelled; only the bare trunk below this share of the
 # height is lengthened, so people and the camera fit underneath.
 TRUNK = {"palm": (.20, 4.6)}

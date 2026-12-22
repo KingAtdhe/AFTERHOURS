@@ -17,6 +17,7 @@ const SURFACES := {
 	"394664": ["plaster","8fa3bd"], "e7c4a4": ["plaster","f3e3d0"], "777486": ["plaster","b9b8c2"],
 	"a87859": ["wood","ffffff"], "a86a46": ["wood","f0d2b8"], "854d33": ["wood","c79a78"],
 	"c99060": ["wood","fff0e0"], "d29969": ["wood","ffffff"], "e5c290": ["sand","ffffff"],
+	"3a2b38": ["wood","6d4c5c"], "efe4d6": ["plaster","fbf2e6"], "d9cfc4": ["paving","efe8df"],
 	"e8bc83": ["sand","fff4e4"], "654f60": ["facade","ffffff"], "655259": ["plaster","8a8480"]}
 const SCALE := {"paving":Vector2(4.8,4.8),"brick":Vector2(1.9,1.0),"plaster":Vector2(3,3),
 	"wood":Vector2(1.6,2.4),"sand":Vector2(3.5,3.5),"facade":Vector2(12,12)}
@@ -28,6 +29,8 @@ const POOL := Vector2(1.33,.25)
 const BOWL := Vector2(.60,1.665)
 
 const DAY_SECONDS := 1200.0
+## Club lights and floor run at 120 beats a minute, like the dance challenge.
+const BEAT := .5
 var hour := 17.5
 var cycling := true
 var _tick := 0.0
@@ -41,6 +44,16 @@ var env := Environment.new()
 var _towers: ShaderMaterial
 var _batches := {}
 var _props := {}
+## Interiors are batched apart: a batch takes at most eight lamps, and lamps
+## inside only touch their own room and the characters (layer 1).
+const ROOMS := ["", "club", "cafe", "luma"]
+var _zone := ""
+## Where people can sit: "at" is the middle of the seat, "yaw" the way they face.
+var seats: Array[Dictionary] = []
+var water := MeshInstance3D.new()
+var _lamps: Array = []
+var _spinners: Array = []
+var _glass: StandardMaterial3D
 var _solid := StaticBody3D.new()
 var _rng := RandomNumberGenerator.new()
 
@@ -63,9 +76,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_club_phase = fmod(_club_phase+delta,TAU)
+	_club_phase = fmod(_club_phase+delta,64.0*BEAT)
+	var pulse := exp(-4.0*fposmod(_club_phase/BEAT,1.0))
 	for i in _club_lights.size():
-		_club_lights[i].light_energy = 1.9+.5*sin(_club_phase*2.0+i*PI)
+		_club_lights[i].light_energy = 1.5+1.1*pulse
+		_club_lights[i].light_color = Color.from_hsv(fposmod(_club_phase/(32.0*BEAT)+.33*i,1.0),.72,1.0)
+	for part: Array in _spinners:
+		(part[0] as Node3D).rotation = part[1]+part[2]*sin(_club_phase*TAU/(part[3]*BEAT)+part[4])
 	if not cycling:
 		return
 	_tick += delta
@@ -96,6 +113,12 @@ func set_hour(value: float) -> void:
 	fill.light_energy = .45 - .15 * night - .12 * daylight
 	_towers.set_shader_parameter("light",Color("d99a80").lerp(Color("e8ecf0"),daylight).lerp(Color("232a48"),night))
 	_towers.set_shader_parameter("haze",Color("d98c86").lerp(Color("b9d2e4"),daylight).lerp(Color("1c2140"),night))
+	var dark := clampf(night+.55*(1.0-daylight)*(1.0-night),0.0,1.0)
+	for lamp: Array in _lamps:
+		lamp[0].light_energy = lamp[1]*lerpf(lamp[2],1.0,dark)
+	if _glass:
+		_glass.albedo_color = Color("6f8596").lerp(Color("2a3044"),dark)
+		_glass.emission_energy_multiplier = dark*.9
 	_towers.set_shader_parameter("night",clampf(night+.55*(1.0-daylight)*(1.0-night),0.0,1.0))
 
 
@@ -122,7 +145,6 @@ func _atmosphere() -> void:
 	fill.light_energy = .45
 	fill.light_color = Color("ffdddf")
 	add_child(fill)
-	var water := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(280,280)
 	water.mesh = plane
@@ -134,6 +156,7 @@ func _atmosphere() -> void:
 
 
 func _piece(kind: String, p: Vector3, size: Vector3, tint: String, axes := Basis.IDENTITY) -> void:
+	kind += "#"+_zone
 	if not _batches.has(kind):
 		_batches[kind] = []
 	_batches[kind].append([Transform3D(axes * Basis.from_scale(size),p),Color(tint)])
@@ -151,7 +174,9 @@ func _surface(kind: String) -> ShaderMaterial:
 
 
 ## Modelled props (assets/props). Copies share one mesh and one draw call.
-func _prop(asset: String, p: Vector3, yaw := 0.0, size := 1.0) -> void:
+## tint recolours a copy of the material, so give it to few kinds only.
+func _prop(asset: String, p: Vector3, yaw := 0.0, size := 1.0, tint := "") -> void:
+	asset += "#"+_zone+"#"+tint
 	if not _props.has(asset):
 		_props[asset] = []
 	_props[asset].append(Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3.ONE*size),p))
@@ -189,7 +214,8 @@ func _fountain(p: Vector3) -> void:
 
 func _submit_props() -> void:
 	for asset: String in _props:
-		var scene := (load("res://assets/props/%s.glb"%asset) as PackedScene).instantiate()
+		var parts := asset.split("#")
+		var scene := (load("res://assets/props/%s.glb"%parts[0]) as PackedScene).instantiate()
 		var source := scene.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
@@ -199,35 +225,112 @@ func _submit_props() -> void:
 			batch.set_instance_transform(i,_props[asset][i])
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = batch
+		node.layers = _layer(parts[1])
+		if parts[2]:
+			var paint := source.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+			paint.albedo_color = Color(parts[2])
+			node.material_override = paint
 		add_child(node)
 		scene.free()
 	_props.clear()
 
 
+func _layer(zone: String) -> int:
+	return 2 << maxi(ROOMS.find(zone),0)
+
+
+## An omni light that belongs to the current zone. By day it keeps a share of its strength.
+func _lamp(p: Vector3, color: String, energy: float, reach: float, by_day := 1.0) -> OmniLight3D:
+	var light := OmniLight3D.new()
+	light.position = p
+	light.light_color = Color(color)
+	light.light_energy = energy
+	light.omni_range = reach
+	light.shadow_enabled = false
+	light.light_cull_mask = 1 | _layer(_zone)
+	add_child(light)
+	_lamps.append([light,energy,by_day])
+	return light
+
+
+## One place to sit. The avatar's feet land in front of it.
+func _seat(at: Vector3, yaw: float, title: String) -> void:
+	seats.append({"at":at,"yaw":yaw,"title":title})
+
+
+## Where to put a seated avatar: the sitting clip rests on a cushion .409 m high.
+func seat_pose(index: int) -> Transform3D:
+	var seat := seats[index]
+	return Transform3D(Basis(Vector3.UP,seat.yaw),seat.at-Vector3.UP*.409)
+
+
+## Where someone stands before sitting down and after getting up.
+func seat_exit(index: int) -> Vector3:
+	var seat := seats[index]
+	var p: Vector3 = seat.at+Basis(Vector3.UP,seat.yaw)*Vector3(0,0,-.82)
+	return Vector3(p.x,0,p.z)
+
+
+## Points where residents like to spend time; "sit" uses a seat index.
+func hangouts() -> Array:
+	var side := func(x: float, z: float, yaw: float, act: String, tag: String) -> Dictionary:
+		return {"at":Vector3(x,0,z),"yaw":yaw,"act":act,"tag":tag}
+	var result := [
+		side.call(-2.6,-.6,-1.2,"idle","plaza"),side.call(2.5,-3.7,.9,"idle","plaza"),side.call(-11.6,8.2,PI*.8,"idle","pier"),
+		side.call(-12.4,3.6,1.57,"idle","pier"),side.call(9.0,3.1,-1.57,"idle","plaza"),side.call(3.0,9.2,.4,"idle","plaza"),
+		side.call(-10.6,-14.1,.1,"idle","cafe"),side.call(-8.7,-14.1,0.0,"idle","cafe"),
+		side.call(8.2,-14.4,0.0,"idle","luma"),side.call(10.4,-12.9,-1.57,"idle","luma"),
+		side.call(-.5,-16.7,PI,"dance","club"),side.call(1.3,-17.3,2.6,"dance","club"),side.call(.3,-18.5,-2.8,"dance","club"),side.call(1.7,-19.0,2.2,"dance","club")]
+	return result+_seat_hangouts()
+
+
+func _seat_hangouts() -> Array:
+	var result := []
+	for i in seats.size():
+		result.append({"at":seat_exit(i),"yaw":seats[i].yaw,"act":"sit","tag":seats[i].title,"seat":i})
+	return result
+
+
 func _submit() -> void:
 	_submit_props()
-	for key: String in _batches:
+	for entry: String in _batches:
+		var key := entry.get_slice("#",0)
 		var mesh: PrimitiveMesh
 		if key == "leaf":
 			mesh = SphereMesh.new()
 			mesh.radial_segments = 8
 			mesh.rings = 4
-		elif key.begins_with("round"):
+		elif key == "cone" or key.begins_with("round"):
 			mesh = CylinderMesh.new()
 			mesh.height = 1.
 			mesh.radial_segments = 12
 			mesh.rings = 0
 		else:
 			mesh = BoxMesh.new()
-		var kind := key.trim_prefix("box:")
+		var kind := key.trim_prefix("box:").trim_prefix("round:")
+		var distant := key.ends_with("far") or key.ends_with("lit")
 		if key == "boxfar":
 			_towers = ShaderMaterial.new()
 			_towers.shader = preload("res://world/facade.gdshader")
 			_towers.set_shader_parameter("surface",load("res://assets/surfaces/facade.jpg"))
 			mesh.material = _towers
+		elif key == "glass":
+			if not _glass:
+				_glass = StandardMaterial3D.new()
+				_glass.roughness = .12
+				_glass.metallic = .35
+				_glass.emission_enabled = true
+				_glass.emission = Color("ffc27a")
+			mesh.material = _glass
+		elif key == "clear":
+			var pane := StandardMaterial3D.new()
+			pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			pane.albedo_color = Color(.70,.86,.92,.16)
+			pane.roughness = .08
+			mesh.material = pane
+			distant = true
 		elif kind in SCALE:
 			mesh.material = _surface(kind)
-		var distant := key.ends_with("far") or key.ends_with("lit")
 		if not mesh.material:
 			var mat := StandardMaterial3D.new()
 			mat.vertex_color_use_as_albedo = true
@@ -240,12 +343,13 @@ func _submit() -> void:
 		batch.transform_format = MultiMesh.TRANSFORM_3D
 		batch.use_colors = true
 		batch.mesh = mesh
-		batch.instance_count = _batches[key].size()
+		batch.instance_count = _batches[entry].size()
 		for i in batch.instance_count:
-			batch.set_instance_transform(i, _batches[key][i][0])
-			batch.set_instance_color(i, _batches[key][i][1])
+			batch.set_instance_transform(i, _batches[entry][i][0])
+			batch.set_instance_color(i, _batches[entry][i][1])
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = batch
+		node.layers = _layer(entry.get_slice("#",1))
 		if distant:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
@@ -271,7 +375,11 @@ func _box(p: Vector3, s: Vector3, color: String, lit := false) -> void:
 func _rod(a: Vector3, b: Vector3, diameter: float, color: String, lit := false) -> void:
 	var axis := b-a
 	var rot := Basis(Quaternion(Vector3.UP,axis.normalized()))
-	_piece("roundlit" if lit else "round", (a+b)*.5,Vector3(diameter,axis.length(),diameter),color,rot)
+	var kind := "roundlit" if lit else "round"
+	if not lit and SURFACES.has(color):
+		kind = "round:"+SURFACES[color][0]
+		color = SURFACES[color][1]
+	_piece(kind, (a+b)*.5,Vector3(diameter,axis.length(),diameter),color,rot)
 
 
 func _promenade() -> void:
@@ -324,15 +432,16 @@ func _skyline() -> void:
 			_piece("boxfar",pos+Vector3.UP*(high-2),Vector3(width+.1,.15,width+.1),ROSE)
 
 
-func _sign(title: String,p: Vector3,color: String) -> void:
+func _sign(title: String,p: Vector3,color: String,scale_ := .008) -> void:
 	var label := Label3D.new()
 	label.text = title
 	label.position = p
 	label.font_size = 100
-	label.pixel_size = .008
+	label.pixel_size = scale_
 	label.outline_size = 0
 	label.modulate = Color(color)
 	label.no_depth_test = false
+	label.double_sided = false
 	add_child(label)
 
 
@@ -408,15 +517,45 @@ func _terrace() -> void:
 		_rod(center+Vector3.UP*.75,center+Vector3.UP*.86,.075,CREAM,true)
 		for side in [-1,1]:
 			_prop("cafe_chair",center+Vector3.RIGHT*side*.78,-side*PI/2)
-	# Low catenary between the two seafront light posts.
-	var last := Vector3(-4.1,3.3,-5)
-	for i in range(1,17):
-		var u := i/16.
-		var point := Vector3(-4.1+8.2*u,3.3-.46*sin(u*PI),-5)
+			_seat(center+Vector3(side*.78,.465,0),side*PI/2,"terrace")
+	_string_lights(Vector3(-4.1,3.3,-5),Vector3(4.1,3.3,-5),.46,16)
+
+
+## A cable that hangs between two points, with a warm bulb at each step.
+func _string_lights(a: Vector3, b: Vector3, sag: float, count: int) -> void:
+	var last := a
+	for i in range(1,count+1):
+		var u := float(i)/count
+		var point := a.lerp(b,u)+Vector3.DOWN*sag*sin(u*PI)
 		_rod(last,point,.022,INK)
-		if i<16:
-			_rod(point,point-Vector3.UP*.13,.09,CREAM,true)
+		if i<count:
+			_rod(point,point-Vector3.UP*.13,.09,"ffd59a",true)
 		last = point
+
+
+## Moving flames over a fire bowl (assets/props/fire_pit.glb) and their light.
+func _fire(p: Vector3) -> void:
+	_prop("fire_pit",p)
+	var hull := CollisionShape3D.new()
+	var ring := CylinderShape3D.new()
+	ring.radius = .68
+	ring.height = 1.0
+	hull.shape = ring
+	hull.position = p+Vector3.UP*.5
+	_solid.add_child(hull)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(.95,1.05)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/flame.gdshader")
+	quad.material = mat
+	for i in 3:
+		var flame := MeshInstance3D.new()
+		flame.mesh = quad
+		flame.position = p+Vector3.UP*.82
+		flame.rotation.y = i*PI/3
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(flame)
+	_lamp(p+Vector3.UP*1.1,"ff9a4d",2.1,6.0,.12)
 
 
 func _east_wall() -> void:
@@ -438,6 +577,8 @@ func _landscape() -> void:
 			for i in [-1,1]:
 				_prop("shrub",p+Vector3(i*.92,.6,0),_rng.randf_range(-.5,.5)+(PI if i>0 else 0.0),_rng.randf_range(.72,.8))
 			_palm(p,_rng.randf_range(4.9,6.1))
+			for i in [-1,1]:
+				_seat(p+Vector3(i*.62,.468,1.10),PI,"bench")
 			var seat := p+Vector3(0,0,1.1)
 			_block(seat+Vector3.UP*.24,Vector3(2.9,.48,.7))
 			var asset_path := "res://assets/generated/teak_bench.glb"
@@ -480,32 +621,40 @@ func _street_detail() -> void:
 	for side in [-1,1]:
 		for z in [-2.0,8.0]:
 			var p := Vector3(side*9.5,0,z)
-			if _generated_prop("urban_planter",p,0.0):
-				_prop("shrub",p+Vector3.UP*.8,_rng.randf()*TAU,.5)
-				_block(p+Vector3.UP*.42,Vector3(1.05,.84,1.05))
-				continue
-			_box(p+Vector3.UP*.055,Vector3(1.25,.11,.7),"726c70")
-			_box(p+Vector3.UP*.42,Vector3(1.15,.62,.56),"333b43")
-			_box(p+Vector3.UP*.77,Vector3(1.24,.12,.65),"b18b67")
-			_block(p+Vector3.UP*.42,Vector3(1.25,.84,.7))
-			_prop("shrub",p+Vector3.UP*.8,_rng.randf()*TAU,.5)
+			_prop("grass_planter",p,PI*.5)
+			_block(p+Vector3.UP*.5,Vector3(.62,1.0,1.7))
 		for z in [-1.0,6.0]:
 			var p := Vector3(side*3.4,0,z)
 			if not _generated_prop("modern_streetlamp",p,side*PI/2):
 				_rod(p,p+Vector3.UP*2.65,.095,"333b43")
 				_rod(p+Vector3.UP*2.65,p+Vector3.UP*2.77,.32,CREAM,true)
 			_block(p+Vector3.UP*1.3,Vector3(.15,2.6,.15))
-			var light := OmniLight3D.new()
-			light.position = p+Vector3.UP*2.55
-			light.light_color = Color("ffd8a4")
-			light.light_energy = .65
-			light.omni_range = 4.5
-			light.shadow_enabled = false
-			add_child(light)
+			_lamp(p+Vector3.UP*2.55,"ffd8a4",.95,5.2,.3)
+
+## Framed upper windows for a shop front; the glass lights up in the evening.
+func _upper_windows(p: Vector3, count: int, gap: float, trim: String) -> void:
+	for i in count:
+		var at := p+Vector3((i-(count-1)*.5)*gap,0,0)
+		_piece("glass",at,Vector3(1.06,1.66,.05),"ffffff")
+		for side in [-1,1]:
+			_box(at+Vector3(side*.57,0,.03),Vector3(.1,1.86,.12),trim)
+			_box(at+Vector3(0,side*.88,.04),Vector3(1.24,.1,.16),trim)
+		_box(at+Vector3(0,0,.04),Vector3(.045,1.7,.05),trim)
+		_box(at+Vector3(0,.25,.04),Vector3(1.06,.045,.05),trim)
+	_box(p+Vector3(0,1.72,.06),Vector3(count*gap+.7,.24,.34),trim)
+
 
 # Open-front café, with a continuous floor beyond the promenade.
 func _cafe_interior(x: float) -> void:
+	_zone = ""
+	_upper_windows(Vector3(x,5.9,-10.96),5,1.85,STONE)
+	_zone = "cafe"
 	var origin := Vector3(x,0,-11)
+	_box(origin+Vector3(0,3.55,-3),Vector3(9.4,.06,5.7),"efe4d6")
+	for i in 7:
+		_box(origin+Vector3((i-3)*1.35,3.44,-3),Vector3(.12,.2,5.6),"854d33")
+	for i in 3:
+		_prop("rattan_lamp",origin+Vector3((i-1)*1.35,2.12,-3.95),i*.7,1.25)
 	_box(origin+Vector3(0,-.12,-3),Vector3(10,.24,6),"a87859")
 	_block(origin+Vector3(0,-.12,-3),Vector3(10,.24,6))
 	for side in [-1,1]:
@@ -536,18 +685,18 @@ func _cafe_interior(x: float) -> void:
 		for z in [-.8,.8]:
 			var chair := table+Vector3(0,0,z)
 			_prop("cafe_chair",chair,PI if z>0 else 0.0)
+			_seat(chair+Vector3.UP*.465,0.0 if z>0 else PI,"cafe")
 			_block(chair+Vector3.UP*.4,Vector3(.5,.8,.5))
-	var light := OmniLight3D.new()
-	light.position = origin+Vector3(0,3,-3)
-	light.light_color = Color("ffd8a4")
-	light.light_energy = 1.4
-	light.omni_range = 7
-	add_child(light)
+	_lamp(origin+Vector3(0,2.35,-3),"ffd8a4",1.4,7)
+	_zone = ""
 
 # Accessible fashion showroom with a central circulation aisle.
 func _luma_interior() -> void:
+	_upper_windows(Vector3(9,5.9,-10.96),4,1.85,"b9b8c8")
+	_zone = "luma"
 	var o := Vector3(9,0,-11)
-	_box(o+Vector3(0,-.12,-3),Vector3(8,.24,6),"777486")
+	_box(o+Vector3(0,-.12,-3),Vector3(8,.24,6),"d9cfc4")
+	_box(o+Vector3(0,3.55,-3),Vector3(7.4,.06,5.7),"efe4d6")
 	_block(o+Vector3(0,-.12,-3),Vector3(8,.24,6))
 	for side in [-1,1]:
 		var wall := o+Vector3(side*3.85,1.8,-3)
@@ -569,62 +718,167 @@ func _luma_interior() -> void:
 	_block(o+Vector3(0,5.8,-3),Vector3(8,4.4,6))
 	_sign("L U M A",o+Vector3(0,4,.3),CYAN)
 	_box(o+Vector3(0,3.4,.2),Vector3(8,.08,.08),CYAN,true)
-	var desk := o+Vector3(0,.55,-4.8)
-	_box(desk,Vector3(2.8,1.1,.8),INK)
-	_box(desk+Vector3.UP*.57,Vector3(2.9,.12,.9),STONE)
-	_block(desk,Vector3(2.9,1.2,.9))
-	var light := OmniLight3D.new()
-	light.position = o+Vector3(0,3,-3)
-	light.light_color = Color("c9e8ff")
-	light.light_energy = 1.3
-	light.omni_range = 7
-	add_child(light)
+	_prop("luma_desk",o+Vector3(0,0,-4.75))
+	_block(o+Vector3(0,.55,-4.75),Vector3(2.8,1.2,.9))
+	# Timber feature wall with a halo, two full rails and a mirror.
+	for i in 15:
+		_box(o+Vector3((i-7)*.24,1.75,-5.64),Vector3(.15,3.5,.08),"c99060")
+	_box(o+Vector3(0,2.42,-5.62),Vector3(2.75,.84,.12),INK)
+	_box(o+Vector3(0,2.42,-5.63),Vector3(2.87,.96,.06),CYAN,true)
+	_sign("L U M A",o+Vector3(0,2.42,-5.54),CREAM,.0058)
+	for side in [-1,1]:
+		var rail := o+Vector3(side*3.22,0,-4.55)
+		_prop("clothes_rail",rail,-side*PI/2,.92)
+		_block(rail+Vector3.UP*.95,Vector3(.8,1.9,1.5))
+		for z in [-1.0,-2.5,-4.0]:
+			_box(o+Vector3(side*2.4,3.5,z),Vector3(.34,.05,.9),"fff6e4",true)
+	_lamp(o+Vector3(0,2.9,-2.6),"fff0dc",1.5,7)
+	_zone = ""
 
 # Central venue fits between the existing storefronts.
 func _nightclub() -> void:
+	_zone = "club"
 	var o := Vector3(0,0,-12)
-	_box(o+Vector3(0,-.12,-3),Vector3(8.8,.24,6),INK)
-	_block(o+Vector3(0,-.12,-3),Vector3(8.8,.24,6))
+	var deep := 9.8
+	var middle := -deep*.5
+	_box(o+Vector3(0,-.12,middle),Vector3(8.8,.24,deep),"3a2b38")
+	_block(o+Vector3(0,-.12,middle),Vector3(8.8,.24,deep))
 	for side in [-1,1]:
-		var wall := o+Vector3(side*4.25,1.8,-3)
-		_box(wall,Vector3(.3,3.6,6),"30243f")
-		_block(wall,Vector3(.3,3.6,6))
+		var wall := o+Vector3(side*4.25,1.8,middle)
+		_box(wall,Vector3(.3,3.6,deep),"30243f")
+		_block(wall,Vector3(.3,3.6,deep))
 		var front := o+Vector3(side*3.35,1.8,0)
 		_box(front,Vector3(2.1,3.6,.25),"30243f")
 		_block(front,Vector3(2.1,3.6,.25))
 		_box(front+Vector3(-side*.96,0,.16),Vector3(.08,3.2,.08),ROSE,true)
 		_poster("club",front+Vector3(side*.1,-.05,.2),2.3,.6)
-		var sofa := o+Vector3(side*3.35,0,-2.8)
-		_box(sofa+Vector3.UP*.25,Vector3(.95,.5,2.4),"653951")
-		_box(sofa+Vector3(side*.4,.65,0),Vector3(.18,.65,2.4),"82476a")
-		_block(sofa+Vector3.UP*.4,Vector3(.95,.8,2.4))
-		var light := OmniLight3D.new()
-		light.position = o+Vector3(side*2.4,2.8,-3)
-		light.light_color = Color(ROSE if side<0 else CYAN)
-		light.omni_range = 5
-		light.shadow_enabled = false
-		add_child(light)
-		_club_lights.append(light)
-	var back := o+Vector3(0,1.8,-5.85)
-	_box(back,Vector3(8.8,3.6,.3),"30243f")
-	_block(back,Vector3(8.8,3.6,.3))
-	_box(o+Vector3(0,3.7,-3),Vector3(8.8,.2,6),INK)
-	_sign("AFTER DARK",o+Vector3(0,3.35,.2),ROSE)
-	for x in range(-2,3):
-		for z in range(4):
-			_box(o+Vector3(x*.85,.012,-.85-z*.85),Vector3(.81,.024,.81),"51395e" if (x+z)%2==0 else "32475e")
-	var booth := o+Vector3(0,.55,-4.95)
-	_box(booth,Vector3(3.2,1.1,.85),INK)
-	_box(booth+Vector3.UP*.56,Vector3(3.3,.12,.95),"72627c")
-	_box(booth+Vector3(0,.15,.44),Vector3(2.9,.08,.04),CYAN,true)
-	_block(booth,Vector3(3.2,1.2,.9))
-	_prop("dj_console",booth+Vector3(0,.62,0),PI)
-	for side in [-1,1]:
 		var arcade := o+Vector3(side*3.72,0,-.95)
 		_prop("arcade_machine",arcade,-side*PI/2)
 		_block(arcade+Vector3.UP*.9,Vector3(.72,1.8,.76))
-		_box(o+Vector3(side*2.2,1.1,-5.45),Vector3(.55,1.6,.5),INK)
-		_block(o+Vector3(side*2.2,1.1,-5.45),Vector3(.55,1.6,.5))
+		var speaker := o+Vector3(side*2.55,0,-deep+.62)
+		_prop("club_speaker",speaker,-side*.32)
+		_block(speaker+Vector3.UP*.95,Vector3(.74,1.9,.7))
+		_club_lights.append(_lamp(o+Vector3(side*1.9,3.0,-6.0),ROSE,1.9,5.5))
+	var back := o+Vector3(0,1.8,-deep+.15)
+	_box(back,Vector3(8.8,3.6,.3),"30243f")
+	_block(back,Vector3(8.8,3.6,.3))
+	_box(o+Vector3(0,3.7,middle),Vector3(8.8,.2,deep),INK)
+	_sign("AFTER DARK",o+Vector3(0,3.35,.2),ROSE)
+	# Bar on the left: shelves against the wall, counter, stools.
+	_prop("back_bar",o+Vector3(-3.8,0,-4.3),PI/2,.98)
+	_block(o+Vector3(-3.8,1.2,-4.3),Vector3(.6,2.4,3.0))
+	_prop("cocktail_bar",o+Vector3(-2.5,0,-4.3),PI/2)
+	_block(o+Vector3(-2.5,.6,-4.3),Vector3(.86,1.2,3.06))
+	for i in 4:
+		var stool := o+Vector3(-1.68,0,-3.1-i*.8)
+		_prop("bar_stool",stool,-PI/2+(i%3-1)*.35)
+		_block(stool+Vector3.UP*.45,Vector3(.4,.9,.4))
+	_lamp(o+Vector3(-2.9,2.6,-4.3),"ffb27a",1.1,3.4)
+	# Lounge on the right: velvet sofas and lit tables.
+	for z in [-3.35,-6.75]:
+		_club_sofa(o+Vector3(3.55,0,z),-PI/2)
+		var table := o+Vector3(2.32,0,z)
+		_prop("lounge_table",table,z)
+		_block(table+Vector3.UP*.25,Vector3(.8,.5,.8))
+	# Dance floor, DJ booth and the screen behind it.
+	_club_panel(Vector2(3.3,3.4),o+Vector3(.3,.016,-6.2),Vector3(-PI/2,0,0),"floor",Vector2(6,6))
+	for edge: Array in [[Vector3(.3,.02,-4.46),Vector3(3.42,.03,.06)],[Vector3(.3,.02,-7.94),Vector3(3.42,.03,.06)],[Vector3(-1.38,.02,-6.2),Vector3(.06,.03,3.5)],[Vector3(1.98,.02,-6.2),Vector3(.06,.03,3.5)]]:
+		_box(o+edge[0],edge[1],BRASS)
+	var booth := o+Vector3(0,0,-deep+1.35)
+	_box(booth+Vector3.UP*.5,Vector3(2.7,1.0,.72),INK)
+	_box(booth+Vector3.UP*1.06,Vector3(2.84,.07,.84),"3a2b38")
+	_block(booth+Vector3.UP*.6,Vector3(2.8,1.2,.85))
+	_club_panel(Vector2(2.6,.82),booth+Vector3(0,.52,.37),Vector3.ZERO,"wave",Vector2(40,12))
+	_prop("dj_console",booth+Vector3(0,1.1,0),PI)
+	_club_panel(Vector2(4.0,1.75),o+Vector3(0,2.35,-deep+.34),Vector3.ZERO,"wave",Vector2(48,21))
+	# Truss with moving heads and a mirror ball.
+	for z in [-5.0,-7.6]:
+		for y in [3.28,3.46]:
+			_rod(o+Vector3(-3.9,y,z),o+Vector3(3.9,y,z),.045,"8a8794")
+		for i in 14:
+			_rod(o+Vector3(-3.9+i*.6,3.28,z),o+Vector3(-3.6+i*.6,3.46,z),.02,"8a8794")
+			_rod(o+Vector3(-3.6+i*.6,3.46,z),o+Vector3(-3.3+i*.6 if i<13 else 3.9,3.28,z),.02,"8a8794")
+	var beam_mesh := CylinderMesh.new()
+	beam_mesh.top_radius = .05
+	beam_mesh.bottom_radius = .52
+	beam_mesh.height = 3.1
+	beam_mesh.radial_segments = 20
+	beam_mesh.rings = 0
+	beam_mesh.cap_top = false
+	beam_mesh.cap_bottom = false
+	var i := 0
+	for z in [-5.0,-7.6]:
+		for x in [-2.4,.3,3.0]:
+			var head := Node3D.new()
+			head.position = o+Vector3(x,3.2,z)
+			add_child(head)
+			_spinners.append([head,Vector3(.15,0,-.12*signf(x-.3)),Vector3(.42,0,.38),16.0,i*1.3])
+			var beam := MeshInstance3D.new()
+			beam.mesh = beam_mesh
+			beam.position.y = -1.6
+			beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var mat := ShaderMaterial.new()
+			mat.shader = preload("res://world/beam.gdshader")
+			mat.set_shader_parameter("tint",Color([ROSE,CYAN,"ffb35c"][i%3]))
+			beam.material_override = mat
+			head.add_child(beam)
+			_rod(o+Vector3(x,3.12,z),o+Vector3(x,3.3,z),.17,"17151c")
+			i += 1
+	var ball := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = .3
+	sphere.height = .6
+	sphere.radial_segments = 28
+	sphere.rings = 14
+	ball.mesh = sphere
+	ball.position = o+Vector3(.3,2.92,-6.2)
+	var shine := ShaderMaterial.new()
+	shine.shader = preload("res://world/mirror_ball.gdshader")
+	ball.material_override = shine
+	ball.layers = _layer(_zone)
+	add_child(ball)
+	_rod(o+Vector3(.3,3.2,-6.2),o+Vector3(.3,3.62,-6.2),.02,INK)
+	_zone = ""
+
+
+func _club_panel(size: Vector2, p: Vector3, angles: Vector3, pattern: String, cells: Vector2) -> void:
+	var quad := QuadMesh.new()
+	quad.size = size
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/club_panel.gdshader")
+	mat.set_shader_parameter("cells",cells)
+	mat.set_shader_parameter("bars",1.0 if pattern == "wave" else 0.0)
+	mat.set_shader_parameter("beat",BEAT)
+	quad.material = mat
+	var node := MeshInstance3D.new()
+	node.mesh = quad
+	node.position = p
+	node.rotation = angles
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+static var _velvet: StandardMaterial3D
+## The apartment's cloud sofa in plum velvet, for the lounge.
+func _club_sofa(p: Vector3, yaw: float) -> void:
+	var fitted: Dictionary = preload("res://world/sofa_visual.gd").load_visual("res://assets/furniture/cloud-sofa-mobile.glb")
+	if fitted.is_empty():
+		return
+	var sofa := Node3D.new()
+	sofa.position = p
+	sofa.rotation.y = yaw
+	add_child(sofa)
+	sofa.add_child(fitted.visual)
+	for mesh: MeshInstance3D in sofa.find_children("*","MeshInstance3D",true,false):
+		if not _velvet:
+			_velvet = mesh.mesh.surface_get_material(0).duplicate()
+			_velvet.albedo_color = Color("a8507f")
+		mesh.material_override = _velvet
+		mesh.layers = _layer(_zone)
+	_block(p+Vector3.UP*.4,Vector3(1.0,.8,3.0) if absf(sin(yaw))>.5 else Vector3(3.0,.8,1.0))
+	for i in [-1,1]:
+		var at := p+Basis(Vector3.UP,yaw)*Vector3(i*.72,0,.172)
+		_seat(Vector3(at.x,fitted.seat_height,at.z),yaw+PI,"club")
 
 
 func _generated_prop(asset: String, p: Vector3, yaw: float) -> bool:
