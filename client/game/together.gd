@@ -183,7 +183,7 @@ func end(number: int) -> void:
 	for one: Dictionary in pair.people:
 		_hold(one,false)
 		if one.avatar and is_instance_valid(one.avatar) and one.avatar._imported:
-			one.avatar._imported.scale = Vector3.ONE
+			one.avatar._imported.scale = Vector3.ONE*own_size(one.avatar)
 	if mine != pair:
 		return
 	mine = {}
@@ -384,21 +384,30 @@ func _advance(one: Dictionary, delta: float) -> void:
 		player.advance(delta)
 
 
-## People differ by a few centimetres. Both ease to the height in between, so that
+## The size a person of one's own has from the character creator (actor/person.gd).
+static func own_size(avatar: Node3D) -> float:
+	if not "person" in avatar or not avatar.person is Dictionary or avatar.person.is_empty():
+		return 1.0
+	var person: Dictionary = avatar.Person.sanitize(avatar.person,avatar.get_model())
+	return 1.0+person.get("height",0)*avatar.Person.STEP
+
+
+## People differ by a few centimetres. Both ease to the size in between, so that
 ## hands meet; nobody notices, and a missed high five everybody would.
 func _same_height(pair: Dictionary, at: float) -> void:
-	var tall := []
+	var sizes := []
 	for one: Dictionary in pair.people:
-		if not one.avatar or not is_instance_valid(one.avatar) or not one.avatar._imported or not one.avatar.has_method("stature"):
+		if not one.avatar or not is_instance_valid(one.avatar) or not one.avatar._imported:
 			return
-		tall.append(float(one.avatar.stature()))
-	var both: float = (tall[0]+tall[1])*.5
+		sizes.append(own_size(one.avatar))
+	if sizes == [1.0,1.0]:
+		return
 	var weight := smoothstep(-.8,0.0,at)
 	var item: Dictionary = Duets.ITEMS[pair.kind]
 	if not item.loop:
 		weight *= 1.0-smoothstep(item.length-.5,item.length,at)
 	for role in 2:
-		pair.people[role].avatar._imported.scale = Vector3.ONE*lerpf(1.0,both/tall[role],weight)
+		pair.people[role].avatar._imported.scale = Vector3.ONE*lerpf(sizes[role],(sizes[0]+sizes[1])*.5,weight)
 
 
 # -------------------------------------------------------------- hand in hand
