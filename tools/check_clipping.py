@@ -5,7 +5,7 @@ python3 tools/check_clipping.py jobs.json scores.json
 Counts, per view, the pixels of a lower layer that show inside the cloth lying
 over it ("through"), and of hands that sank into clothes ("hand"). One pixel is
 4.8 mm. A layer that merely comes out below a hem is not surrounded by cloth and
-does not count. Writes every view above 6 pixels, worst first.
+does not count, nor the head below a hat, which moves with it. Writes every view above 6 pixels, worst first.
 Needs: numpy scipy pillow
 """
 import json, sys
@@ -49,7 +49,7 @@ def measure(job):
         for low in range(4):
             mine = under & (layer == low)
             if mine.sum() > 6:
-                over = (layer > low) & (layer < 5); box = nd.find_objects(mine.astype(int))[0]; box = tuple(slice(max(0, q.start - 16), q.stop + 16) for q in box)
+                over = (layer > low) & (layer < (4 if low == 0 else 5)); box = nd.find_objects(mine.astype(int))[0]; box = tuple(slice(max(0, q.start - 16), q.stop + 16) for q in box)
                 inside = np.zeros_like(mine); inside[box] = closed(over[box]); note(NAMES[low], mine & inside)
         if b is not None:
             hand = abs(b[..., 0] - 128) < 40; sunk = hand & (layer > 0) & (layer < 5) & (a[..., 2] > b[..., 2]) & (a[..., 2] - b[..., 2] < 5); note("hand", nd.binary_opening(sunk, np.ones((2, 2))))

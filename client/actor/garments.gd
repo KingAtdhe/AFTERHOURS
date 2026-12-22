@@ -26,13 +26,13 @@ const ITEMS := {
 		"colors":{"Camel":"b08a5c","Midnight":"232c44","Bordeaux":"5a2430"}},
 	"trench_coat": {"slot":"top", "title":"Trench coat", "price":460, "level":5, "for":BOTH, "tuck":{"female":.42,"male":.36}, "cloth":"a89474",
 		"colors":{"Black":"28282b","Navy":"28334e","Olive":"5d6044"}},
-	"blazer": {"slot":"top", "title":"Tailored blazer", "price":420, "level":5, "for":BOTH, "tuck":{"female":0.585,"male":0.515}, "cloth":"9f8f77", "keep":Vector2(.07,.13),
+	"blazer": {"slot":"top", "title":"Tailored blazer", "price":420, "level":4, "for":BOTH, "tuck":{"female":0.585,"male":0.515}, "cloth":"9f8f77", "keep":Vector2(.07,.13),
 		"colors":{"Black":"2a2a2d","Slate blue":"4c5f7d","Terracotta":"a35b42","Dove grey":"94959a"}},
-	"puffer_jacket": {"slot":"top", "title":"Puffer jacket", "price":300, "level":2, "for":BOTH, "tuck":{"female":.595,"male":.525}, "closed":true, "cloth":"2e4e9e",
+	"puffer_jacket": {"slot":"top", "title":"Puffer jacket", "price":300, "level":3, "for":BOTH, "tuck":{"female":.595,"male":.525}, "closed":true, "cloth":"2e4e9e",
 		"colors":{"Black":"26272b","Olive":"5c6040","Silver":"b9bdc4","Tangerine":"d9692a"}},
 	"turtleneck": {"slot":"top", "title":"Fine turtleneck", "price":130, "for":BOTH, "tuck":{"female":.58,"male":.515}, "closed":true, "cloth":"bbaf9c",
 		"colors":{"Black":"26262a","Burgundy":"5f2331","Moss":"5d6446","Ice blue":"a9bfd0"}},
-	"leather_trousers": {"slot":"bottom", "title":"Leather trousers", "price":280, "level":3, "for":BOTH, "cloth":"2b2d2b",
+	"leather_trousers": {"slot":"bottom", "title":"Leather trousers", "price":280, "level":2, "for":BOTH, "cloth":"2b2d2b",
 		"colors":{"Chocolate":"44291d","Burgundy":"4c1a24","Forest":"1f3529"}},
 	"suede_sneakers": {"slot":"shoes", "title":"Suede sneakers", "price":160, "for":BOTH, "cloth":"79251c", "keep":Vector2(.65,1.0),
 		"colors":{"Navy":"2a3a5e","Forest":"33523f","Charcoal":"3a3b40","Mustard":"b5832f"}},
@@ -44,7 +44,7 @@ const ITEMS := {
 		"colors":{"Black":"2d2d31","Navy":"2c3a58","Sand":"b9a88b"}},
 	"straight_jeans": {"slot":"bottom", "title":"Straight jeans", "price":140, "for":BOTH, "cloth":"4d7296", "keep":Vector2(.45,.85),
 		"colors":{"Indigo":"26365a","Washed black":"37383d","Ecru":"cfc5b0"}},
-	"cargo_trousers": {"slot":"bottom", "title":"Cargo trousers", "price":150, "level":2, "for":BOTH, "cloth":"5d6240",
+	"cargo_trousers": {"slot":"bottom", "title":"Cargo trousers", "price":150, "for":BOTH, "cloth":"5d6240",
 		"colors":{"Black":"2c2d2e","Khaki":"9b8a68","Steel":"5b656e"}}}
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}

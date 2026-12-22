@@ -641,6 +641,7 @@ def main(name, source, who="female"):
     if "unseen" in r and r["slot"] == "top": calm_collar(q, h(.68))
     if fine and "reach" in r: round_cuffs(q, body, .3685 if him else .376)
     if fine: drop_scraps(q, h(r["y0"] + .06)) if r["slot"] == "top" else drop_scraps(q, 1, 25)
+    if fine and r["slot"] == "top": close_gaps(q, .30, (h(.60), h(.775)))  # holes that pushing opened again
     if him and "reach" in r: even_sleeves(q)
     if fine and r["slot"] != "shoes": even_rims(q)
     if "collar" in r and not him: close_collar(q, *r["collar"])
@@ -672,7 +673,7 @@ def main(name, source, who="female"):
     if name in SHIRTLESS:  # nothing of the shirt that belongs to the body, not even at the neckline
         c = sample(body["base"], (body["uv"][body["f"]]).mean(1)); shirt = (c[:, 2] > c[:, 0] - 4) if him else (c.min(1) > 150) & (np.ptp(c, axis=1) < 40); hide |= shirt & (v[body["f"]][..., 1] > h(.62)).all(1) & (v[body["f"]][..., 1] < h(.86)).all(1) & faces
     if r["slot"] == "top" and faces.any():  # skin left out beside a collar ends in teeth, so the throat stays whole
-        c = sample(body["base"], body["uv"][body["f"]].mean(1)); t = v[body["f"]].mean(1); hide &= ~(((c[:, 0] > c[:, 2] + 24) & (c.mean(1) > 60) | (name not in SHIRTLESS) & (c.mean(1) > 70)) & (t[:, 1] > h(.79)) & (np.abs(t[:, 2]) < .085))
+        c = sample(body["base"], body["uv"][body["f"]].mean(1)); t = v[body["f"]].mean(1); hide &= ~(((c[:, 0] > c[:, 2] + 24) & (c.mean(1) > 60) | (name not in SHIRTLESS) & (c.mean(1) > 70) & (t[:, 0] > (-.045 if him else -.02))) & (t[:, 1] > h(.79)) & (np.abs(t[:, 2]) < .085))
     hide &= (np.abs(v[body["f"]][..., 2]) < (.366 if him else .374)).all(1)  # hands are always bare
     if inside: hide |= ~faces & ((v[body["f"]][..., 1] < inside).all(1) | covered(body, q, .12) & (v[body["f"]][..., 1] < .832).all(1))
     finish(name, r, q, body, who, hide)

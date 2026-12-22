@@ -7,13 +7,13 @@ const Garments = preload("res://actor/garments.gd")
 const ITEMS := {
 	"round_glasses": {"slot":"eyes", "title":"Round glasses", "price":45, "bone":"head"},
 	"sunglasses": {"slot":"eyes", "title":"Tortoise sunglasses", "price":60, "bone":"head"},
-	"shield_sunglasses": {"slot":"eyes", "title":"Shield sunglasses", "price":120, "level":2, "bone":"head"},
+	"shield_sunglasses": {"slot":"eyes", "title":"Shield sunglasses", "price":120, "bone":"head"},
 	"bucket_hat": {"slot":"head", "title":"Bucket hat", "price":55, "bone":"head", "covers":.048},
 	"beanie": {"slot":"head", "title":"Ribbed beanie", "price":40, "bone":"head", "covers":.074},
-	"cap": {"slot":"head", "title":"Washed cap", "price":50, "bone":"head", "covers":.046},
+	"cap": {"slot":"head", "title":"Washed cap", "price":50, "bone":"head", "covers":.046, "opening":[.064,.056]},
 	"headphones": {"slot":"head", "title":"Studio headphones", "price":180, "level":2, "bone":"head"},
 	"necklace": {"slot":"neck", "title":"Pearl pendant", "price":90, "bone":"chest"},
-	"watch": {"slot":"wrist", "title":"Dress watch", "price":240, "level":3, "bone":"wrist"},
+	"watch": {"slot":"wrist", "title":"Dress watch", "price":240, "level":2, "bone":"wrist"},
 	"backpack": {"slot":"back", "title":"Canvas backpack", "price":130, "bone":"chest", "deep":1.17},
 	"crossbody_bag": {"slot":"back", "title":"Crossbody bag", "price":210, "level":2, "bone":"waist", "strap":true}}
 const SLOTS := {"eyes":["","round_glasses","sunglasses","shield_sunglasses"], "head":["","beanie","cap","bucket_hat","headphones"], "neck":["","necklace"], "wrist":["","watch"], "back":["","backpack","crossbody_bag"]}
@@ -116,7 +116,9 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 			fit = [CUFF[model],fit[1],fit[2]] # just outside the sleeve
 		var place := _on_wrist(rig,bone,to_rig,fit) if slot == "wrist" else Transform3D(Basis(Vector3.RIGHT,deg_to_rad(fit[2]))*Basis(Vector3.UP,0.0 if item == "backpack" else PI).scaled(Vector3(1,1,ITEMS[item].get("deep",1.0))*float(fit[1])),fit[0])
 		if ITEMS[item].has("covers"):
-			_tuck_hair(rig,to_rig,item,place,ITEMS[item].covers-(.024 if model == "street" else 0.0))
+			_tuck_hair(rig,to_rig,item,place,ITEMS[item].covers-(.024 if model == "street" else 0.0),ITEMS[item].get("opening",[0.0,0.0]))
+		if item == "backpack" and not top.is_empty():
+			place = _roomier(rig,to_rig,place)
 		var strap: Dictionary = {}
 		if ITEMS[item].has("strap"):
 			strap = _strap(rig,to_rig,model,fit)
@@ -154,6 +156,28 @@ static func _top(rig: Skeleton3D) -> String:
 static func hides_neck(top: String) -> bool:
 	return Garments.ITEMS.get(top,{}).has("closed")
 
+## A backpack over a thick top: its back moves out and its straps reach further.
+static func _roomier(rig: Skeleton3D, to_rig: Transform3D, place: Transform3D) -> Transform3D:
+	var reach := {}
+	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+		if not item.skin or item.has_meta("strap"):
+			continue
+		var on := item.has_meta("garment")
+		var key := "reach:%d"%(item.mesh.get_instance_id() if on else item.get_meta("whole",item.mesh).get_instance_id())
+		if not _straps.has(key):
+			var points: PackedVector3Array = to_rig*(((item.mesh if on else item.get_meta("whole",item.mesh)) as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			var most := Vector2.ZERO # to the front, to the back
+			for p in points:
+				if p.y > 1.18 and p.y < 1.42 and absf(p.x) > .06 and absf(p.x) < .13:
+					most = Vector2(maxf(most.x,-p.z),maxf(most.y,p.z))
+			_straps[key] = most
+		reach[on] = _straps[key].max(reach.get(on,Vector2.ZERO))
+	var more: Vector2 = (reach[true]-reach[false]).max(Vector2.ZERO)
+	var deep := place.basis.z.length()
+	place.basis.z *= 1.0+(more.x+more.y)/(.30*deep)
+	place.origin.z += (more.y-more.x)/2.0
+	return place
+
 static func lift_bag(holder: Node3D, amount: float) -> void:
 	var bag := holder.get_child(0) as Node3D
 	bag.transform = (holder.get_meta("rest") as Transform3D).translated(holder.get_meta("lift")*amount)
@@ -166,8 +190,9 @@ static func lift_bag(holder: Node3D, amount: float) -> void:
 			bag.transform.basis = space.inverse()*turn*space*bag.transform.basis
 
 ## Hair inside a hat would show through it. Everything of the head above the
-## brim is under the hat anyway, so it is left out while the hat is worn.
-static func _tuck_hair(rig: Skeleton3D, to_rig: Transform3D, item: String, place: Transform3D, height: float) -> void:
+## brim is under the hat anyway, so it is left out while the hat is worn. Behind an
+## opening at the back [half its width, how much higher it reaches] the hair stays.
+static func _tuck_hair(rig: Skeleton3D, to_rig: Transform3D, item: String, place: Transform3D, height: float, opening: Array) -> void:
 	var brim := place.orthonormalized()
 	for body: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
 		if not body.skin or not body.mesh or body.has_meta("garment") or body.has_meta("strap"):
@@ -183,7 +208,8 @@ static func _tuck_hair(rig: Skeleton3D, to_rig: Transform3D, item: String, place
 				var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 				var kept := PackedInt32Array()
 				for t in range(0,index.size(),3):
-					if (points[index[t]].y+points[index[t+1]].y+points[index[t+2]].y)/3.0 < height:
+					var at := (points[index[t]]+points[index[t+1]]+points[index[t+2]])/3.0
+					if at.y < height+(opening[1] if at.z < -.03 and absf(at.x) < opening[0] else 0.0):
 						kept.append_array([index[t],index[t+1],index[t+2]])
 				arrays[Mesh.ARRAY_INDEX] = kept if not kept.is_empty() else PackedInt32Array([0,0,0])
 				made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
