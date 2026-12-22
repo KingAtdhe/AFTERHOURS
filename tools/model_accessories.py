@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Model the small wearables that need clean edges: round glasses, wristwatch,
-chain necklace and hoop earrings. python tools/model_accessories.py [name...]
+"""Model the small wearables that need clean edges: round glasses, a wristwatch
+and a chain necklace. python tools/model_accessories.py [name...]
 
 Needs Blender's Python module (pip install bpy). Every piece is one mesh with one
 material; colour, metal and roughness come from a small swatch atlas so it draws
@@ -14,8 +14,8 @@ from mathutils import Matrix, Vector
 
 OUT = Path("client/assets/props")
 # swatch: (sRGB, metal, roughness)
-SWATCH = {"gold": ((214, 170, 98), 1, .24), "steel": ((196, 199, 204), 1, .22), "dark": ((26, 26, 29), 0, .42), "leather": ((62, 38, 26), 0, .62), "dial": ((22, 34, 58), .2, .30),
-          "ivory": ((236, 231, 218), 0, .40), "lens": ((188, 204, 212), .55, .06), "stitch": ((150, 118, 84), 0, .7), "pearl": ((235, 226, 214), 0, .22)}
+SWATCH = {"gold": ((222, 176, 98), .55, .30), "steel": ((202, 205, 210), .6, .26), "dark": ((26, 26, 29), 0, .42), "leather": ((62, 38, 26), 0, .62), "dial": ((22, 34, 58), .2, .30),
+          "ivory": ((236, 231, 218), 0, .40), "stitch": ((150, 118, 84), 0, .7), "pearl": ((235, 226, 214), 0, .22)}
 KEYS = list(SWATCH); N = 4; CELL = 32
 
 class Shape:
@@ -55,10 +55,9 @@ def circle(c, r, n, a=(1, 0, 0), b=(0, 0, 1), rb=None):
 def round_glasses():
     s = Shape()
     for x in (-1, 1):
-        # Rims follow the face a little; lens is a thin glossy disc just inside.
+        # Rims follow the face a little. No lens: clear glass would need a second material.
         turn = Matrix.Rotation(x * math.radians(-6), 3, "Z"); c = Vector((x * .0325, 0, 0))
         ring = [c + turn @ (p - c) for p in circle(c, .0232, 40)]; s.tube(ring, .00115, "gold", 8, True)
-        s.lathe([(.0002, -.0002), (.0228, -.0002), (.0228, .0002), (.0002, .0002)], "lens", c, turn @ Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0))), 32)
         hinge = c + turn @ Vector((x * .0232, 0, .004)); s.tube([hinge, hinge + Vector((x * .008, .001, 0)), hinge + Vector((x * .0125, .006, 0))], .0011, "gold")
         a = hinge + Vector((x * .0125, .006, 0)); s.box(a, (.0022, .004, .0034), Matrix.Identity(3), "gold")
         s.tube([a, a + Vector((x * .001, .045, .000)), a + Vector((x * .000, .088, -.001))], .00095, "gold")
@@ -103,13 +102,6 @@ def necklace():
     face = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0))); s.lathe([(.0002, -.0004), (.0078, -.0004), (.0086, 0), (.0086, .0009), (.0078, .0014), (.0066, .0011), (.0064, .0008), (.0002, .0009)], "gold", p + Vector((0, -.0010, -.0126)), face, 32)
     s.lathe([(.0022, .0008), (.0020, .0018), (.0012, .0025), (.0002, .0027)], "pearl", p + Vector((0, -.0010, -.0126)), face, 16); return s
 
-def hoop_earrings():
-    s = Shape()
-    for x in (-1, 1):
-        # Pivot is the middle of the head at lobe height; .5 either side, scaled per head.
-        c = Vector((x * .0680, 0, -.0145)); s.tube(circle(c, .0135, 36, (0, 1, 0), (0, 0, 1)), .0012, "gold", 8, True); s.lathe([(.0004, -.0010), (.0018, -.0008), (.0018, .0008), (.0004, .0012)], "gold", c + Vector((0, 0, .0140)), Matrix.Rotation(math.pi / 2, 3, "Y"), 12)
-    return s
-
 def images(name):
     base = np.zeros((N * CELL, N * CELL, 4), np.float32); rm = np.zeros_like(base); nm = np.zeros_like(base); base[..., 3] = rm[..., 3] = nm[..., 3] = 1; nm[..., :3] = (.5, .5, 1)
     for i, k in enumerate(KEYS):
@@ -132,4 +124,4 @@ def write(name, s):
     bpy.ops.export_scene.gltf(filepath=str(OUT / f"{name}.glb"), export_format="GLB", export_image_format="AUTO"); me.calc_loop_triangles(); print("MODEL", name, len(me.loop_triangles), "triangles", [round(x, 3) for x in obj.dimensions])
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["round_glasses", "watch", "necklace", "hoop_earrings"]: write(name, globals()[name]())
+    for name in sys.argv[1:] or ["round_glasses", "watch", "necklace"] : write(name, globals()[name]())

@@ -24,6 +24,10 @@ PROPS = {
     "coffee_machine": ("x", .66, .25, .34), "bar_counter": ("x", 4.1, 0, .4),
     "food_cart": ("z", 2.3, None, .45), "scooter": ("y", 1.85, None, .3),
     "fountain": ("x", 3.1, 0, .75), "arcade_machine": ("z", 1.82, None, .35)}
+PROPS |= {"beanie": ("y", .262, 0, .8), "crossbody_bag": ("x", .205, None, .34)}
+# One-colour knits whose generated texture has baked black streaks: nothing
+# darker than this share of the usual brightness.
+LIFT = {"beanie": .84}
 # Squeezed front to back to fit where it stands.
 DEPTH = {"bar_counter": .62}
 # The crown is kept as modelled; only the bare trunk below this share of the
@@ -80,6 +84,12 @@ def fix_material(obj, metal, rough):
         if rough is not None: px[:, 1] = np.where(px[:, 1] > .02, np.clip(px[:, 1], rough, 1), px[:, 1])
         image.pixels[:] = px.ravel(); image.update(); image.pack()
 
+def lift_dark(obj, floor):
+    nodes = obj.data.materials[0].node_tree.nodes; node = next(n for n in nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].links[0].from_node
+    while node.type != "TEX_IMAGE": node = next(l.from_node for i in node.inputs for l in i.links)
+    px = np.array(node.image.pixels[:], np.float32).reshape(-1, 4); light = px[:, :3].mean(1); on = light > .02; mid = np.median(px[on, :3], 0); share = light / mid.mean(); low = share < floor + .15
+    soft = floor + .15 * np.clip(share / (floor + .15), 0, 1); px[low, :3] = mid * soft[low, None]; node.image.pixels[:] = px.ravel(); node.image.update(); node.image.pack()
+
 source, out = Path(sys.argv[1]), Path("client/assets/props")
 out.mkdir(parents=True, exist_ok=True)
 for name, (axis, metres, metal, rough) in PROPS.items():
@@ -101,6 +111,7 @@ for name, (axis, metres, metal, rough) in PROPS.items():
         neck = share * max(v.co.z for v in obj.data.vertices)
         for v in obj.data.vertices:
             v.co.z = v.co.z * longer if v.co.z < neck else v.co.z + neck * (longer - 1)
+    if name in LIFT: lift_dark(obj, LIFT[name])
     fix_material(obj, metal, rough)
     if name == "arcade_machine": play_screen(obj)
     obj.name = obj.data.name = name

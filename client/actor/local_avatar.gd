@@ -40,6 +40,13 @@ func dress_studio(items: Dictionary, colors: Variant = null) -> void:
 		dyes = Garments.sanitize_dyes(colors)
 	_apply_worn()
 
+## A new look builds a new body, which needs its accessories again.
+func dress(look: Dictionary) -> void:
+	var before := _rig
+	super.dress(look)
+	if _rig != before:
+		_apply_worn()
+
 func wear(items: Dictionary) -> void:
 	worn = Accessories.sanitize(items)
 	_apply_worn()

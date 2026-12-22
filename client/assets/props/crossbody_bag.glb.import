@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://uiwgbtoamib3"
-path="res://.godot/imported/hoop_earrings.glb-08756edc88099b6ed9acbde5d53c459b.scn"
+uid="uid://doa6uni1uayr6"
+path="res://.godot/imported/crossbody_bag.glb-f07793afe64a60f4a7c52fe8d0dd996b.scn"
 
 [deps]
 
-source_file="res://assets/props/hoop_earrings.glb"
-dest_files=["res://.godot/imported/hoop_earrings.glb-08756edc88099b6ed9acbde5d53c459b.scn"]
+source_file="res://assets/props/crossbody_bag.glb"
+dest_files=["res://.godot/imported/crossbody_bag.glb-f07793afe64a60f4a7c52fe8d0dd996b.scn"]
 
 [params]
 
