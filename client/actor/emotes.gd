@@ -1,0 +1,116 @@
+extends RefCounted
+## Every emote, by the id used in main.command(id) and in the network action.
+## The motion lives in assets/avatars/<character>-emotes.res (tools/make_emotes.py).
+##   length  seconds of a one-shot, or of one cycle of a loop
+##   bpm     a dance written at this tempo; it follows the music that is playing
+##   jumps   the shoes leave the ground; all others stay planted unless "steps"
+##   sounds  [seconds, name in audio.gd]
+##   prop    something held while it plays
+const ITEMS := {
+	"wave": {"title":"Wave", "loop":false, "length":2.3},
+	"clap": {"title":"Clap", "loop":false, "length":3.1, "sounds":[[.52,"clap"],[.88,"clap"],[1.24,"clap"],[1.6,"clap"],[1.96,"clap"],[2.32,"clap"]]},
+	"laugh": {"title":"Laugh", "loop":false, "length":3.6},
+	"cheer": {"title":"Cheer", "loop":false, "length":2.9, "jumps":true, "sounds":[[.58,"cloth"],[1.08,"step"]]},
+	"heart_hands": {"title":"Heart", "loop":false, "length":3.4},
+	"blow_kiss": {"title":"Kiss", "loop":false, "length":3.0},
+	"thumbs_up": {"title":"Thumbs up", "loop":false, "length":2.4},
+	"point": {"title":"Point", "loop":false, "length":2.6},
+	"shrug": {"title":"Shrug", "loop":false, "length":2.4},
+	"think": {"title":"Think", "loop":false, "length":4.2},
+	"facepalm": {"title":"Facepalm", "loop":false, "length":3.4},
+	"bow": {"title":"Bow", "loop":false, "length":3.3},
+	"selfie": {"title":"Selfie", "loop":false, "length":4.4, "prop":"phone", "sounds":[[2.05,"camera"],[3.1,"camera"]]},
+	"stretch": {"title":"Stretch", "loop":false, "length":4.4},
+	"sit_ground": {"title":"Sit down", "loop":true, "length":5.0, "sounds":[[1.2,"cloth"]]},
+	"dance": {"title":"Dance", "loop":true, "length":23.2, "steps":true},
+	"dance_two_step": {"title":"Two-step", "loop":true, "length":4.0, "bpm":120.0, "steps":true},
+	"dance_hands_up": {"title":"Hands up", "loop":true, "length":4.0, "bpm":120.0}}
+## The editable avatar and Street 01 are posed in code and know only these.
+const BASIC := ["wave", "dance"]
+const LIBRARY := "res://assets/avatars/%s-emotes.res"
+## Where the music is, in beats, and its tempo. Written by audio.gd.
+static var beat := -1.0
+static var tempo := 120.0
+
+static func available(model: String) -> Array:
+	return ITEMS.keys() if model in ["female","male"] else BASIC.duplicate()
+
+## Most recent first, then the rest in catalogue order.
+static func ordered(model: String, recent: Array) -> Array:
+	var all := available(model)
+	var result := recent.filter(func(id): return id in all)
+	for id: String in all:
+		if id not in result:
+			result.append(id)
+	return result
+
+static func sanitize(value: Variant) -> Array:
+	var result := []
+	if value is Array:
+		for id: Variant in value:
+			if id is String and ITEMS.has(id) and id not in result and result.size() < 6:
+				result.append(id)
+	return result
+
+## A phone held in the right hand, screen towards the character. `size` is the
+## number of metres in one skeleton unit.
+static func phone(skeleton: Skeleton3D, size: float) -> BoneAttachment3D:
+	var bone := skeleton.find_bone("mixamorig_RightHand")
+	var knuckle := skeleton.find_bone("mixamorig_RightHandMiddle1")
+	if bone < 0 or knuckle < 0:
+		return null
+	var hold := BoneAttachment3D.new()
+	hold.name = "Phone"
+	skeleton.add_child(hold)
+	hold.bone_name = "mixamorig_RightHand"
+	var body := MeshInstance3D.new()
+	body.mesh = _phone_mesh()
+	hold.add_child(body)
+	# In the bind pose the palm faces down and the fingers point along the arm.
+	var rest := skeleton.get_bone_global_rest(bone)
+	var along := (skeleton.get_bone_global_rest(knuckle).origin-rest.origin)
+	var up := along.normalized()
+	var face := (Vector3.DOWN-up*Vector3.DOWN.dot(up)).normalized()
+	var basis := Basis(up.cross(face),up,face).scaled(Vector3.ONE/size)
+	body.transform = rest.affine_inverse()*Transform3D(basis,rest.origin+along*1.12+face*.026/size)
+	return hold
+
+static func _phone_mesh() -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	var half := Vector2(.036,.075)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color("10131d")
+	glass.emission_enabled = true
+	glass.emission = Color("8fa6d8")
+	glass.emission_energy_multiplier = .55
+	glass.roughness = .15
+	var shell := StandardMaterial3D.new()
+	shell.albedo_color = Color("2b2f45")
+	shell.metallic = .55
+	shell.roughness = .35
+	_slab(mesh,half,.012,.0,.0078,shell)
+	_slab(mesh,half-Vector2(.0025,.0025),.010,.0078,.0081,glass)
+	for y in [.058,.044]:
+		_slab(mesh,Vector2(.006,.006),.0059,-.0016,.0,glass if y < .05 else shell,Vector2(.021,y))
+	return mesh
+
+static func _slab(mesh: ArrayMesh, half: Vector2, radius: float, back: float, front: float, material: Material, at := Vector2.ZERO) -> void:
+	var rim := PackedVector2Array()
+	for corner in 4:
+		var centre: Vector2 = Vector2(half.x-radius,half.y-radius)*[Vector2(1,1),Vector2(-1,1),Vector2(-1,-1),Vector2(1,-1)][corner]
+		for k in 5:
+			rim.append(at+centre+Vector2.from_angle((corner+k/4.0)*PI/2)*radius)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rim.size():
+		var a := rim[i]
+		var b := rim[(i+1)%rim.size()]
+		var side := Vector3(b.y-a.y,a.x-b.x,0).normalized()
+		var points := [[Vector3(at.x,at.y,front),Vector3(b.x,b.y,front),Vector3(a.x,a.y,front),Vector3.BACK],[Vector3(at.x,at.y,back),Vector3(a.x,a.y,back),Vector3(b.x,b.y,back),Vector3.FORWARD],
+			[Vector3(a.x,a.y,front),Vector3(b.x,b.y,front),Vector3(b.x,b.y,back),side],[Vector3(a.x,a.y,front),Vector3(b.x,b.y,back),Vector3(a.x,a.y,back),side]]
+		for face: Array in points:
+			for k in 3:
+				tool.set_normal(face[3])
+				tool.add_vertex(face[k])
+	tool.set_material(material)
+	tool.commit(mesh)

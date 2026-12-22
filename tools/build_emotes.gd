@@ -32,7 +32,8 @@ func _initialize() -> void:
 						result.rotation_track_insert_key(index,k/fps,Quaternion(values[k*4],values[k*4+1],values[k*4+2],values[k*4+3]).normalized())
 					else:
 						result.position_track_insert_key(index,k/fps,Vector3(values[k*3],values[k*3+1],values[k*3+2]))
-			result.compress(8192,120,4.0)
+			# Dropping keys is safe; Animation.compress() is not: its page edges kick the shoes 3 cm.
+			result.optimize(.0015,.003,5)
 			library.add_animation(clip.name,result)
 		var out := "res://assets/avatars/%s-emotes.res"%id
 		assert(ResourceSaver.save(library,out,ResourceSaver.FLAG_COMPRESS) == OK)

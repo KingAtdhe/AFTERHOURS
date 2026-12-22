@@ -84,13 +84,13 @@ def solve(body, e):
     """e: dict with length and optional channels; returns local rotations and positions."""
     B = body.id; T = int(round(e["length"] * FPS)) + 1; t = np.arange(T) / FPS; loop = e.get("loop", False); f = FACE[body.who]
     base = STANCE + (.45 * np.sin(2 * np.pi * t / e["length"]) if loop else e.get("rate", .6) * t); q, p = body.sample("idle", base); L, A = body.leg, body.arm; hips = B["Hips"]
-    if "idle" in e: q, p = body.sample("idle", t)
+    if "clip" in e: q, p = body.sample(e["clip"], t)      # an existing clip, only with the shoes planted
     hands0 = {s: None for s in ("Left", "Right")}
     ch = lambda n, lag=0.0: curve((t - lag) % e["length"] if loop else np.clip(t - lag, 0, e["length"]), e.get(n, 0.0))
     # Pelvis: position and tilt first, then the spine shares the bend, then neck and head.
     mid = (body.pin["Left"][0] + body.pin["Right"][0]) / 2
-    p[hips] = np.column_stack([np.full(T, mid[0]), p[hips][:, 1] if "idle" in e else np.zeros(T), np.zeros(T)])
-    still = body.sample("idle", np.arange(0, 15, .5))[1][hips][:, 1].max(); p[hips][:, 1] = still if "idle" not in e else p[hips][:, 1]; p[hips][:, 0] += .035 * L  # weight over the middle of the shoe
+    p[hips] = np.column_stack([np.full(T, mid[0]), p[hips][:, 1] if "clip" in e else np.zeros(T), np.zeros(T)])
+    still = body.sample("idle", np.arange(0, 15, .5))[1][hips][:, 1].max(); p[hips][:, 1] = still if "clip" not in e else p[hips][:, 1]; p[hips][:, 0] += .035 * L  # weight over the middle of the shoe
     p[hips] = p[hips] + np.column_stack([ch("px"), ch("py") * e.get("sink", .4), ch("pz")]) * L
     eul = lambda pitch, yaw, roll: R.from_euler("yxz", np.column_stack([yaw, roll, -np.asarray(pitch)]), degrees=True)
     body.turn(q, "Hips", eul(ch("tilt"), ch("hipyaw"), ch("hiproll")))

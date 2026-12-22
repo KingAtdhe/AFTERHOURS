@@ -23,6 +23,14 @@ func set_model(id: String) -> bool:
 	_apply_worn()
 	return true
 
+## [place in the step cycle, moments a shoe lands], empty when standing.
+func footfall() -> Array:
+	if not get_imported_model().is_empty():
+		return _imported.footfall()
+	if _walk < 0.3:
+		return []
+	return [phase, [0.02, 0.52]] if get_model() == "street" else [_stride/TAU, [0.27, 0.77]]
+
 const Accessories = preload("res://actor/accessories.gd")
 const Garments = preload("res://actor/garments.gd")
 var worn := Accessories.EMPTY.duplicate()

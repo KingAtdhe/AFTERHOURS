@@ -15,6 +15,7 @@ const ALIASES := {
 	"dance": ["dance", "dancing", "dance_01"],
 	"sit": ["sit", "sitting", "sit_down", "seated"],
 }
+const Emotes := preload("res://actor/emotes.gd")
 const TARGET_HEIGHT := 1.78
 const CROSSFADE := 0.22
 const SEAT_FADE := 0.35
@@ -33,6 +34,7 @@ var _player: AnimationPlayer
 var _clips: Dictionary = {}
 var _role := ""
 var _asset_id := ""
+var _phone: BoneAttachment3D
 
 ## Only fixed, packaged resource IDs are accepted; no path supplied by a profile
 ## or multiplayer peer is ever loaded. prepare_scene is separate for unit tests.
@@ -95,6 +97,7 @@ func prepare_scene(scene: PackedScene) -> bool:
 	for role: String in _clips:
 		var clip := _player.get_animation(_clips[role])
 		clip.loop_mode = Animation.LOOP_NONE if role == "wave" else Animation.LOOP_LINEAR
+	_add_emotes(factor)
 	_player.stop()
 	return true
 
@@ -126,6 +129,19 @@ func _prepare_runtime_clips(factor: float) -> void:
 			_clips.erase("sit")
 	if library.get_animation_list().size() > 0:
 		_player.add_animation_library(&"afterhours_runtime", library)
+
+## The emotes and the idle with planted shoes come from their own library.
+func _add_emotes(factor: float) -> void:
+	var path := Emotes.LIBRARY % _asset_id
+	if not PATHS.has(_asset_id) or not ResourceLoader.exists(path):
+		return
+	var library := load(path) as AnimationLibrary
+	_player.add_animation_library(&"emotes", library)
+	for id: StringName in library.get_animation_list():
+		_clips[String(id)] = StringName("emotes/" + id)
+	_phone = Emotes.phone(_model.find_children("*", "Skeleton3D", true, false)[0], factor)
+	if _phone:
+		_phone.hide()
 
 func _discard() -> void:
 	_model.free()
@@ -257,7 +273,7 @@ func drive(speed: float, action: String) -> bool:
 		if action == "wave":
 			return false
 		role = "run" if speed >= (2.5 if _role == "run" else 2.8) else "walk"
-	elif action in ["wave", "dance", "sit"]:
+	elif action == "sit" or Emotes.ITEMS.has(action):
 		role = action
 	if not _clips.has(role):
 		return false
@@ -273,16 +289,52 @@ func drive(speed: float, action: String) -> bool:
 		var stride := -1.0
 		if _role in ["walk", "run"] and role in ["walk", "run"]:
 			stride = fposmod(_player.current_animation_position / _player.current_animation_length * 2.0 + (RUN_PHASE if role == "run" else -RUN_PHASE), 2.0) / 2.0
-		_player.play(_clips[role], SEAT_FADE if "sit" in [role, _role] else CROSSFADE)
+		_player.clear_queue()
+		if _role == "sit_ground" and role == "idle":
+			_player.play(_clips["sit_ground_up"], CROSSFADE)
+			_player.queue(_clips["idle"])
+		else:
+			_player.play(_clips[role], SEAT_FADE if "sit" in [role, _role] or _role == "sit_ground" else CROSSFADE)
+		if role == "sit_ground":
+			_player.queue(_clips["sit_ground_loop"])
+		if _phone:
+			_phone.visible = Emotes.ITEMS.get(role, {}).get("prop") == "phone"
 		if stride >= 0.0:
 			_player.seek(stride * _player.current_animation_length)
 		_player.advance(0.0)
 		_role = role
+	if Emotes.ITEMS.get(role, {}).has("bpm"):
+		playback = _follow_music(role)
 	_player.speed_scale = playback
 	return true
+
+## Keeps a dance on the beat of the music: the first frame lands on a bar, small
+## differences are made up by playing slightly faster or slower.
+func _follow_music(role: String) -> float:
+	var item: Dictionary = Emotes.ITEMS[role]
+	var rate: float = Emotes.tempo / item.bpm
+	if Emotes.beat < 0.0:
+		return rate
+	var beats: float = item.length * item.bpm / 60.0
+	var here: float = _player.current_animation_position / item.length * beats
+	var error := fposmod(Emotes.beat - here + beats * 0.5, beats) - beats * 0.5
+	if absf(error) > 0.6:
+		_player.seek(fposmod(Emotes.beat, beats) / beats * item.length)
+		return rate
+	return rate * (1.0 + clampf(error * 0.8, -0.2, 0.2))
+
+## Where the current step is, 0 to 1 over the clip, and when shoes land in it.
+func footfall() -> Array:
+	if _role == "walk":
+		return [_player.current_animation_position / _player.current_animation_length, [0.14, 0.38, 0.63, 0.87]]
+	if _role == "run":
+		return [_player.current_animation_position / _player.current_animation_length, [0.23, 0.48, 0.72, 0.96]]
+	return []
 
 func suspend() -> void:
 	if _player and not _role.is_empty():
 		_player.stop(true)
 	_role = ""
+	if _phone:
+		_phone.hide()
 	hide()

@@ -4,6 +4,7 @@ const Home=preload("res://world/home.gd")
 const Avatar=preload("res://actor/avatar.gd")
 const Wearables=preload("res://actor/accessories.gd")
 const Garments:=preload("res://actor/garments.gd")
+const Emotes:=preload("res://actor/emotes.gd")
 const SPOTS={"Café Sol":Vector3(-9,0,-8),"Luma":Vector3(10,0,-8),"West Pier":Vector3(-11,0,6),"After Dark":Vector3(0,0,-14)}
 const BEACH={"Tide Club":Vector3(-10,0,-4),"Coral Beach":Vector3(10,0,-5),"Sun Deck":Vector3(0,0,-11)}
 var district:="downtown"
@@ -25,6 +26,8 @@ var avatar=preload("res://actor/local_avatar.gd").new()
 var hud=preload("res://ui/hud.gd").new()
 var sheet=preload("res://ui/sheet.gd").new()
 var net=preload("res://net.gd").new()
+var audio=preload("res://game/audio.gd").new()
+var picker
 var social
 var stage:=Camera3D.new()
 var room
@@ -44,6 +47,8 @@ var photo_index:=0
 func _ready():
 	profile.restore()
 	_quality()
+	add_child(audio)
+	audio.apply(profile.audio)
 	add_child(player)
 	player.add_child(avatar)
 	avatar.dress(profile.look)
@@ -59,6 +64,7 @@ func _ready():
 	net.notice.connect(sheet.flash)
 	net.snapshot.connect(_snapshot)
 	net.chat_line.connect(func(line):
+		audio.play("message")
 		if screen=="game": sheet.flash(line))
 	_travel("downtown")
 	command("menu")
@@ -89,6 +95,7 @@ func _map():
 	atlas.closed.connect(_play)
 
 func _travel(destination:String):
+	if room: audio.play("door")
 	sheet.toast.hide()
 	if room:
 		_save()
@@ -112,6 +119,7 @@ func _travel(destination:String):
 	_play()
 
 func _play():
+	_close_picker()
 	if is_instance_valid(atlas):
 		atlas.queue_free()
 		atlas=null
@@ -134,6 +142,7 @@ func _play():
 	_track()
 
 func _pause(id:String):
+	_close_picker()
 	screen=id
 	player.active=false
 	player.camera.make_current()
@@ -160,9 +169,12 @@ func command(id:String):
 				hud.show_screen("menu")
 			else:
 				_wardrobe()
-		"wave","dance":
-			action="" if action==id else id
-			wave_time=2.3
+		"wave","dance": _emote(id)
+		"emotes": _pick_emote()
+		"settings":
+			var back:=screen
+			_pause("settings")
+			_settings(back)
 		"photo": _photo()
 		"quests":
 			_pause(id)
@@ -176,6 +188,35 @@ func command(id:String):
 			if not social:
 				social=load("res://ui/social.gd").new()
 			social.open(sheet,net,peers,_play,_spawn)
+
+func _emote(id:String):
+	_close_picker()
+	if id not in Emotes.available(avatar.get_model()): return
+	var item:Dictionary=Emotes.ITEMS[id]
+	action="" if action==id else id
+	wave_time=INF if item.loop else item.length-0.05
+	profile.emotes.erase(id)
+	profile.emotes=Emotes.sanitize([id]+profile.emotes)
+
+func _pick_emote():
+	if picker:
+		_close_picker()
+		return
+	picker=load("res://ui/emotes.gd").new()
+	add_child(picker)
+	picker.configure(avatar.get_model(),profile.emotes,action)
+	picker.picked.connect(_emote)
+	picker.closed.connect(_close_picker)
+
+func _close_picker():
+	if picker:
+		picker.queue_free()
+		picker=null
+
+func _settings(back:String):
+	load("res://ui/settings.gd").open(sheet,profile,audio,_quality,func():
+		_save()
+		command("menu" if back=="menu" else "play"))
 
 func _track():
 	nearby=""
@@ -225,11 +266,7 @@ func _journal():
 	if not shots.is_empty():
 		shots.sort()
 		sheet.button(sheet.column,"Photo album   /   %d"%shots.size(),_album.bind(shots.size()-1))
-	sheet.button(sheet.column,"Graphics   /   "+("Battery · 30" if profile.low else "High · 60"),func():
-		profile.low=not profile.low
-		_quality()
-		_save()
-		_journal())
+	sheet.button(sheet.column,"Settings",command.bind("settings"))
 	sheet.button(sheet.column,"Back",_play)
 
 func _album(index:int):
@@ -300,6 +337,7 @@ func _dance_game():
 func _score(points:int):
 	if points>profile.best_score:
 		profile.best_score=points
+		audio.play("cheer")
 		_save()
 		sheet.flash("Personal best   /   %d"%points)
 	_play()
@@ -446,6 +484,7 @@ func _place(key:String):
 
 func _photo():
 	_pause("photo")
+	audio.play("camera")
 	sheet.toast.hide()
 	await RenderingServer.frame_post_draw
 	var pic=get_viewport().get_texture().get_image()
@@ -479,11 +518,12 @@ func _process(delta):
 		_track()
 	var speed:float=player.velocity.length()
 	wave_time-=delta
-	if speed>0.15 or (action=="wave" and wave_time<0):
+	if speed>0.15 or (wave_time<0 and action!="" and not Emotes.ITEMS.get(action,{"loop":true}).loop):
 		action=""
 	if screen!="sit":
 		avatar.rotation.y=PI+turn-0.18 if screen in ["wardrobe","menu"] else player.facing
 	avatar.animate(speed,action,delta)
+	audio.follow(self,delta)
 	if net.connected:
 		net.send_pose(player.position,player.facing,profile.look,action)
 	for id in models:
@@ -506,6 +546,9 @@ func _unhandled_input(event):
 		_back()
 
 func _back():
+	if picker:
+		_close_picker()
+		return
 	if screen=="rhythm":
 		rhythm._exit()
 		return

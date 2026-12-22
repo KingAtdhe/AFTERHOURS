@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Local dance challenge. No currency or account rewards are issued.
 signal finished(score: int)
 
+const Emotes := preload("res://actor/emotes.gd")
 const INK := Color("10131df2")
 const CREAM := Color("fff9eb")
 const LIME := Color("d5ff61")
@@ -12,7 +13,9 @@ const CHART := [0,1,2,1,3,2,1,2, 0,1,2,3,2,3,1,0,
 	0,1,2,1,3,2,1,2, 0,1,2,3,2,3,1,0]
 const STEP := 0.5
 const WINDOW := 0.18
-const RATE := 16000
+## The club track (client/game/audio.gd) runs at 120 beats a minute from a downbeat.
+const TRACK := "res://assets/audio/music_club.ogg"
+const FIRST_BEAT := preload("res://game/audio.gd").FIRST_BEAT
 const TARGET := 462
 const LANE := 106
 var board := Control.new()
@@ -42,7 +45,8 @@ func _ready() -> void:
 	_button(button,"Exit",Rect2(362,24,94,58),_exit)
 	_button(replay,"Replay",Rect2(105,344,278,68),_start)
 	add_child(audio)
-	audio.stream = _compose()
+	audio.stream = load(TRACK)
+	audio.bus = "Music" if AudioServer.get_bus_index("Music") >= 0 else "Master"
 	latency = AudioServer.get_output_latency()
 	_start()
 
@@ -85,41 +89,14 @@ func _exit() -> void:
 	finished.emit(best)
 	queue_free()
 
-# Synthesize an eight-bar original instrumental from one four-bar pattern.
-# The bass drops on the quarter note, with a bright offbeat and a lead on each cue.
-func _compose() -> AudioStreamWAV:
-	var sound := AudioStreamWAV.new()
-	sound.format = AudioStreamWAV.FORMAT_16_BITS
-	sound.mix_rate = RATE
-	var bytes := PackedByteArray()
-	var bar_samples := RATE * 8
-	bytes.resize(bar_samples * 2)
-	var bass := [55.0,65.406,49.0,43.654]
-	var lead := [440.0,523.251,659.255,783.991]
-	for i in bar_samples:
-		var step := floori(i / float(RATE) / STEP)
-		var t := float(i) / RATE - step * STEP
-		var root: float = bass[step >> 2]
-		var freq: float = lead[CHART[(step+12)%16]]
-		var kick := sin(TAU*(48.0*t+2.6*(1.0-exp(-39*t))))*exp(-16*t)
-		var low := sin(TAU*root*t)*sin(TAU*t)*exp(-2*t)
-		var note := sin(TAU*freq*t)+0.25*sin(TAU*freq*2*t)
-		var voice := note*exp(-7*t)*minf(t*180,1.0)
-		var off := maxf(t-0.25,0)
-		var bell := sin(TAU*root*12*off)*exp(-23*off)
-		var mix := kick*0.42+low*0.34+voice*0.19+bell*0.1
-		bytes.encode_s16(i*2,roundi(mix*30000*minf(1,(STEP-t)*200)))
-	# Reuse the generated phrase in memory, including the count-in and tail.
-	var track := bytes + bytes + bytes.slice(0, RATE*5)
-	sound.data = track
-	return sound
-
 func _process(_delta: float) -> void:
 	if ended:
 		return
-	var current := audio.get_playback_position() + AudioServer.get_time_since_last_mix() - latency
+	var current := audio.get_playback_position() + AudioServer.get_time_since_last_mix() - latency - FIRST_BEAT
 	if not audio.playing:
 		current = 18.5
+	Emotes.tempo = 120.0
+	Emotes.beat = maxf(current,0)*2.0
 	_advance(maxf(elapsed,current))
 
 func _advance(now: float) -> void:
