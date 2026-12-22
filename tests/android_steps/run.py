@@ -274,6 +274,28 @@ def walk_to_cafe(p):
     p.need(p.find("Start a shift"), "no shift offer in the cafe")
 
 
+def edges(p):
+    """Not part of the course (--only edges): what Android does to taps at the bottom edge and to Back."""
+    d = p.d
+    p.world()
+    p.note("navigation mode " + d.shell("settings get secure navigation_mode"))
+    p.note(d.shell("dumpsys window displays | grep -iE 'gesture' | head -5"))
+    w, h = d.state()["window"]
+    for y in (.80, .88, .905, .92, .95, .98):
+        d.ask("touches")
+        d.tap((w * .5, h * y))
+        time.sleep(2)
+        p.note("tap at y=%d: %s" % (h * y, d.ask("touches")))
+        d.shell("input swipe %d %d %d %d 120" % (w * .5, h * y, w * .5, h * y))
+        time.sleep(2)
+        p.note("120 ms at y=%d: %s" % (h * y, d.ask("touches")))
+    p.press("map", lambda s: s["screen"] == "map")
+    d.ask("touches")
+    d.key("BACK")
+    time.sleep(3)
+    p.note("one Back: %s, now %s" % (d.ask("touches"), d.state()["screen"]))
+
+
 @step
 def barista(p):
     d = p.d
@@ -512,10 +534,16 @@ def online(p, server="10.0.2.2:8080"):
     p.shot("keyboard_name")
     d.text("Emulator")
     for index in range(len(s["fields"])):
+        if index:
+            # The open keyboard hides the next field: close it first, as a person would.
+            d.key("BACK")
+            d.until(lambda s: s["keyboard"] == 0, "the keyboard to close")
+            time.sleep(1.5)
         s = d.state()
         field = s["fields"][index]
         d.tap(field["at"])
-        time.sleep(1.5)
+        s = d.until(lambda s: s["keyboard"] > 0, "the keyboard for field %d" % index, 20)
+        time.sleep(3)
         s = d.state()
         field = s["fields"][index]
         p.shot("keyboard_field_%d" % index)
@@ -526,7 +554,7 @@ def online(p, server="10.0.2.2:8080"):
     if len(s["fields"]) > 1:
         d.text("ws://" + server)
     d.key("BACK")
-    time.sleep(1.5)
+    time.sleep(2.5)
     s = d.state()
     p.need(s["keyboard"] == 0, "back did not close the keyboard")
     p.need(s["screen"] == "online", "closing the keyboard also closed the page")
@@ -720,7 +748,7 @@ def main():
     d = Device(args.serial)
     p = Play(d, out)
     p.server = args.server
-    for line in ("settings put global hide_error_dialogs 1", "settings put secure show_ime_with_hard_keyboard 1", "settings put system screen_off_timeout 1800000",
+    for line in ("settings put global hide_error_dialogs 1", "settings put secure stylus_handwriting_enabled 0", "settings put secure show_ime_with_hard_keyboard 1", "settings put system screen_off_timeout 1800000",
                  "settings put secure immersive_mode_confirmations confirmed", "settings put system accelerometer_rotation 0", "settings put system user_rotation 1", "input keyevent WAKEUP", "wm dismiss-keyguard"):
         d.shell(line)
     if args.apk:
@@ -739,7 +767,7 @@ def main():
     p.report["device"]["size"] = d.shell("wm size")
     only = [n for n in args.only.split(",") if n]
     failed = 0
-    for fn in STEPS:
+    for fn in STEPS + ([edges] if "edges" in only else []):
         name = fn.__name__
         if only and name not in only:
             continue

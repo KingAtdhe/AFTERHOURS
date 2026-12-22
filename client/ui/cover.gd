@@ -73,7 +73,7 @@ func ride(game: Node, place: String, build := func(): pass) -> void:
 	await _look_around(game)
 	# Residents dress one per frame; people should not pop in.
 	var crowd: Node = game.locals.residents
-	var end := Time.get_ticks_msec()+3000
+	var end := Time.get_ticks_msec()+1500
 	while is_instance_valid(crowd) and not crowd.alone and not crowd.is_physics_processing() and Time.get_ticks_msec() < end:
 		_fill(minf(.95,_bar.offset_right/260.0+.5+.02))
 		await get_tree().process_frame

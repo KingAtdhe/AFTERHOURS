@@ -47,9 +47,14 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
-		_touches.append([event.index,event.pressed,roundi(event.position.x),roundi(event.position.y)])
+		_touches.append([event.index,event.pressed,roundi(event.position.x),roundi(event.position.y),event.canceled,Time.get_ticks_msec()])
 		if _touches.size() > 40:
 			_touches.pop_front()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_touches.append(["back",Time.get_ticks_msec(),Engine.get_process_frames()])
 
 
 func _process(_delta: float) -> void:

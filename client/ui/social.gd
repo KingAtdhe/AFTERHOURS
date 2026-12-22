@@ -13,12 +13,26 @@ const CHARACTERS := {"female": "Woman", "male": "Man", "street": "Street 01", ""
 
 ## Follows the on-screen keyboard so the text field stays visible.
 class Frame extends PanelContainer:
+	var _lift := 0.0
+	## A page of fields cannot shrink above the keyboard, so it moves up instead, just
+	## far enough to show the field being typed in.
+	func _keep_field(raised: float) -> void:
+		var lift := 0.0
+		var field := get_viewport().gui_get_focus_owner()
+		if raised > 0 and field is LineEdit and is_ancestor_of(field):
+			var bottom: float = field.get_global_rect().end.y + _lift
+			lift = maxf(0, bottom + 14 - (get_viewport_rect().size.y - raised))
+		_lift = lift
+		offset_top = 20 - lift
+		offset_bottom -= lift
+
 	func _process(_delta: float) -> void:
 		var raised := 0.0
 		if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
 			var window := float(maxi(DisplayServer.window_get_size().y, 1))
 			raised = DisplayServer.virtual_keyboard_get_height() / window * get_viewport_rect().size.y
 		offset_bottom = -20 - raised
+		_keep_field(raised)
 
 var _game
 var _ui
