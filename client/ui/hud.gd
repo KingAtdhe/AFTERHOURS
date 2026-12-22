@@ -74,6 +74,9 @@ class Glyph extends Control:
 				for row: Array in [[5,8],[12,16],[19,10]]:
 					_line([Vector2(2,row[0]),Vector2(22,row[0])])
 					draw_circle(Vector2(row[1],row[0]),3.2,ink,true,-1,true)
+			"shop":
+				_line([Vector2(3,8),Vector2(21,8),Vector2(19.5,21),Vector2(4.5,21),Vector2(3,8)])
+				draw_arc(Vector2(12,8),4.4,PI,TAU,16,ink,1.9,true)
 			"online":
 				for center in [Vector2(7,8),Vector2(17,8)]:
 					draw_circle(center,3.4,ink,false,1.9,true)
@@ -202,6 +205,7 @@ func _build_game() -> void:
 	_tool("photo","Photo",2)
 	_tool("emotes","Emotes",3)
 	_tool("dance","Dance",4)
+	_tool("shop","Shop",5)
 
 func _tool(id: String, caption: String, index: int) -> Button:
 	var btn := _button(_game,id,Rect2(-124,-211+88*index,100,80),Vector2(1,0.5))

@@ -22,7 +22,9 @@ func _initialize():
 		assert(profile.model_id==saved[1])
 	DirAccess.remove_absolute("user://life.json")
 	var life=load("res://game/life.gd").new()
-	assert(life.credits==600 and life.level()==1 and not life.owns("hoodie"))
+	assert(life.credits==life.START and life.level()==1 and not life.owns("hoodie"))
+	life.credits=600
+	life.xp=life.needed(3)
 	assert(life.buy("hoodie")=="" and life.credits==460 and life.owns("hoodie") and life.buy("hoodie")!="")
 	assert(life.buy("long_coat")=="" and life.buy("biker_jacket")!="" and life.buy("nothing")!="")
 	assert(life.daily("2026-12-22")==60 and life.daily("2026-12-22")==0 and life.daily("2026-12-23")==80 and life.daily("2026-12-25")==60)
