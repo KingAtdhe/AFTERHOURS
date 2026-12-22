@@ -28,8 +28,16 @@ const Garments = preload("res://actor/garments.gd")
 var worn := Accessories.EMPTY.duplicate()
 var clothes := Garments.EMPTY.duplicate()
 
-func dress_studio(items: Dictionary) -> void:
+## Colour per garment id, and "hair". Called without dyes the colours stay.
+var dyes := {}
+## Garments with a seated shape, and how far that shape is blended in.
+var _drapes: Array = []
+var _lap := 0.0
+
+func dress_studio(items: Dictionary, colors: Variant = null) -> void:
 	clothes = Garments.sanitize(items)
+	if colors != null:
+		dyes = Garments.sanitize_dyes(colors)
 	_apply_worn()
 
 func wear(items: Dictionary) -> void:
@@ -49,8 +57,9 @@ func _apply_worn() -> void:
 		rig = skeleton
 	elif not id.is_empty():
 		rig = _imported.find_children("*","Skeleton3D",true,false)[0]
+	_drapes = []
 	if id in ["female","male"]:
-		Garments.apply(_imported,id,clothes)
+		_drapes = Garments.apply(_imported,id,clothes,dyes)
 	Accessories.apply(self,rig,id,worn)
 
 func set_street(enabled: bool) -> void:
@@ -124,6 +133,10 @@ func _leg_pose(suffix: String, side: float, hip_y: float, shift: float, target: 
 
 func animate(speed: float, action: String, delta: float) -> void:
 	super.animate(speed,action,delta)
+	if not _drapes.is_empty():
+		_lap = move_toward(_lap,float(action == "sit" and speed <= 0.15),delta/0.35)
+		for cloth: MeshInstance3D in _drapes:
+			cloth.set_blend_shape_value(0,smoothstep(0.0,1.0,_lap))
 	if not street or not street.visible:
 		return
 	_rig.hide()
