@@ -86,8 +86,9 @@ func _answer(line: String) -> Variant:
 		"reset": _clear(); return {}
 		"scale":
 			# A software graphics chip is slow: the course walks with fewer pixels.
+			var was := get_viewport().scaling_3d_scale
 			get_viewport().scaling_3d_scale = line.get_slice(" ",1).to_float()
-			return {}
+			return {"was":was}
 		"touches":
 			var seen := _touches
 			_touches = []
@@ -198,7 +199,7 @@ func _state() -> Dictionary:
 		if label.is_visible_in_tree() and label.text and label.get_viewport() == get_viewport():
 			labels.append(label.text)
 	var player: Node = game.player
-	var result := {"screen":game.screen,"covered":game.cover.busy,"district":game.district,"action":game.action,"buttons":buttons,"fields":fields,"labels":labels,
+	var result := {"screen":game.screen,"covered":"cover" in game and game.cover.busy,"district":game.district,"action":game.action,"buttons":buttons,"fields":fields,"labels":labels,
 		"player":[player.position.x,player.position.y,player.position.z],"yaw":player._orbit_yaw,"stick":[player._stick.axis.x,player._stick.axis.y],"speed":player.velocity.length(),
 		"stick_at":_pixel(player._stick.global_position+player._stick.size*.5),"stick_reach":player._stick.RADIUS*get_viewport().get_final_transform().get_scale().x,
 		"credits":game.profile.life.credits,"model":game.profile.model_id,"nearby":game.nearby,"connected":game.net.connected,

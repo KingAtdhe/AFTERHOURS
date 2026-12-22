@@ -130,6 +130,18 @@ class Device:
                 return self.rooted
         return False
 
+    def unplug_keyboard(self):
+        """The emulator pretends to have a real keyboard, and then Godot shows none on the glass."""
+        text = self.shell("dumpsys input").split("Event Hub State")[-1].split("Input Reader State")[0]
+        gone = []
+        for part in re.split(r"\n\s+-?\d+: ", text)[1:]:
+            kind, path = re.search(r"Classes: (.*)", part), re.search(r"Path: (/dev/input/event\d+)", part)
+            if kind and path and ("ALPHAKEY" in kind.group(1) or re.match(r"0x[0-9a-f]+$", kind.group(1).strip()) and int(kind.group(1), 16) & 2):
+                self.shell("rm " + path.group(1))
+                gone.append(part.split("\n")[0].strip())
+        time.sleep(3)
+        return gone
+
     def raw(self, slot, at=None):
         """Events for one finger: down or moved at a pixel, or lifted."""
         send = lambda *e: "sendevent %s %d %d %d" % (self.driver, *e)

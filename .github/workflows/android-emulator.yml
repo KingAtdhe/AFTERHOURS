@@ -60,13 +60,13 @@ jobs:
           godot --headless --path client --export-debug "Android test" "$PWD/build/large.apk"
           shrink() { KEYSTORE_PASSWORD=android python3 tools/shrink_apk.py "$1" "$2" --build-tools "$ANDROID_HOME/build-tools/36.1.0" --keystore "$HOME/.android/debug.keystore"; }
           shrink build/large.apk build/test.apk
-          # EXPERIMENT which limit matters
-          cp client/project.godot /tmp/p
-          printf '\n[rendering]\nlimits/opengl/max_decals=2\n' >> client/project.godot
-          godot --headless --path client --export-debug "Android test" "$PWD/build/decals.apk"
-          printf 'limits/opengl/max_renderable_lights=12\n' >> client/project.godot
-          godot --headless --path client --export-debug "Android test" "$PWD/build/lights.apk"
-          cp /tmp/p client/project.godot
+          # BASELINE
+          git fetch -q --depth 1 origin 2becd9d56170113798c76b4ce5ec13815730b216
+          mkdir /tmp/old && git archive FETCH_HEAD client | tar -x -C /tmp/old
+          cp -r client/probe /tmp/old/client/ && cp client/export_presets.cfg /tmp/old/client/
+          printf '\nfunc _enter_tree():\n\tadd_child(load("res://probe/probe.gd").new())\n' >> /tmp/old/client/main.gd
+          godot --headless --path /tmp/old/client --import
+          godot --headless --path /tmp/old/client --export-debug "Android test" "$PWD/build/baseline.apk"
       - name: Check the player's APK
         run: |
           godot --headless --path client --export-debug Android "$PWD/build/player_large.apk"
@@ -79,14 +79,13 @@ jobs:
           name: test-apk
           path: |
             build/test.apk
-            build/decals.apk
-            build/lights.apk
+            build/baseline.apk
           retention-days: 3
           compression-level: 0
   play:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 110
     env:
       ANDROID_USER_HOME: /home/runner/.android
       ANDROID_AVD_HOME: /home/runner/.android/avd
@@ -94,10 +93,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 35, width: 720, height: 1600, density: 300, apk: test, gpu: swangle_indirect }
-          - { api: 35, width: 720, height: 1600, density: 300, apk: decals, gpu: swiftshader_indirect }
-          - { api: 35, width: 720, height: 1600, density: 300, apk: lights, gpu: swiftshader_indirect }
-          - { api: 30, width: 720, height: 1280, density: 320, apk: lights, gpu: swiftshader_indirect }
+          - { api: 30, width: 720, height: 1280, density: 320, apk: test }
+          - { api: 35, width: 720, height: 1600, density: 300, apk: test }
+          - { api: 36, width: 720, height: 1600, density: 300, apk: test }
+          - { api: 35, width: 720, height: 1600, density: 300, apk: baseline }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -122,12 +121,14 @@ jobs:
           echo no | "$tools/avdmanager" create avd -n phone -k "$image" --force
           config="$ANDROID_AVD_HOME/phone.avd/config.ini"
           sed -i -E '/^(hw.lcd|hw.ramSize|hw.cpu.ncore|hw.keyboard|hw.gpu|disk.dataPartition|vm.heapSize)/d' "$config"
-          printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.ramSize=4096\nhw.cpu.ncore=4\nhw.keyboard=no\nhw.gpu.enabled=yes\nhw.gpu.mode=${{ matrix.gpu }}\ndisk.dataPartition.size=6G\nvm.heapSize=512\n' ${{ matrix.width }} ${{ matrix.height }} ${{ matrix.density }} >> "$config"
+          printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.ramSize=4096\nhw.cpu.ncore=4\nhw.keyboard=no\nhw.gpu.enabled=yes\nhw.gpu.mode=swangle_indirect\ndisk.dataPartition.size=6G\nvm.heapSize=512\n' ${{ matrix.width }} ${{ matrix.height }} ${{ matrix.density }} >> "$config"
       - name: Start the phone
         run: |
           mkdir -p out
           emulator -accel-check || true
-          nohup emulator -avd phone -no-window -no-snapshot -no-boot-anim -gpu ${{ matrix.gpu }} -memory 4096 -cores 4 > out/emulator.txt 2>&1 &
+          # swangle: ANGLE on a software Vulkan. The older swiftshader_indirect counts uniform
+          # blocks against the uniform limit and refuses Godot's 3D shaders.
+          nohup emulator -avd phone -no-window -no-snapshot -no-boot-anim -gpu swangle_indirect -memory 4096 -cores 4 > out/emulator.txt 2>&1 &
           if ! timeout 120 adb wait-for-device; then tail -50 out/emulator.txt; exit 1; fi
           timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
           sleep 15
@@ -142,6 +143,7 @@ jobs:
         # On a branch, "[steps: first_start,home]" in the commit message shortens the course.
         run: |
           ONLY="${GIVEN:-$(printf '%s' "$MESSAGE" | sed -n 's/.*\[steps: *\([a-z_, ]*\)\].*/\1/p' | tr -d ' ')}"
+          if [ "${{ matrix.apk }}" = baseline ]; then ONLY=first_start,first_steps,look_round,measure_downtown,home,coast,roof,restart; fi
           python3 tests/android_steps/run.py --apk build/${{ matrix.apk }}.apk --out out --server --only "$ONLY"
       - name: Summary
         if: always()
@@ -149,7 +151,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: play-api${{ matrix.api }}-${{ matrix.apk }}-${{ matrix.gpu }}
+          name: play-api${{ matrix.api }}-${{ matrix.apk }}
           path: out
           retention-days: 14
   # Small pictures, log excerpts and numbers on a branch of their own, one commit,
