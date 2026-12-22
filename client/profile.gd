@@ -14,6 +14,8 @@ const Accessories := preload("res://actor/accessories.gd")
 var worn := Accessories.EMPTY.duplicate()
 const Garments := preload("res://actor/garments.gd")
 var clothes := Garments.EMPTY.duplicate()
+## Solo Credits, level and owned items.
+var life := preload("res://game/life.gd").new()
 var best_score:=0
 
 func migrate(value:Variant):
@@ -55,13 +57,19 @@ func restore() -> void:
 		low=data.get("low")==true
 		worn=Accessories.sanitize(data.get("worn"))
 		clothes=Garments.sanitize(data.get("clothes"))
+		life.unpack(data.get("life"))
+		# Saves from before the shop keep what they were already wearing.
+		if not data.has("life"):
+			for id:String in worn.values()+clothes.values():
+				if id:
+					life.owned[id]=true
 		return
 
 func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn,"clothes":clothes}))
+	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn,"clothes":clothes,"life":life.pack()}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()

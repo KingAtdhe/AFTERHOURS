@@ -3,10 +3,10 @@ extends RefCounted
 ## (metres, facing -Z) and then follows one bone, so it stays put in every pose.
 
 const ITEMS := {
-	"sunglasses": {"slot":"eyes", "title":"Tortoise sunglasses", "bone":"head"},
-	"cap": {"slot":"head", "title":"Washed cap", "bone":"head"},
-	"headphones": {"slot":"head", "title":"Studio headphones", "bone":"head"},
-	"backpack": {"slot":"back", "title":"Canvas backpack", "bone":"chest"}}
+	"sunglasses": {"slot":"eyes", "title":"Tortoise sunglasses", "price":60, "bone":"head"},
+	"cap": {"slot":"head", "title":"Washed cap", "price":50, "bone":"head"},
+	"headphones": {"slot":"head", "title":"Studio headphones", "price":180, "bone":"head"},
+	"backpack": {"slot":"back", "title":"Canvas backpack", "price":130, "bone":"chest"}}
 const SLOTS := {"eyes":["","sunglasses"], "head":["","cap","headphones"], "back":["","backpack"]}
 const EMPTY := {"eyes":"", "head":"", "back":""}
 const BONES := {"head":["mixamorigHead","Head"], "chest":["mixamorigSpine2","Chest","Spine"]}

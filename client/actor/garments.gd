@@ -6,12 +6,12 @@ extends RefCounted
 ## tuck: a waistband worn under this top is cut at that height (model units),
 ## so trousers never show through the front.
 const ITEMS := {
-	"biker_jacket": {"slot":"top", "title":"Biker jacket", "for":["female"], "tuck":.607},
-	"hoodie": {"slot":"top", "title":"Hoodie", "for":["female"], "tuck":.51},
-	"knit_sweater": {"slot":"top", "title":"Knit sweater", "for":["female"], "tuck":.53},
-	"long_coat": {"slot":"top", "title":"Long coat", "for":["female"], "tuck":.315},
-	"wide_trousers": {"slot":"bottom", "title":"Wide trousers", "for":["female"]},
-	"cargo_trousers": {"slot":"bottom", "title":"Cargo trousers", "for":["female"]}}
+	"biker_jacket": {"slot":"top", "title":"Biker jacket", "price":320, "for":["female"], "tuck":.607},
+	"hoodie": {"slot":"top", "title":"Hoodie", "price":140, "for":["female"], "tuck":.51},
+	"knit_sweater": {"slot":"top", "title":"Knit sweater", "price":160, "for":["female"], "tuck":.53},
+	"long_coat": {"slot":"top", "title":"Long coat", "price":380, "for":["female"], "tuck":.315},
+	"wide_trousers": {"slot":"bottom", "title":"Wide trousers", "price":120, "for":["female"]},
+	"cargo_trousers": {"slot":"bottom", "title":"Cargo trousers", "price":150, "for":["female"]}}
 const EMPTY := {"top":"", "bottom":""}
 static var _bodies := {}
 
