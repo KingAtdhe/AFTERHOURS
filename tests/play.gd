@@ -445,8 +445,12 @@ func session() -> void:
 	await frames(2)
 	game._edit()
 	await frames(2)
-	for i in 4:
-		game._place("E")
+	var moved := false
+	for i in 8:
+		game.room.next_item()
+		for way in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			moved = moved or game.room.move_item(way.x, way.y)
+	check(moved, "furniture can be moved")
 	game._play()
 	await frames(2)
 	check(play.progress.value("decorate") == 1 and play.progress.value("home_visit") >= 1, "decorating counts")

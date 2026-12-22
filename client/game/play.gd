@@ -128,15 +128,19 @@ func _levelled(level: int) -> void:
 
 # ---- called from main.gd ----
 
-func command(id: String) -> void:
+## True when the command was one of the solo game's own.
+func command(id: String) -> bool:
+	if id not in ["shop", "cafe", "delivery", "dance_job"]:
+		return false
 	if not solo() and id in ["shop", "cafe", "delivery"]:
 		main.sheet.flash("Shop and jobs are part of solo play")
-		return
+		return true
 	match id:
 		"shop": open_shop()
 		"cafe": start_cafe()
 		"delivery": start_delivery()
 		"dance_job": main._dance_game()
+	return true
 
 func back() -> bool:
 	match main.screen:
@@ -244,6 +248,12 @@ func _wear(id: String) -> void:
 
 # ---- jobs ----
 
+## Plays a named effect when the game has a sound system (main.audio).
+func _sound(id: String) -> void:
+	var player: Variant = main.get("audio")
+	if player is Object and player.has_method("play"):
+		player.play(id)
+
 ## Puts a marker on a workplace and returns to the world.
 func lead_to(job: String) -> void:
 	if main.district != "downtown":
@@ -273,6 +283,7 @@ func start_cafe(dice_seed := 0) -> void:
 	barista = Barista.new()
 	barista.setup(progress.skill("cafe"), main.stage, CAFE_COUNTER, dice_seed)
 	barista.finished.connect(_job_over)
+	barista.cue.connect(_sound)
 	add_child(barista)
 
 func start_delivery(dice_seed := 0) -> void:
@@ -655,11 +666,11 @@ func _watch(delta: float, in_world: bool) -> void:
 		_seen.action = main.action
 		if main.action == "wave":
 			did("wave")
-	if main.action == "sit" or main.screen == "sit":
+	if String(main.action).begins_with("sit") or main.screen == "sit":
 		_sum("sit_time", delta, 5)
 	if not in_world:
 		return
-	if main.action == "dance":
+	if String(main.action).begins_with("dance"):
 		_sum("dance_time", delta, 5)
 	if main.nearby != _seen.nearby:
 		_seen.nearby = main.nearby

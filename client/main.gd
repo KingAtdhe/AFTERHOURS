@@ -145,6 +145,7 @@ func _pause(id:String):
 	sheet.clear()
 
 func command(id:String):
+	if play.command(id): return
 	match id:
 		"play": _play()
 		"map": _map()
@@ -180,7 +181,6 @@ func command(id:String):
 			if not social:
 				social=load("res://ui/social.gd").new()
 			social.open(sheet,net,peers,_play,_spawn)
-		_: play.command(id)
 
 func _track():
 	nearby=""

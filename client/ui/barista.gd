@@ -3,6 +3,8 @@ extends CanvasLayer
 ## drink is a short row of timed steps. The rules (advance, press, release, pick)
 ## know nothing about drawing, so tests can play a shift.
 signal finished(result: Dictionary)
+## Something worth a sound: "espresso" when coffee starts to run.
+signal cue(id: String)
 
 const Kit := preload("res://ui/kit.gd")
 const Balance := preload("res://game/balance.gd")
@@ -129,7 +131,10 @@ func press() -> void:
 	if over or pause > 0:
 		return
 	match step():
-		"grind", "pour": held = true
+		"grind", "pour":
+			if step() == "pour" and not held:
+				cue.emit("espresso")
+			held = true
 		"tamp": _judge()
 		"milk": value = minf(1, value + 0.13)
 
