@@ -2,7 +2,7 @@ extends SceneTree
 ## Every wearable must load, fit all four characters and stay inside the phone budget.
 const Wearables = preload("res://actor/accessories.gd")
 const PROPS := ["cafe_chair","cafe_table","dj_console","mannequin","palm","shrub","sunglasses","cap","headphones","backpack",
-	"beanie","crossbody_bag","round_glasses","watch","necklace",
+	"beanie","bucket_hat","shield_sunglasses","crossbody_bag","round_glasses","watch","necklace",
 	"coffee_machine","bar_counter","food_cart","scooter","fountain","arcade_machine",
 	"bed_platform","armchair","loveseat","bookshelf","record_console","paradise","vanity","dining_chair",
 	"sun_lounger","motor_boat","terrace_sofa","back_bar","clothes_rail","parasol","bar_stool","club_speaker","fire_pit","lounge_table","lantern","rattan_lamp",
@@ -41,8 +41,8 @@ func _run() -> void:
 					held[0].get_parent().force_update_all_bone_transforms()
 					var y: float = held[0].get_child(0).global_position.y
 					if held[0].has_meta("rest"):
-						var band := held[0].get_node_or_null("Strap") as MeshInstance3D
-						if not band or band.mesh.get_faces().size() < 300 or band.mesh.get_aabb().size.y < .3 or band.mesh.get_aabb().size.z > .6:
+						var band := held[0].get_parent().get_node_or_null("Strap") as MeshInstance3D
+						if not band or band.mesh.get_faces().size() < 300 or band.mesh.get_aabb().size.length() < .2 or not band.skin:
 							return _fail("The strap does not go round "+model)
 					if y < (.6 if slot == "wrist" else .8) or y > 1.8:
 						return _fail("%s sits at %.2f m on %s"%[item,y,model])
@@ -56,6 +56,14 @@ func _run() -> void:
 		actor.wear({"head":"headphones"})
 		if _faces(actor) != before:
 			return _fail("The hair did not come back on "+model)
+	# A necklace is left off under a closed top and shows with an open one.
+	actor.set_model("female")
+	actor.wear({"neck":"necklace"})
+	for pair in [["turtleneck",0],["blazer",1],["",1]]:
+		actor.dress_studio({"top":pair[0]})
+		if actor.find_children("Worn_necklace","BoneAttachment3D",true,false).size() != pair[1]:
+			return _fail("Necklace is wrong with %s"%[pair[0]])
+	actor.dress_studio({})
 	if Wearables.sanitize({"eyes":"cap","head":7,"back":"../x"}) != Wearables.EMPTY:
 		return _fail("Invalid wearables were accepted")
 	print("Props and wearables passed")
@@ -64,7 +72,7 @@ func _run() -> void:
 func _faces(actor: Node3D) -> int:
 	var count := 0
 	for item: MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
-		if item.skin and item.is_visible_in_tree() and not item.has_meta("garment"):
+		if item.skin and item.is_visible_in_tree() and not item.has_meta("garment") and not item.has_meta("strap"):
 			count += item.mesh.get_faces().size()/3
 	return count
 

@@ -16,11 +16,11 @@ const IVORY := Color("fff9eb")
 const LIME := Color("d5ff61")
 const MUTED := Color("bcbec9")
 const CARD := Color("272c3d")
-const TABS := {"top":"Tops", "bottom":"Bottoms", "eyes":"Eyewear", "head":"Headwear", "neck":"Necklaces", "wrist":"Watches", "back":"Bags", "hair":"Hair", "looks":"Outfits"}
+const TABS := {"top":"Tops", "bottom":"Bottoms", "shoes":"Shoes", "eyes":"Eyewear", "head":"Headwear", "neck":"Necklaces", "wrist":"Watches", "back":"Bags", "hair":"Hair", "looks":"Outfits"}
 const MODELS := [["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]
 const LOOKS := 6
 ## tab -> [height the camera looks at, visible height in metres]
-const FRAMING := {"eyes":[1.60,.62], "head":[1.62,.70], "neck":[1.46,.80], "hair":[1.58,.80], "wrist":[1.12,1.15], "top":[1.20,1.35], "back":[1.18,1.40], "bottom":[.62,1.50], "looks":[.92,2.05]}
+const FRAMING := {"eyes":[1.60,.62], "head":[1.62,.70], "neck":[1.46,.80], "hair":[1.58,.80], "wrist":[1.12,1.15], "top":[1.20,1.35], "back":[1.18,1.40], "bottom":[.62,1.50], "shoes":[.24,.95], "looks":[.92,2.05]}
 const PANEL := 716.0
 
 var tab := "top"
@@ -319,6 +319,9 @@ func _show_bar() -> void:
 	var owned: bool = _profile.life.owns(_picked)
 	var locked: bool = _profile.life.level() < Balance.lock(item)
 	_text(item.title,"Yours" if owned else ("Trying on   ·   from level %d"%Balance.lock(item) if locked else "Trying on"))
+	if tab == "neck" and Accessories.hides_neck(_clothes.get("top","")) and _model in ["female","male"]:
+		_empty(_bar)
+		_text(item.title,"Hidden under the %s"%String(entry(_clothes.top).title).to_lower())
 	var palette := Garments.palette(_picked)
 	if not palette.is_empty():
 		for color: String in [""]+palette.keys():

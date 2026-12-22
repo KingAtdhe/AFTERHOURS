@@ -76,6 +76,8 @@ func _apply_worn() -> void:
 	elif not id.is_empty():
 		rig = _imported.find_children("*","Skeleton3D",true,false)[0]
 	_drapes = []
+	# Before dressing: the garments must find the whole body, without strap or hat.
+	Accessories.clear(rig)
 	if id in ["female","male"]:
 		_drapes = Garments.apply(_imported,id,clothes,dyes)
 	Accessories.apply(self,rig,id,worn)

@@ -29,7 +29,9 @@ PROPS = {
     "sun_lounger": ("y", 2.0, 0, .55), "motor_boat": ("y", 5.2, None, .25),
     "terrace_sofa": ("x", 1.9, None, .5), "back_bar": ("x", 3.0, None, .25),
     "clothes_rail": ("x", 1.6, None, .5)}
-PROPS |= {"beanie": ("y", .262, 0, .8), "crossbody_bag": ("x", .205, None, .34)}
+PROPS |= {"beanie": ("y", .262, 0, .8), "crossbody_bag": ("x", .205, None, .34), "bucket_hat": ("x", .330, 0, .8), "shield_sunglasses": ("x", .150, None, .12)}
+# Degrees to bring a model that arrived leaning back upright.
+LEAN = {"bucket_hat": 29}
 # One-colour knits whose generated texture has baked black streaks: nothing
 # darker than this share of the usual brightness.
 LIFT = {"beanie": .84}
@@ -132,6 +134,7 @@ for name, (axis, metres, metal, rough) in PROPS.items():
     for other in [o for o in bpy.context.scene.objects if o is not obj]: bpy.data.objects.remove(other)
     removed = clean(obj)
     obj.data.transform(Matrix.Rotation(-np.pi / 2 + np.radians(TURN.get(name, 0)), 4, "Z"))
+    if name in LEAN: obj.data.transform(Matrix.Rotation(np.radians(LEAN[name]), 4, "X"))
     co = np.array([v.co for v in obj.data.vertices]); lo, hi = co.min(0), co.max(0)
     k = metres / (hi - lo)["xyz".index(axis)]
     pivot = Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]))

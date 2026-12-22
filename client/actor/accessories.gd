@@ -2,19 +2,23 @@ extends RefCounted
 ## Wearable models. Each item is fitted per character in standing character space
 ## (metres, facing -Z) and then follows one bone, so it stays put in every pose.
 
+const Garments = preload("res://actor/garments.gd")
+
 const ITEMS := {
 	"round_glasses": {"slot":"eyes", "title":"Round glasses", "price":45, "bone":"head"},
 	"sunglasses": {"slot":"eyes", "title":"Tortoise sunglasses", "price":60, "bone":"head"},
+	"shield_sunglasses": {"slot":"eyes", "title":"Shield sunglasses", "price":120, "level":2, "bone":"head"},
+	"bucket_hat": {"slot":"head", "title":"Bucket hat", "price":55, "bone":"head", "covers":.048},
 	"beanie": {"slot":"head", "title":"Ribbed beanie", "price":40, "bone":"head", "covers":.074},
 	"cap": {"slot":"head", "title":"Washed cap", "price":50, "bone":"head", "covers":.046},
 	"headphones": {"slot":"head", "title":"Studio headphones", "price":180, "level":2, "bone":"head"},
 	"necklace": {"slot":"neck", "title":"Pearl pendant", "price":90, "bone":"chest"},
 	"watch": {"slot":"wrist", "title":"Dress watch", "price":240, "level":3, "bone":"wrist"},
 	"backpack": {"slot":"back", "title":"Canvas backpack", "price":130, "bone":"chest", "deep":1.17},
-	"crossbody_bag": {"slot":"back", "title":"Crossbody bag", "price":210, "level":2, "bone":"chest", "strap":true}}
-const SLOTS := {"eyes":["","round_glasses","sunglasses"], "head":["","beanie","cap","headphones"], "neck":["","necklace"], "wrist":["","watch"], "back":["","backpack","crossbody_bag"]}
+	"crossbody_bag": {"slot":"back", "title":"Crossbody bag", "price":210, "level":2, "bone":"waist", "strap":true}}
+const SLOTS := {"eyes":["","round_glasses","sunglasses","shield_sunglasses"], "head":["","beanie","cap","bucket_hat","headphones"], "neck":["","necklace"], "wrist":["","watch"], "back":["","backpack","crossbody_bag"]}
 const EMPTY := {"eyes":"", "head":"", "neck":"", "wrist":"", "back":""}
-const BONES := {"head":["mixamorigHead","Head"], "chest":["mixamorigSpine2","Chest","Spine"], "wrist":["mixamorigLeftForeArm","Forearm.L","Elbow-1"]}
+const BONES := {"head":["mixamorigHead","Head"], "chest":["mixamorigSpine2","Chest","Spine"], "waist":["mixamorigSpine","Spine"], "wrist":["mixamorigLeftForeArm","Forearm.L","Elbow-1"]}
 const HANDS := ["mixamorigLeftHand","Hand.L"]
 ## deep stretches front to back, so shoulder straps clear the chest.
 ## item -> character -> [position, scale, pitch in degrees]. Items on the wrist:
@@ -26,6 +30,12 @@ const FIT := {
 	"sunglasses": {
 		"female":[Vector3(0,1.622,-.004),1.0,0.0], "male":[Vector3(0,1.617,-.026),1.02,0.0],
 		"street":[Vector3(0,1.567,-.017),1.0,0.0], "":[Vector3(0,1.608,-.036),1.12,0.0]},
+	"shield_sunglasses": {
+		"female":[Vector3(0,1.622,-.012),1.0,0.0], "male":[Vector3(0,1.617,-.034),1.02,0.0],
+		"street":[Vector3(0,1.567,-.024),1.0,0.0], "":[Vector3(0,1.608,-.044),1.12,0.0]},
+	"bucket_hat": {
+		"female":[Vector3(0,1.660,.012),1.02,4.0], "male":[Vector3(0,1.655,-.006),1.04,4.0],
+		"street":[Vector3(0,1.585,.008),1.0,4.0], "":[Vector3(0,1.655,.0),1.16,4.0]},
 	"beanie": {
 		"female":[Vector3(0,1.612,.012),1.03,14.0], "male":[Vector3(0,1.612,-.008),1.05,14.0],
 		"street":[Vector3(0,1.545,.012),1.0,14.0], "":[Vector3(0,1.600,-.010),1.17,12.0]},
@@ -47,8 +57,12 @@ const FIT := {
 	"crossbody_bag": {
 		"female":[Vector3(-.095,1.045,0),.86,0.0], "male":[Vector3(-.10,1.02,0),.95,0.0],
 		"street":[Vector3(-.095,1.02,0),.86,0.0], "":[Vector3(-.09,1.05,0),.86,0.0]}}
+## Distance of a watch from the hand joint when a long sleeve ends there.
+const CUFF := {"female":-.006, "male":-.006}
 ## Where the bag's strap crosses the right shoulder, beside the neck.
 const SHOULDER := {"female":Vector2(.085,1.485), "male":Vector2(.10,1.475), "street":Vector2(.09,1.425), "":Vector2(.09,1.45)}
+## How far the bag settles while sitting.
+const LAP := Vector3(0,-.015,.03)
 static var _straps := {} # finished straps and heads under hats, by what they were made for
 
 ## Accept only known items in their own slot; anything else becomes empty.
@@ -72,6 +86,9 @@ static func clear(rig: Skeleton3D) -> void:
 		if item.has_meta("bare_headed"):
 			item.mesh = item.get_meta("bare_headed")
 			item.remove_meta("bare_headed")
+	for old in rig.find_children("Strap*","MeshInstance3D",false,false):
+		rig.remove_child(old)
+		old.free()
 	for old in rig.find_children("Worn_*","BoneAttachment3D",false,false):
 		rig.remove_child(old)
 		old.free()
@@ -85,14 +102,17 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 		if node is Node3D:
 			to_rig = (node as Node3D).transform*to_rig
 		node = node.get_parent()
+	var top := _top(rig)
 	for slot: String in SLOTS:
 		var item: String = worn.get(slot,"")
-		if item.is_empty():
+		if item.is_empty() or (slot == "neck" and hides_neck(top)):
 			continue
 		var bone := _find(rig,BONES[ITEMS[item].bone])
 		if bone < 0:
 			continue
 		var fit: Array = FIT[item][model]
+		if slot == "wrist" and not top.is_empty():
+			fit = [CUFF[model],fit[1],fit[2]] # just outside the sleeve
 		var place := _on_wrist(rig,bone,to_rig,fit) if slot == "wrist" else Transform3D(Basis(Vector3.RIGHT,deg_to_rad(fit[2]))*Basis(Vector3.UP,0.0 if item == "backpack" else PI).scaled(Vector3(1,1,ITEMS[item].get("deep",1.0))*float(fit[1])),fit[0])
 		if ITEMS[item].has("covers"):
 			_tuck_hair(rig,to_rig,item,place,ITEMS[item].covers-(.024 if model == "street" else 0.0))
@@ -110,13 +130,27 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 		if ITEMS[item].has("strap"):
 			# Lifted by lift_bag() while sitting, when the lap comes up to it.
 			holder.set_meta("rest",visual.transform)
-			holder.set_meta("lift",(to_rig*rig.get_bone_global_rest(bone)).affine_inverse().basis*Vector3(0,.075,-.085))
+			holder.set_meta("lift",(to_rig*rig.get_bone_global_rest(bone)).affine_inverse().basis*LAP)
 		if not strap.is_empty():
 			var band := MeshInstance3D.new()
 			band.name = "Strap"
 			band.mesh = strap.mesh
-			band.transform = (to_rig*rig.get_bone_global_rest(bone)).affine_inverse()
-			holder.add_child(band)
+			# Skinned like the body, so it bends with the back.
+			band.set_meta("strap",item)
+			band.skin = strap.skin
+			rig.add_child(band)
+			band.skeleton = NodePath("..")
+
+## The top garment worn on this rig, or "".
+static func _top(rig: Skeleton3D) -> String:
+	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+		if item.has_meta("garment") and Garments.ITEMS[item.get_meta("garment")].slot == "top":
+			return item.get_meta("garment")
+	return ""
+
+## A necklace would only poke through a closed top, so it is left off under one.
+static func hides_neck(top: String) -> bool:
+	return Garments.ITEMS.get(top,{}).has("closed")
 
 static func lift_bag(holder: Node3D, amount: float) -> void:
 	(holder.get_child(0) as Node3D).transform = (holder.get_meta("rest") as Transform3D).translated(holder.get_meta("lift")*amount)
@@ -126,7 +160,7 @@ static func lift_bag(holder: Node3D, amount: float) -> void:
 static func _tuck_hair(rig: Skeleton3D, to_rig: Transform3D, item: String, place: Transform3D, height: float) -> void:
 	var brim := place.orthonormalized()
 	for body: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
-		if not body.skin or not body.mesh or body.has_meta("garment"):
+		if not body.skin or not body.mesh or body.has_meta("garment") or body.has_meta("strap"):
 			continue
 		var whole: Mesh = body.mesh
 		var key := "%s:%d:%s"%[item,whole.get_instance_id(),brim.origin]
@@ -165,7 +199,7 @@ static func _strap(rig: Skeleton3D, to_rig: Transform3D, model: String, fit: Arr
 	var worn: Array[MeshInstance3D] = []
 	var key := model
 	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
-		if item.skin and item.mesh and not item.get_parent() is BoneAttachment3D:
+		if item.skin and item.mesh and not item.has_meta("strap"):
 			worn.append(item)
 			key += ":"+str(item.mesh.get_instance_id())
 	if _straps.has(key):
@@ -211,6 +245,8 @@ static func _strap(rig: Skeleton3D, to_rig: Transform3D, model: String, fit: Arr
 		while even.size() < steps and even.size()*length/steps < walked+part:
 			even.append(a.lerp(b,(even.size()*length/steps-walked)/maxf(part,.00001)))
 		walked += part
+	var skin := _follow(worn,to_rig,even,top,run)
+	var to_mesh := to_rig.affine_inverse()
 	var turning := 1.0 if Geometry2D.is_polygon_clockwise(even) else -1.0
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -227,9 +263,11 @@ static func _strap(rig: Skeleton3D, to_rig: Transform3D, model: String, fit: Arr
 		if middle.z < 0.0 and absf(middle.x-fit[0].x) < .02:
 			front = minf(front,middle.z)
 		for corner in [[-HALF,0.0,-normal],[-HALF,THICK,(out-normal).normalized()],[HALF,THICK,(out+normal).normalized()],[HALF,0.0,normal]]:
-			tool.set_normal(corner[2])
+			tool.set_bones(skin.bones[i%even.size()])
+			tool.set_weights(skin.weights[i%even.size()])
+			tool.set_normal((to_mesh.basis*(corner[2] as Vector3)).normalized())
 			tool.set_uv(Vector2(i/8.0,corner[0]/HALF))
-			tool.add_vertex(middle+normal*corner[0]+out*corner[1])
+			tool.add_vertex(to_mesh*(middle+normal*corner[0]+out*corner[1]))
 	for i in even.size():
 		for k in 3:
 			var a := i*4+k
@@ -241,5 +279,69 @@ static func _strap(rig: Skeleton3D, to_rig: Transform3D, model: String, fit: Arr
 	leather.cull_mode = BaseMaterial3D.CULL_DISABLED
 	tool.set_material(leather)
 	# Half the bag's depth in front of the strap it hangs on.
-	_straps[key] = {"mesh":tool.commit(), "front":(front if is_finite(front) else -.15)-.052*float(fit[1])}
+	_straps[key] = {"mesh":tool.commit(), "skin":skin.skin, "front":(front if is_finite(front) else -.15)-.052*float(fit[1])}
 	return _straps[key]
+
+## Bones and weights for every step of the strap, taken from the body below it.
+## It lies on the trunk: what an arm or a leg would do to it goes to chest and hips.
+static func _follow(worn: Array[MeshInstance3D], to_rig: Transform3D, steps: PackedVector2Array, top: Vector2, run: Vector2) -> Dictionary:
+	var body: MeshInstance3D
+	for item in worn:
+		if not item.has_meta("garment"):
+			body = item
+	var arrays := (body.get_meta("whole",body.mesh) as Mesh).surface_get_arrays(0)
+	var points: PackedVector3Array = to_rig*(arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var each := bones.size()/points.size()
+	var rig := body.get_node(body.skeleton) as Skeleton3D
+	var names: Array[String] = []
+	for i in body.skin.get_bind_count():
+		var bone := body.skin.get_bind_bone(i)
+		names.append((rig.get_bone_name(bone) if bone >= 0 else String(body.skin.get_bind_name(i))).to_lower().replace("mixamorig",""))
+	var hips := 0
+	var chest := 0
+	for i in names.size():
+		if names[i].contains("hips") or names[i].contains("pelvis"):
+			hips = i
+		elif names[i].ends_with("spine2") or names[i] == "chest" or (chest == 0 and names[i].ends_with("spine")):
+			chest = i
+	var trunk := PackedInt32Array()
+	for i in names.size():
+		var part := names[i]
+		var is_trunk := part.contains("hips") or part.contains("pelvis") or part.contains("spine") or part == "chest"
+		trunk.append(i if is_trunk else (hips if ["leg","foot","toe","thigh","shin","knee","hip1","hip-1","skirt"].any(func(word): return part.contains(word)) else chest))
+	var rows: Array[PackedFloat32Array] = []
+	for step in steps:
+		var at := Vector3(top.x+run.x*step.x,top.y+run.y*step.x,step.y)
+		var best := 0
+		var near := INF
+		for i in points.size():
+			var gap := at.distance_squared_to(points[i])
+			if gap < near:
+				near = gap
+				best = i
+		var row := PackedFloat32Array()
+		row.resize(names.size())
+		for k in each:
+			row[trunk[bones[best*each+k]]] += weights[best*each+k]
+		rows.append(row)
+	for turn in 5:
+		var soft: Array[PackedFloat32Array] = []
+		for i in rows.size():
+			var row := rows[i].duplicate()
+			for k in row.size():
+				row[k] = (row[k]*2.0+rows[i-1][k]+rows[(i+1)%rows.size()][k])/4.0
+			soft.append(row)
+		rows = soft
+	var result := {"skin":body.skin, "bones":[], "weights":[]}
+	for row in rows:
+		var order := range(row.size())
+		order.sort_custom(func(a,b): return row[a] > row[b])
+		var most := order.slice(0,4)
+		var total := 0.0
+		for k: int in most:
+			total += row[k]
+		result.bones.append(PackedInt32Array(most))
+		result.weights.append(PackedFloat32Array(most.map(func(k): return row[k]/total)))
+	return result

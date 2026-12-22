@@ -83,13 +83,15 @@ func _show(job: Dictionary) -> void:
 			var source := scene.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
 			_still(source.mesh,Garments.dyed(job.id,source.mesh.surface_get_material(0),job.color))
 			scene.free()
+			if Garments.ITEMS[job.id].slot == "shoes":
+				_stand.rotation = Vector3(.35,-PI/2-.75,0)
 			_frame(1.04)
 		"prop":
 			var prop := (load("res://assets/props/%s.glb"%job.id) as PackedScene).instantiate() as Node3D
 			_stand.add_child(prop)
 			_stand.rotation = Vector3(.30,-.55,0)
 			_frame(1.12)
-		"hair","top","bottom":
+		"hair","top","bottom","shoes":
 			var body := (load("res://assets/avatars/%s-avatar-mobile.glb"%job.model) as PackedScene).instantiate()
 			var source := body.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
 			var tint: Material = Garments._hair(job.model,source.mesh.surface_get_material(0),job.get("color",""))
@@ -99,6 +101,9 @@ func _show(job: Dictionary) -> void:
 			if job.kind == "hair":
 				_stand.rotation.y = -PI/2-.55
 				_aim(tall*.905,tall*.27)
+			elif job.kind == "shoes":
+				_stand.rotation.y = -PI/2-.6
+				_aim(tall*.06,tall*.34)
 			else:
 				_aim(tall*(.70 if job.kind == "top" else .28),tall*(.46 if job.kind == "top" else .62))
 		"look":

@@ -5,27 +5,39 @@ extends RefCounted
 
 ## tuck: a waistband worn under this top is cut at that height (model units, one
 ## per character), so trousers never show through the front. 9 leaves it whole.
-## cloth: the colour the garment was made in. colors: other colourways, applied by
+## closed: nothing on the neck shows with it. cloth: the colour the garment was made in. colors: other colourways, applied by
 ## cloth.gdshader to the same mesh and texture. keep: hue distance from the cloth
 ## at which stitching, buttons and other materials keep their own colour.
 const BOTH := ["female","male"]
 const ITEMS := {
-	"oxford_shirt": {"slot":"top", "title":"Oxford shirt", "price":110, "for":BOTH, "tuck":{"female":0.57,"male":0.5}, "cloth":"f3f2ef",
+	"oxford_shirt": {"slot":"top", "title":"Oxford shirt", "price":110, "for":BOTH, "tuck":{"female":0.57,"male":0.5}, "closed":true, "cloth":"f3f2ef",
 		"colors":{"Sky":"a9c3e0","Blush":"e6b9b6","Sage":"a7b79b","Ink":"2c3448"}},
-	"hoodie": {"slot":"top", "title":"Hoodie", "price":140, "for":BOTH, "tuck":{"female":0.55,"male":0.505}, "cloth":"758973",
+	"hoodie": {"slot":"top", "title":"Hoodie", "price":140, "for":BOTH, "tuck":{"female":0.55,"male":0.505}, "closed":true, "cloth":"758973",
 		"colors":{"Oat":"d2c5ae","Graphite":"3d4046","Rust":"a7522f","Lilac":"a497c4","Navy":"2b3a5c"}},
-	"knit_sweater": {"slot":"top", "title":"Knit sweater", "price":160, "for":BOTH, "tuck":{"female":0.57,"male":0.515}, "cloth":"cab799",
+	"knit_sweater": {"slot":"top", "title":"Knit sweater", "price":160, "for":BOTH, "tuck":{"female":0.57,"male":0.515}, "closed":true, "cloth":"cab799",
 		"colors":{"Forest":"3f5a47","Cherry":"96303a","Charcoal":"4b4c50","Powder blue":"9db6cc"}},
 	"denim_jacket": {"slot":"top", "title":"Denim jacket", "price":260, "level":2, "for":BOTH, "tuck":{"female":0.595,"male":0.525}, "cloth":"255084", "keep":Vector2(.55,.95),
 		"colors":{"Washed black":"34353a","Light wash":"7f9fc0","Ecru":"cdc2ab"}},
 	"biker_jacket": {"slot":"top", "title":"Biker jacket", "price":320, "level":3, "for":BOTH, "tuck":{"female":.607,"male":9.0}, "cloth":"2b2b2a",
 		"colors":{"Oxblood":"521e24","Cognac":"7c4526","Bottle green":"1f3a30"}},
-	"varsity_jacket": {"slot":"top", "title":"Varsity jacket", "price":340, "level":3, "for":BOTH, "tuck":{"female":0.6,"male":0.525}, "cloth":"5c0b27", "keep":Vector2(.55,1.0),
+	"varsity_jacket": {"slot":"top", "title":"Varsity jacket", "price":340, "level":3, "for":BOTH, "tuck":{"female":0.6,"male":0.525}, "closed":true, "cloth":"5c0b27", "keep":Vector2(.55,1.0),
 		"colors":{"Navy":"1c2a4e","Racing green":"17442f","Black":"232327","Violet":"4b2c78"}},
 	"long_coat": {"slot":"top", "title":"Long coat", "price":380, "level":4, "for":BOTH, "tuck":{"female":0.42,"male":0.36}, "cloth":"434448",
 		"colors":{"Camel":"b08a5c","Midnight":"232c44","Bordeaux":"5a2430"}},
+	"trench_coat": {"slot":"top", "title":"Trench coat", "price":460, "level":5, "for":BOTH, "tuck":{"female":.42,"male":.36}, "cloth":"a89474",
+		"colors":{"Black":"28282b","Navy":"28334e","Olive":"5d6044"}},
 	"blazer": {"slot":"top", "title":"Tailored blazer", "price":420, "level":5, "for":BOTH, "tuck":{"female":0.585,"male":0.515}, "cloth":"9f8f77", "keep":Vector2(.07,.13),
 		"colors":{"Black":"2a2a2d","Slate blue":"4c5f7d","Terracotta":"a35b42","Dove grey":"94959a"}},
+	"puffer_jacket": {"slot":"top", "title":"Puffer jacket", "price":300, "level":2, "for":BOTH, "tuck":{"female":.595,"male":.525}, "closed":true, "cloth":"2e4e9e",
+		"colors":{"Black":"26272b","Olive":"5c6040","Silver":"b9bdc4","Tangerine":"d9692a"}},
+	"turtleneck": {"slot":"top", "title":"Fine turtleneck", "price":130, "for":BOTH, "tuck":{"female":.58,"male":.515}, "closed":true, "cloth":"bbaf9c",
+		"colors":{"Black":"26262a","Burgundy":"5f2331","Moss":"5d6446","Ice blue":"a9bfd0"}},
+	"leather_trousers": {"slot":"bottom", "title":"Leather trousers", "price":280, "level":3, "for":BOTH, "cloth":"2b2d2b",
+		"colors":{"Chocolate":"44291d","Burgundy":"4c1a24","Forest":"1f3529"}},
+	"suede_sneakers": {"slot":"shoes", "title":"Suede sneakers", "price":160, "for":BOTH, "cloth":"79251c", "keep":Vector2(.65,1.0),
+		"colors":{"Navy":"2a3a5e","Forest":"33523f","Charcoal":"3a3b40","Mustard":"b5832f"}},
+	"ankle_boots": {"slot":"shoes", "title":"Chelsea boots", "price":220, "level":2, "for":BOTH, "cloth":"31312d",
+		"colors":{"Chestnut":"6b3a22","Sand":"b39a76","Oxblood":"4f1c22"}},
 	"wide_trousers": {"slot":"bottom", "title":"Wide trousers", "price":120, "for":BOTH, "cloth":"a07b68",
 		"colors":{"Black":"2b2b2e","Cream":"d8cdb8","Olive":"626443","Slate":"596674"}},
 	"joggers": {"slot":"bottom", "title":"Fleece joggers", "price":90, "for":BOTH, "cloth":"8f8f92",
@@ -37,7 +49,9 @@ const ITEMS := {
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}
-const EMPTY := {"top":"", "bottom":""}
+## Boots go inside separate trousers: above this height they are left out.
+const SHAFT := {"female":.078, "male":.070}
+const EMPTY := {"top":"", "bottom":"", "shoes":""}
 static var _bodies := {}
 static var _dyed := {}
 
@@ -98,7 +112,7 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 		if item.has_meta("garment"):
 			item.get_parent().remove_child(item)
 			item.free()
-		elif item.skin:
+		elif item.skin and not item.has_meta("strap"):
 			body = item
 	if not body:
 		return []
@@ -117,7 +131,9 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 		var cloth := MeshInstance3D.new()
 		cloth.name = "Garment_"+id
 		cloth.set_meta("garment",id)
-		cloth.mesh = _tucked(source.mesh,id,ITEMS[worn[0]].tuck[model],model) if ITEMS[id].slot == "bottom" and worn.size() > 1 else source.mesh
+		cloth.mesh = _tucked(source.mesh,id,ITEMS[worn[0]].tuck[model],model) if ITEMS[id].slot == "bottom" and ITEMS[worn[0]].slot == "top" else source.mesh
+		if ITEMS[id].slot == "shoes" and wanted.get("bottom","") in worn:
+			cloth.mesh = _tucked(source.mesh,id,SHAFT[model],model,false)
 		cloth.skin = source.skin
 		cloth.material_override = dyed(id,source.mesh.surface_get_material(0),dyes.get(id,""))
 		body.get_parent().add_child(cloth)
@@ -146,7 +162,8 @@ static func _hair(model: String, original: Material, color: String) -> Material:
 		_dyed[key] = made
 	return _dyed[key]
 
-static func _tucked(whole: Mesh, id: String, height: float, model: String) -> Mesh:
+## Without the triangles above a height; whole also drops those that cross it.
+static func _tucked(whole: Mesh, id: String, height: float, model: String, crossing := true) -> Mesh:
 	var key := "%s:%s@%.3f"%[model,id,height]
 	if _bodies.has(key):
 		return _bodies[key]
@@ -155,7 +172,8 @@ static func _tucked(whole: Mesh, id: String, height: float, model: String) -> Me
 	var old: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var kept := PackedInt32Array()
 	for i in range(0,old.size(),3):
-		if minf(points[old[i]].y,minf(points[old[i+1]].y,points[old[i+2]].y)) < height:
+		var ys := [points[old[i]].y,points[old[i+1]].y,points[old[i+2]].y]
+		if (ys.min() if crossing else ys.max()) < height:
 			kept.append_array([old[i],old[i+1],old[i+2]])
 	return _rebuilt(key,whole,arrays,kept)
 

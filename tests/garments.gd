@@ -16,6 +16,16 @@ func _run() -> void:
 			return
 	actor.set_model("female")
 	var full: int = _body(actor).get_meta("whole").get_faces().size()/3
+	# Changing clothes under a bag and a hat must still find the whole body.
+	actor.wear({})
+	actor.dress_studio({"top":"blazer","bottom":"cargo_trousers"})
+	var plain: int = _body(actor).mesh.get_faces().size()
+	actor.dress_studio({"top":"hoodie"})
+	actor.wear({"back":"crossbody_bag","head":"beanie"})
+	actor.dress_studio({"top":"blazer","bottom":"cargo_trousers"})
+	actor.wear({})
+	if _body(actor).mesh.get_faces().size() != plain:
+		return _fail("Clothes changed under a bag or hat keep the old body")
 	actor.dress_studio({"top":"biker_jacket","bottom":"wide_trousers"})
 	actor.set_model("male")
 	for cloth: MeshInstance3D in _garments(actor):
@@ -73,12 +83,17 @@ func _wardrobe(actor: Node3D, model: String) -> bool:
 			_fail(id+" is not on the character's skeleton")
 			return false
 		var hidden: int = full-body.mesh.get_faces().size()/3
-		if hidden < 2000 or hidden > full*.85:
+		if hidden < (900 if item.slot == "shoes" else 2000) or hidden > full*.85:
 			_fail("%s hides %d of %d body triangles on %s"%[id,hidden,full,model])
 			return false
 		if _arms(body.mesh,.40) != hands:
 			_fail(id+" cuts into the hands of "+model)
 			return false
+		if item.slot == "shoes":
+			# Nothing of the modelled-in white trainers may be left in view.
+			if _heights(body.mesh).filter(func(y): return y < .03).size() > 2:
+				_fail(id+" shows the old shoes of "+model)
+				return false
 		if item.slot == "bottom" and _arms(body.mesh,.21) != _arms(whole,.21):
 			_fail(id+" cuts into the arms of "+model)
 			return false
@@ -92,7 +107,7 @@ func _wardrobe(actor: Node3D, model: String) -> bool:
 		if box.position.y < -.01 or box.end.y > .90 or absf(box.position.z) > .46 or box.size.x > .30:
 			_fail("%s reaches outside %s: %s"%[id,model,box])
 			return false
-		if item.slot == "bottom" or id == "long_coat":
+		if item.slot == "bottom" or id in ["long_coat","trench_coat"]:
 			if cloth.get_blend_shape_count() != 1:
 				_fail(id+" has no seated shape")
 				return false
@@ -139,6 +154,13 @@ func _wardrobe(actor: Node3D, model: String) -> bool:
 		return false
 	return true
 
+func _heights(mesh: Mesh) -> Array:
+	var points := mesh.get_faces()
+	var result := []
+	for i in range(0,points.size(),3):
+		result.append((points[i].y+points[i+1].y+points[i+2].y)/3.0)
+	return result
+
 func _arms(mesh: Mesh, from := .18) -> int:
 	var points := mesh.get_faces()
 	var count := 0
@@ -149,7 +171,7 @@ func _arms(mesh: Mesh, from := .18) -> int:
 
 func _body(actor: Node3D) -> MeshInstance3D:
 	for item: MeshInstance3D in actor._imported.find_children("*","MeshInstance3D",true,false):
-		if item.skin and not item.has_meta("garment"):
+		if item.skin and not item.has_meta("garment") and not item.has_meta("strap"):
 			return item
 	return null
 
