@@ -67,7 +67,8 @@ HIS_Z = ((0, .080, .108, .252, .392, .49), (0, .096, .119, .247, .384, .49))
 # "fine" relaxes folds and smooths shading, "bare" keeps the body above the hem.
 low_waist = lambda v: (v[:, 1] > .068) & (v[:, 1] < .562) & (abs(v[:, 2]) < .17)
 WAIST = ((0, .42, .575, 1), (0, .42, .527, 1))
-MALE = {"joggers": dict(lift=WAIST, hide=low_waist), "straight_jeans": dict(lift=WAIST, hide=low_waist), "wide_trousers": dict(lift=WAIST, hide=low_waist), "cargo_trousers": dict(lift=WAIST, hide=low_waist),
+closed_top = lambda v: jacket_area(v) | (v[:, 1] > .60) & (v[:, 1] < .823) & (abs(v[:, 2]) < .17)  # his T-shirt reaches the neck
+MALE = {"varsity_jacket": dict(hide=closed_top), "oxford_shirt": dict(hide=closed_top), "joggers": dict(lift=WAIST, hide=low_waist), "straight_jeans": dict(lift=WAIST, hide=low_waist), "wide_trousers": dict(lift=WAIST, hide=low_waist), "cargo_trousers": dict(lift=WAIST, hide=low_waist),
         "biker_jacket": dict(panel_top=(.015, .025), rough=.5, fine=1),
         "hoodie": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1))), "knit_sweater": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1)))}
 
