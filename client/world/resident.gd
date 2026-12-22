@@ -4,6 +4,8 @@ extends Node3D
 
 const Avatar := preload("res://actor/local_avatar.gd")
 const PACE := 1.12
+const Emotes := preload("res://actor/emotes.gd")
+const STEPS := ["dance_two_step","dance_hands_up","dance_two_step"]
 ## Mean brightness of the model's own top, trousers and hair (tools/region_mask.py).
 const USUAL := {"female":Vector3(.757,.192,.147), "male":Vector3(.350,.155,.153)}
 
@@ -80,7 +82,7 @@ func _dress() -> void:
 	for id: String in items.values():
 		var colors: Dictionary = Avatar.Garments.ITEMS.get(id,{}).get("colors",{})
 		if colors:
-			dyes[id] = colors.keys()[posmod(hash(person.id+id),colors.size())]
+			dyes[id] = person.get("dye","") if person.get("dye","") in colors else colors.keys()[posmod(hash(person.id+id),colors.size())]
 	if dyes:
 		avatar.callv("dress_studio",[items,dyes])
 	else:
@@ -242,8 +244,18 @@ func animate(delta: float) -> void:
 		doing = ""
 	elif greet > 0.0 and state != "sitting" and action != "dance":
 		doing = "wave"
+	var tune := [Emotes.beat,Emotes.tempo]
+	if doing == "dance":
+		doing = STEPS[posmod(hash(person.id),STEPS.size())]
+		if spot.get("tag") == "club":
+			# Inside After Dark it is always the club track, also for someone
+			# who listens from the plaza.
+			Emotes.beat = get_parent().room.club_beat
+			Emotes.tempo = 120.0
 	avatar.animate(speed if speed > .16 else 0.0,"" if speed > .16 else doing,_owed)
 	_player.advance(_owed)
+	Emotes.beat = tune[0]
+	Emotes.tempo = tune[1]
 	_owed = 0.0
 
 

@@ -28,9 +28,13 @@ const DEFAULTS := {"music":.8, "ambience":.8, "effects":.9, "mute":false}
 const BUSES := {"music":"Music", "ambience":"Ambience", "effects":"Effects"}
 const Emotes := preload("res://actor/emotes.gd")
 const CLUB_DOOR := Vector3(0,0,-12)
-const CAFE := Vector3(-9,0,-14)
+const CAFE := Vector3(-10,0,-14)
 const FOUNTAIN := Vector3(0,.9,-2)
-const MACHINE := Vector3(-7.85,1.2,-15.45)
+const MACHINE := Vector3(-8.85,1.2,-15.45)
+
+## Beats into the club track wherever it can be heard, even muffled; -1 when it
+## is silent. The floor, the screens and the dancers of After Dark follow it.
+static var club_beat := -1.0
 
 var settings := DEFAULTS.duplicate()
 var music := ""                # what is playing now
@@ -184,16 +188,20 @@ static func ground(district: String, p: Vector3) -> String:
 		"home":
 			return "wood"
 		"downtown":
-			return "wood" if absf(p.x+9) < 5 and p.z < -11 else "stone"
+			return "wood" if p.z < -11 and absf(p.x+10) < 5 or p.z < -12 and absf(p.x) < 4.3 else "stone"
 		"coast":
-			var deck := absf(p.x) < (2.9 if p.z < -8 else 1.6) or Rect2(-16.5,-9,11,10).has_point(Vector2(p.x,p.z))
+			var deck := absf(p.x) < (2.9 if p.z < -8 else 1.6) or p.z < -30 or Rect2(-16.5,-9,11,10).has_point(Vector2(p.x,p.z))
 			return "wood" if deck else "sand"
+		"roof":
+			# The teak walk and the boards around the fire.
+			var boards := Rect2(-1.5,-6,3,16).has_point(Vector2(p.x,p.z)) or Rect2(-12,-.9,5.6,5.8).has_point(Vector2(p.x,p.z))
+			return "wood" if boards else "stone"
 	return "stone"
 
 ## Wanted loudness of every loop in a place: {"music": {...}, "ambience": {...}, "cutoff": Hz}.
 static func mix(district: String, screen: String, p: Vector3, hour: float) -> Dictionary:
 	var dark := hour >= 20.0 or hour < 6.0
-	var tune := "menu" if screen == "menu" else {"home":"home","coast":"coast"}.get(district,"night" if dark else "downtown") as String
+	var tune := "menu" if screen == "menu" else {"home":"home","coast":"coast","roof":"night" if dark else "home"}.get(district,"night" if dark else "downtown") as String
 	var result := {"tune":tune, "music":{tune:1.0}, "ambience":{}, "cutoff":480.0, "fountain":false}
 	var beds: Dictionary = result.ambience
 	match district:
@@ -202,6 +210,19 @@ static func mix(district: String, screen: String, p: Vector3, hour: float) -> Di
 		"coast":
 			# The surf is on three sides; it is quietest in the middle of the beach.
 			beds["waves"] = clampf(.55+.45*maxf(absf(p.x)/19.0,absf(p.z-1.0)/13.0),0,1)
+			if dark:
+				beds["night"] = .35
+			# Voices at the Tide Club bar, busier in the evening.
+			var bar := clampf(1.0-Vector2(p.x+11,p.z+4).length()/8.0,0,1)
+			if bar > 0:
+				beds["cafe"] = bar*(.45 if dark or hour > 17.0 else .25)
+		"roof":
+			# Sixty floors up the city is only a murmur; the bar and the fire have company.
+			beds["night" if dark else "city"] = .5
+			var bar := clampf(1.0-Vector2(p.x+10.1,p.z+8.6).length()/8.0,0,1)
+			var fire := clampf(1.0-Vector2(p.x+9.2,p.z-2.0).length()/7.0,0,1)
+			if maxf(bar,fire*.7) > 0:
+				beds["cafe"] = .4*maxf(bar,fire*.7)
 		_:
 			beds["night" if dark else "city"] = 1.0
 			if district == "downtown":
@@ -232,7 +253,7 @@ static func mix(district: String, screen: String, p: Vector3, hour: float) -> Di
 
 func follow(game: Node, delta: float) -> void:
 	var p: Vector3 = game.player.position
-	var hour: float = game.room.hour if "hour" in game.room and game.district == "downtown" else (17.5 if game.district == "coast" else game.hour)
+	var hour: float = game.room.hour if "hour" in game.room else game.hour
 	var want := mix(game.district,game.screen,p,hour)
 	_targets = {}
 	for id: String in want.music:
@@ -287,6 +308,11 @@ func _process(delta: float) -> void:
 			play(_cues.pop_front()[1])
 
 func _beat() -> void:
+	var club: AudioStreamPlayer = _players.get("music_club")
+	if club and club.playing:
+		club_beat = maxf(club.get_playback_position()+AudioServer.get_time_since_last_mix()-AudioServer.get_output_latency()-FIRST_BEAT,0)*MUSIC.club/60.0
+	else:
+		club_beat = Emotes.beat if music == "club" else -1.0
 	var player: AudioStreamPlayer = _players.get("music_"+music)
 	if player and player.playing and float(_levels["music_"+music]) > .2:
 		Emotes.tempo = MUSIC[music]

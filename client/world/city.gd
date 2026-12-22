@@ -35,6 +35,9 @@ var hour := 17.5
 var cycling := true
 var _tick := 0.0
 var _club_phase := 0.0
+## Beats of the club track; counts on by itself while the track is silent.
+var club_beat := 0.0
+var _panels: Array[ShaderMaterial] = []
 var _club_lights: Array[OmniLight3D] = []
 var gradient := ShaderMaterial.new()
 var bay := ShaderMaterial.new()
@@ -47,6 +50,7 @@ var _props := {}
 ## Interiors are batched apart: a batch takes at most eight lamps, and lamps
 ## inside only touch their own room and the characters (layer 1).
 const ROOMS := ["", "club", "cafe", "luma"]
+const LARGE := ["back_bar","cocktail_bar","club_speaker","bar_counter","luma_desk","clothes_rail","arcade_machine"]
 var _zone := ""
 ## Where people can sit: "at" is the middle of the seat, "yaw" the way they face.
 var seats: Array[Dictionary] = []
@@ -77,7 +81,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_club_phase = fmod(_club_phase+delta,64.0*BEAT)
-	var pulse := exp(-4.0*fposmod(_club_phase/BEAT,1.0))
+	var heard: float = preload("res://game/audio.gd").club_beat
+	club_beat = heard if heard >= 0.0 else fmod(club_beat+delta/BEAT,1024.0)
+	for panel in _panels:
+		panel.set_shader_parameter("now",club_beat)
+	var pulse := exp(-4.0*fposmod(club_beat,1.0))
 	for i in _club_lights.size():
 		_club_lights[i].light_energy = 1.5+1.1*pulse
 		_club_lights[i].light_color = Color.from_hsv(fposmod(_club_phase/(32.0*BEAT)+.33*i,1.0),.72,1.0)
@@ -215,24 +223,33 @@ func _fountain(p: Vector3) -> void:
 func _submit_props() -> void:
 	for asset: String in _props:
 		var parts := asset.split("#")
-		var scene := (load("res://assets/props/%s.glb"%parts[0]) as PackedScene).instantiate()
-		var source := scene.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
-		var batch := MultiMesh.new()
-		batch.transform_format = MultiMesh.TRANSFORM_3D
-		batch.mesh = source.mesh
-		batch.instance_count = _props[asset].size()
-		for i in batch.instance_count:
-			batch.set_instance_transform(i,_props[asset][i])
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = batch
-		node.layers = _layer(parts[1])
-		if parts[1]:
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if parts[2]:
-			var paint := source.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-			paint.albedo_color = Color(parts[2])
-			node.material_override = paint
-		add_child(node)
+		var path := "res://assets/%s.glb"%(parts[0] if "/" in parts[0] else "props/"+parts[0])
+		var scene := (load(path) as PackedScene).instantiate() as Node3D
+		for source: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
+			var within := source.transform
+			var up := source.get_parent()
+			while up is Node3D:
+				within = up.transform*within
+				up = up.get_parent()
+			var batch := MultiMesh.new()
+			batch.transform_format = MultiMesh.TRANSFORM_3D
+			batch.mesh = source.mesh
+			batch.instance_count = _props[asset].size()
+			for i in batch.instance_count:
+				batch.set_instance_transform(i,_props[asset][i]*within)
+			var node := MultiMeshInstance3D.new()
+			node.multimesh = batch
+			node.layers = _layer(parts[1])
+			if parts[1]:
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				# Seen from outside, only what fills the doorway matters.
+				node.visibility_range_end = 20.0 if parts[0] in LARGE else 13.5
+				node.visibility_range_end_margin = .6
+			if parts[2]:
+				var paint := source.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+				paint.albedo_color = Color(parts[2])
+				node.material_override = paint
+			add_child(node)
 		scene.free()
 	_props.clear()
 
@@ -585,21 +602,8 @@ func _landscape() -> void:
 				_seat(p+Vector3(i*.62,.468,1.10),PI,"bench")
 			var seat := p+Vector3(0,0,1.1)
 			_block(seat+Vector3.UP*.24,Vector3(2.9,.48,.7))
-			var asset_path := "res://assets/generated/teak_bench.glb"
-			if not ResourceLoader.exists(asset_path):
-				asset_path = "res://assets/authored/walnut_bench.glb"
-			if ResourceLoader.exists(asset_path):
-				var packed := load(asset_path) as PackedScene
-				if packed:
-					var bench := packed.instantiate() as Node3D
-					bench.position = seat
-					bench.scale.x = 1.35
-					add_child(bench)
-			else:
-				for j in 5:
-					_box(seat+Vector3(0,.46,(j-2)*.14),Vector3(2.9,.085,.126),"c4875f")
-				for j in [-1,1]:
-					_box(seat+Vector3(j,.22,0),Vector3(.14,.44,.63),INK)
+			_prop("generated/teak_bench",seat)
+			_props["generated/teak_bench#%s#"%_zone][-1] = Transform3D(Basis.from_scale(Vector3(1.35,1,1)),seat)
 			var lamp := p+Vector3(-side*1.6,0,0)
 			_rod(lamp,lamp+Vector3.UP*2.7,.085,INK)
 			_rod(lamp+Vector3.UP*2.7,lamp+Vector3.UP*3.35,.17,CREAM,true)
@@ -853,7 +857,7 @@ func _club_panel(size: Vector2, p: Vector3, angles: Vector3, pattern: String, ce
 	mat.shader = preload("res://world/club_panel.gdshader")
 	mat.set_shader_parameter("cells",cells)
 	mat.set_shader_parameter("bars",1.0 if pattern == "wave" else 0.0)
-	mat.set_shader_parameter("beat",BEAT)
+	_panels.append(mat)
 	quad.material = mat
 	var node := MeshInstance3D.new()
 	node.mesh = quad
@@ -887,16 +891,5 @@ func _club_sofa(p: Vector3, yaw: float) -> void:
 
 
 func _generated_prop(asset: String, p: Vector3, yaw: float) -> bool:
-	var path := "res://assets/generated/" + asset + ".glb"
-	if not ResourceLoader.exists(path):
-		return false
-	var packed := load(path) as PackedScene
-	if not packed:
-		return false
-	var prop := packed.instantiate() as Node3D
-	if not prop:
-		return false
-	prop.position = p
-	prop.rotation.y = yaw
-	add_child(prop)
+	_prop("generated/"+asset,p,yaw)
 	return true
