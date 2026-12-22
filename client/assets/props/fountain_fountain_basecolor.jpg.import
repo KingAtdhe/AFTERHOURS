@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ynrj61n132ni"
-path="res://.godot/imported/fountain_fountain_basecolor.jpg-022ec8482214b9e967e648c7c3f8a0be.ctex"
+path.s3tc="res://.godot/imported/fountain_fountain_basecolor.jpg-022ec8482214b9e967e648c7c3f8a0be.s3tc.ctex"
+path.etc2="res://.godot/imported/fountain_fountain_basecolor.jpg-022ec8482214b9e967e648c7c3f8a0be.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "81a2bb9b60c4e56be1fdb18e4a780eee"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/fountain_fountain_basecolor.jpg"
-dest_files=["res://.godot/imported/fountain_fountain_basecolor.jpg-022ec8482214b9e967e648c7c3f8a0be.ctex"]
+dest_files=["res://.godot/imported/fountain_fountain_basecolor.jpg-022ec8482214b9e967e648c7c3f8a0be.s3tc.ctex", "res://.godot/imported/fountain_fountain_basecolor.jpg-022ec8482214b9e967e648c7c3f8a0be.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -43,4 +45,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

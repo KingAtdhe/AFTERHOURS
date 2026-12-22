@@ -111,3 +111,9 @@ Colours: `ITEMS[id].cloth` is the colour a garment was made in and `colors` its 
 `tools/model_accessories.py` models the round glasses, watch and necklace in Blender. The crossbody strap is made in `accessories.gd` from the outline of whatever the character wears. Under a cap or beanie the part of the head above the brim is left out, so no hair comes through; it is put back when the hat comes off.
 
 `client/ui/wardrobe.gd` is the wardrobe screen and `client/ui/thumbs.gd` renders its pictures from the real items, one per frame, kept for the session.
+
+## Size and memory
+
+`python tools/optimise_assets.py` runs after every new model, then import again; `tests/check.sh` runs it with `--check`. GLBs name the picture files beside them instead of carrying a copy, both fits of a garment share one set of pictures, everything seen in 3D is ETC2 on phones, relief and metal/roughness are 512 (relief 1024 on the Studio characters), colour stays full size.
+
+Measured on 22 Dec 2026 with `godot --headless --path client --export-pack Android out.zip`: 256.7 MB of game data before, 134.2 MB after; compressed as in an APK 223.7 MB before, 88.5 MB after. Texture memory in Downtown (desktop driver, S3TC instead of ETC2, same sizes) 382 MB before, 104 MB after. The APK adds the engine for two processor types on top of this.
