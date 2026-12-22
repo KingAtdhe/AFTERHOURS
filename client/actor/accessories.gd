@@ -82,8 +82,13 @@ static func _find(rig: Skeleton3D, wanted: Array) -> int:
 				return i
 	return -1
 
+## Everything skinned to this rig. The characters not shown are kept beside it, so
+## looking through the parent's children would find their bodies as well.
+static func _dressed(rig: Skeleton3D) -> Array:
+	return rig.get_parent().find_children("*","MeshInstance3D",true,false).filter(func(item): return item.skin and item.get_node_or_null(item.skeleton) == rig)
+
 static func clear(rig: Skeleton3D) -> void:
-	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+	for item: MeshInstance3D in _dressed(rig):
 		if item.has_meta("bare_headed"):
 			item.mesh = item.get_meta("bare_headed")
 			item.remove_meta("bare_headed")
@@ -147,7 +152,7 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 
 ## The top garment worn on this rig, or "".
 static func _top(rig: Skeleton3D) -> String:
-	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+	for item: MeshInstance3D in _dressed(rig):
 		if item.has_meta("garment") and Garments.ITEMS[item.get_meta("garment")].slot == "top":
 			return item.get_meta("garment")
 	return ""
@@ -159,7 +164,7 @@ static func hides_neck(top: String) -> bool:
 ## A backpack over a thick top: its back moves out and its straps reach further.
 static func _roomier(rig: Skeleton3D, to_rig: Transform3D, place: Transform3D) -> Transform3D:
 	var reach := {}
-	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+	for item: MeshInstance3D in _dressed(rig):
 		if not item.skin or item.has_meta("strap"):
 			continue
 		var on := item.has_meta("garment")
@@ -194,7 +199,7 @@ static func lift_bag(holder: Node3D, amount: float) -> void:
 ## opening at the back [half its width, how much higher it reaches] the hair stays.
 static func _tuck_hair(rig: Skeleton3D, to_rig: Transform3D, item: String, place: Transform3D, height: float, opening: Array) -> void:
 	var brim := place.orthonormalized()
-	for body: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+	for body: MeshInstance3D in _dressed(rig):
 		if not body.skin or not body.mesh or body.has_meta("garment") or body.has_meta("strap"):
 			continue
 		var whole: Mesh = body.mesh
@@ -234,7 +239,7 @@ static func _on_wrist(rig: Skeleton3D, bone: int, to_rig: Transform3D, fit: Arra
 static func _strap(rig: Skeleton3D, to_rig: Transform3D, model: String, fit: Array) -> Dictionary:
 	var worn: Array[MeshInstance3D] = []
 	var key := model
-	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
+	for item: MeshInstance3D in _dressed(rig):
 		if item.skin and item.mesh and not item.has_meta("strap"):
 			worn.append(item)
 			key += ":"+str(item.mesh.get_instance_id())

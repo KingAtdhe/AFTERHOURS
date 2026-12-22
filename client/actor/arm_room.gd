@@ -7,8 +7,8 @@ const BANDS := 24
 const SECTORS := 24
 const TRUNK := ["Hips","Spine","Spine1","Spine2"]
 ## Half the thickness of a palm and of a finger, in heights of the character.
-const PADS := {"HandMiddle1":.011, "HandMiddle3":.007, "HandIndex3":.007, "HandPinky3":.007}
-const DEEP := .075 # further inside than this it is not a hand lying on the cloth
+const PADS := {"Hand":.015, "HandMiddle1":.012, "HandIndex1":.010, "HandPinky1":.010, "HandMiddle3":.008, "HandIndex3":.008, "HandPinky3":.008, "HandThumb3":.008}
+const DEEP := .11 # further inside than this it is not a hand lying on the cloth
 
 static var _profiles := {}
 var _shape: Dictionary
@@ -76,7 +76,7 @@ func _outline(rig: Skeleton3D, clothes: Array) -> Dictionary:
 		shape[table].resize(BANDS*SECTORS)
 	for mesh: Mesh in clothes:
 		for p: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-			if p.y < shape.low or p.y > shape.high or absf(p.z) > wide:
+			if p.y < shape.low or p.y > shape.high or (absf(p.z) > wide and p.y > shape.high-.13): # the sleeves
 				continue
 			_note(shape.trunk,shape,p,p-shape.middle)
 			if p.y < shape.hip:
@@ -143,7 +143,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		upright[side] = smoothstep(.70,.90,(move*Vector3.UP).normalized().y)
 	for side: String in ["Left","Right"]:
 		var shoulder := (_to_mesh*rig.get_bone_global_pose(_bones[side+"Arm"])).origin
-		for turn in 2:
+		for turn in 4:
 			var push := Vector3.ZERO
 			var at := Vector3.ZERO
 			for part: String in PADS:
@@ -154,7 +154,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 				if out.length_squared() > push.length_squared():
 					push = out
 					at = p
-			if push.length() < .0005:
+			if push.length() < .001:
 				break
 			_turn(rig,_bones[side+"Arm"],shoulder,at,at+push)
 

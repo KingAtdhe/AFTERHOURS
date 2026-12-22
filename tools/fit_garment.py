@@ -35,7 +35,7 @@ jacket_area = lambda v: (v[:, 1] > .60) & (v[:, 1] < .778) & (abs(v[:, 2]) < .17
 RECIPES = {
     "wide_trousers": dict(slot="bottom", sit=.52, y0=.045, sy=.592, s=.66, x=-.010, gap=.004, one_layer=True, flatten=.35, hide=lambda v: (v[:, 1] > .068) & (v[:, 1] < .615) & (abs(v[:, 2]) < .17)),
     "biker_jacket": dict(slot="top", y0=.583, sy=.80, s=.84, x=0.0, gap=.007, over=["wide_trousers"],
-                         reach=(.125, .105, .499, .376), back_panel=True, panel_top=(.028, .042), unseen=.10, fine=1, rough=.42, under_hair=True,
+                         reach=(.125, .105, .499, .376), back_panel=True, panel_top=(.028, .042), unseen=.10, fine=1, bare=.625, rough=.42, under_hair=True,
                          hide=lambda v: (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .370) & (v[:, 1] > .70) | (v[:, 1] > .60) & (v[:, 1] < .68) & (abs(v[:, 2]) < .17)
                          | (v[:, 0] < -.005) & (v[:, 1] > .62) & (v[:, 1] < .835) & (abs(v[:, 2]) < .370)),
     "cargo_trousers": dict(slot="bottom", sit=.52, y0=.045, sy=.6, s=.52, sx=.70, x=-.010, gap=.004, one_layer=True, legs=.455, leg_width=.82,
@@ -82,7 +82,7 @@ low_waist = lambda v: (v[:, 1] > .068) & (v[:, 1] < .562) & (abs(v[:, 2]) < .17)
 WAIST = ((0, .42, .575, 1), (0, .42, .527, 1))
 closed_top = lambda v: jacket_area(v) | (v[:, 1] > .60) & (v[:, 1] < .823) & (abs(v[:, 2]) < .17)  # his T-shirt reaches the neck
 MALE = {"varsity_jacket": dict(hide=closed_top), "puffer_jacket": dict(hide=closed_top), "turtleneck": dict(hide=closed_top), "leather_trousers": dict(lift=WAIST, hide=low_waist), "oxford_shirt": dict(hide=closed_top), "joggers": dict(lift=WAIST, hide=low_waist), "straight_jeans": dict(lift=WAIST, hide=low_waist), "wide_trousers": dict(lift=WAIST, hide=low_waist), "cargo_trousers": dict(lift=WAIST, hide=low_waist),
-        "biker_jacket": dict(panel_top=(.015, .025), fine=1),
+        "biker_jacket": dict(panel_top=(.015, .025), bare=.612),
         "hoodie": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1))), "knit_sweater": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1)))}
 
 def to_him(v, r):
@@ -353,9 +353,9 @@ def carry(q, w, inv, moved, step, reach):
 
 def even_rims(q, rounds=24, reach=.012):
     """Hems, cuffs and fronts without teeth: smooth along the edge, without shrinking it."""
-    w, inv, loops = rims(q); x = w.copy()
+    w, inv, loops = rims(q); x = w.copy(); marked = np.bincount(inv, q["uv"][:, 0] > 5, len(w)) > 0
     for loop, ring in loops:
-        if len(loop) < 8: continue
+        if len(loop) < 8 or marked[loop].any(): continue  # a panel's edge has to stay on its neighbour
         p = w[loop].copy()
         for _ in range(rounds):
             for by in (.5, -.52):
@@ -447,6 +447,12 @@ def join_panel(q, mark):
     """The rim beside the back panel takes the panel's direction, or it glitters."""
     a = trimesh.Trimesh(q["v"], q["f"], process=False); mine = mark[q["f"]].all(1); f = q["f"][mine]; on = np.unique(f); n = np.zeros_like(q["v"]); np.add.at(n, f.ravel(), np.repeat(a.face_normals[mine], 3, 0)); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
     d, i = cKDTree(q["v"][on]).query(q["v"]); w = np.clip(1.6 - d / .008, 0, 1)[:, None]; m = q["n"] * (1 - w) + n[on][i] * w; q["n"] = m / (np.linalg.norm(m, axis=1, keepdims=True) + 1e-9)
+
+def sew_panel(q, mark, reach=.022):
+    """Edge points of the panel sit exactly on the jacket's, so no pose opens the seam."""
+    w, inv, loops = rims(q); mine = np.bincount(inv, mark, len(w)) > 0; edge = np.concatenate([np.array(l) for l, _ in loops]); a, b = edge[mine[edge]], edge[~mine[edge]]
+    if not len(b): b = np.flatnonzero(~mine)
+    d, i = cKDTree(w[b]).query(w[a]); on = d < reach; w[a[on]] = w[b[i[on]]]; q["v"] = w[inv]; print("  sewn", int(on.sum()), "of", len(a))
 
 def pad(img, uv, f):
     """Spread colour past the edge of every texture island, or seams show dark lines."""
@@ -658,6 +664,7 @@ def main(name, source, who="female"):
     if r.get("under_hair") and not him: tuck_under(q, trimesh.Trimesh(v, body["f"][hair[body["f"]].all(1)], process=False), top=.875 if "unseen" in r else .835)
     if "relief" in r:  # a coarse knit drawn at full depth glitters
         a = np.asarray(q["nm"]).astype(float); a[..., :2] = 127.5 + (a[..., :2] - 127.5) * r["relief"]; a[..., 2] = 127.5 + 127.5 * np.sqrt(np.clip(1 - ((a[..., :2] / 127.5 - 1) ** 2).sum(-1), 0, 1)); q["nm"] = Image.fromarray(a.astype(np.uint8))
+    if panel: sew_panel(q, q["uv"][:, 0] > 5)
     if "flatten" in r: q["base"] = flatten(q["base"], r["flatten"], r.get("tint"))
     m = trimesh.Trimesh(q["v"], q["f"], process=False); fixed = m.vertex_normals
     flip = np.einsum("ij,ij->i", fixed, q["n"]) < 0; q["n"] = np.where(flip[:, None], q["n"], fixed)
