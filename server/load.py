@@ -18,7 +18,7 @@ from websockets.asyncio.client import connect
 
 from rules import encode
 
-TOTAL = {"in": 0, "out": 0, "ticks": 0, "gaps": [], "most": 0}
+TOTAL = {"in": 0, "out": 0, "ticks": 0, "gaps": [], "most": 0, "start": math.inf}
 LOOK = dict(skin=0, hair=0, top=0, bottom=0, style=0, eyes=0, face=0)
 
 
@@ -49,7 +49,8 @@ async def player(url, index, seconds, start):
                     now = time.monotonic()
                     if start.is_set():
                         TOTAL["ticks"] += 1
-                        if last and "p" in data:
+                        # Not the pause before the start: players who stand still get a tick every two seconds.
+                        if last > TOTAL["start"] and "p" in data:
                             TOTAL["gaps"].append(now - last)
                     last = now
 
@@ -59,6 +60,7 @@ async def player(url, index, seconds, start):
             await asyncio.sleep(.02)
         await send(type="wear", look=dict(model=rng.choice(["female", "male"]), look=LOOK, wear={}, colors={}))
         await start.wait()
+        await asyncio.sleep(rng.random() * .1)   # real phones do not send in the same instant
         x, z, heading = rng.uniform(-10, 10), rng.uniform(-10, 10), rng.uniform(-3, 3)
         end = time.monotonic() + seconds
         speed, step = 1.75, 0
@@ -99,6 +101,7 @@ async def main(args):
                     group.create_task(player(f"ws://127.0.0.1:{args.port}", index, args.seconds, start))
                 await asyncio.sleep(3)
                 before, _ = usage(server.pid)
+                TOTAL["start"] = time.monotonic()
                 start.set()
                 await asyncio.sleep(args.seconds - 1)
                 after, memory = usage(server.pid)
@@ -116,10 +119,12 @@ async def main(args):
                   server_memory_mb=round(memory, 1),
                   down_kbytes_per_second_each=round(TOTAL["in"] / players / seconds / 1000, 2),
                   up_kbytes_per_second_each=round(TOTAL["out"] / players / seconds / 1000, 2),
-                  update_gap_ms_p50=round(gaps[len(gaps) // 2] * 1000), update_gap_ms_p99=round(gaps[int(len(gaps) * .99)] * 1000))
+                  update_gap_ms_p50=round(gaps[len(gaps) // 2] * 1000), update_gap_ms_p99=round(gaps[int(len(gaps) * .99)] * 1000),
+                  update_gap_ms_max=round(gaps[-1] * 1000))
     print(json.dumps(result, indent=2))
     # Guard rails for the test suite; the machine may be busy with other work.
-    ok = health["players"] == players and health["tick_ms_p95"] < 50 and result["down_kbytes_per_second_each"] < 40
+    ok = health["players"] == players and health["tick_ms_p95"] < 50 and result["down_kbytes_per_second_each"] < 40 \
+        and result["update_gap_ms_p99"] < 350
     print("LOAD PASS" if ok else "LOAD FAIL")
     return 0 if ok else 1
 

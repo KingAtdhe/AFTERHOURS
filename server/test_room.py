@@ -1,5 +1,7 @@
 """Integration tests with real loopback sockets and an isolated SQLite database."""
 import asyncio
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -881,6 +883,60 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.hub.economy.inventory(b.id), ["cap"])
         await self.refused("Guest unavailable", token=a.token)
         await self.refused("not valid", recover=code)
+
+    async def test_reports_outlive_the_account(self):
+        a, b, c = await self.join("Ira"), await self.join("Tao"), await self.join("Noa")
+        for one in (b, c):
+            await one.until(lambda: a.id in one.peers)
+            await one.send("report", id=a.id, reason="chat")
+            await one.notice("Report saved")
+        await c.send("report", id=b.id, reason="name")
+        await c.notice("Report saved")
+        await a.send("recovery")
+        code = (await a.get("recovery"))["code"]
+        await a.send("erase", name="Ira")
+        await a.until(lambda: a.closed)
+        await c.send("erase", name="Noa")
+        await c.until(lambda: c.closed)
+        db = self.hub.store.db
+        rows = db.execute("SELECT * FROM reports").fetchall()
+        self.assertEqual(len(rows), 3)
+        for secret in (a.id, c.id, "Ira", "Noa"):
+            self.assertNotIn(secret, str(rows))
+        about = db.execute("SELECT DISTINCT target,reason,julianday(expires)-julianday('now') FROM reports WHERE target LIKE 'case-%'").fetchall()
+        self.assertEqual((len(about), about[0][1], round(about[0][2])), (1, "chat", 90))
+        self.assertEqual(db.execute("SELECT count(DISTINCT reporter) FROM reports WHERE target=?", (about[0][0],)).fetchone()[0], 2)
+        self.assertEqual(db.execute("SELECT reason,expires FROM reports WHERE target=?", (b.id,)).fetchall(), [("name", None)])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            admin.main(["--db", self.path, "reports"])
+        self.assertIn("(deleted account)", out.getvalue())
+        self.assertIn(about[0][0], out.getvalue())
+        # A banned player who has the data deleted stays out with the old key and code.
+        await b.send("recovery")
+        other = (await b.get("recovery"))["code"]
+        with self.assertRaises(SystemExit):
+            admin.main(["--db", self.path, "erase", b.id])
+        admin.main(["--db", self.path, "ban", b.id])
+        self.hub.drop_banned()
+        await b.until(lambda: b.closed)
+        await self.refused("not valid", recover=other)
+        admin.main(["--db", self.path, "erase", b.id])
+        for one, written in ((a, code), (b, other)):
+            await self.refused("Guest unavailable", token=one.token)
+            await self.refused("not valid", recover=written)
+        self.assertNotIn(b.id, str(db.execute("SELECT * FROM reports").fetchall()))
+        # Ninety days later the server forgets, by itself.
+        self.assertEqual(self.hub.store.expire_cases(), 0)
+        db.execute("UPDATE reports SET expires=datetime('now','-1 second')")
+        await self.halt()
+        await self.start(**self.settings)
+        for _ in range(40):
+            left = self.hub.store.db.execute("SELECT count(*) FROM reports").fetchone()[0]
+            if not left:
+                break
+            await asyncio.sleep(.05)
+        self.assertEqual(left, 0)
 
     async def test_version_two_database(self):
         await self.halt()

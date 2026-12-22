@@ -64,10 +64,10 @@ static func person_rules() -> Dictionary:
 	var by_model := {}
 	for model: String in faces:
 		by_model[model] = faces[model].keys() if faces[model] is Dictionary else faces[model]
-	return {"face": {"ids": by_model}, "skin": {"range": [0, 9]}, "eyes": {"ids": ids.call("EYES")}, "hair": {"ids": ids.call("HAIR") + [""]},
-		"tint": {"ids": ids.call("TINTS")}, "makeup": {"ids": ids.call("MAKEUP") + [""]}, "beard": {"ids": ids.call("BEARDS") + [""]},
-		"shape": {"ids": ids.call("SHAPES") if known.has("SHAPES") else ["average", "slim", "athletic", "curvy", "plus"]},
-		"height": {"range": [-3, 3]}, "tune": {"range": [-5, 5], "count": 6}}
+	return {"face": {"ids": by_model}, "skin": {"range": [0, known.get("SKIN", range(10)).size() - 1]}, "eyes": {"ids": ids.call("EYES")}, "hair": {"ids": ids.call("HAIR")},
+		"tint": {"ids": ids.call("TINTS")}, "makeup": {"ids": ids.call("MAKEUP")}, "beard": {"ids": ids.call("BEARDS")},
+		"shape": {"ids": ids.call("SHAPES")},
+		"height": {"range": [-3, 3]}, "tune": {"range": [-5, 5], "count": known.get("TUNES", range(6)).size()}}
 
 
 static func clean_person(value: Variant, model: String) -> Dictionary:
@@ -210,12 +210,13 @@ static func apply_look(avatar: Node3D, value: Dictionary, light := false) -> voi
 		avatar.dress(value.look)
 	avatar.worn = Accessories.sanitize(value.wear.accessories)
 	avatar.clothes = Garments.sanitize(value.wear.garments)
-	if avatar.get_model() == value.model:
+	var own := "person" in avatar     # before the model, so that only one body is built
+	if own:
+		avatar.set("person", value.get("person", {}).duplicate(true))
+	if avatar.get_model() == value.model and not own:
 		avatar._apply_worn()
 	elif not avatar.set_model(value.model):
 		avatar.set_model("")
-	if avatar.has_method("set_person"):
-		avatar.call("set_person", value.get("person", {}))
 
 
 ## Every file an appearance needs, for loading in the background.
@@ -227,6 +228,9 @@ static func files_of(value: Dictionary) -> PackedStringArray:
 		result.append("res://assets/avatars/%s-avatar-mobile.glb" % value.model)
 		result.append(Emotes.LIBRARY % value.model)
 		result.append(Duets.LIBRARY % value.model)
+		if value.get("person", {}):
+			for file: String in [value.model + ".glb", "people.res", "hair.res", "covers.res"]:
+				result.append("res://assets/people/" + file)
 		if value.get("colors", {}).has("hair"):
 			result.append("res://assets/avatars/%s-hair.png" % value.model)
 		for id: String in value.wear.garments.values():

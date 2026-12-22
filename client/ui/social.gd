@@ -762,7 +762,7 @@ func _copy(text: String) -> void:
 
 func _delete_page() -> void:
 	_back_row("Delete your online account?")
-	_note("The server deletes your name, look, friends, Credits, clothes, purchases and recovery code. This cannot be undone. Gifts you gave stay with your friends, without your name. Your solo game on this phone is not touched.")
+	_note("The server deletes your name, look, friends, Credits, clothes, purchases and recovery code. This cannot be undone. Gifts you gave stay with your friends, without your name. If other players reported this account, the reports stay for 90 days without your name, so that deleting cannot hide them. Your solo game on this phone is not touched.")
 	_text(_body, "Type your nickname to confirm: " + _net.nickname, 18)
 	var field: LineEdit = _field(_body, "", _net.nickname, 20)
 	_ui.button(_body, "Delete permanently", func() -> void:

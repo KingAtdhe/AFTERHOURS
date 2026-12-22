@@ -223,6 +223,7 @@ func social(one: bool) -> void:
 		await press("Copy my data")
 		await until(func() -> bool: return FileAccess.get_file_as_string("user://Afterhours-my-data.json").contains("Remy"), "my data")
 		await press("Delete account")
+		await shot("delete")
 		check(game.net.has_guest(OS.get_environment("TEST_ROOM")), "there is a guest key")
 		game.sheet.root.find_children("*", "LineEdit", true, false)[0].text = "Remy"
 		await press("Delete permanently")
