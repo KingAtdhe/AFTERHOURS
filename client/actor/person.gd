@@ -28,6 +28,15 @@ const MAKEUP := {"":{"title":"None"}, "soft":{"title":"Soft rose","lip":["b9565a
 	"coral":{"title":"Coral","lip":["db5a45",.75],"eye":["d08a4e",.5],"flush":.36,"gloss":.7}, "neon":{"title":"Night neon","lip":["c2388a",.8],"eye":["2c7fb8",.7],"flush":.3,"gloss":1.0}}
 const BEARDS := {"":{"title":"Shaved"}, "stubble":{"title":"Stubble","density":.40}, "circle":{"title":"Circle beard","density":.95,"reach":0.0}, "short":{"title":"Short beard","density":.80}, "full":{"title":"Full beard","density":1.0,"shell":true}}
 const SHAPES := {"average":"Average", "slim":"Slim", "athletic":"Athletic", "curvy":"Curvy", "plus":"Plus size"}
+## Figures: per bone how much deeper and wider, and how far it moves (depth, width).
+## Worked into the bind poses of the skin that body, clothes and straps share, so
+## everything follows in every clip and nothing costs more to draw.
+## arms: degrees the hanging arms are held away from a wider trunk.
+const FIGURE := {
+	"slim":{"Hips":[.94,.93], "Spine":[.92,.91], "Spine1":[.93,.92], "Spine2":[.95,.95], "UpLeg":[.90,.90,.0,-.002], "Leg":[.91,.91], "Arm":[.87,.87], "ForeArm":[.90,.90], "Neck":[.95,.95]},
+	"athletic":{"Hips":[.98,.97], "Spine":[.95,.93], "Spine1":[1.0,.99], "Spine2":[1.07,1.07], "Shoulder":[1.03,1.02], "UpLeg":[1.04,1.04], "Leg":[1.07,1.07], "Arm":[1.15,1.15], "ForeArm":[1.08,1.08], "Neck":[1.06,1.06], "arms":4.0},
+	"curvy":{"Hips":[1.11,1.12], "Spine":[1.0,.98], "Spine1":[.99,.97], "Spine2":[1.09,1.03], "UpLeg":[1.10,1.10,.0,.004], "Leg":[1.03,1.03], "Arm":[1.03,1.03], "arms":3.0},
+	"plus":{"Hips":[1.18,1.17,.002,.0], "Spine":[1.30,1.23,.008,.0], "Spine1":[1.24,1.20,.005,.0], "Spine2":[1.18,1.11], "Shoulder":[1.08,1.02], "UpLeg":[1.21,1.21,.0,.009], "Leg":[1.15,1.15], "Arm":[1.23,1.23], "ForeArm":[1.13,1.13], "Neck":[1.07,1.07], "arms":8.0}}
 const TUNES := ["Nose width","Nose length","Lips","Jaw","Eyes","Brows"]
 const KEYS := ["face","skin","eyes","hair","tint","makeup","beard","shape","height","tune"]
 ## Hair is a mesh of its own on the head bone; scalp: how much of it is painted
@@ -47,6 +56,7 @@ const STEP := .0085 # of the height, for one step of "height"
 static var _data := {}
 static var _covers := {}
 static var _hair := {}
+static var _skins := {}
 static var _meshes := {}
 static var _materials := {}
 
@@ -420,6 +430,41 @@ static func _along(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVecto
 		result.append_array([flat.x,flat.y,flat.z,1.0])
 	return result
 
+## What a figure does to the points of one bone, in the space of the meshes.
+static func figure(shape: String, rig: Skeleton3D, bone: int) -> Transform3D:
+	var name := String(rig.get_bone_name(bone)).replace(":","_").get_slice("_",1)
+	var side := 1.0 if name.begins_with("Right") else -1.0
+	var part := name.trim_prefix("Right").trim_prefix("Left")
+	if not FIGURE.has(shape) or not FIGURE[shape].has(part):
+		return Transform3D.IDENTITY
+	var row: Array = FIGURE[shape][part]
+	var from := rig.get_bone_global_rest(bone).origin
+	var centre := Vector3(-.012,from.y,0.0) # the trunk grows round its own middle
+	var grow := Vector3(row[0],1.0,row[1])
+	if part in ["UpLeg","Leg","Arm","ForeArm"]:
+		for child in rig.get_bone_children(bone):
+			centre = (from+rig.get_bone_global_rest(child).origin)/2.0
+			break
+		if part in ["Arm","ForeArm"]:
+			grow = Vector3(row[0],row[1],1.0)
+	var move := Vector3(row[2],0.0,row[3]*side) if row.size() > 2 else Vector3.ZERO
+	return Transform3D(Basis.from_scale(grow),centre-centre*grow+move)
+
+static func figure_skin(model: String, shape: String, original: Skin, rig: Skeleton3D) -> Skin:
+	if not FIGURE.has(shape):
+		return original
+	var key := "skin:%s:%s"%[model,shape]
+	if not _skins.has(key):
+		var made := original.duplicate(true) as Skin
+		for i in made.get_bind_count():
+			var bone := made.get_bind_bone(i)
+			if bone < 0:
+				bone = rig.find_bone(made.get_bind_name(i))
+			if bone >= 0:
+				made.set_bind_pose(i,original.get_bind_pose(i)*figure(shape,rig,bone))
+		_skins[key] = made
+	return _skins[key]
+
 static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) -> void:
 	var body: MeshInstance3D
 	var head: MeshInstance3D
@@ -437,6 +482,13 @@ static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) 
 		head.transform = body.transform
 		head.skin = body.skin
 		head.skeleton = body.skeleton
+	var rig := body.get_node(body.skeleton) as Skeleton3D
+	if not body.has_meta("plain"):
+		body.set_meta("plain",body.skin)
+	body.skin = figure_skin(model,person.shape,body.get_meta("plain"),rig)
+	head.skin = body.skin
+	rig.set_meta("shape",person.shape)
+	root.scale = Vector3.ONE*(1.0+person.height*STEP)
 	body.mesh = body_mesh(model,worn)
 	body.material_override = body_material(model,person.skin,worn.any(func(id): return preload("res://actor/garments.gd").ITEMS[id].has("lined")))
 	head.mesh = head_mesh(model,person.face,person.tune)
@@ -458,7 +510,7 @@ static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) 
 		old.set_meta("part","hair")
 		body.get_parent().add_child(old)
 		old.transform = body.transform
-		old.skin = body.skin
 		old.skeleton = body.skeleton
+	old.skin = body.skin
 	old.mesh = mesh
 	old.material_override = hair_material(person.tint,1.0 if HAIR[person.hair].has("low") else .35)

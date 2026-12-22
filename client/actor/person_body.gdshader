@@ -24,8 +24,11 @@ void fragment() {
 	float soft = max(fwidth(part.r), .002);
 	float cloth = smoothstep(.5 - soft, .5 + soft, part.r);
 	float hem = smoothstep(.565, .550, part.r) * .12 + smoothstep(.016, .006, abs(part.r - .575)) * .16;
-	vec2 weave = sin(UV * 1400.0);
-	c = mix(c, layer * (1.0 - hem + .02 * weave.x * weave.y), cloth);
+	float waist = texture(regions, UV).b; // 0 top, 1 shorts
+	float soft_w = max(fwidth(waist), .002);
+	vec3 shorts = layer * .62;
+	vec3 fabric = mix(layer, shorts, smoothstep(.5 - soft_w, .5 + soft_w, waist)) * (1.0 - .16 * smoothstep(.030, .012, abs(waist - .47)));
+	c = mix(c, fabric * (1.0 - hem), cloth);
 	ALBEDO = OUTPUT_IS_SRGB ? clamp(c, 0.0, 1.0) : to_linear(clamp(c, 0.0, 1.0));
 	ROUGHNESS = mix(.58, .88, cloth);
 	SPECULAR = mix(.32, .22, cloth);

@@ -47,7 +47,7 @@ const ITEMS := {
 	"cargo_trousers": {"slot":"bottom", "title":"Cargo trousers", "price":150, "level":2, "for":BOTH, "cloth":"5d6240",
 		"colors":{"Black":"2c2d2e","Khaki":"9b8a68","Steel":"5b656e"}},
 	# What the Studio characters came with, for people of one's own (person.gd).
-	"white_tee": {"slot":"top", "title":"White T-shirt", "price":0, "person":true, "for":["female"], "tuck":{"female":.572}, "cloth":"e6e3e0",
+	"white_tee": {"slot":"top", "title":"White T-shirt", "price":0, "person":true, "for":["female"], "tuck":{"female":.552}, "cloth":"e6e3e0",
 		"colors":{"Black":"2a2a2d","Rose":"d79aa0","Sky":"9fbcd8","Olive":"6d7250"}},
 	"teal_tee": {"slot":"top", "title":"Teal T-shirt", "price":0, "person":true, "for":["male"], "tuck":{"male":.50}, "cloth":"4b6b78",
 		"colors":{"White":"e6e3e0","Black":"2a2a2d","Rust":"9c4f31","Olive":"5f6446"}},
@@ -171,7 +171,7 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 		cloth.mesh = _tucked(source.mesh,id,ITEMS[worn[0]].tuck[model],model) if ITEMS[id].slot == "bottom" and ITEMS[worn[0]].slot == "top" else source.mesh
 		if ITEMS[id].slot == "shoes" and wanted.get("bottom","") in worn and not ITEMS[wanted.bottom].has("bare"):
 			cloth.mesh = _tucked(source.mesh,id,SHAFT[model],model,false)
-		cloth.skin = source.skin
+		cloth.skin = body.skin if body.has_meta("part") else source.skin # the body's own carries the figure
 		cloth.material_override = dyed(id,source.mesh.surface_get_material(0),dyes.get(id,""))
 		body.get_parent().add_child(cloth)
 		cloth.transform = body.transform

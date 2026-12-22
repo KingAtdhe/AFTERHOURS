@@ -41,6 +41,7 @@ var _role := ""
 var _asset_id := ""
 var _phone: BoneAttachment3D # only there while it is held
 var _factor := 1.0
+var _rig: Skeleton3D
 var _tall := 0.0 # height in model units when it is not measured
 
 ## Only fixed, packaged resource IDs are accepted; no path supplied by a profile
@@ -110,8 +111,30 @@ func prepare_scene(scene: PackedScene) -> bool:
 		var clip := _player.get_animation(_clips[role])
 		clip.loop_mode = Animation.LOOP_NONE if role == "wave" else Animation.LOOP_LINEAR
 	_add_emotes(factor)
+	_player.mixer_applied.connect(_hold_arms)
 	_player.stop()
 	return true
+
+## Hanging arms make room for a wider figure (person.gd). Raised arms, and hands
+## that touch the face, stay exactly where the clip puts them.
+func _hold_arms() -> void:
+	var rig := _player.get_node(_player.root_node).find_children("*","Skeleton3D",true,false)[0] as Skeleton3D if not _rig else _rig
+	_rig = rig
+	var angle: float = Person.FIGURE.get(rig.get_meta("shape",""),{}).get("arms",0.0)
+	if angle == 0.0:
+		return
+	for side: String in ["Left","Right"]:
+		var arm := rig.find_bone("mixamorig_"+side+"Arm")
+		var hand := rig.find_bone("mixamorig_"+side+"Hand")
+		if arm < 0 or hand < 0:
+			continue
+		var way := (rig.get_bone_global_pose(hand).origin-rig.get_bone_global_pose(arm).origin).normalized()
+		var hanging := smoothstep(.35,.9,-way.y)
+		if hanging <= 0.0:
+			continue
+		var above := rig.get_bone_global_pose(rig.get_bone_parent(arm)).basis.get_rotation_quaternion()
+		var turn := Quaternion(Vector3.RIGHT,deg_to_rad(angle)*hanging*(1.0 if side == "Left" else -1.0))
+		rig.set_bone_pose_rotation(arm,above.inverse()*turn*above*rig.get_bone_pose_rotation(arm))
 
 func _bone_label(path: NodePath) -> String:
 	if path.get_subname_count() == 0:

@@ -120,6 +120,12 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 		if ITEMS[item].has("strap"):
 			strap = _strap(rig,to_rig,model,fit)
 			place.origin.z = strap.front
+		if rig.has_meta("shape") and slot != "eyes" and slot != "head": # follows a fuller or slimmer figure
+			var figure := preload("res://actor/person.gd").figure(rig.get_meta("shape"),rig,bone)
+			if not strap.is_empty():
+				figure.basis = Basis.IDENTITY
+				figure.origin.z = 0.0
+			place = to_rig*figure*to_rig.affine_inverse()*place
 		var holder := BoneAttachment3D.new()
 		holder.name = "Worn_"+item
 		rig.add_child(holder)
@@ -201,7 +207,7 @@ static func _strap(rig: Skeleton3D, to_rig: Transform3D, model: String, fit: Arr
 	for item: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
 		if item.skin and item.mesh and not item.has_meta("strap"):
 			worn.append(item)
-			key += ":"+str(item.mesh.get_instance_id())
+			key += ":"+str(item.mesh.get_instance_id())+":"+str(item.skin.get_instance_id())
 	if _straps.has(key):
 		return _straps[key]
 	var top: Vector2 = SHOULDER[model]
