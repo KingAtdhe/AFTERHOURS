@@ -10,7 +10,7 @@ extends RefCounted
 ## at which stitching, buttons and other materials keep their own colour.
 const BOTH := ["female","male"]
 const ITEMS := {
-	"oxford_shirt": {"slot":"top", "title":"Oxford shirt", "price":110, "for":BOTH, "tuck":{"female":.53,"male":.46}, "cloth":"e4e2df",
+	"oxford_shirt": {"slot":"top", "title":"Oxford shirt", "price":110, "for":BOTH, "tuck":{"female":.53,"male":.46}, "cloth":"f3f2ef",
 		"colors":{"Sky":"a9c3e0","Blush":"e6b9b6","Sage":"a7b79b","Ink":"2c3448"}},
 	"hoodie": {"slot":"top", "title":"Hoodie", "price":140, "for":BOTH, "tuck":{"female":.51,"male":.465}, "cloth":"758973",
 		"colors":{"Oat":"d2c5ae","Graphite":"3d4046","Rust":"a7522f","Lilac":"a497c4","Navy":"2b3a5c"}},
