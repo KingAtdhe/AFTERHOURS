@@ -160,7 +160,7 @@ static func lift_bag(holder: Node3D, amount: float) -> void:
 static func _tuck_hair(rig: Skeleton3D, to_rig: Transform3D, item: String, place: Transform3D, height: float) -> void:
 	var brim := place.orthonormalized()
 	for body: MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
-		if not body.skin or not body.mesh or body.has_meta("garment") or body.has_meta("strap"):
+		if not body.skin or not body.mesh or body.has_meta("garment") or body.has_meta("strap") or body.get_meta("part","hair") != "hair":
 			continue
 		var whole: Mesh = body.mesh
 		var key := "%s:%d:%s"%[item,whole.get_instance_id(),brim.origin]

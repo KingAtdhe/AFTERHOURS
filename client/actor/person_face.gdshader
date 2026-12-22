@@ -66,13 +66,15 @@ void fragment() {
 		float grow = part.a * mix(round_mouth, 1.0, beard_reach);
 		float strand = noise(UV * vec2(620.0, 260.0)) * .55 + noise(UV * vec2(240.0, 120.0)) * .45;
 		float cover = clamp(grow * beard.a * 1.25 - (1.0 - grow) * .3 + (strand - .5) * .55 * (1.0 - abs(2.0 * grow * beard.a - 1.0) * .6), 0.0, 1.0) * smoothstep(.02, .2, grow);
-		c = mix(c, beard.rgb * (.62 + .75 * strand), cover);
+		c = mix(c, beard.rgb * (.74 + .5 * strand), cover);
 	}
-	c = mix(c, stubble.rgb * (.8 + .4 * hair), stubble.a * smoothstep(.44, .60, line.g + (hair - .5) * .10));
+	float grown = stubble.a * smoothstep(.44, .60, line.g + (hair - .5) * .10);
+	c = mix(c, stubble.rgb * (.8 + .4 * hair), grown);
 	c = clamp(c, 0.0, 1.0);
 	ALBEDO = OUTPUT_IS_SRGB ? c : to_linear(c);
 	ROUGHNESS = mix(.57 + pore * .14, .40 - gloss * .16, smoothstep(.3, .8, part.r));
-	SPECULAR = .32;
+	ROUGHNESS = mix(ROUGHNESS, .9, grown);
+	SPECULAR = .32 * (1.0 - grown * .8);
 	NORMAL_MAP = texture(relief, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.0;
 }

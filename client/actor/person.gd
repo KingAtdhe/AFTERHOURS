@@ -33,14 +33,20 @@ const KEYS := ["face","skin","eyes","hair","tint","makeup","beard","shape","heig
 ## Hair is a mesh of its own on the head bone; scalp: how much of it is painted
 ## on the head below. low: parts hang on neck and chest. for: whose list it is in.
 const HAIR := {
-	"":{"title":"Shaved","scalp":.32,"for":["female","male"]}}
+	"":{"title":"Shaved","scalp":.32,"for":["female","male"]}, "buzz":{"title":"Buzz cut","scalp":.94,"for":["female","male"]},
+	"crop":{"title":"Textured crop","scalp":.92,"for":["female","male"]}, "fade":{"title":"High fade","scalp":.80,"for":["female","male"]}, "swept":{"title":"Swept back","scalp":.92,"for":["female","male"]},
+	"bob":{"title":"Bob","scalp":.95,"for":["female","male"]}, "waves":{"title":"Long waves","scalp":.95,"low":true,"for":["female","male"]}, "long":{"title":"Long straight","scalp":.95,"low":true,"for":["female","male"]},
+	"curls":{"title":"Natural curls","scalp":.97,"for":["female","male"]}, "bun":{"title":"Bun","scalp":.95,"for":["female","male"]}, "braids":{"title":"Box braids","scalp":.62,"low":true,"for":["female","male"]}, "locs":{"title":"Short locs","scalp":.70,"for":["female","male"]}}
 const TINT_OF := {"f1":"Espresso","f2":"Jet","f3":"Jet","f4":"Espresso","f5":"Copper"}
 ## Height of the Studio characters in model units: people are scaled like them.
 const TALL := {"female":.97869873, "male":.92938232}
+## Hair below this height goes inside a closed collar or a hood.
+const COLLAR := {"female":.808, "male":.758}
 const STEP := .0085 # of the height, for one step of "height"
 
 static var _data := {}
 static var _covers := {}
+static var _hair := {}
 static var _meshes := {}
 static var _materials := {}
 
@@ -348,6 +354,70 @@ static func eye_material(eyes: String) -> ShaderMaterial:
 	return made[0]
 
 ## Builds or changes the parts of a person on an instance of people/<model>.glb.
+static func hair_material(tint: String, loose: float) -> ShaderMaterial:
+	var made := _made("hair:%s:%s"%[tint,loose],preload("res://actor/person_hair.gdshader"))
+	if made[1]:
+		made[0].set_shader_parameter("strands",load("res://assets/people/hair_strands.png"))
+		made[0].set_shader_parameter("tint",rgb(TINTS[tint]))
+		made[0].set_shader_parameter("loose",loose)
+	return made[0]
+
+## Hair on head, neck and chest bone. inside: worn inside a collar, so what
+## hangs below it is left out. Not drawn at all for shaved heads and buzz cuts.
+static func hair_mesh(model: String, style: String, skin: Skin, inside: bool) -> ArrayMesh:
+	if _hair.is_empty():
+		_hair = (load("res://assets/people/hair.res") as Resource).get_meta("hair")
+	if not _hair.has(style):
+		return null
+	var key := "hair:%s:%s:%s"%[model,style,inside]
+	if _meshes.has(key):
+		return _meshes[key]
+	var own: Dictionary = _hair[style]
+	var fit: Dictionary = own[model]
+	var at := [0,0,0]
+	for i in skin.get_bind_count():
+		for k in 3:
+			if String(skin.get_bind_name(i)).ends_with(["_Head","_Neck","_Spine2"][k]) or String(skin.get_bind_name(i)).ends_with([":Head",":Neck",":Spine2"][k]):
+				at[k] = i
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	for i in fit.v.size():
+		bones.append_array([at[0],at[1],at[2],0])
+		weights.append_array([fit.w[i*3],fit.w[i*3+1],fit.w[i*3+2],0.0])
+	var index: PackedInt32Array = own.f
+	if inside:
+		var kept := PackedInt32Array()
+		var collar: float = COLLAR[model]
+		for t in range(0,index.size(),3):
+			if minf(fit.v[index[t]].y,minf(fit.v[index[t+1]].y,fit.v[index[t+2]].y)) > collar:
+				kept.append_array([index[t],index[t+1],index[t+2]])
+		index = kept
+	var arrays := _arrays(fit.v,fit.n,_along(fit.v,fit.n,own.uv,index),own.uv,bones,weights,index)
+	arrays[Mesh.ARRAY_TEX_UV2] = own.uv2
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	_meshes[key] = mesh
+	return mesh
+
+## Tangents run from root to tip: the shine and the relief of hair follow them.
+static func _along(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, index: PackedInt32Array) -> PackedFloat32Array:
+	var t := PackedVector3Array()
+	t.resize(v.size())
+	for i in range(0,index.size(),3):
+		var d1 := uv[index[i+1]]-uv[index[i]]
+		var d2 := uv[index[i+2]]-uv[index[i]]
+		var det := d1.x*d2.y-d2.x*d1.y
+		if absf(det) < 1e-12:
+			continue
+		var way := (((v[index[i+2]]-v[index[i]])*d1.x-(v[index[i+1]]-v[index[i]])*d2.x)/det).normalized()
+		for k in 3:
+			t[index[i+k]] += way
+	var result := PackedFloat32Array()
+	for i in v.size():
+		var flat := (t[i]-n[i]*n[i].dot(t[i])).normalized()
+		result.append_array([flat.x,flat.y,flat.z,1.0])
+	return result
+
 static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) -> void:
 	var body: MeshInstance3D
 	var head: MeshInstance3D
@@ -370,3 +440,23 @@ static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) 
 	head.mesh = head_mesh(model,person.face,person.tune)
 	head.set_surface_override_material(0,face_material(model,person))
 	head.set_surface_override_material(1,eye_material(person.eyes))
+	var old: MeshInstance3D
+	for item: MeshInstance3D in root.find_children("Hair","MeshInstance3D",true,false):
+		old = item
+	var inside := worn.any(func(id): return preload("res://actor/garments.gd").ITEMS[id].has("closed"))
+	var mesh := hair_mesh(model,person.hair,body.skin,inside and HAIR[person.hair].has("low"))
+	if not mesh:
+		if old:
+			old.get_parent().remove_child(old)
+			old.free()
+		return
+	if not old:
+		old = MeshInstance3D.new()
+		old.name = "Hair"
+		old.set_meta("part","hair")
+		body.get_parent().add_child(old)
+		old.transform = body.transform
+		old.skin = body.skin
+		old.skeleton = body.skeleton
+	old.mesh = mesh
+	old.material_override = hair_material(person.tint,1.0 if HAIR[person.hair].has("low") else .35)
