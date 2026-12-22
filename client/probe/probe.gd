@@ -208,7 +208,7 @@ func _state() -> Dictionary:
 	var result := {"screen":game.screen,"covered":"cover" in game and game.cover.busy,"creator":"creator" in game and is_instance_valid(game.creator),"duet":game.together.mine.get("kind","") if "together" in game else "","district":game.district,"action":game.action,"buttons":buttons,"fields":fields,"labels":labels,
 		"player":[player.position.x,player.position.y,player.position.z],"yaw":player._orbit_yaw,"stick":[player._stick.axis.x,player._stick.axis.y],"speed":player.velocity.length(),
 		"stick_at":_pixel(player._stick.global_position+player._stick.size*.5),"stick_reach":player._stick.RADIUS*get_viewport().get_final_transform().get_scale().x,
-		"credits":game.profile.life.credits,"model":game.profile.model_id,"nearby":game.nearby,"connected":game.net.connected,
+		"credits":game.profile.life.credits,"model":game.profile.model_id,"title":String(game.profile.get("name") if game.profile.get("name") else ""),"level":game.quality.level if "quality" in game else "","nearby":game.nearby,"connected":game.net.connected,
 		"view":[view.size.x,view.size.y],"window":[DisplayServer.window_get_size().x,DisplayServer.window_get_size().y],"screen_px":[DisplayServer.screen_get_size().x,DisplayServer.screen_get_size().y],
 		"scale":get_viewport().get_final_transform().get_scale().x,"safe":_rect(DisplayServer.get_display_safe_area()),"cutouts":DisplayServer.get_display_cutouts().map(_rect),
 		"keyboard":DisplayServer.virtual_keyboard_get_height(),"fps":Engine.get_frames_per_second(),"max_fps":Engine.max_fps,"scale_3d":get_viewport().scaling_3d_scale,

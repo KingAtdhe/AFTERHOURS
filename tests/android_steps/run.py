@@ -223,7 +223,7 @@ def creator(p):
     s = d.until(lambda s: s["keyboard"] == 0, "the keyboard to close", 15)
     p.need(s["creator"], "closing the keyboard also closed the creator")
     p.press("Done", lambda s: s["screen"] == "menu" and not s["creator"], wait=60)
-    p.need(d.state()["model"] == "me", "the new person is not in use")
+    p.need(d.state()["title"] == "Nova", "the name was not kept")
     time.sleep(2)
     p.shot("menu")
     p.measure("menu")
@@ -584,12 +584,39 @@ def measure_downtown(p):
 def people_in_view(p):
     """As many own people as a place shows, looked at from the middle of the crowd."""
     p.world()
-    p.steer(0, -12.4, 1.2)
-    time.sleep(6)
-    p.measure("people", 8)
+    graphics(p, "High")
     s = p.d.state()
-    p.report["people_shown"] = sum(q["shown"] for q in s["people"])
-    p.shot("people")
+    near = lambda q: sum(math.dist(q["pos"], o["pos"]) < 7 for o in s["people"])
+    p.steer(*max(s["people"], key=near)["pos"], near=2.6, limit=60)
+    most = 0
+    for _ in range(8):
+        shown = sum(q["shown"] for q in p.d.state()["people"])
+        if shown > most:
+            most = shown
+            p.shot("people_%d" % shown)
+            p.measure("people", 6)
+        if most >= 5:
+            break
+        w, h = s["window"]
+        p.d.swipe((w * .7, h * .4), (w * .5, h * .4), 500)
+        time.sleep(2)
+    p.report["people_shown"] = most
+    graphics(p, "Auto")
+
+
+def graphics(p, wanted):
+    p.world()
+    p.press("menu", lambda s: s["screen"] == "menu")
+    p.press("settings", lambda s: s["screen"] == "settings")
+    for _ in range(5):
+        now = p.find("Graphics")["text"]
+        if "Auto" in now if wanted == "Auto" else now.endswith("/   " + wanted):
+            break
+        p.press("Graphics")
+    p.need(wanted in p.find("Graphics")["text"], "graphics " + wanted)
+    p.full = None
+    p.press("Done", lambda s: s["screen"] == "menu")
+    p.world()
 
 
 @step
@@ -708,11 +735,17 @@ def online(p, server="10.0.2.2:8080"):
         d.text("Hello%sfrom%sAndroid")
         time.sleep(1)
         p.shot("online_typing")
-        d.key("ENTER")
-        d.until(lambda s: s["fields"][0]["text"] == "", "the message to be sent", 12)
+        # The tick of the keyboard, bottom right; then the button beside the field.
+        w, h = d.state()["window"]
+        d.tap((w * .93, h * .945))
+        try:
+            d.until(lambda s: s["fields"][0]["text"] == "", "", 10)
+        except Failed:
+            p.note("the keyboard's tick did not send")
+            p.press("Send", lambda s: s["fields"][0]["text"] == "", "the message to be sent")
         d.key("BACK")
         time.sleep(1)
-        p.press("Account")
+        p.press("Profile")
         p.press("Go offline", lambda s: not s["connected"])
     p.world()
 
@@ -863,11 +896,12 @@ def long_run(p):
         p.world()
         memory, _ = p.d.memory()
         perf = p.d.ask("perf")
-        rounds.append([round(time.time() - end + p.minutes * 60), memory.get("pss_mb"), perf["static_mb"], perf["video_mb"], perf["nodes"], perf["objects"], perf["orphans"]])
+        rounds.append([round(time.time() - end + p.minutes * 60), memory.get("pss_mb"), perf["static_mb"], perf["video_mb"], perf["nodes"], perf["objects"], perf["orphans"], memory.get("native_mb"), memory.get("graphics_mb")])
         print("   ", rounds[-1], flush=True)
         p.report["long_run"] = rounds
     first, last = rounds[1], rounds[-1]
     p.need(last[1] - first[1] < 40, "memory grew from %s to %s MB" % (first[1], last[1]))
+    p.need(last[5] - first[5] < 60, "objects grew from %d to %d" % (first[5], last[5]))
     p.need(last[4] - first[4] < 60 and last[6] <= first[6] + 5, "nodes grew: %s to %s" % (first, last))
 
 

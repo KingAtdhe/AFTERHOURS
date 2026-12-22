@@ -104,7 +104,9 @@ static func _rgb(hex: String) -> Vector3:
 static func dyed(id: String, original: Material, color: String) -> Material:
 	if not color in palette(id) or not original is BaseMaterial3D:
 		return null
-	var key := id+":"+color+":"+str(original.get_instance_id())
+	# By file, not by object: garments are unloaded and come back as new objects, and
+	# every visit to a district then added a material that was never freed.
+	var key: String = id+":"+color+":"+original.albedo_texture.resource_path
 	if not _dyed.has(key):
 		var made := ShaderMaterial.new()
 		made.shader = preload("res://actor/cloth.gdshader")

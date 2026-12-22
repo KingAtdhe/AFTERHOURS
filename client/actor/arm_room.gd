@@ -57,6 +57,9 @@ func _measure(rig: Skeleton3D, body: MeshInstance3D, clothes: Array) -> bool:
 	for mesh: Mesh in clothes:
 		key += "%d,"%mesh.get_instance_id()
 	if not _profiles.has(key):
+		# Reloaded clothes have new numbers, so old entries are never asked for again.
+		if _profiles.size() > 40:
+			_profiles.clear()
 		_profiles[key] = _outline(rig,clothes)
 	_shape = _profiles[key]
 	return true

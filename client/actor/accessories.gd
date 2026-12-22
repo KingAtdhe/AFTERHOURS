@@ -101,6 +101,9 @@ static func clear(rig: Skeleton3D) -> void:
 
 ## Replace everything worn on this rig. character is the space the fit is in.
 static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dictionary) -> void:
+	# Keys name objects that are unloaded and come back under new numbers.
+	if _straps.size() > 60:
+		_straps.clear()
 	clear(rig)
 	var to_rig := Transform3D.IDENTITY
 	var node: Node = rig
