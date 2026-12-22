@@ -1,89 +1,300 @@
 extends SceneTree
-
-var first = preload("res://net.gd").new()
-var second = preload("res://net.gd").new()
-var room: Dictionary
-var line := ""
-var endpoint := OS.get_environment("TEST_ROOM")
-var stage := 0
-var panel = preload("res://ui/social.gd").new()
-var sheet = preload("res://ui/sheet.gd").new()
-var friend_id: String
+## One of two complete games that meet on a test server. Run by test_room.py with
+## TEST_ROOM (address) and TEST_ROLE (one or two). For pictures, run with a
+## display, SHOTS=folder and SHOT_NAMES=street,sofa (few: drawing in software stalls the game).
+var game
+var role := OS.get_environment("TEST_ROLE")
+var shots := OS.get_environment("SHOTS")
+var other := ""
+var talk: Array = []
+var notices: Array = []
 
 
 func _initialize() -> void:
-	root.add_child(first)
-	root.add_child(second)
-	first.snapshot.connect(func(peers): room = peers)
-	first.notice.connect(print)
-	second.notice.connect(print)
-	first.chat_line.connect(func(message): line = message)
-	root.add_child(sheet)
-	panel.open(sheet, first, {}, quit, func(): pass)
-	var fields = sheet.column.find_children("*", "LineEdit", true, false)
-	fields[0].text = endpoint + "/first"
-	fields[1].text = "Ira"
-	panel._join(fields[0], fields[1])
-	second.join(endpoint + "/second", "Remy")
+	go.call_deferred()
 
 
-func _process(_delta: float) -> bool:
-	if Time.get_ticks_msec() > 9000:
-		printerr(first.contacts, room, first.connected)
-		printerr("Network test stalled at stage ", stage)
+func check(good: bool, what: String) -> void:
+	if good:
+		print("ok   ", what)
+	else:
+		printerr("ERROR: failed: ", what, "   notices ", notices)
 		quit(1)
-		return false
-	if second.connected:
-		second.send_pose(Vector3(1, 0, 6), 0.2,
-			{"skin":2, "hair":1, "top":0, "bottom":3, "style":0, "eyes":3, "face":1}, "dance")
-	match stage:
-		0:
-			if not room.is_empty():
-				var peer = room.values()[0]
-				if peer.name == "Remy" and peer.action == "dance" and peer.x == 1 and peer.look.eyes == 3 and peer.look.face == 1:
-					second.say("By the pier")
-					stage = 1
-		1:
-			if line.ends_with("By the pier"):
-				friend_id = room.keys()[0]
-				var invalid := room.duplicate(true)
-				invalid[friend_id].look.face = 4
-				if first._valid_list(invalid, true):
-					printerr("Out-of-range appearance accepted")
-					quit(1)
-					return false
-				panel._switch("Nearby")
-				first.befriend(friend_id)
-				stage = 2
-		2:
-			if not second.contacts.is_empty():
-				second.befriend(second.contacts.keys()[0])
-				panel._switch("Friends")
-				stage = 3
-		3:
-			if first.contacts.has(friend_id) and first.contacts[friend_id].online:
-				panel._open_thread(friend_id)
-				panel._message.text = "Private hello"
-				panel._send()
-				stage = 7
-		7:
-			if second.threads.size() and first.threads.size():
-				if second.threads.values()[0][0].ends_with("Private hello"):
-					stage = 8
-		8:
-				second._peer.close()
-				stage = 4
-		4:
-			if room.is_empty():
-				stage = 5
-		5:
-			if room.has(friend_id) and first.contacts[friend_id].online:
-				first.block(friend_id)
-				stage = 6
-		6:
-			if room.is_empty() and first.connected and first.contacts.is_empty():
-				panel.close()
-				second.leave()
-				first.leave()
-				quit(0)
-	return false
+		process_mode_stop()
+
+
+func process_mode_stop() -> void:
+	OS.kill(OS.get_process_id())   # nothing after a failed step makes sense
+
+
+func until(test: Callable, what: String, seconds := 25.0) -> void:
+	var end := Time.get_ticks_msec() + seconds * (4000 if shots else 1000)
+	while not test.call():
+		if Time.get_ticks_msec() > end:
+			check(false, "timed out: " + what)
+			return
+		await process_frame
+	print("ok   ", what)
+
+
+func shot(name: String) -> void:
+	if shots and name in OS.get_environment("SHOT_NAMES").split(","):
+		for bubble: Dictionary in game.link.crowd._bubbles.values():
+			bubble.until += 60000   # the first drawn frame takes longer than a bubble lasts
+		RenderingServer.render_loop_enabled = true
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(shots.path_join(role + "-" + name + ".png"))
+		RenderingServer.render_loop_enabled = false
+
+
+func buttons() -> Dictionary:
+	var found := {}
+	for button: Button in game.sheet.root.find_children("*", "Button", true, false):
+		if button.is_visible_in_tree():
+			found[button.text] = button
+	return found
+
+
+func press(title: String) -> void:
+	await until(func() -> bool: return buttons().has(title) and not buttons()[title].disabled, "button " + title)
+	buttons()[title].pressed.emit()
+
+
+func person():
+	return game.link.crowd.people.get(other)
+
+
+func worn_by(avatar: Node, id: String) -> bool:
+	return avatar.find_children("Garment_" + id, "MeshInstance3D", true, false).size() > 0
+
+
+func say(word: String) -> void:
+	game.net.say(word)
+
+
+func heard(word: String) -> void:
+	await until(func() -> bool: return talk.any(func(line: Array) -> bool: return line[0] == other and line[1] == word), "heard " + word)
+
+
+func go() -> void:
+	var one := role == "one"
+	# Software rendering takes seconds per frame: draw only while taking a picture.
+	RenderingServer.render_loop_enabled = shots.is_empty()
+	game = load("res://main.tscn").instantiate()
+	root.add_child(game)
+	await process_frame
+	game.net.notice.connect(func(text: String) -> void: notices.append(text))
+	game.net.chat_line.connect(func(id: String, _name: String, text: String) -> void: talk.append([id, text]))
+	# The solo save owns clothes that the server has never heard of.
+	game.profile.model_id = "female" if one else "male"
+	game.profile.clothes = {"top": "biker_jacket", "bottom": ""} if one else {"top": "", "bottom": ""}
+	game.profile.life.owned["biker_jacket"] = true
+	game.avatar.dress_studio(game.profile.clothes)
+	game._sync_avatar_model()
+	var solo := [game.profile.life.credits, game.profile.life.owned.duplicate(), game.profile.clothes.duplicate()]
+	game.command("play")
+	if not one:
+		game.player.position = Vector3(2, 0, 3)
+		game.player.facing = PI * .8
+
+	# Join through the panel, first without confirming the age.
+	game.command("online")
+	var fields: Array = game.sheet.root.find_children("*", "LineEdit", true, false)
+	fields[0].text = "Ira" if one else "Remy"
+	fields[1].text = OS.get_environment("TEST_ROOM")
+	await shot("join")
+	await press("Join")
+	check(not game.net.pending(), "no connection without the age confirmation")
+	await press("Tap to confirm: I am 16 or older")
+	await press("Join")
+	await until(func() -> bool: return game.net.connected and game.net.look.get("model") == game.profile.model_id, "joined with the solo character")
+	check(game.net.look.wear.garments.top == "", "clothes not owned online stay off")
+	check(not worn_by(game.avatar, "biker_jacket"), "and the own character shows that")
+	await until(func() -> bool: return game.net.peers.size() == 1, "one other player")
+	other = game.net.peers.keys()[0]
+
+	# Buy in the shop and wear it.
+	await press("Shop")
+	if one:
+		await press("Clothes")
+		game.net.buy("hoodie", 140)
+		game.net.buy("hoodie", 140)
+		await until(func() -> bool: return game.net.owned.has("hoodie"), "bought a hoodie online")
+		game.net.buy("cargo_trousers", 150)
+		await until(func() -> bool: return game.net.owned.has("cargo_trousers"), "bought trousers online")
+		check(game.net.balance == 500 - 290, "each paid once")
+		game.sheet.root.find_children("*", "ScrollContainer", true, false)
+		game.social._wear("garments", "top", "hoodie")
+		await until(func() -> bool: return game.net.look.wear.garments.top == "hoodie", "hoodie accepted")
+		game.social._wear("garments", "bottom", "cargo_trousers")
+		await until(func() -> bool: return worn_by(game.avatar, "cargo_trousers"), "both worn")
+	else:
+		await press("Accessories")
+		game.net.buy("cap", 50)
+		await until(func() -> bool: return game.net.owned.has("cap"), "bought a cap online")
+		await press("Wear")
+		await until(func() -> bool: return game.net.look.wear.accessories.head == "cap", "cap accepted")
+	await shot("shop")
+	await press("Close")
+	check(game.screen == "game" and game.player.camera.current, "back in the world")
+
+	# See the other player's real character and clothes.
+	await until(func() -> bool: return person() and person().avatar and person().dressed, "the other character is built")
+	if one:
+		await until(func() -> bool: return person().avatar.find_children("Worn_cap", "BoneAttachment3D", true, false).size() == 1, "Remy wears a cap")
+		check(person().avatar.get_model() == "male" and person().name == "Remy", "Remy is the Studio man")
+	else:
+		await until(func() -> bool: return worn_by(person().avatar, "hoodie") and worn_by(person().avatar, "cargo_trousers"), "Ira wears her clothes")
+		check(person().avatar.get_model() == "female" and person().name == "Ira", "Ira is the Studio woman")
+		check(not worn_by(person().avatar, "biker_jacket"), "but not the jacket she only owns solo")
+	say("dressed")
+	await heard("dressed")
+
+	# Smooth running with steps that match the ground speed.
+	if one:
+		await until(func() -> bool: return person().action == "wave" and person().avatar._imported.active_role() == "wave", "Remy waves")
+		say("saw you")
+		await until(func() -> bool: return person().speed > 4.0, "Remy runs")
+		await create_timer(.6).timeout
+		var worst := 0.0
+		var jump := 0.0
+		var last: Vector3 = person().root.position
+		var frames := 0
+		var since := Time.get_ticks_usec()
+		var end := Time.get_ticks_msec() + 900
+		while Time.get_ticks_msec() < end:
+			await process_frame
+			var now := Time.get_ticks_usec()
+			var seconds := (now - since) / 1e6
+			var moved: float = person().root.position.distance_to(last)
+			jump = maxf(jump, moved - 4.65 * 1.6 * seconds)
+			worst = maxf(worst, absf(person().speed - 4.65))
+			last = person().root.position
+			since = now
+			frames += 1
+		print("run: speed error %.2f m/s, extra step %.3f m, %d frames" % [worst, jump, frames])
+		if shots.is_empty():
+			check(worst < .75 and jump < .25, "steady speed and no jumps")
+			check(person().avatar._imported.active_role() == "run", "with the running animation")
+		await shot("run")
+	else:
+		game.player.position = Vector3(0, 0, 6.4)   # where the circle begins
+		game.command("wave")
+		game.wave_time = 60
+		await heard("saw you")
+		game.action = ""
+		await run_circles(3.5)
+
+	if one:
+		say("How was the run, Remy?")
+	else:
+		game.player.position = Vector3(1.4, 0, 2.6)
+		game.player.facing = PI * .85
+		game.player._orbit_yaw = PI * .85
+		say("Nice hoodie!")
+	await until(func() -> bool: return talk.any(func(line: Array) -> bool: return line[0] == other and line[1].length() > 9), "a sentence arrives")
+	check(game.link.crowd._bubbles.has(other), "it shows above the head")
+	await create_timer(1.0).timeout
+	await shot("street")
+
+	# A dropped connection comes back by itself, as the same player.
+	if not one:
+		game.net._peer.close()
+		await until(func() -> bool: return not game.net.connected, "connection lost")
+	else:
+		await until(func() -> bool: return person() == null, "Remy's connection is lost")
+	await until(func() -> bool: return game.net.connected and person() and person().dressed, "together again")
+	say("back")
+	await heard("back")
+
+	# Friends, private messages, and a home that only opens when its owner says so.
+	await press_social("People")
+	if one:
+		game.net.about("befriend", other)
+	else:
+		await press("Accept")
+	await until(func() -> bool: return game.net.contacts.get(other, {}).get("status") == "friend", "friends")
+	await shot("people")
+	if not one:
+		await press("Chat")
+		await shot("chat")
+	await create_timer(6).timeout   # the server allows four messages in eight seconds
+	game.net.whisper(other, "Only for you")
+	await until(func() -> bool: return game.net.threads.get(other, []).size() == 2, "private messages both ways")
+	game._play()
+	if one:
+		game.command("home")
+		await until(func() -> bool: return game.home and game.net.room.owner == game.net.id, "in my own home")
+		var layout: Array = game.room.save_layout()
+		game.command("quests")
+		game._edit()
+		game._place("E")
+		check(game.room.save_layout() != layout, "moved the sofa")
+		game._play()
+		await press_social("Places")
+		await press("Friends")
+		await until(func() -> bool: return game.net.home.get("access") == "friends", "open to friends")
+		await shot("places")
+		game._play()
+		await until(func() -> bool: return person() != null and person().dressed, "Remy visits")
+		game.command("quests")
+		game._sit()
+		await heard("comfortable")
+		game._play()
+		game.net.about("remove", other)
+		await until(func() -> bool: return person() == null, "Remy is sent out")
+	else:
+		var mine: Array = game.room.save_layout() if game.home else game.profile.layout.duplicate(true)
+		await until(func() -> bool: return game.net.contacts[other].home, "Ira's home is open")
+		game.net.visit(other, true)
+		await until(func() -> bool: return game.home and game.link.visiting == other, "visiting Ira")
+		check(game.room.save_layout()[0] != game.Home.DEFAULT[0], "her sofa stands where she put it")
+		check(game.profile.layout == mine, "my own layout is untouched")
+		game.command("quests")
+		check(not buttons().has("Arrange furniture"), "a visitor cannot arrange furniture")
+		game._play()
+		await until(func() -> bool: return person() and person().dressed and person().action == "sit", "Ira sits")
+		var seat: Transform3D = game.room.global_transform * game.room.seat_transform()
+		await until(func() -> bool: return person().root.global_position.distance_to(seat.origin) < .06, "on her sofa")
+		game.player.position = seat.origin * Vector3(1, 0, 1) + (-seat.basis.z) * 2.2 + Vector3(.6, 0, 0)
+		await shot("sofa")
+		say("comfortable")
+		await until(func() -> bool: return game.district == "downtown" and game.link.visiting == "", "back in Downtown")
+		game._save()
+		check(game.profile.layout == mine, "still my own layout")
+		await until(func() -> bool: return person() != null, "meet again")
+	if one:
+		game.command("city")
+		await until(func() -> bool: return game.district == "downtown" and person() != null, "meet again")
+		await create_timer(2).timeout
+		game.net.about("block", other)
+		await until(func() -> bool: return game.net.blocked.has(other), "blocked")
+	await until(func() -> bool: return game.net.peers.is_empty() and game.link.crowd.people.is_empty(), "nobody left to see", 40)
+
+	# Back to solo: nothing leaked into the save, the solo look returns.
+	game.net.leave()
+	check(not game.net.connected and game.avatar.get_model() == game.profile.model_id, "solo again")
+	check(worn_by(game.avatar, "biker_jacket") == one, "in the solo clothes")
+	check([game.profile.life.credits, game.profile.life.owned, game.profile.clothes] == solo, "solo Credits and items unchanged")
+	print("SMOKE PASS")
+	quit()
+
+
+func press_social(tab: String) -> void:
+	game.command("online")
+	await press(tab if buttons().has(tab) else tab + " •")
+
+
+func run_circles(seconds: float) -> void:
+	var angle := 0.0
+	var centre := Vector3(0, 0, 4)
+	var last := Time.get_ticks_usec()
+	var end := Time.get_ticks_msec() + seconds * 1000
+	while Time.get_ticks_msec() < end:
+		await process_frame
+		var now := Time.get_ticks_usec()
+		angle += (now - last) / 1e6 * 4.65 / 2.4
+		last = now
+		game.player.position = centre + Vector3(sin(angle), 0, cos(angle)) * 2.4
+		game.player.facing = angle - PI / 2

@@ -1,41 +1,60 @@
-"""Small, single-process authoritative downtown server for trusted playtests."""
+"""AFTERHOURS online server: one process, several rooms, SQLite. See README.md."""
 
 import argparse
 import asyncio
-import hashlib
 import json
 import math
+import os
 import re
 import secrets
-import sqlite3
+import signal
 import time
-import unicodedata
 from collections import deque
 from contextlib import suppress
 from dataclasses import dataclass, field
+from http import HTTPStatus
 
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
-LEGACY = ("skin", "hair", "top", "bottom", "style")
-APPEARANCE = LEGACY + ("eyes", "face")
-DEFAULT = dict.fromkeys(APPEARANCE, 0)
-NEAR = 25.0
-MAX_SPEED = 8.0
-LIMIT = 32
+from economy import DAILY_BONUS, Economy
+from rules import Catalogue, WordFilter, decode, encode, number, whole
+from store import MAX_CONTACTS, Store, code, normal_code
+
+VERSION = 3
+NEAR = 25.0           # others appear within this distance ...
+FAR = 28.0            # ... and stay until they are further than this
+MAX_SPEED = 8.0       # metres per second; running is 4.65
+BURST = 5.0           # metres a late packet may still catch up
+TICK = .1
+HOME_GRACE = 30.0     # seconds a home survives its owner's lost connection
+REASONS = {"chat", "name", "behaviour", "other"}
+OUTDATED = "This server needs a newer AFTERHOURS. Update the app to play online."
 
 
-def encode(data):
-    return json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+@dataclass
+class Settings:
+    db: str = "afterhours.sqlite3"
+    host: str = "127.0.0.1"
+    port: int = 8765
+    max_players: int = 200
+    room_size: int = 24
+    home_size: int = 12
+    # Per network address and minute. Phones of one operator can share an address.
+    joins_per_minute: int = 30
+    accounts_per_hour: int = 20
+    recoveries_per_hour: int = 10
+    connections_per_address: int = 16
+    trust_proxy: bool = False
 
-
-def decode(raw):
-    if not isinstance(raw, str):
-        raise ValueError
-    data = json.loads(raw)
-    if not isinstance(data, dict):
-        raise ValueError
-    return data
+    @classmethod
+    def from_env(cls, env):
+        values = {}
+        for name, default in vars(cls()).items():
+            raw = env.get("AFTERHOURS_" + name.upper())
+            if raw not in (None, ""):
+                values[name] = raw.lower() in ("1", "true", "yes") if isinstance(default, bool) else type(default)(raw)
+        return cls(**values)
 
 
 def allowed(history, count, seconds):
@@ -48,274 +67,758 @@ def allowed(history, count, seconds):
     return True
 
 
-@dataclass
+class Limits:
+    """Sliding windows per key, forgotten when unused."""
+
+    def __init__(self):
+        self.windows = {}
+
+    def ok(self, key, count, seconds):
+        if len(self.windows) > 5000:
+            old = time.monotonic() - 3600
+            self.windows = {k: v for k, v in self.windows.items() if v and v[-1] > old}
+        return allowed(self.windows.setdefault(key, deque()), count, seconds)
+
+
+class Room:
+    def __init__(self, place, title, bounds, size, copy=1, owner=""):
+        self.place, self.title, self.bounds, self.size = place, title, bounds, size
+        self.copy, self.owner = copy, owner
+        self.members = {}
+        # Homes only.
+        self.access = "closed"
+        self.code = ""
+        self.layout = None
+        self.admitted = set()
+        self.barred = set()
+        self.expires = 0.0
+
+    @property
+    def full(self):
+        return len(self.members) >= self.size
+
+
+@dataclass(eq=False)
 class Guest:
     socket: ServerConnection
     uid: str
     name: str
     look: dict
-    blocked: set
-    version: int = 1
+    blocked: dict
+    contacts: dict
+    owned: set
+    room: Room = None
     x: float = 0.0
+    y: float = 0.0
     z: float = 6.0
     yaw: float = 0.0
+    seat: tuple = None
     action: str = ""
-    last_move: float = field(default_factory=time.monotonic)
-    packets: deque = field(default_factory=deque)
-    chats: deque = field(default_factory=deque)
-    reports: deque = field(default_factory=deque)
+    fresh: bool = True
+    travel: float = BURST
+    moved: float = field(default_factory=time.monotonic)
+    clock: float = None
+    sampled: float = 0.0
+    limits: dict = field(default_factory=dict)
+    said: deque = field(default_factory=lambda: deque(maxlen=3))
+    said_at: float = 0.0
+    entries: int = 0      # rooms entered; poses meant for an earlier room are ignored
+    ticked: float = 0.0
     visible: set = field(default_factory=set)
-    last_snapshot: str = ""
-    last_sent: float = 0.0
+    sent: dict = field(default_factory=dict)
+    out: asyncio.Queue = field(default_factory=asyncio.Queue)
 
-    def pose(self, packet):
-        look = packet.get("look")
-        if not isinstance(look, dict) or set(look) not in (set(LEGACY), set(APPEARANCE)):
-            raise ValueError
-        if not all(type(v) in (float, int) and v in range(4) for v in look.values()):
-            raise ValueError
+    def limit(self, key, count, seconds):
+        return allowed(self.limits.setdefault(key, deque()), count, seconds)
+
+    def send(self, **data):
+        self.post(encode(data))
+
+    def post(self, line):
+        if self.out.qsize() < 400:
+            self.out.put_nowait(line)
+        else:
+            self.socket.transport.abort()
+
+    def notice(self, text):
+        self.send(type="notice", text=text)
+
+    async def write(self):
+        with suppress(ConnectionClosed, TimeoutError):
+            while (line := await self.out.get()) is not None:
+                await asyncio.wait_for(self.socket.send(line), 10)
+            return
+        self.socket.transport.abort()
+
+    def pose(self, packet, actions):
+        values = [number(packet.get(key), 1000) for key in ("x", "y", "z", "yaw")]
         action = packet.get("action")
-        if action not in ("", "wave", "dance"):
-            raise ValueError
-        x, z, yaw = [packet.get(key) for key in ("x", "z", "yaw")]
-        if not all(type(v) in (float, int) and math.isfinite(v) for v in (x, z, yaw)):
-            raise ValueError
+        if not isinstance(action, str) or (action and action not in actions):
+            raise ValueError("Unknown action")
+        sent_at = number(packet.get("t"), 1e12)
+        x0, z0, x1, z1 = self.room.bounds
+        x, z = max(x0, min(x1, values[0])), max(z0, min(z1, values[2]))
+        y, yaw = max(-3.0, min(8.0, values[1])), math.remainder(values[3], math.tau)
+        if whole(packet.get("n"), 0, 1e9) != self.entries:
+            return
         now = time.monotonic()
-        # A late packet never accumulates more than 350ms of travel.
-        budget = min(.35, now - self.last_move) * MAX_SPEED
-        self.last_move = now
-        dx = max(-14, min(14, x)) - self.x
-        dz = max(-12, min(12, z)) - self.z
-        scale = min(1.0, budget / max(1e-8, math.hypot(dx, dz)))
-        self.x += scale * dx
-        self.z += scale * dz
-        self.yaw = math.remainder(yaw, math.tau)
+        # The client's clock spaces the samples evenly; it can only make them older.
+        offset = now * 1000 - sent_at
+        self.clock = offset if self.clock is None or offset < self.clock or offset > self.clock + 5000 \
+            else self.clock + .02 * (offset - self.clock)
+        self.sampled = max(now - 1.0, min(now, (sent_at + self.clock) / 1000))
+        self.travel = min(BURST, self.travel + (now - self.moved) * MAX_SPEED)
+        self.moved = now
         self.action = action
-        self.look = DEFAULT | {key: int(value) for key, value in look.items()}
+        if action == "sit":
+            # Seats are reached without walking, and standing up returns to the feet.
+            near = math.hypot(x - self.x, z - self.z) <= 20 or self.fresh
+            self.seat = (x, y, z, yaw) if near else (self.x, self.y, self.z, yaw)
+            return
+        self.seat = None
+        dx, dz = x - self.x, z - self.z
+        distance = math.hypot(dx, dz)
+        part = 1.0 if self.fresh or distance <= self.travel else self.travel / distance
+        if not self.fresh:
+            self.travel -= part * distance
+        self.fresh = False
+        self.x += part * dx
+        self.z += part * dz
+        self.y, self.yaw = y, yaw
 
-    def public(self, version):
-        look = self.look if version == 2 else {k: self.look[k] for k in LEGACY}
-        return dict(name=self.name, look=look, x=round(self.x, 3),
-                    z=round(self.z, 3), yaw=round(self.yaw, 3), action=self.action)
+    def place(self):
+        return self.seat or (self.x, self.y, self.z, self.yaw)
 
     def sees(self, other):
-        return (other is not self and other.uid not in self.blocked
-                and self.uid not in other.blocked
-                and math.hypot(self.x - other.x, self.z - other.z) <= NEAR)
+        if other is self or other.room is not self.room or other.uid in self.blocked or self.uid in other.blocked:
+            return False
+        ax, _, az, _ = self.place()
+        bx, _, bz, _ = other.place()
+        return math.hypot(ax - bx, az - bz) <= (FAR if other.uid in self.visible else NEAR)
+
+    def visible_look(self, catalogue):
+        return self.look or catalogue.plain_look()
 
 
-class Downtown:
-    def __init__(self, path):
+class Hub:
+    def __init__(self, settings=None, **changes):
+        self.settings = settings or Settings(**changes)
+        self.catalogue = Catalogue()
+        self.words = WordFilter()
+        self.store = Store(self.settings.db)
+        self.economy = Economy(self.settings.db, self.catalogue.prices)
+        self.limits = Limits()
         self.online = {}
-        self.db = sqlite3.connect(path, isolation_level=None)
-        self.db.executescript("""
-            PRAGMA journal_mode=WAL;
-            CREATE TABLE IF NOT EXISTS profiles(
-                uid TEXT PRIMARY KEY, digest TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
-                look TEXT NOT NULL, banned INTEGER NOT NULL DEFAULT 0);
-            CREATE TABLE IF NOT EXISTS blocks(
-                owner TEXT, target TEXT, PRIMARY KEY(owner, target));
-            CREATE TABLE IF NOT EXISTS requests(
-                sender TEXT, recipient TEXT, PRIMARY KEY(sender, recipient));
-            CREATE TABLE IF NOT EXISTS reports(
-                reporter TEXT, target TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
-        """)
+        self.addresses = {}
+        self.districts = {key: [self._district(key, 1)] for key in self.catalogue.districts}
+        self.homes = {}
+        self.tick_ms = deque(maxlen=600)
 
-    def login(self, socket, data):
+    def close(self):
+        self.store.close()
+        self.economy.close()
+
+    # Rooms
+
+    def _district(self, key, copy):
+        entry = self.catalogue.districts[key]
+        return Room(key, entry["title"], entry["bounds"], self.settings.room_size, copy)
+
+    def open_district(self, key, user=None):
+        """The copy with most friends, then the fullest one that has space, else a new one."""
+        if user and user.room in self.districts[key]:
+            return user.room
+        rooms = [room for room in self.districts[key] if not room.full]
+        if not rooms:
+            used = {room.copy for room in self.districts[key]}
+            room = self._district(key, next(i for i in range(1, 10000) if i not in used))
+            self.districts[key].append(room)
+            return room
+        known = {uid for uid, (_, status) in user.contacts.items() if status == "friend"} if user else set()
+        return max(rooms, key=lambda room: (len(known & room.members.keys()), len(room.members), -room.copy))
+
+    def home_of(self, user):
+        if user.uid not in self.homes:
+            self.homes[user.uid] = Room("home", "", self.catalogue.home_bounds, self.settings.home_size,
+                                        owner=user.uid)
+        return self.homes[user.uid]
+
+    def may_enter(self, user, room):
+        """Empty when allowed, otherwise the reason."""
+        if not room.owner or room.owner == user.uid:
+            return ""
+        owner = self.online.get(room.owner)
+        blocked = owner and (user.uid in owner.blocked or owner.uid in user.blocked)
+        if not owner or blocked or user.uid in room.barred or room.access == "closed":
+            return "This home is not open to you."
+        if user.uid in room.admitted or self.store.friends(user.uid, room.owner):
+            return ""
+        return "This home is not open to you."
+
+    def leave_room(self, user):
+        room, user.room = user.room, None
+        if not room:
+            return
+        room.members.pop(user.uid, None)
+        if room.copy > 1 and not room.members and room in self.districts.get(room.place, []):
+            self.districts[room.place].remove(room)
+
+    def room_info(self, room, user):
+        info = dict(place=room.place, title=room.title, copy=room.copy, size=room.size, owner=room.owner)
+        if room.owner:
+            owner = self.online.get(room.owner)
+            info |= dict(owner_name=owner.name if owner else "", access=room.access, layout=room.layout,
+                         code=room.code if room.owner == user.uid else "")
+        return info
+
+    def enter(self, user, room):
+        if user.room is not room:
+            if room.full:
+                user.notice("That place is full right now.")
+                return False
+            self.leave_room(user)
+            user.room = room
+            room.members[user.uid] = user
+        user.x, user.y, user.z, user.yaw, user.seat, user.action = 0.0, 0.0, 6.0, 0.0, None, ""
+        user.entries += 1
+        user.fresh = True
+        user.travel = BURST
+        user.visible = set()
+        user.sent = {}
+        for peer in room.members.values():
+            # Seen again from the start, at the new position.
+            peer.sent.pop(user.uid, None)
+        user.send(type="room", n=user.entries, room=self.room_info(room, user))
+        self.refresh(user.uid, *self.friends_of(user))
+        return True
+
+    def turn_out(self, room, text, members=None):
+        for user in list(members if members is not None else room.members.values()):
+            if user.uid != room.owner:
+                self.enter(user, self.open_district("downtown", user))
+                user.notice(text)
+
+    def close_home(self, room, text):
+        room.access, room.code = "closed", ""
+        room.admitted.clear()
+        room.barred.clear()
+        self.turn_out(room, text)
+
+    # Accounts
+
+    def address(self, socket):
+        if self.settings.trust_proxy:
+            forwarded = socket.request.headers.get_all("X-Forwarded-For")
+            if forwarded:
+                return forwarded[-1].split(",")[-1].strip()
+        return socket.remote_address[0] if socket.remote_address else ""
+
+    def login(self, socket, data, address):
+        """(guest, token). PermissionError carries the text for the player."""
         if data.get("type") != "join":
-            raise ValueError
+            raise ValueError("Join first")
+        version = data.get("version", 1)
+        if type(version) not in (int, float):
+            raise ValueError("Invalid version")
+        if version != VERSION:
+            raise PermissionError(OUTDATED if version < VERSION
+                                  else "This server runs an older version than your app.")
+        if data.get("of_age") is not True:
+            raise PermissionError("Confirm your age to play online.")
         name = data.get("name")
-        token = data.get("token", "")
-        if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_ ]{0,18}[a-zA-Z0-9_]", name):
-            raise ValueError
-        if not isinstance(token, str):
-            raise ValueError
-        if token:
-            digest = hashlib.sha256(token.encode()).hexdigest()
-            row = self.db.execute("SELECT uid,look FROM profiles WHERE digest=? AND banned=0",
-                                  (digest,)).fetchone()
-            if not row or row[0] in self.online:
-                raise PermissionError
-            uid, look = row
-            self.db.execute("UPDATE profiles SET name=? WHERE uid=?", (name, uid))
+        if problem := self.words.name(name):
+            raise PermissionError(problem + ".")
+        token, written = data.get("token", ""), data.get("recover", "")
+        if not isinstance(token, str) or not isinstance(written, str) or len(token) > 128 or len(written) > 64:
+            raise ValueError("Invalid credentials")
+        look = None
+        if written:
+            if not self.limits.ok(("recover", address), self.settings.recoveries_per_hour, 3600) \
+                    or not self.limits.ok("recover", 120, 3600):
+                raise PermissionError("Too many recovery attempts. Try again later.")
+            found = self.store.recover(written)
+            if not found:
+                raise PermissionError("This recovery code is not valid.")
+            uid, look, token = found
+        elif token:
+            found = self.store.by_token(token)
+            if not found:
+                raise PermissionError("Guest unavailable.")
+            uid, look = found
         else:
-            token = secrets.token_urlsafe(32)
-            digest = hashlib.sha256(token.encode()).hexdigest()
-            uid, look = secrets.token_hex(8), encode(DEFAULT)
-            self.db.execute("INSERT INTO profiles(uid,digest,name,look) VALUES (?,?,?,?)",
-                            (uid, digest, name, look))
-        blocked = {r[0] for r in self.db.execute("SELECT target FROM blocks WHERE owner=?", (uid,))}
-        version = 2 if data.get("version") == 2 else 1
-        return Guest(socket, uid, name, DEFAULT | json.loads(look), blocked, version), token
+            if not self.limits.ok(("account", address), self.settings.accounts_per_hour, 3600):
+                raise PermissionError("Too many new guests from this network. Try again later.")
+            uid, token = self.store.create(name)
+        self.store.rename(uid, name)
+        self.economy.open_account(uid)
+        owned = set(self.economy.inventory(uid))
+        if look:
+            # The catalogue may have changed since this was saved.
+            try:
+                look = self.catalogue.clean_look(look, owned)[0]
+            except (ValueError, KeyError, TypeError):
+                look = None
+        return Guest(socket, uid, name, look, self.store.blocked(uid), self.store.contacts(uid), owned), token
 
-    async def refresh(self, *ids):
-        for uid in ids:
+    def friends_of(self, user):
+        return [uid for uid, (_, status) in user.contacts.items() if status == "friend"]
+
+    def refresh(self, *ids):
+        for uid in set(ids):
             user = self.online.get(uid)
             if not user:
                 continue
-            rows = self.db.execute("""
-                SELECT p.uid,p.name,
-                    CASE WHEN sent.sender IS NULL THEN 'incoming'
-                         WHEN got.sender IS NULL THEN 'outgoing'
-                         ELSE 'friend' END AS status
-                FROM profiles p
-                LEFT JOIN requests sent ON sent.sender=? AND sent.recipient=p.uid
-                LEFT JOIN requests got ON got.recipient=? AND got.sender=p.uid
-                WHERE sent.sender IS NOT NULL OR got.sender IS NOT NULL
-            """, (uid, uid))
-            contacts = {key: dict(name=name, status=status,
-                                  online=status == "friend" and key in self.online)
-                        for key, name, status in rows}
-            with suppress(ConnectionClosed, TimeoutError):
-                await asyncio.wait_for(user.socket.send(encode(dict(type="contacts", contacts=contacts))), .4)
+            listed = {}
+            for key, (name, status) in user.contacts.items():
+                peer = self.online.get(key) if status == "friend" else None
+                entry = dict(name=peer.name if peer else name, status=status, online=bool(peer),
+                             place="", join=False, home=False)
+                if peer and peer.room:
+                    room = peer.room
+                    entry["place"] = room.title if not room.owner else "At home" if room.owner == key else "Visiting"
+                    entry["join"] = room is not user.room and not self.may_enter(user, room)
+                    home = self.homes.get(key)
+                    entry["home"] = bool(home and home is not user.room and not self.may_enter(user, home))
+                listed[key] = entry
+            user.send(type="contacts", contacts=listed, blocked=dict(list(user.blocked.items())[-200:]))
 
-    def contacts(self, uid):
-        return {r[0] for r in self.db.execute("""
-            SELECT recipient FROM requests WHERE sender=?
-            UNION SELECT sender FROM requests WHERE recipient=?
-        """, (uid, uid))}
+    def reload_contacts(self, *ids):
+        for uid in ids:
+            if uid in self.online:
+                self.online[uid].contacts = self.store.contacts(uid)
+        self.refresh(*ids)
 
-    def friends(self, uid, target):
-        return uid != target and self.db.execute("""
-            SELECT COUNT(*) FROM requests WHERE (sender=? AND recipient=?)
-            OR (sender=? AND recipient=?)
-        """, (uid, target, target, uid)).fetchone()[0] == 2
+    def wallet(self, user):
+        day = time.strftime("%Y-%m-%d", time.gmtime())
+        user.send(type="wallet", balance=self.economy.balance(user.uid), owned=sorted(user.owned),
+                  bonus=DAILY_BONUS if self.economy.bonus_ready(user.uid, day) else 0)
 
-    async def dispatch(self, user, packet):
+    # Requests
+
+    async def dispatch(self, user, packet, size):
         kind = packet.get("type")
-        if kind == "pose":
-            user.pose(packet)
-            return
-        if kind in ("say", "dm"):
-            message = packet.get("text")
-            if not isinstance(message, str):
-                raise ValueError
-            if (not 1 <= len(message.strip()) <= len(message) <= 160
-                    or any(unicodedata.category(c).startswith("C") for c in message)
-                    or re.search(r"(?i)https?://|www\.|@|(?:\d[ .()+-]*){7}", message)
-                    or not allowed(user.chats, 4, 8)):
-                await user.socket.send(encode(dict(type="notice", text="Chat filtered or sent too quickly.")))
-                return
-            if kind == "dm":
-                target = packet.get("id")
-                if not isinstance(target, str):
-                    raise ValueError
-                peer = self.online.get(target)
-                if (not peer or peer.version != 2 or user.version != 2
-                        or target in user.blocked or user.uid in peer.blocked
-                        or not self.friends(user.uid, target)):
-                    await user.socket.send(encode(dict(type="notice", text="Friend unavailable.")))
-                    return
-                try:
-                    line = dict(type="dm", id=user.uid, text=message.strip(), outgoing=False)
-                    await asyncio.wait_for(peer.socket.send(encode(line)), .4)
-                except (ConnectionClosed, TimeoutError):
-                    await user.socket.send(encode(dict(type="notice", text="Delivery unconfirmed.")))
-                    return
-                await user.socket.send(encode(dict(line, id=target, outgoing=True)))
-                return
-            line = encode(dict(type="chat", text=f"{user.name} · {user.uid[:4]}   {message.strip()}"))
-            for peer in list(self.online.values()):
+        if not isinstance(kind, str):
+            raise ValueError("Type expected")
+        if size > 2048 and kind != "home":
+            raise ValueError("Too large")
+        handler = getattr(self, "on_" + kind, None) if re.fullmatch("[a-z_]{1,20}", kind) else None
+        if not handler:
+            raise ValueError("Unknown request")
+        handler(user, packet)
+
+    def on_pose(self, user, packet):
+        user.pose(packet, self.catalogue.actions)
+
+    def _text(self, user, packet):
+        text = self.words.message(packet.get("text"))
+        if text is None:
+            user.notice("Not sent. Links, contact details and control characters are not allowed.")
+        elif not user.limit("chat", 4, 8):
+            user.notice("You are writing too quickly.")
+        elif len(user.said) == 3 and set(user.said) == {text} and time.monotonic() - user.said_at < 60:
+            user.notice("Please do not repeat the same message.")
+        else:
+            user.said.append(text)
+            user.said_at = time.monotonic()
+            return text
+        return None
+
+    def on_say(self, user, packet):
+        if text := self._text(user, packet):
+            line = encode(dict(type="chat", id=user.uid, name=user.name, text=text))
+            for peer in user.room.members.values():
                 if peer is user or peer.sees(user):
-                    with suppress(ConnectionClosed, TimeoutError):
-                        await asyncio.wait_for(peer.socket.send(line), .2)
+                    peer.post(line)
+
+    def on_dm(self, user, packet):
+        peer = self.online.get(self._target(packet))
+        text = self._text(user, packet)
+        if not text:
             return
-        if kind in ("befriend", "unfriend", "block", "report"):
-            target = packet.get("id")
-            if not isinstance(target, str):
-                raise ValueError
-            known = self.contacts(user.uid)
+        if not peer or peer.uid in user.blocked or user.uid in peer.blocked \
+                or not self.store.friends(user.uid, peer.uid):
+            user.notice("This friend is not online.")
+            return
+        peer.send(type="dm", id=user.uid, text=text, outgoing=False)
+        user.send(type="dm", id=peer.uid, text=text, outgoing=True)
+
+    @staticmethod
+    def _target(packet):
+        target = packet.get("id")
+        if not isinstance(target, str) or not re.fullmatch("[0-9a-f]{16}", target):
+            raise ValueError("Invalid player")
+        return target
+
+    def _known(self, user, packet):
+        """The target, if it is a contact, stands nearby or shares this home."""
+        target = self._target(packet)
+        peer = self.online.get(target)
+        if target != user.uid and (target in user.contacts or (peer and target in user.visible and user.sees(peer))):
+            return target
+        user.notice("This player is no longer nearby.")
+        return None
+
+    def on_befriend(self, user, packet):
+        target = self._known(user, packet)
+        if not target:
+            return
+        if not user.limit("befriend", 10, 60):
+            user.notice("Too many requests. Wait a minute.")
+            return
+        theirs = self.store.contacts(target)
+        if target not in user.contacts and (len(user.contacts) >= MAX_CONTACTS or len(theirs) >= MAX_CONTACTS):
+            user.notice("The contact list is full.")
+            return
+        self.store.befriend(user.uid, target)
+        self.reload_contacts(user.uid, target)
+        if user.contacts[target][1] == "friend":
+            user.notice(f"You and {user.contacts[target][0]} are now friends.")
+            if target in self.online:
+                self.online[target].notice(f"You and {user.name} are now friends.")
+        else:
+            user.notice("Friend request sent.")
+            if target in self.online:
+                self.online[target].notice(f"Friend request from {user.name}.")
+
+    def on_unfriend(self, user, packet):
+        if target := self._known(user, packet):
+            self.store.unfriend(user.uid, target)
+            self._shut_out(user, target)
+            self.reload_contacts(user.uid, target)
+            user.notice("Contact removed.")
+
+    def _shut_out(self, user, target):
+        """Someone who lost access leaves the other's home."""
+        for owner, visitor in ((user.uid, target), (target, user.uid)):
+            home, guest = self.homes.get(owner), self.online.get(visitor)
+            if home and guest and guest.room is home and self.may_enter(guest, home):
+                self.turn_out(home, "You are no longer in that home.", [guest])
+
+    def on_block(self, user, packet):
+        if target := self._known(user, packet):
             peer = self.online.get(target)
-            nearby = peer and target in user.visible and user.sees(peer)
-            if target not in known and not nearby:
-                await user.socket.send(encode(dict(type="notice", text="Player is no longer nearby.")))
-                return
-            if kind in ("unfriend", "block"):
-                self.db.execute("""DELETE FROM requests WHERE (sender=? AND recipient=?)
-                                   OR (sender=? AND recipient=?)""", (target, user.uid, user.uid, target))
-            if kind == "befriend":
-                if target not in known and (len(known) >= 64 or len(self.contacts(target)) >= 64):
-                    await user.socket.send(encode(dict(type="notice", text="Contact limit reached.")))
-                    return
-                self.db.execute("INSERT OR IGNORE INTO requests VALUES (?,?)", (user.uid, target))
-                text = "Friend request saved."
-            elif kind == "unfriend":
-                text = "Contact removed."
-            elif kind == "block":
-                user.blocked.add(target)
-                self.db.execute("INSERT OR IGNORE INTO blocks VALUES (?,?)", (user.uid, target))
-                text = "Player blocked."
-            elif allowed(user.reports, 3, 60):
-                self.db.execute("INSERT INTO reports(reporter,target) VALUES (?,?)", (user.uid, target))
-                text = "Report recorded."
+            user.blocked[target] = peer.name if peer else user.contacts[target][0]
+            self.store.block(user.uid, target)
+            for home in (self.homes.get(user.uid), self.homes.get(target)):
+                if home:
+                    home.admitted -= {user.uid, target}
+            self._shut_out(user, target)
+            self.reload_contacts(user.uid, target)
+            user.notice("Player blocked.")
+
+    def on_unblock(self, user, packet):
+        target = self._target(packet)
+        if user.blocked.pop(target, None) is not None:
+            self.store.unblock(user.uid, target)
+            self.refresh(user.uid)
+            user.notice("Player unblocked.")
+
+    def on_report(self, user, packet):
+        reason = packet.get("reason", "other")
+        if not isinstance(reason, str) or reason not in REASONS:
+            raise ValueError("Invalid reason")
+        if target := self._known(user, packet):
+            if user.limit("report", 3, 60):
+                self.store.report(user.uid, target, reason)
+                user.notice("Report saved for review.")
             else:
-                text = "Report limit reached. Try later."
-            if kind != "report":
-                await self.refresh(user.uid, target)
-            await user.socket.send(encode(dict(type="notice", text=text)))
+                user.notice("Report limit reached. Try again later.")
+
+    def on_enter(self, user, packet):
+        place = packet.get("place")
+        if place != "home" and (not isinstance(place, str) or place not in self.catalogue.districts):
+            raise ValueError("Unknown place")
+        if user.limit("enter", 10, 20):
+            self.enter(user, self.home_of(user) if place == "home" else self.open_district(place, user))
+        else:
+            user.notice("Too many trips. Wait a moment.")
+
+    def _visit(self, user, room):
+        if not user.limit("enter", 10, 20):
+            user.notice("Too many trips. Wait a moment.")
+        elif not room or (problem := self.may_enter(user, room)):
+            user.notice(problem if room else "This player is not available.")
+        elif user.room is not room:
+            self.enter(user, room)
+
+    def on_visit(self, user, packet):
+        """Go to the room a friend is in, or back to a home that admitted this player."""
+        target = self._target(packet)
+        peer = self.online.get(target)
+        if packet.get("home") is True:
+            self._visit(user, self.homes.get(target))
+        else:
+            self._visit(user, peer.room if peer and self.store.friends(user.uid, target) else None)
+
+    def on_code(self, user, packet):
+        written = packet.get("code")
+        if not isinstance(written, str) or len(written) > 32:
+            raise ValueError("Invalid code")
+        if not user.limit("code", 5, 60):
+            user.notice("Too many codes. Wait a minute.")
             return
-        raise ValueError
+        plain = normal_code(written)
+        room = next((home for home in self.homes.values()
+                     if home.code and secrets.compare_digest(home.code, plain)), None)
+        owner = self.online.get(room.owner) if room else None
+        if not owner or user.uid in room.barred or user.uid in owner.blocked or owner.uid in user.blocked:
+            user.notice("No open home has this code.")
+            return
+        room.admitted.add(user.uid)
+        self._visit(user, room)
+
+    def on_home(self, user, packet):
+        """The owner's layout and who may come in. Applies to the owner's home only."""
+        home = self.home_of(user)
+        if not user.limit("home", 12, 20):
+            user.notice("Too many changes. Wait a moment.")
+            return
+        if "layout" in packet:
+            home.layout, denied = self.catalogue.clean_layout(packet["layout"], user.owned)
+            line = encode(dict(type="layout", layout=home.layout))
+            for peer in home.members.values():
+                if peer is not user:
+                    peer.post(line)
+            user.send(type="layout_saved", denied=sorted(set(denied)))
+        if "access" in packet:
+            access = packet["access"]
+            if access not in ("closed", "friends", "code"):
+                raise ValueError("Invalid access")
+            if access == "closed":
+                self.close_home(home, "The owner closed this home.")
+            else:
+                home.access = access
+                # A new code each time; people already admitted may stay.
+                home.code = code(8) if access == "code" else ""
+                if access == "friends":
+                    home.admitted.clear()
+                    self.turn_out(home, "This home is now for friends only.",
+                                  [peer for peer in home.members.values() if self.may_enter(peer, home)])
+            self.refresh(*self.friends_of(user))
+        user.send(type="home", room=self.room_info(home, user))
+
+    def on_remove(self, user, packet):
+        target, home = self._target(packet), self.homes.get(user.uid)
+        guest = home.members.get(target) if home else None
+        if guest and guest is not user:
+            home.barred.add(target)
+            home.admitted.discard(target)
+            self.turn_out(home, "The owner asked you to leave.", [guest])
+            user.notice(f"{guest.name} was removed until you close your home.")
+        else:
+            user.notice("This player is not in your home.")
+
+    def on_wear(self, user, packet):
+        if not user.limit("wear", 20, 10):
+            user.notice("Too many changes. Wait a moment.")
+            return
+        user.look, denied = self.catalogue.clean_look(packet.get("look"), user.owned)
+        self.store.save_look(user.uid, user.look)
+        for peer in user.room.members.values():
+            if user.uid in peer.visible:
+                peer.send(type="look", id=user.uid, look=user.look)
+        user.send(type="wearing", look=user.look, denied=sorted(set(denied)))
+
+    def on_buy(self, user, packet):
+        item, request, price = packet.get("item"), packet.get("request"), packet.get("price")
+        if not isinstance(request, str) or not re.fullmatch("[a-f0-9]{16,64}", request) or not isinstance(item, str):
+            raise ValueError("Invalid purchase")
+        whole(price, 1, 1_000_000)
+        problem = ""
+        if not user.limit("buy", 10, 20):
+            problem = "Too many purchases. Wait a moment."
+        elif item not in self.catalogue.prices:
+            problem = "This item is not sold here."
+        elif self.catalogue.prices[item] != price:
+            problem = "The price has changed. Update the app."
+        else:
+            try:
+                self.economy.buy(user.uid, item, request)
+                user.owned.add(item)
+            except ValueError as error:
+                problem = {"Insufficient Credits": "Not enough online Credits.",
+                           "Already owned": "You already own this online."}.get(str(error), "Purchase refused.")
+        user.send(type="bought", item=item, request=request, problem=problem)
+        self.wallet(user)
+
+    def on_bonus(self, user, packet):
+        if not user.limit("bonus", 5, 20):
+            return
+        amount = self.economy.bonus(user.uid, time.strftime("%Y-%m-%d", time.gmtime()))
+        user.notice(f"Daily bonus: {amount} online Credits." if amount
+                    else "You already have today's bonus. The next one comes after midnight UTC.")
+        self.wallet(user)
+
+    def on_recovery(self, user, packet):
+        if user.limit("recovery", 3, 600):
+            user.send(type="recovery", code=self.store.new_recovery(user.uid))
+        else:
+            user.notice("Too many new codes. Try again in ten minutes.")
+
+    # Connections
 
     async def handle(self, socket):
-        user = None
+        user = writer = None
+        address = self.address(socket)
+        self.addresses[address] = self.addresses.get(address, 0) + 1
         try:
-            request = decode(await asyncio.wait_for(socket.recv(), 6))
-            if len(self.online) >= LIMIT:
-                await socket.close(1013, "Room full")
+            if self.addresses[address] > self.settings.connections_per_address \
+                    or not self.limits.ok(("join", address), self.settings.joins_per_minute, 60):
+                raise PermissionError("Too many connections from this network. Try again later.")
+            raw = await asyncio.wait_for(socket.recv(), 6)
+            if len(raw) > 2048:
+                raise ValueError("Too large")
+            data = decode(raw)
+            place = data.get("place", "downtown")
+            if place != "home" and (not isinstance(place, str) or place not in self.catalogue.districts):
+                place = "downtown"
+            if len(self.online) >= self.settings.max_players:
+                await socket.close(1013, "The server is full")
                 return
-            user, token = self.login(socket, request)
+            user, token = self.login(socket, data, address)
+            previous = self.online.get(user.uid)
+            if previous:
+                # The same guest again: usually a phone that changed network.
+                self.leave_room(previous)
+                asyncio.create_task(previous.socket.close(4001, "Opened on another device"))
             self.online[user.uid] = user
-            await socket.send(encode(dict(type="joined", token=token, id=user.uid)))
-            await self.refresh(user.uid, *self.contacts(user.uid))
+            writer = asyncio.create_task(user.write())
+            user.send(type="joined", version=VERSION, id=user.uid, token=token, name=user.name)
+            self.wallet(user)
+            user.send(type="wearing", look=user.look, denied=[])
+            self.enter(user, self.home_of(user) if place == "home" else self.open_district(place, user))
+            if user.uid in self.homes:
+                self.homes[user.uid].expires = 0.0
+                user.send(type="home", room=self.room_info(self.homes[user.uid], user))
             async for raw in socket:
-                if not allowed(user.packets, 32, 1):
+                if not user.limit("packets", 32, 1):
                     await socket.close(1008, "Slow down")
                     return
-                await self.dispatch(user, decode(raw))
-        except PermissionError:
-            await socket.close(1008, "Guest unavailable")
+                if self.online.get(user.uid) is not user:
+                    return
+                await self.dispatch(user, decode(raw), len(raw))
+        except PermissionError as refusal:
+            await socket.close(1008, str(refusal))
         except (ValueError, RecursionError, OverflowError, TimeoutError):
             await socket.close(1008, "Invalid request")
         except ConnectionClosed:
             pass
         finally:
-            if user:
+            self.addresses[address] -= 1
+            if not self.addresses[address]:
+                del self.addresses[address]
+            if writer:
+                writer.cancel()
+            if user and self.online.get(user.uid) is user:
                 del self.online[user.uid]
-                self.db.execute("UPDATE profiles SET look=? WHERE uid=?", (encode(user.look), user.uid))
+                self.leave_room(user)
+                if user.uid in self.homes:
+                    self.homes[user.uid].expires = time.monotonic() + HOME_GRACE
+                self.refresh(*self.friends_of(user))
 
-                await self.refresh(*self.contacts(user.uid))
+    # Publishing
 
-    async def publish(self, user, peers):
-        view = {peer.uid: peer.public(user.version) for peer in peers if user.sees(peer)}
-        wire = encode(dict(type="snapshot", peers=view))
-        if wire != user.last_snapshot or time.monotonic() - user.last_sent >= 15:
-            try:
-                await asyncio.wait_for(user.socket.send(wire), .5)
-                user.visible = set(view)
-                user.last_snapshot = wire
-                user.last_sent = time.monotonic()
-            except (TimeoutError, ConnectionClosed):
-                await user.socket.close(1013, "Slow connection")
+    def publish(self, now):
+        poses = {}
+        for user in self.online.values():
+            x, y, z, yaw = user.place()
+            poses[user.uid] = (round(x * 100), round(y * 100), round(z * 100), round(yaw * 100), user.action)
+        stamp = round(now * 1000)
+        for user in list(self.online.values()):
+            if not user.room or user.out.qsize() > 3:
+                continue   # a slow reader gets the newest state once it caught up
+            data = {}
+            view = {peer.uid: peer for peer in user.room.members.values() if user.sees(peer)}
+            gone = [uid for uid in user.visible if uid not in view]
+            if gone:
+                data["gone"] = gone
+            seen = {uid: dict(name=peer.name, look=peer.visible_look(self.catalogue))
+                    for uid, peer in view.items() if uid not in user.visible}
+            if seen:
+                data["seen"] = seen
+            moved = {}
+            for uid, peer in view.items():
+                if user.sent.get(uid) != poses[uid]:
+                    moved[uid] = [*poses[uid], max(0, min(1000, round((now - peer.sampled) * 1000)))]
+                    user.sent[uid] = poses[uid]
+            if moved:
+                data["p"] = moved
+            for uid in gone:
+                user.sent.pop(uid, None)
+            user.visible = set(view)
+            if data or now - user.ticked >= 2:
+                user.ticked = now
+                user.post(encode(dict(type="tick", t=stamp, **data)))
+
+    def expire_homes(self, now):
+        for uid, home in list(self.homes.items()):
+            if uid not in self.online and home.expires and now >= home.expires:
+                self.close_home(home, "The owner went offline.")
+                del self.homes[uid]
 
     async def tick(self):
+        due, beat = time.monotonic(), 0
         while True:
-            await asyncio.sleep(.1)
-            peers = list(self.online.values())
-            await asyncio.gather(*(self.publish(user, peers) for user in peers))
+            due = max(due + TICK, time.monotonic())
+            await asyncio.sleep(due - time.monotonic())
+            begun = time.perf_counter()
+            now = time.monotonic()
+            self.publish(now)
+            self.expire_homes(now)
+            beat += 1
+            if beat % 50 == 0:
+                self.drop_banned()
+            self.tick_ms.append((time.perf_counter() - begun) * 1000)
+
+    def drop_banned(self):
+        for uid in self.store.banned(self.online):
+            asyncio.create_task(self.online[uid].socket.close(1008, "Guest unavailable."))
+
+    def health(self):
+        ticks = sorted(self.tick_ms) or [0.0]
+        return dict(ok=True, protocol=VERSION, players=len(self.online),
+                    rooms=sum(len(rooms) for rooms in self.districts.values()) + len(self.homes),
+                    tick_ms_p95=round(ticks[int(len(ticks) * .95)], 2) if len(ticks) > 1 else 0.0)
+
+    def request(self, connection, request):
+        """Plain HTTP: /healthz for monitoring, everything else must be a WebSocket."""
+        if request.path.split("?")[0] == "/healthz":
+            response = connection.respond(HTTPStatus.OK, json.dumps(self.health()) + "\n")
+            del response.headers["Content-Type"]
+            response.headers["Content-Type"] = "application/json"
+            return response
+        return None
+
+    def listen(self, host, port):
+        return serve(self.handle, host, port, max_size=16384, max_queue=16, close_timeout=1,
+                     ping_interval=15, ping_timeout=15, compression=None, origins=[None],
+                     process_request=self.request)
 
 
-async def run(args):
-    room = Downtown(args.db)
-    async with serve(room.handle, args.host, args.port, max_size=2048, max_queue=8,
-                     close_timeout=1, compression=None, origins=[None]):
-        print(f"Downtown listening on {args.host}:{args.port}", flush=True)
-        await room.tick()
+async def run(settings):
+    hub = Hub(settings)
+    stop = asyncio.Event()
+    for name in (signal.SIGTERM, signal.SIGINT):
+        with suppress(NotImplementedError):
+            asyncio.get_running_loop().add_signal_handler(name, stop.set)
+    ticker = asyncio.create_task(hub.tick())
+    try:
+        async with hub.listen(settings.host, settings.port):
+            print(f"AFTERHOURS server on {settings.host}:{settings.port}, protocol {VERSION}", flush=True)
+            await asyncio.wait({ticker, asyncio.create_task(stop.wait())}, return_when=asyncio.FIRST_COMPLETED)
+            if ticker.done():
+                ticker.result()
+    finally:
+        ticker.cancel()
+        hub.close()
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--db", default="afterhours.sqlite3")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8765)
-    with suppress(KeyboardInterrupt):
-        asyncio.run(run(parser.parse_args()))
+    chosen = Settings.from_env(os.environ)
+    parser = argparse.ArgumentParser(description="Every option can also be set as AFTERHOURS_<NAME>.")
+    for option, value in vars(chosen).items():
+        if isinstance(value, bool):
+            parser.add_argument("--" + option.replace("_", "-"), action=argparse.BooleanOptionalAction, default=value)
+        else:
+            parser.add_argument("--" + option.replace("_", "-"), type=type(value), default=value)
+    asyncio.run(run(Settings(**vars(parser.parse_args()))))

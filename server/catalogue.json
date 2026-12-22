@@ -1,0 +1,295 @@
+{
+  "actions": [
+    "wave",
+    "dance",
+    "sit"
+  ],
+  "districts": {
+    "coast": {
+      "bounds": [
+        -20,
+        -13,
+        20,
+        15
+      ],
+      "title": "Coastline"
+    },
+    "downtown": {
+      "bounds": [
+        -20,
+        -24,
+        20,
+        16
+      ],
+      "title": "Downtown"
+    }
+  },
+  "home_bounds": [
+    -16,
+    -16,
+    16,
+    20
+  ],
+  "kinds": {
+    "accessories": {
+      "backpack": {
+        "price": 130,
+        "slot": "back"
+      },
+      "cap": {
+        "price": 50,
+        "slot": "head"
+      },
+      "headphones": {
+        "price": 180,
+        "slot": "head"
+      },
+      "sunglasses": {
+        "price": 60,
+        "slot": "eyes"
+      }
+    },
+    "furniture": {
+      "arcade_machine": {
+        "price": 900
+      },
+      "armchair_ink": {
+        "price": 380
+      },
+      "armchair_rust": {
+        "price": 340
+      },
+      "art_bay": {
+        "price": 220
+      },
+      "art_cafe": {
+        "price": 70
+      },
+      "art_citrus": {
+        "price": 180
+      },
+      "art_club": {
+        "price": 70
+      },
+      "art_luma": {
+        "price": 70
+      },
+      "art_paper": {
+        "price": 200
+      },
+      "bar_counter": {
+        "price": 980
+      },
+      "bed_platform": {
+        "price": 780
+      },
+      "bed_platform_dusk": {
+        "price": 880
+      },
+      "books_stack": {
+        "price": 30
+      },
+      "bookshelf": {
+        "price": 380
+      },
+      "chair_bistro": {
+        "price": 90
+      },
+      "chair_dining": {
+        "price": 120
+      },
+      "coffee_machine": {
+        "price": 360
+      },
+      "console_record": {
+        "price": 440
+      },
+      "daybed_oak": {
+        "price": 460
+      },
+      "dj_console": {
+        "price": 1100
+      },
+      "floor_herringbone": {
+        "price": 320
+      },
+      "floor_marble": {
+        "price": 420
+      },
+      "floor_oak": {
+        "price": 0
+      },
+      "floor_stone": {
+        "price": 160
+      },
+      "floor_terrazzo": {
+        "price": 280
+      },
+      "floor_walnut": {
+        "price": 180
+      },
+      "home_atelier": {
+        "price": 0
+      },
+      "home_beach": {
+        "price": 4500
+      },
+      "kitchen_island": {
+        "price": 720
+      },
+      "lamp_arc": {
+        "price": 330
+      },
+      "lamp_reading": {
+        "price": 160
+      },
+      "lamp_table": {
+        "price": 90
+      },
+      "loveseat_emerald": {
+        "price": 560
+      },
+      "mannequin": {
+        "price": 210
+      },
+      "media_tv": {
+        "price": 690
+      },
+      "neon_moon": {
+        "price": 260
+      },
+      "nightstand": {
+        "price": 140
+      },
+      "plant_palm": {
+        "price": 290
+      },
+      "plant_paradise": {
+        "price": 180
+      },
+      "plant_pot": {
+        "price": 60
+      },
+      "plant_shrub": {
+        "price": 150
+      },
+      "pouf_sage": {
+        "price": 80
+      },
+      "rug_arcs": {
+        "price": 300
+      },
+      "rug_berber": {
+        "price": 260
+      },
+      "rug_loom": {
+        "price": 190
+      },
+      "shelf_wall": {
+        "price": 170
+      },
+      "sofa_cloud": {
+        "price": 520
+      },
+      "sofa_cloud_dusk": {
+        "price": 620
+      },
+      "table_bistro": {
+        "price": 150
+      },
+      "table_coffee": {
+        "price": 240
+      },
+      "table_dining": {
+        "price": 420
+      },
+      "table_side": {
+        "price": 130
+      },
+      "vanity": {
+        "price": 480
+      },
+      "vase_olive": {
+        "price": 50
+      },
+      "wall_botanic": {
+        "price": 360
+      },
+      "wall_brick": {
+        "price": 240
+      },
+      "wall_chalk": {
+        "price": 0
+      },
+      "wall_clay": {
+        "price": 120
+      },
+      "wall_night": {
+        "price": 160
+      },
+      "wall_panel": {
+        "price": 320
+      },
+      "wall_sage": {
+        "price": 120
+      },
+      "wall_sand": {
+        "price": 0
+      },
+      "wardrobe_oak": {
+        "price": 520
+      }
+    },
+    "garments": {
+      "biker_jacket": {
+        "for": [
+          "female"
+        ],
+        "price": 320,
+        "slot": "top"
+      },
+      "cargo_trousers": {
+        "for": [
+          "female"
+        ],
+        "price": 150,
+        "slot": "bottom"
+      },
+      "hoodie": {
+        "for": [
+          "female"
+        ],
+        "price": 140,
+        "slot": "top"
+      },
+      "knit_sweater": {
+        "for": [
+          "female"
+        ],
+        "price": 160,
+        "slot": "top"
+      },
+      "long_coat": {
+        "for": [
+          "female"
+        ],
+        "price": 380,
+        "slot": "top"
+      },
+      "wide_trousers": {
+        "for": [
+          "female"
+        ],
+        "price": 120,
+        "slot": "bottom"
+      }
+    }
+  },
+  "models": [
+    "",
+    "female",
+    "male",
+    "street"
+  ],
+  "protocol": 3
+}

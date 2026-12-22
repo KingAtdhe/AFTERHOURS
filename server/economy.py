@@ -1,4 +1,7 @@
-"""Server-only, whole Credit accounting. Each instance owns a SQLite connection."""
+"""Server-only, whole Credit accounting. Each instance owns a SQLite connection.
+
+Online Credits exist only here. Solo Credits (client/game/life.gd) never enter, and
+nothing here leaves for a solo save."""
 
 import re
 import sqlite3
@@ -7,6 +10,7 @@ from contextlib import contextmanager
 STARTER = 500
 CATALOG = {"boutique": 250, "floor_lamp": 65, "linen_chair": 125}
 SELLER_PERCENT = 80
+DAILY_BONUS = 100
 
 
 def identifier(value):
@@ -18,7 +22,9 @@ def identifier(value):
 class Economy:
     """Trusted services supply account IDs. Only the review service calls review()."""
 
-    def __init__(self, path):
+    def __init__(self, path, prices=None):
+        # Products of the game catalogue, in addition to the fixed list above.
+        self.products = CATALOG | (prices or {})
         self.db = sqlite3.connect(path, isolation_level=None, timeout=5)
         self.db.row_factory = sqlite3.Row
         self.db.executescript("""
@@ -57,9 +63,18 @@ class Economy:
                     CHECK(state IN ('pending','approved','rejected')),
                 UNIQUE(owner,style,swatch)
             ) STRICT;
-            CREATE VIEW IF NOT EXISTS movements AS
+            CREATE TABLE IF NOT EXISTS bonuses(
+                uid TEXT NOT NULL REFERENCES accounts,
+                day TEXT NOT NULL,
+                amount INTEGER NOT NULL CHECK(amount>0),
+                created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY(uid,day)
+            ) STRICT;
+            CREATE VIEW IF NOT EXISTS ledger AS
                 SELECT uid, joined AS created, 0 AS receipt, 'starter' AS sku,
                        grant_amount AS amount FROM accounts
+                UNION ALL
+                SELECT uid,created,0,'daily_bonus',amount FROM bonuses
                 UNION ALL
                 SELECT buyer,created,receipt,sku,-price FROM purchases
                 UNION ALL
@@ -87,7 +102,7 @@ class Economy:
                         (identifier(uid), STARTER))
 
     def balance(self, uid):
-        value = self.db.execute("SELECT sum(amount) FROM movements WHERE uid=?",
+        value = self.db.execute("SELECT sum(amount) FROM ledger WHERE uid=?",
                                 (identifier(uid),)).fetchone()[0]
         if value is None:
             raise ValueError("Unknown account")
@@ -95,19 +110,32 @@ class Economy:
 
     def history(self, uid):
         return [dict(row) for row in self.db.execute(
-            "SELECT * FROM movements WHERE uid=? ORDER BY receipt", (identifier(uid),))]
+            "SELECT * FROM ledger WHERE uid=? ORDER BY receipt", (identifier(uid),))]
 
     def inventory(self, uid):
         return [row[0] for row in self.db.execute(
             "SELECT sku FROM purchases WHERE buyer=? ORDER BY receipt", (identifier(uid),))]
 
     def catalog(self):
-        offers = [dict(sku=sku, price=price) for sku, price in CATALOG.items()]
+        offers = [dict(sku=sku, price=price) for sku, price in self.products.items()]
         return offers + [dict(row) for row in self.db.execute("""
             SELECT 'design_'||id AS sku,d.title,style,swatch,price,b.title AS boutique
             FROM designs d JOIN boutiques b USING(owner)
             WHERE state='approved' ORDER BY id
         """)]
+
+    def bonus(self, uid, day):
+        """Today's Credits, once per server day. A repeated request adds nothing."""
+        if not re.fullmatch(r"\d{4}-\d\d-\d\d", day):
+            raise ValueError("Invalid day")
+        with self._write():
+            added = self.db.execute("INSERT INTO bonuses(uid,day,amount) VALUES (?,?,?) ON CONFLICT DO NOTHING",
+                                    (identifier(uid), day, DAILY_BONUS)).rowcount
+        return DAILY_BONUS if added else 0
+
+    def bonus_ready(self, uid, day):
+        return not self.db.execute("SELECT 1 FROM bonuses WHERE uid=? AND day=?",
+                                   (identifier(uid), day)).fetchone()
 
     def buy(self, uid, sku, request_id):
         """One permanent entitlement per SKU. Retry the same ID after a timeout."""
@@ -123,8 +151,8 @@ class Economy:
                 return dict(old)
             seller = None
             payout = 0
-            if sku in CATALOG:
-                price = CATALOG[sku]
+            if sku in self.products:
+                price = self.products[sku]
             else:
                 row = self.db.execute("""
                     SELECT owner, price FROM designs

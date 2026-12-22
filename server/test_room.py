@@ -3,144 +3,634 @@ import asyncio
 import json
 import os
 from pathlib import Path
+import sqlite3
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
+import urllib.request
 
 from websockets.asyncio.client import connect
-from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
 
-from main import Downtown, DEFAULT, encode
+import admin
+import main
+from main import Hub, Settings
+from rules import Catalogue, WordFilter, encode
+
+SHARED = Catalogue()
+PAID = "biker_jacket"
+LOOK = dict(skin=0, hair=0, top=0, bottom=0, style=0, eyes=0, face=0)
 
 
-async def receive(client, kind):
-    async with asyncio.timeout(3):
-        while True:
-            data = json.loads(await client.recv())
-            if data["type"] == kind:
-                return data
+def outfit(model="female", garments=None, accessories=None, colors=None, **look):
+    return dict(model=model, look=LOOK | look, colors=colors or {},
+                wear=dict(garments=garments or {}, accessories=accessories or {}))
+
+
+class Player:
+    """A bare protocol client that remembers everything it received."""
+
+    def __init__(self, socket):
+        self.socket, self.inbox, self.peers, self.poses = socket, [], {}, {}
+        self.reader = asyncio.create_task(self.read())
+        self.closed = None
+
+    async def read(self):
+        try:
+            async for raw in self.socket:
+                data = json.loads(raw)
+                if data["type"] == "tick":
+                    for uid in data.get("gone", []):
+                        self.peers.pop(uid, None)
+                        self.poses.pop(uid, None)
+                    self.peers |= data.get("seen", {})
+                    self.poses |= data.get("p", {})
+                elif data["type"] == "look":
+                    self.peers[data["id"]]["look"] = data["look"]
+                elif data["type"] == "room":
+                    self.room, self.n = data["room"], data["n"]
+                    self.peers, self.poses = {}, {}
+                self.inbox.append(data)
+        except ConnectionClosed:
+            pass
+        self.closed = (self.socket.close_code, self.socket.close_reason)
+
+    async def send(self, kind, **data):
+        await self.socket.send(encode(dict(type=kind, **data)))
+
+    async def until(self, test, seconds=3):
+        async with asyncio.timeout(seconds):
+            while not (found := test()):
+                await asyncio.sleep(.01)
+            return found
+
+    async def get(self, kind):
+        """The next message of this kind; earlier ones are consumed."""
+        def take():
+            for i, data in enumerate(self.inbox):
+                if data["type"] == kind:
+                    del self.inbox[:i + 1]
+                    return data
+        return await self.until(take)
+
+    async def notice(self, part):
+        def take():
+            for data in self.inbox:
+                if data["type"] == "notice" and part in data["text"]:
+                    self.inbox.remove(data)
+                    return data
+        return await self.until(take)
+
+    async def pose(self, x=0, z=6, yaw=0, action="", y=0, **extra):
+        await self.send("pose", **(dict(n=self.n, t=round(time.monotonic() * 1000), x=x, y=y, z=z, yaw=yaw,
+                                        action=action) | extra))
+
+    async def stop(self):
+        await self.socket.close()
+        await self.reader
 
 
 class RoomTest(unittest.IsolatedAsyncioTestCase):
+    settings = dict(joins_per_minute=1000, accounts_per_hour=1000, connections_per_address=1000)
+
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.room = Downtown(Path(self.temp.name) / "test.sqlite3")
-        self.server = await serve(self.room.handle, "127.0.0.1", 0, max_size=2048)
-        self.url = "ws://127.0.0.1:" + str(self.server.sockets[0].getsockname()[1])
-        self.publisher = asyncio.create_task(self.room.tick())
+        self.path = str(Path(self.temp.name) / "test.sqlite3")
+        self.players = []
+        await self.start(**self.settings)
 
-    async def asyncTearDown(self):
+    async def start(self, **settings):
+        self.hub = Hub(Settings(db=self.path, **settings))
+        self.server = await self.hub.listen("127.0.0.1", 0)
+        self.port = self.server.sockets[0].getsockname()[1]
+        self.url = f"ws://127.0.0.1:{self.port}"
+        self.ticker = asyncio.create_task(self.hub.tick())
+
+    async def halt(self):
+        for player in self.players:
+            await player.stop()
+        self.players = []
         self.server.close()
         await self.server.wait_closed()
-        self.publisher.cancel()
-        await asyncio.gather(self.publisher, return_exceptions=True)
-        self.room.db.close()
+        self.ticker.cancel()
+        await asyncio.gather(self.ticker, return_exceptions=True)
+        self.hub.close()
+
+    async def asyncTearDown(self):
+        await self.halt()
         self.temp.cleanup()
 
-    async def login(self, name, token="", version=1):
+    async def raw(self, **data):
         socket = await connect(self.url, proxy=None)
-        await socket.send(encode(dict(type="join", name=name, token=token, version=version)))
-        return socket, await receive(socket, "joined")
+        with main.suppress(ConnectionClosed):   # may be refused before it says anything
+            await socket.send(encode(data))
+        player = Player(socket)
+        self.players.append(player)
+        return player
 
-    async def test_social(self):
-        a, a_login = await self.login("Ira")
-        b, b_login = await self.login("Tao")
-        aid, bid = a_login["id"], b_login["id"]
-        self.assertIn(bid, (await receive(a, "snapshot"))["peers"])
-        self.assertIn(aid, (await receive(b, "snapshot"))["peers"])
-        await b.send(encode(dict(type="pose", x=1e6, z=6, yaw=1.5, action="wave",
-                                 look=dict(DEFAULT, top=3))))
-        peer = (await receive(a, "snapshot"))["peers"][bid]
-        self.assertEqual(peer["action"], "wave")
-        self.assertEqual(peer["look"]["top"], 3)
-        self.assertLessEqual(peer["x"], 2.8)
-        await b.send(encode(dict(type="say", text="Meet by the pier")))
-        self.assertIn("Meet by the pier", (await receive(a, "chat"))["text"])
-        await b.send(encode(dict(type="say", text="www.example.test")))
-        self.assertIn("filtered", (await receive(b, "notice"))["text"])
-        await a.send(encode(dict(type="report", id=bid)))
-        self.assertIn("recorded", (await receive(a, "notice"))["text"])
-        self.assertEqual(self.room.db.execute("SELECT reporter,target FROM reports").fetchall(),
-                         [(aid, bid)])
-        await a.send(encode(dict(type="block", id=bid)))
-        self.assertIn("blocked", (await receive(a, "notice"))["text"])
-        self.assertFalse((await receive(a, "snapshot"))["peers"])
-        self.assertFalse((await receive(b, "snapshot"))["peers"])
-        await b.send(encode(dict(type="say", text="Hidden")))
-        with self.assertRaises(TimeoutError):
-            await asyncio.wait_for(a.recv(), .25)
-        await a.close()
-        await b.close()
-        await asyncio.sleep(.05)
-        for name, auth in (("Tao", b_login), ("Ira", a_login)):
-            client, again = await self.login(name, auth["token"])
-            self.assertEqual(again["id"], auth["id"])
-            self.assertFalse((await receive(client, "snapshot"))["peers"])
-        self.assertEqual(self.room.online[bid].look["top"], 3)
+    async def join(self, name="Ira", **data):
+        player = await self.raw(**(dict(type="join", version=3, of_age=True, name=name) | data))
+        joined = await player.get("joined")
+        player.id, player.token = joined["id"], joined["token"]
+        await player.until(lambda: hasattr(player, "room"))
+        return player
 
-    async def test_login_and_limits(self):
-        with self.assertRaises(ConnectionClosed):
-            await self.login("Ira", "invalid")
-        a, auth = await self.login("Ira")
-        with self.assertRaises(ConnectionClosed):
-            await self.login("Imposter", auth["token"])
-        for _ in range(5):
-            await a.send(encode(dict(type="say", text="Hi")))
-        self.assertIn("quickly", (await receive(a, "notice"))["text"])
-        await a.send(encode(dict(type="pose", x=0, z=0, yaw=0, action="", look=dict(DEFAULT, skin=99))))
-        with self.assertRaises(ConnectionClosed):
-            await receive(a, "joined")
+    async def refused(self, part, **data):
+        player = await self.raw(**(dict(type="join", version=3, of_age=True, name="Ira") | data))
+        await player.until(lambda: player.closed)
+        self.assertEqual(player.closed[0], 1008)
+        self.assertIn(part, player.closed[1])
+
+    async def befriend(self, a, b):
+        await a.until(lambda: b.id in a.peers)
+        await a.send("befriend", id=b.id)
+        await b.notice("Friend request from")
+        await b.send("befriend", id=a.id)
+        await a.notice("are now friends")
+        await a.until(lambda: self.hub.store.friends(a.id, b.id))
+
+    # Protocol
+
+    async def test_versions_and_age(self):
+        await self.refused("newer AFTERHOURS", version=2)
+        await self.refused("newer AFTERHOURS", version=1)
+        old = await self.raw(type="join", name="Ira", token="")
+        await old.until(lambda: old.closed)
+        self.assertIn("Update the app", old.closed[1])
+        await self.refused("older version", version=4)
+        await self.refused("Confirm your age", of_age=False)
+        await self.refused("Confirm your age", of_age="yes")
+        await self.refused("Guest unavailable", token="forged")
+        self.assertEqual(self.hub.store.db.execute("SELECT count(*) FROM profiles").fetchone()[0], 0)
+
+    async def test_names(self):
+        for name, part in (("x", "2 to 20"), ("Admin", "reserved"), ("The_Moderator", "reserved"),
+                           ("Fuck_you", "another"), ("sh1thead shit", "another"), ("Call 5551234", "digits"),
+                           ("a\nb", "2 to 20"), ("<b>Ira", "2 to 20"), (7, "2 to 20")):
+            await self.refused(part, name=name)
+        await self.join("Scunthorpe Dickens")
+
+    async def test_malformed_requests_close(self):
+        bad = ['[]', 'null', '{"type":"pose"}', '{"type":"nope"}', '{"type":"__init__"}', '{"type":["say"]}',
+               '{"type":"say","text":4}', '{"type":"enter","place":"moon"}', '{"type":"enter","place":{}}',
+               '{"type":"visit","id":"../x"}', '{"type":"home","access":"all"}', '{"type":"dm","id":3,"text":"a"}',
+               '{"type":"pose","n":1,"t":0,"x":NaN,"y":0,"z":0,"yaw":0,"action":""}',
+               '{"type":"pose","n":1,"t":0,"x":1e999,"y":0,"z":0,"yaw":0,"action":""}',
+               '{"type":"pose","n":1,"t":0,"x":0,"y":0,"z":0,"yaw":0,"action":"fly"}',
+               '{"type":"say","text":"' + "x" * 3000 + '"}', "{" * 900, "[" * 1900]
+        for wire in bad:
+            player = await self.join()
+            await player.socket.send(wire)
+            await player.until(lambda: player.closed)
+            self.assertEqual(player.closed[0], 1008, wire[:80])
+        binary = await self.join()
+        await binary.socket.send(b"{}")
+        await binary.until(lambda: binary.closed)
+        self.assertEqual(self.hub.online, {})
+
+    async def test_health(self):
+        await self.join()
+        body = await asyncio.to_thread(lambda: urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                                       .open(f"http://127.0.0.1:{self.port}/healthz", timeout=3).read())
+        self.assertEqual(json.loads(body)["players"], 1)
+        self.assertTrue(json.loads(body)["ok"])
+
+    async def test_catalogue_is_complete(self):
+        self.assertTrue(set(SHARED.kinds) >= {"garments", "accessories"})
+        self.assertTrue(set(SHARED.districts) >= {"downtown", "coast"})
+        self.assertIn(PAID, SHARED.prices)
+
+    # Movement and visibility
+
+    async def test_movement(self):
+        a, b = await self.join("Ira"), await self.join("Tao")
+        await b.pose(x=1, z=5)
+        await a.until(lambda: a.poses.get(b.id, [0])[0] == 100)
+        await b.pose(x=20, z=5, yaw=1.5)
+        await a.until(lambda: a.poses[b.id][3] == 150)
+        self.assertLessEqual(a.poses[b.id][0], 100 + 500)
+        # A pose meant for a room left behind is ignored.
+        await b.pose(x=-9, n=b.n - 1)
+        await b.pose(x=5, action="wave")
+        await a.until(lambda: a.poses[b.id][4] == "wave")
+        self.assertGreater(a.poses[b.id][0], 0)
+        # Sitting jumps to the seat, standing up returns to the feet.
+        before = a.poses[b.id][0]
+        await b.pose(x=-6, y=.4, z=0, action="sit")
+        await a.until(lambda: a.poses[b.id][4] == "sit")
+        self.assertEqual(a.poses[b.id][:3], [-600, 40, 0])
+        await b.pose(x=before / 100, z=5)
+        await a.until(lambda: a.poses[b.id][4] == "")
+        self.assertAlmostEqual(a.poses[b.id][0], before, delta=60)
 
     async def test_interest(self):
-        a, auth = await self.login("Ira")
-        b, other = await self.login("Jade")
-        self.room.online[auth["id"]].x = -14
-        self.room.online[other["id"]].x = 14
-        self.assertFalse((await receive(a, "snapshot"))["peers"])
-        await b.send(encode(dict(type="say", text="Out of range")))
-        with self.assertRaises(TimeoutError):
-            await asyncio.wait_for(a.recv(), .25)
+        a, b = await self.join("Ira"), await self.join("Jade")
+        await a.pose(x=-20, z=-5)
+        await b.pose(x=20, z=-5)
+        await a.until(lambda: self.hub.online[b.id].x == 20 and not a.peers)
+        await b.send("say", text="Out of range")
+        await b.get("chat")
+        await asyncio.sleep(.25)
+        self.assertFalse([m for m in a.inbox if m["type"] == "chat"])
 
-    async def test_direct_messages(self):
-        a, alice = await self.login("Alice", version=2)
-        b, bob = await self.login("Bob", version=2)
-        c, _ = await self.login("Observer")
-        aid, bid = alice["id"], bob["id"]
-        for client in (a, b, c):
-            self.assertFalse((await receive(client, "contacts"))["contacts"])
-            snapshot = (await receive(client, "snapshot"))["peers"]
-            if client is c:
-                self.assertNotIn("eyes", snapshot[aid]["look"])
-            elif client is a:
-                self.assertEqual(snapshot[bid]["look"]["eyes"], 0)
+    async def test_idle_peers_cost_nothing(self):
+        a, b = await self.join("Ira"), await self.join("Jade")
+        await a.until(lambda: b.id in a.poses)
+        await b.pose()
+        await asyncio.sleep(.3)
+        a.inbox.clear()
+        await asyncio.sleep(1)
+        self.assertFalse([m for m in a.inbox if m["type"] == "tick" and "p" in m])
 
-        dm = encode(dict(type="dm", id=bid, text="Private message"))
-        await a.send(encode(dict(type="befriend", id=bid)))
-        self.assertIn("saved", (await receive(a, "notice"))["text"])
-        await a.send(dm)
-        self.assertIn("unavailable", (await receive(a, "notice"))["text"])
-        await b.send(encode(dict(type="befriend", id=aid)))
-        self.assertIn("saved", (await receive(b, "notice"))["text"])
-        await a.send(dm)
-        self.assertEqual(await receive(b, "dm"),
-                         dict(type="dm", text="Private message", id=aid, outgoing=False))
-        self.assertTrue((await receive(a, "dm"))["outgoing"])
-        with self.assertRaises(TimeoutError):
-            await asyncio.wait_for(c.recv(), .15)
-        await b.send(encode(dict(type="block", id=aid)))
-        self.assertIn("blocked", (await receive(b, "notice"))["text"])
-        await a.send(dm)
-        self.assertIn("unavailable", (await receive(a, "notice"))["text"])
+    # Appearance and economy
 
-    async def test_godot(self):
-        root = Path(__file__).resolve().parents[1]
-        env = dict(os.environ, XDG_DATA_HOME=self.temp.name, TEST_ROOM=self.url)
-        proc = await asyncio.create_subprocess_exec(
-            "godot", "--headless", "--path", root / "client",
-            "--script", root / "server/smoke.gd", env=env)
-        try:
-            self.assertEqual(await asyncio.wait_for(proc.wait(), 12), 0)
-        finally:
+    async def test_forged_items(self):
+        a, b = await self.join("Ira"), await self.join("Tao")
+        await b.until(lambda: a.id in b.peers)
+        await a.send("wear", look=outfit(garments={"top": PAID, "bottom": "gold_trousers"},
+                                         accessories={"head": "cap", "eyes": "cap"}, hair=2, colors={"hair": 3}))
+        wearing = await a.until(lambda: next((m for m in a.inbox if m["type"] == "wearing" and m["look"]), None))
+        self.assertEqual(wearing["denied"], sorted({PAID, "gold_trousers", "cap"}))
+        self.assertEqual(wearing["look"]["wear"], dict(garments={}, accessories={}))
+        await b.until(lambda: b.peers[a.id]["look"]["model"] == "female")
+        self.assertEqual(b.peers[a.id]["look"]["colors"], {"hair": 3})
+        self.assertNotIn(PAID, json.dumps(b.inbox))
+        for forged in (dict(model="robot"), dict(look={}), dict(look=LOOK | dict(hair=9)), dict(look=LOOK | dict(hair=True)),
+                       dict(wear={"garments": {"top": ["x"]}}), dict(wear={"weapons": {}}), dict(wear=[]),
+                       dict(wear={"garments": {"top": "../../secret"}}), dict(colors={"hair": 1.5}),
+                       dict(colors={"hair": 99}), dict(colors={"c%d" % i: 1 for i in range(17)}), dict(script="quit()")):
+            cheat = await self.join("Cheat")
+            await cheat.send("wear", look=outfit() | forged)
+            await cheat.until(lambda: cheat.closed)
+            self.assertEqual(cheat.closed[0], 1008, forged)
+
+    async def test_economy(self):
+        a, b = await self.join("Ira"), await self.join("Tao")
+        wallet = await a.get("wallet")
+        self.assertEqual((wallet["balance"], wallet["owned"], wallet["bonus"]), (500, [], 100))
+        price = SHARED.prices[PAID]
+        # Claimed balances are not part of the protocol, and a wrong price buys nothing.
+        await a.send("buy", item=PAID, price=1, request="a" * 16, balance=99999)
+        self.assertIn("price", (await a.get("bought"))["problem"])
+        for _ in range(3):
+            await a.send("buy", item=PAID, price=price, request="b" * 16)
+            self.assertEqual((await a.get("bought"))["problem"], "")
+            wallet = await a.get("wallet")
+            self.assertEqual((wallet["balance"], wallet["owned"]), (500 - price, [PAID]))
+        await a.send("buy", item=PAID, price=price, request="c" * 16)
+        self.assertIn("already own", (await a.get("bought"))["problem"])
+        rest = next(k for k, p in SHARED.prices.items() if p > 500 - price and k != PAID)
+        await a.send("buy", item=rest, price=SHARED.prices[rest], request="d" * 16)
+        self.assertIn("Not enough", (await a.get("bought"))["problem"])
+        await a.send("buy", item="boutique", price=250, request="e" * 16)
+        self.assertIn("not sold", (await a.get("bought"))["problem"])
+        for expected in (600 - price, 600 - price):
+            await a.send("bonus")
+            await a.notice("bonus")
+            wallet = await a.until(lambda: next((m for m in a.inbox if m["type"] == "wallet" and not m["bonus"]), None))
+            self.assertEqual(wallet["balance"], expected)
+            a.inbox.clear()
+        # Bought here, so it may be worn here and others see it.
+        await a.send("wear", look=outfit(garments={"top": PAID}, colors={PAID: 2, "unknown": 1}))
+        await b.until(lambda: b.peers.get(a.id, {}).get("look", {}).get("wear", {}).get("garments") == {"top": PAID})
+        self.assertEqual(b.peers[a.id]["look"]["colors"], {PAID: 2})
+        # Clothes for another character are taken off.
+        await a.send("wear", look=outfit(model="", garments={"top": PAID}))
+        await b.until(lambda: b.peers[a.id]["look"]["model"] == "")
+        self.assertEqual(b.peers[a.id]["look"]["wear"]["garments"], {})
+        await b.send("buy", item="nothing", price=-5, request="f" * 16)
+        await b.until(lambda: b.closed)
+
+    async def test_everything_survives_a_restart(self):
+        a = await self.join("Ira")
+        await a.send("buy", item="cap", price=SHARED.prices["cap"], request="1" * 16)
+        await a.get("bought")
+        await a.send("wear", look=outfit(accessories={"head": "cap"}))
+        await a.until(lambda: any(m["type"] == "wearing" and m["look"] for m in a.inbox))
+        await self.halt()
+        await self.start(**self.settings)
+        again = await self.join("Ira", token=a.token)
+        self.assertEqual(again.id, a.id)
+        wallet = await again.get("wallet")
+        self.assertEqual((wallet["balance"], wallet["owned"]), (450, ["cap"]))
+        self.assertEqual((await again.get("wearing"))["look"]["wear"]["accessories"], {"head": "cap"})
+
+    # Accounts
+
+    async def test_recovery(self):
+        a = await self.join("Ira")
+        await a.send("recovery")
+        written = (await a.get("recovery"))["code"]
+        self.assertRegex(written, r"^([2-9A-Z]{5}-){3}[2-9A-Z]{5}$")
+        stored = "|".join(map(str, self.hub.store.db.execute("SELECT * FROM profiles").fetchall()))
+        self.assertNotIn(written.replace("-", ""), stored)
+        self.assertNotIn(a.token, stored)
+        phone = await self.join("Ira", recover=" " + written.lower().replace("-", " "))
+        self.assertEqual(phone.id, a.id)
+        await a.until(lambda: a.closed)
+        self.assertEqual(a.closed[0], 4001)
+        await self.refused("Guest unavailable", token=a.token)
+        self.assertEqual((await self.join("Ira", token=phone.token)).id, a.id)
+        await self.refused("not valid", recover="AAAAA-AAAAA-AAAAA-AAAAA")
+        await self.refused("not valid", recover="'; DROP TABLE profiles; --")
+        for _ in range(self.hub.settings.recoveries_per_hour - 3):
+            await self.refused("not valid", recover="B" * 20)
+        await self.refused("Too many recovery", recover=written)
+
+    async def test_network_limits(self):
+        await self.halt()
+        await self.start(joins_per_minute=5, accounts_per_hour=2, connections_per_address=3)
+        first, second = await self.join("One"), await self.join("Two")
+        await self.refused("Too many new guests", name="Three")
+        await self.join("One", token=first.token)
+        await second.stop()
+        await self.join("Two", token=second.token)
+        await self.refused("Too many connections", token=second.token)
+
+    async def test_ban_and_tools(self):
+        a, b = await self.join("Ira"), await self.join("Tao")
+        await b.until(lambda: a.id in b.peers)
+        await b.send("report", id=a.id, reason="chat")
+        await b.notice("Report saved")
+        self.assertEqual(self.hub.store.db.execute("SELECT reporter,target,reason FROM reports").fetchall(),
+                         [(b.id, a.id, "chat")])
+        admin.main(["--db", self.path, "reports"])
+        copy = self.path + ".backup"
+        admin.main(["--db", self.path, "backup", copy])
+        saved = sqlite3.connect(copy)
+        self.assertEqual(saved.execute("SELECT count(*) FROM profiles").fetchone()[0], 2)
+        saved.close()
+        admin.main(["--db", self.path, "ban", a.id])
+        self.hub.drop_banned()
+        await a.until(lambda: a.closed)
+        await self.refused("Guest unavailable", token=a.token)
+
+    # Talking
+
+    async def test_chat(self):
+        a, b = await self.join("Ira"), await self.join("Tao")
+        await a.until(lambda: b.id in a.peers)
+        await b.send("say", text="  Meet by the pier ")
+        self.assertEqual(await a.get("chat"), dict(type="chat", id=b.id, name="Tao", text="Meet by the pier"))
+        for text in ("www.example.test", "mail me@example", "call 555 123 4567", "see my-site.com", "a\u202eb"):
+            await a.send("say", text=text)
+            await a.notice("Not sent")
+        await a.send("say", text="what the FUCK")
+        await b.until(lambda: any(m.get("text") == "what the ****" for m in b.inbox))
+        for _ in range(6):
+            await a.send("say", text="Hi")
+        await a.notice("too quickly")
+
+    async def test_same_message(self):
+        a = await self.join("Ira")
+        for _ in range(3):
+            await a.send("say", text="Hi")
+        await a.until(lambda: len([m for m in a.inbox if m["type"] == "chat"]) == 3)
+        self.hub.online[a.id].limits.clear()
+        await a.send("say", text="Hi")
+        await a.notice("repeat")
+
+    async def test_word_filter(self):
+        words = WordFilter()
+        for text, expected in (("sh1t happens", "**** happens"), ("fuuuuck", "*******"), ("f u c k you", "******* you"),
+                               ("Scunthorpe classic grape cocktail", "Scunthorpe classic grape cocktail"),
+                               ("I have a b c", "I have a b c"), ("fück!", "*****"), ("bitches.", "********")):
+            self.assertEqual(words.mask(text), expected)
+
+    async def test_flood(self):
+        a, b = await self.join("Ira"), await self.join("Tao")
+        for _ in range(60):
+            with self.suppress_closed():
+                await a.send("say", text="Hi")
+        await a.until(lambda: a.closed)
+        self.assertEqual(a.closed, (1008, "Slow down"))
+        await b.pose()
+        await asyncio.sleep(.1)
+        self.assertIsNone(b.closed)
+
+    @staticmethod
+    def suppress_closed():
+        return main.suppress(ConnectionClosed)
+
+    # Contacts
+
+    async def test_friends_and_messages(self):
+        a, b, c = await self.join("Alice"), await self.join("Bob"), await self.join("Observer")
+        await a.until(lambda: b.id in a.peers)
+        await a.send("befriend", id=b.id)
+        await a.notice("request sent")
+        await a.send("dm", id=b.id, text="Too early")
+        await a.notice("not online")
+        await b.send("befriend", id=a.id)
+        await a.notice("are now friends")
+        await a.send("dm", id=b.id, text="Private hello")
+        self.assertEqual(await b.get("dm"), dict(type="dm", text="Private hello", id=a.id, outgoing=False))
+        self.assertTrue((await a.get("dm"))["outgoing"])
+        # Friends can follow each other to another district.
+        await b.send("enter", place="coast")
+        await b.until(lambda: b.room["place"] == "coast")
+        await a.until(lambda: [m for m in a.inbox if m["type"] == "contacts" and m["contacts"].get(b.id, {}).get("join")])
+        await c.send("visit", id=b.id)
+        await c.notice("not available")
+        await a.send("visit", id=b.id)
+        await a.until(lambda: a.room["place"] == "coast" and b.id in a.peers)
+        self.assertNotIn("Private hello", json.dumps(c.inbox))
+        await a.send("befriend", id=c.id)
+        await a.notice("no longer nearby")
+
+    async def test_blocked_users_never_meet(self):
+        a, b = await self.join("Ira"), await self.join("Tao")
+        await self.befriend(a, b)
+        await b.send("home", access="friends")
+        await a.send("visit", id=b.id, home=True)
+        await a.until(lambda: a.room["place"] == "home")
+        await b.send("enter", place="home")
+        await a.until(lambda: b.id in a.peers)
+        await a.send("block", id=b.id)
+        await a.until(lambda: a.room["place"] == "downtown")
+        await b.send("enter", place="downtown")
+        await b.until(lambda: b.room["place"] == "downtown")
+        self.assertIs(self.hub.online[a.id].room, self.hub.online[b.id].room)
+        for player in (a, b):
+            player.inbox.clear()
+        await b.send("say", text="Can you hear me")
+        await b.send("dm", id=a.id, text="Hello")
+        await b.notice("not online")
+        await b.send("visit", id=a.id)
+        await b.notice("not available")
+        await a.send("say", text="Hidden")
+        await a.get("chat")
+        await asyncio.sleep(.3)
+        self.assertEqual((a.peers, b.peers), ({}, {}))
+        self.assertNotIn(b.id, json.dumps([m for m in a.inbox if m["type"] != "contacts"]))
+        self.assertNotIn(a.id, json.dumps(b.inbox))
+        self.assertEqual(self.hub.online[a.id].contacts, {})
+        # It also holds in a new session, until it is undone.
+        a = await self.join("Ira", token=a.token)
+        await asyncio.sleep(.3)
+        self.assertEqual((a.peers, b.peers), ({}, {}))
+        await a.send("unblock", id=b.id)
+        await a.until(lambda: b.id in a.peers)
+
+    # Places and homes
+
+    async def test_overflow(self):
+        await self.halt()
+        await self.start(**self.settings, room_size=2)
+        players = [await self.join(f"Guest_{i}") for i in range(5)]
+        self.assertEqual([p.room["copy"] for p in players], [1, 1, 2, 2, 3])
+        await players[0].until(lambda: list(players[0].peers) == [players[1].id])
+        await players[4].send("enter", place="coast")
+        await players[4].until(lambda: players[4].room["place"] == "coast")
+        self.assertEqual([room.copy for room in self.hub.districts["downtown"]], [1, 2])
+        await players[0].stop()
+        await asyncio.sleep(.1)
+        await players[4].send("enter", place="downtown")
+        await players[4].until(lambda: players[4].room["place"] == "downtown")
+        self.assertEqual(players[4].room["copy"], 1)
+
+    async def test_homes(self):
+        owner, friend, guest = await self.join("Owner"), await self.join("Friend"), await self.join("Guest")
+        await self.befriend(owner, friend)
+        layout = dict(v=1, data=[[-2, -5, 0], [-2, -1, 0]])
+        await owner.send("enter", place="home")
+        await owner.send("home", layout=layout)
+        self.assertEqual((await owner.get("layout_saved"))["denied"], [])
+        # Closed at first, also to friends.
+        for visitor in (friend, guest):
+            await visitor.send("visit", id=owner.id, home=True)
+            await visitor.notice("not open")
+        await owner.send("home", access="friends")
+        await friend.until(lambda: [m for m in friend.inbox if m["type"] == "contacts"
+                                    and m["contacts"].get(owner.id, {}).get("home")])
+        await friend.send("visit", id=owner.id, home=True)
+        await friend.until(lambda: friend.room["place"] == "home")
+        self.assertEqual((friend.room["layout"], friend.room["owner_name"], friend.room["code"]), (layout, "Owner", ""))
+        await friend.until(lambda: owner.id in friend.peers)
+        await guest.send("visit", id=owner.id, home=True)
+        await guest.notice("not open")
+        # An invite code lets others in and is shown to the owner only.
+        await owner.send("home", access="code")
+        opened = await owner.until(lambda: next((m for m in owner.inbox if m["type"] == "home" and m["room"]["code"]), 0))
+        code = opened["room"]["code"]
+        await guest.send("code", code="22222222")
+        await guest.notice("No open home")
+        await guest.send("code", code=code[:4].lower() + "-" + code[4:])
+        await guest.until(lambda: guest.room["place"] == "home" and friend.id in guest.peers)
+        self.assertEqual(guest.room["code"], "")
+        # Visitors follow the layout and cannot change it.
+        layout["data"][0] = [3, 3, 1]
+        await owner.send("home", layout=layout)
+        self.assertEqual((await guest.get("layout"))["layout"], layout)
+        await guest.send("home", layout=dict(v=1, data=[]), access="friends")
+        await guest.get("layout_saved")
+        self.assertEqual(self.hub.homes[owner.id].layout, layout)
+        await guest.send("remove", id=friend.id)
+        await guest.notice("not in your home")
+        # Removed visitors stay out, even with the code.
+        await owner.send("remove", id=guest.id)
+        await guest.until(lambda: guest.room["place"] == "downtown")
+        await guest.send("code", code=code)
+        await guest.notice("No open home")
+        await owner.send("home", access="closed")
+        await friend.until(lambda: friend.room["place"] == "downtown")
+        self.assertEqual(owner.room["place"], "home")
+
+    async def test_code_guessing_is_limited(self):
+        guest = await self.join("Guest")
+        for _ in range(6):
+            await guest.send("code", code="23456789")
+        await guest.notice("Too many codes")
+
+    async def test_home_outlives_a_short_drop(self):
+        owner, friend = await self.join("Owner"), await self.join("Friend")
+        await self.befriend(owner, friend)
+        await owner.send("home", access="friends")
+        await friend.send("visit", id=owner.id, home=True)
+        await friend.until(lambda: friend.room["place"] == "home")
+        await owner.stop()
+        await asyncio.sleep(.3)
+        self.assertEqual(friend.room["place"], "home")
+        owner = await self.join("Owner", token=owner.token, place="home")
+        await friend.until(lambda: owner.id in friend.peers)
+        self.assertEqual(owner.room["access"], "friends")
+        await owner.stop()
+        await asyncio.sleep(.1)
+        self.hub.homes[owner.id].expires = time.monotonic()
+        await friend.until(lambda: friend.room["place"] == "downtown")
+        self.assertEqual(self.hub.homes, {})
+
+    async def test_forged_layouts(self):
+        good = [dict(v=1, data=[[0, 0, 0]] * 80),
+                dict(v=2, data=dict(size="", items=[dict(x=1.5, z=-2, r=3, at=[1, 2, 3], lit=True)]))]
+        catalogue = self.hub.catalogue
+        for layout in good:
+            self.assertEqual(catalogue.clean_layout(layout, set()), (layout, []))
+        # Furniture that is unknown or not bought online is left out.
+        self.assertEqual(catalogue.clean_layout(dict(v=2, data=[["cap", 1, 2], ["gold_throne", 1, 2]]), {"cap"}),
+                         (dict(v=2, data=[["cap", 1, 2]]), ["gold_throne"]))
+        self.assertEqual(catalogue.clean_layout(dict(v=2, data=dict(items=[dict(id="cap", x=1)])), set()),
+                         (dict(v=2, data=dict(items=[])), ["cap"]))
+        deep = []
+        for _ in range(200):
+            deep = [deep]
+        for forged in (None, [], dict(v=1), dict(v=1, data=None), dict(v=0, data=[]), dict(v="1", data=[]),
+                       dict(v=1, data=[[0, 0, 0]] * 81), dict(v=1, data=[["res://main.gd", 0, 0]]),
+                       dict(v=1, data=[[1e9, 0, 0]]), dict(v=1, data=["x"]), dict(v=1, data=[[0] * 13]),
+                       dict(v=1, data=deep), dict(v=1, data=dict(items=[dict(id=5)])), dict(v=1, data=[], path="x"),
+                       dict(v=1, data=[{"../x": 1}]), dict(v=1, data=[["y" * 41]]), dict(v=1, data=dict(a=dict(b=1)))):
+            with self.assertRaises(ValueError, msg=str(forged)[:80]):
+                catalogue.clean_layout(forged, set())
+        cheat = await self.join("Cheat")
+        await cheat.send("home", layout=dict(v=1, data=[[99999, 0, 0]]))
+        await cheat.until(lambda: cheat.closed)
+        self.assertEqual(cheat.closed[0], 1008)
+        cheat = await self.join("Cheat")
+        with self.suppress_closed():
+            await cheat.send("home", layout=dict(v=1, data=["x" * 20000]))
+        await cheat.until(lambda: cheat.closed)
+
+    async def test_version_two_database(self):
+        await self.halt()
+        os.unlink(self.path)
+        old = sqlite3.connect(self.path)
+        old.executescript("""CREATE TABLE profiles(uid TEXT PRIMARY KEY, digest TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
+            look TEXT NOT NULL, banned INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE reports(reporter TEXT, target TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);""")
+        old.execute("INSERT INTO profiles VALUES ('0123456789abcdef',?,'Ira',?,0)",
+                    (main.Store.__init__.__globals__["digest"]("token"), encode(LOOK | dict(top=3))))
+        old.commit()
+        old.close()
+        await self.start(**self.settings)
+        a = await self.join("Ira", token="token")
+        self.assertEqual((await a.get("wearing"))["look"]["look"]["top"], 3)
+
+    async def test_two_games(self):
+        """Two separate Godot processes play together; see smoke.gd."""
+        await godot_pair(self.url, self.temp.name)
+
+
+async def godot_pair(url, folder):
+    root = Path(__file__).resolve().parents[1]
+    procs = []
+    for role in ("one", "two"):
+        home = Path(folder) / role
+        home.mkdir()
+        env = dict(os.environ, XDG_DATA_HOME=str(home), TEST_ROOM=url, TEST_ROLE=role, AFTERHOURS_TEST="1")
+        procs.append(await asyncio.create_subprocess_exec(
+            "godot", "--headless", "--path", root / "client", "--script", root / "server/smoke.gd",
+            env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT))
+    try:
+        results = await asyncio.wait_for(asyncio.gather(*(p.communicate() for p in procs)), 110)
+        for role, proc, (out, _) in zip(("one", "two"), procs, results):
+            text = out.decode(errors="replace")
+            print(f"--- game {role}\n{text}", file=sys.stderr)
+            if proc.returncode or "ERROR:" in text or "SMOKE PASS" not in text:
+                raise AssertionError(f"Game {role} failed")
+    finally:
+        for proc in procs:
             if proc.returncode is None:
                 proc.kill()
                 await proc.wait()

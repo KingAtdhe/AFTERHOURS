@@ -36,15 +36,6 @@ func run():
 		studio_profile.restore()
 		assert(studio_profile.model_id=="male")
 		await frame("studio-male")
-		# Exercise the UI presentation switch only; the separate room tests use
-		# actual WebSocket sessions. No synthetic online state reaches the network.
-		game.net.connected=true
-		game._sync_avatar_model()
-		assert(game.avatar.get_imported_model()=="")
-		assert(game.profile.model_id=="male")
-		game.net.connected=false
-		game._sync_avatar_model()
-		assert(game.avatar.get_imported_model()=="male")
 	game._select_model("street")
 	assert(game.avatar.get_model()=="street" and game.avatar.get_imported_model()=="")
 	assert(not game.avatar._rig.visible)
