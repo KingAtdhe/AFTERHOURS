@@ -54,6 +54,7 @@ var _ring := TorusMesh.new()
 
 func _ready() -> void:
 	_overlay.layer = 0
+	_overlay.set_meta("bleed",true)
 	add_child(_overlay)
 	_ring.inner_radius = .27
 	_ring.outer_radius = .33

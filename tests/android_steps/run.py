@@ -7,7 +7,7 @@ Needs adb and the "Android test" export (docs/android.md). Every step saves a
 screenshot; a failed step is noted and the next one starts again from the world.
 Exit code 1 when a step failed, the game crashed or Godot reported an error.
 """
-import argparse, json, math, re, subprocess, sys, time, traceback
+import argparse, base64, io, json, math, re, subprocess, sys, time, traceback
 from pathlib import Path
 from device import ACTIVITY, PACKAGE, Device, Failed
 
@@ -615,6 +615,28 @@ def notch(p):
     time.sleep(3)
 
 
+def show(out):
+    """Small copies of the pictures in the job log, for readers who cannot open artifacts:
+    tests/android_steps/pictures.py turns a saved log back into files."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    for path in sorted(out.glob("*.png")):
+        try:
+            small = Image.open(path).convert("RGB")
+        except OSError:
+            continue
+        small.thumbnail((960, 960))
+        data = io.BytesIO()
+        small.save(data, "JPEG", quality=62)
+        text = base64.b64encode(data.getvalue()).decode()
+        print("PICTURE", path.stem)
+        for i in range(0, len(text), 2000):
+            print("P:" + text[i:i + 2000])
+    print("PICTURES END", flush=True)
+
+
 def small_targets(p, now, where):
     for b in now["buttons"]:
         if b["shown"] > .9 and min(b["rect"][2:]) < 52:
@@ -627,6 +649,7 @@ def main():
     ask.add_argument("--out", default="android_run")
     ask.add_argument("--only", default="")
     ask.add_argument("--serial")
+    ask.add_argument("--log-pictures", action="store_true", help="print small copies of the pictures")
     ask.add_argument("--server", action="store_true", help="a room server listens on port 8080 of this computer")
     args = ask.parse_args()
     out = Path(args.out)
@@ -667,6 +690,8 @@ def main():
             if not isinstance(e, Failed):
                 traceback.print_exc()
             print("   FAILED:", problem, flush=True)
+            if not d.pid() or not d.link:
+                print(d.last_words(), flush=True)
             failed += 1
             try:
                 p.shot("FAILED_" + name)
@@ -696,6 +721,9 @@ def main():
     (out / "report.json").write_text(json.dumps(p.report, indent=1))
     (out / "summary.md").write_text(summary(p.report, bad))
     print((out / "summary.md").read_text())
+    print("REPORT " + json.dumps(p.report))
+    if args.log_pictures:
+        show(out)
     sys.exit(1 if failed or bad else 0)
 
 

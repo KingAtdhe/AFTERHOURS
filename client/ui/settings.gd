@@ -3,7 +3,7 @@ extends RefCounted
 ## saved when the panel closes.
 const ROWS := [["music","Music"],["ambience","Ambience"],["effects","Effects"]]
 
-static func open(sheet, profile, audio, quality: Callable, done: Callable) -> void:
+static func open(sheet, profile, audio, quality: Node, done: Callable) -> void:
 	sheet.open("Settings")
 	for entry: Array in ROWS:
 		var row: HBoxContainer = sheet.row()
@@ -39,9 +39,12 @@ static func open(sheet, profile, audio, quality: Callable, done: Callable) -> vo
 		profile.audio.mute = not profile.audio.mute
 		audio.apply(profile.audio)
 		again.call())
-	sheet.button(sheet.column,"Graphics   /   "+("Battery · 30" if profile.low else "High · 60"),func():
-		profile.low = not profile.low
-		quality.call()
+	sheet.button(sheet.column,"Graphics   /   "+quality.title(),func():
+		quality.next_mode()
+		again.call())
+	sheet.button(sheet.column,"Frame rate   /   "+("60" if profile.fps == 60 else "30, saves battery"),func():
+		profile.fps = 30 if profile.fps == 60 else 60
+		quality.apply()
 		again.call())
 	sheet.button(sheet.column,"Done",done,true).set_meta("sound","confirm")
 

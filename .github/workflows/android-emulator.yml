@@ -113,12 +113,16 @@ jobs:
           sleep 15
       - name: Start a room server for the online page
         run: |
-          python3 -m pip install --break-system-packages -q -r server/requirements.txt
+          python3 -m pip install --break-system-packages -q pillow -r server/requirements.txt
           nohup env AFTERHOURS_PORT=8080 python3 server/main.py --db /tmp/rooms.sqlite3 > out/server.txt 2>&1 &
       - name: Play
         env:
-          ONLY: ${{ inputs.only }}
-        run: python3 tests/android_steps/run.py --apk build/test.apk --out out --server --only "$ONLY"
+          GIVEN: ${{ inputs.only }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        # On a branch, "[steps: first_start,home]" in the commit message shortens the course.
+        run: |
+          ONLY="${GIVEN:-$(printf '%s' "$MESSAGE" | sed -n 's/.*\[steps: *\([a-z_, ]*\)\].*/\1/p' | tr -d ' ')}"
+          python3 tests/android_steps/run.py --apk build/test.apk --out out --server --log-pictures --only "$ONLY"
       - name: Summary
         if: always()
         run: cat out/summary.md >> "$GITHUB_STEP_SUMMARY" || true

@@ -30,6 +30,10 @@ class Device:
         path.write_bytes(data)
         return len(data) > 1000
 
+    def last_words(self):
+        """What the phone wrote about a crash, and the last lines of the game."""
+        return self.shell("logcat -b crash -d | tail -70") + "\n-- game --\n" + self.shell("logcat -d | grep -E ' godot|PROBE|Godot|ActivityManager.*afterhours|lowmemorykiller' | tail -50")
+
     def pid(self):
         return self.shell("pidof " + PACKAGE)
 
@@ -61,7 +65,11 @@ class Device:
     def connect(self, wait=120):
         self.adb("forward", "tcp:%d" % PORT, "tcp:%d" % PORT)
         end = time.time() + wait
+        alone = 0
         while time.time() < end:
+            alone = 0 if self.pid() else alone + 1
+            if alone > 8:
+                raise Failed("the game ended while starting")
             try:
                 self.link = socket.create_connection(("127.0.0.1", PORT), 5)
                 self.link.settimeout(60)
