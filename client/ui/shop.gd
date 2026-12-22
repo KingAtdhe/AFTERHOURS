@@ -14,9 +14,10 @@ const Life := preload("res://game/life.gd")
 const LocalAvatar := preload("res://actor/local_avatar.gd")
 const TABS := {"Clothes": "res://actor/garments.gd", "Accessories": "res://actor/accessories.gd", "Furniture": "res://world/furniture.gd"}
 const PEOPLE := {"female": "Woman", "male": "Man", "street": "Street 01", "": "Custom"}
-## Where the camera looks for each slot: height, distance, turn of the character.
-const FRAMES := {"top": [1.18, 2.3, 0.0], "bottom": [0.62, 2.5, 0.0], "shoes": [0.3, 1.9, 0.5], "eyes": [1.6, 0.95, 0.3],
-	"head": [1.58, 1.15, 0.45], "back": [1.2, 2.1, PI], "neck": [1.42, 1.15, 0.15], "wrist": [0.95, 1.5, -0.9], "": [0.95, 3.4, 0.0]}
+## Where the camera looks for each slot, or for one item: height, distance, turn of the character.
+const FRAMES := {"top": [1.18, 2.3, 0.0], "bottom": [0.62, 2.5, 0.0], "shoes": [0.2, 1.45, 0.6], "eyes": [1.6, 0.95, 0.3],
+	"head": [1.58, 1.15, 0.45], "back": [1.2, 2.1, PI], "neck": [1.42, 1.15, 0.15], "wrist": [0.94, 0.95, -1.5], "": [0.95, 3.4, 0.0],
+	"long_coat": [0.98, 3.0, 0.0], "trench_coat": [0.98, 3.0, 0.0], "crossbody_bag": [1.2, 2.1, 0.0]}
 static var _thumbs := {}
 
 var profile
@@ -355,11 +356,16 @@ func _refresh() -> void:
 		_note.text = "You need %s more Credits." % Kit.number(short)
 	else:
 		_buy.text = "Buy another" if count > 0 else "Buy"
-		_note.text = "" if _fits(entry) else "Made for: %s. Your current character cannot wear it." % _made_for(entry)
+		_note.text = _colours(entry) if _fits(entry) else "Made for: %s. Your current character cannot wear it." % _made_for(entry)
 		if not _fits(entry):
 			_note.add_theme_color_override("font_color", Kit.CORAL)
 		elif count > 0:
 			_note.text = "You have %d." % count
+
+## The other colours come with the piece.
+func _colours(entry: Dictionary) -> String:
+	var names: Array = entry.get("colors", {}).keys()
+	return "Also comes in %s and %s." % [", ".join(names.slice(0, -1)).to_lower(), names[-1].to_lower()] if names.size() > 1 else ""
 
 func _made_for(entry: Dictionary) -> String:
 	if entry.has("person") and profile.person.is_empty():
@@ -476,7 +482,7 @@ func _show_preview() -> void:
 		worn[entry.slot] = chosen
 	_actor.dress_studio(clothes, profile.dyes)
 	_actor.wear(worn)
-	var view: Array = FRAMES.get(entry.get("slot", ""), FRAMES[""])
+	var view: Array = FRAMES.get(chosen, FRAMES.get(entry.get("slot", ""), FRAMES[""]))
 	_turned = view[2]
 	_camera.position = Vector3(0, view[0] + 0.12, -view[1])
 	_camera.look_at(Vector3(0, view[0], 0))

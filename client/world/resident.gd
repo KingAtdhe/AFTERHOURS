@@ -36,6 +36,7 @@ var _from := Transform3D.IDENTITY
 var _seat := Transform3D.IDENTITY
 var _tag := Label3D.new()
 var _player: AnimationPlayer
+var _room: SkeletonModifier3D # keeps the hands outside the clothes
 var _owed := 0.0
 var _frame := 0
 
@@ -106,6 +107,8 @@ func _dress() -> void:
 	else:
 		avatar.dress_studio(items)
 	avatar.wear(person.worn)
+	var rooms := avatar.find_children("ArmRoom","SkeletonModifier3D",true,false)
+	_room = rooms[0] if rooms else null
 	if own:
 		return # no repainting: they have their own skin, hair and clothes
 	for mesh: MeshInstance3D in avatar.get_node("ImportedAvatar").find_children("*","MeshInstance3D",true,false):
@@ -259,6 +262,8 @@ func animate(delta: float) -> void:
 		visible = true
 		return
 	visible = shown
+	if is_instance_valid(_room): # nobody sees from afar whether a hand touches a coat
+		_room.active = shown and every < 4
 	if not shown:
 		return
 	_owed += delta

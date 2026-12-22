@@ -135,6 +135,11 @@ Shoes are a third clothing slot. One generated shoe becomes a pair on the charac
 
 Street 01 was reduced from 51,716 to 20,141 triangles with `tools/lighten_street.py`; the full model is `client/actor/street.glb` at commit `62224af`.
 
+## Checking clothes in motion
+
+`tools/check_clipping.gd` draws a dressed character in every clip and emote (four moments, three angles) with one flat colour per layer; `tools/check_clipping.py` counts where a lower layer shows inside the cloth over it and where a hand sank into clothes, worst view first. The header of each file explains the jobs file. A patch under about 40 pixels is usually a hem or a hand lying on cloth, not a fault. The measure only points: always look at the views it lists.
+
+Three things in the game keep layers apart: the masks (`<who>_<garment>_mask.png`), `Garments.SLIM` (what lies under a top is drawn a little thinner) and `client/actor/arm_room.gd` (turns the arm at the shoulder so hands stay outside coats and trousers).
 ## Batch 08: people of one's own
 
 `client/actor/person.gd` holds the choices and builds a person: `profile.person` = `{face, skin, eyes, hair, tint, makeup, beard, shape, height, tune[6]}`, `{}` is the Studio character exactly as before. `ui/creator.gd` edits it. Everybody shares one body and one head topology (woman and man differ only in the places of the points), so masks, make-up, beards, blink, smile and the six sliders fit every face.

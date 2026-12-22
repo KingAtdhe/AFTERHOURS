@@ -7,6 +7,7 @@ const BANDS := 24
 const SECTORS := 24
 const TRUNK := ["Hips","Spine","Spine1","Spine2"]
 ## Half the thickness of a palm and of a finger, in heights of the character.
+const PARTS := ["Hips","Spine","Spine1","Spine2","LeftUpLeg","RightUpLeg"]
 const PADS := {"Hand":.015, "HandMiddle1":.012, "HandIndex1":.010, "HandPinky1":.010, "HandMiddle3":.008, "HandIndex3":.008, "HandPinky3":.008, "HandThumb3":.008}
 const DEEP := .11 # further inside than this it is not a hand lying on the cloth
 
@@ -142,13 +143,17 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if not rig or _shape.is_empty():
 		return
 	var trunk := {}
-	for part: String in TRUNK+["LeftUpLeg","RightUpLeg"]:
+	for part: String in PARTS:
 		trunk[part] = _to_mesh*rig.get_bone_global_pose(_bones[part])*_binds[_bones[part]]
 	var upright := {}
 	for side: String in ["Left","Right"]:
 		var move: Basis = (trunk.Hips as Transform3D).basis.inverse()*(trunk[side+"UpLeg"] as Transform3D).basis
 		upright[side] = smoothstep(.70,.90,(move*Vector3.UP).normalized().y)
 	for side: String in ["Left","Right"]:
+		# Most of the time the whole hand is well clear of everything.
+		var palm := (_to_mesh*rig.get_bone_global_pose(_bones[side+"HandMiddle1"])).origin
+		if _out(palm,.065,trunk,upright) == Vector3.ZERO:
+			continue
 		var shoulder := (_to_mesh*rig.get_bone_global_pose(_bones[side+"Arm"])).origin
 		for turn in 4:
 			var push := Vector3.ZERO
