@@ -23,12 +23,16 @@ PROPS = {
     "headphones": ("x", .185, None, .3), "backpack": ("z", .42, 0, .45),
     "coffee_machine": ("x", .66, .25, .34), "bar_counter": ("x", 4.1, 0, .4),
     "food_cart": ("z", 2.3, None, .45), "scooter": ("y", 1.85, None, .3),
-    "fountain": ("x", 3.1, 0, .75), "arcade_machine": ("z", 1.82, None, .35)}
+    "fountain": ("x", 3.1, 0, .75), "arcade_machine": ("z", 1.82, None, .35),
+    "bed_platform": ("x", 2.08, 0, .5), "armchair": ("x", .88, 0, .5), "loveseat": ("x", 1.7, None, .35), "bookshelf": ("z", 2.0, None, .4),
+    "record_console": ("x", 2.0, 0, .35), "paradise": ("z", 1.5, 0, .4), "vanity": ("x", 1.05, None, .3), "dining_chair": ("z", .84, 0, .45)}
 # Squeezed front to back to fit where it stands.
 DEPTH = {"bar_counter": .62}
 # The crown is kept as modelled; only the bare trunk below this share of the
 # height is lengthened, so people and the camera fit underneath.
 TRUNK = {"palm": (.20, 4.6)}
+# Extra turn in degrees for models that did not arrive facing +X.
+TURN = {"record_console": -90}
 
 def clean(obj):
     bm = bmesh.new(); bm.from_mesh(obj.data)
@@ -40,6 +44,30 @@ def clean(obj):
     bmesh.ops.delete(bm, geom=doubled, context="FACES")
     bm.to_mesh(obj.data); bm.free()
     return len(doubled)
+
+def repair_rails(obj):
+    """Low-poly step tied the seat rails to one foot: bring those corners back up the leg."""
+    bm = bmesh.new(); bm.from_mesh(obj.data); uv = bm.loops.layers.uv.active; fixed = []
+    for f in list(bm.faces):
+        low = [l for l in f.loops if l.vert.co.z < .06]; high = [l for l in f.loops if l.vert.co.z > .34]
+        if low and high and max((a.vert.co.xy - b.vert.co.xy).length for a in low for b in high) > .15:
+            verts, uvs = [], []; near = min(high, key=lambda b: (b.vert.co.xy - low[0].vert.co.xy).length)
+            for l in f.loops:
+                up = l in low; c = l.vert.co
+                verts.append(bm.verts.new((c.x * .86, c.y * .83, .405)) if up else l.vert)
+                uvs.append((near if up else l)[uv].uv.copy())
+            fixed.append((verts, uvs, f.material_index, f))
+    for verts, uvs, mat, old in fixed:
+        bm.faces.remove(old); new = bm.faces.new(verts); new.material_index = mat; new.smooth = True
+        for l, c in zip(new.loops, uvs): l[uv].uv = c
+    # The right half is sound: mirror it, so both back legs are whole.
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
+    copy = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:])["geom"]
+    for v in (g for g in copy if isinstance(g, bmesh.types.BMVert)): v.co.x *= -1
+    bmesh.ops.reverse_faces(bm, faces=[g for g in copy if isinstance(g, bmesh.types.BMFace)])
+    bm.to_mesh(obj.data); bm.free()
+    if obj.data.attributes.get("custom_normal"): obj.data.attributes.remove(obj.data.attributes["custom_normal"])
+    print("rails repaired", len(fixed))
 
 def play_screen(obj):
     """Draw an original attract screen on the blank arcade display and let it glow."""
@@ -90,7 +118,7 @@ for name, (axis, metres, metal, rough) in PROPS.items():
     obj.data.transform(obj.matrix_world); obj.parent = None; obj.matrix_world = Matrix()
     for other in [o for o in bpy.context.scene.objects if o is not obj]: bpy.data.objects.remove(other)
     removed = clean(obj)
-    obj.data.transform(Matrix.Rotation(-np.pi / 2, 4, "Z"))
+    obj.data.transform(Matrix.Rotation(-np.pi / 2 + np.radians(TURN.get(name, 0)), 4, "Z"))
     co = np.array([v.co for v in obj.data.vertices]); lo, hi = co.min(0), co.max(0)
     k = metres / (hi - lo)["xyz".index(axis)]
     pivot = Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]))
@@ -103,6 +131,7 @@ for name, (axis, metres, metal, rough) in PROPS.items():
             v.co.z = v.co.z * longer if v.co.z < neck else v.co.z + neck * (longer - 1)
     fix_material(obj, metal, rough)
     if name == "arcade_machine": play_screen(obj)
+    if name == "dining_chair": repair_rails(obj)
     obj.name = obj.data.name = name
     bpy.ops.export_scene.gltf(filepath=str(out / f"{name}.glb"), export_format="GLB", export_image_format="JPEG", export_jpeg_quality=90)
     print(name, "doubled faces removed", removed, "size", np.round((hi - lo) * k, 3))

@@ -7,7 +7,8 @@ var look := DEFAULT.duplicate()
 ## Old saves retain their existing editable avatar.
 var model_id := "female"
 var outfits := []
-var layout := []
+var layout := []        # furniture of builds up to 0.4, read once
+var homes := {}         # "now" and one {items, wall, floor} per home, see world/home.gd
 var stamps := []
 var low := false
 const Accessories := preload("res://actor/accessories.gd")
@@ -48,6 +49,8 @@ func restore() -> void:
 			outfits=data.outfits.map(migrate).filter(valid).slice(0,3)
 		if data.get("layout") is Array:
 			layout=data.layout
+		if data.get("homes") is Dictionary:
+			homes=data.homes
 		if data.get("stamps") is Array:
 			for id in ["Café Sol","Luma","West Pier","After Dark","Tide Club","Coral Beach","Sun Deck"]:
 				if id in data.stamps:
@@ -69,7 +72,7 @@ func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn,"clothes":clothes,"life":life.pack()}))
+	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"homes":homes,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn,"clothes":clothes,"life":life.pack()}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()

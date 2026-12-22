@@ -38,6 +38,7 @@ var turn:=0.0
 var nearby:=""
 var previous_hint:=""
 var rhythm
+var decorator
 var shots:=PackedStringArray()
 var photo_index:=0
 
@@ -70,7 +71,7 @@ func _quality():
 
 func _save():
 	if home:
-		profile.layout=room.save_layout()
+		room.store(profile)
 	if not profile.save():
 		sheet.flash("Local save failed")
 
@@ -93,20 +94,21 @@ func _travel(destination:String):
 	if room:
 		_save()
 		net.leave()
-		if district=="downtown":
+		if district!="coast":
 			hour=room.hour
 		room.free()
 	district=destination
 	home=district=="home"
 	stops=BEACH if district=="coast" else SPOTS
 	match district:
-		"home": room=Home.new()
+		"home":
+			room=Home.new()
+			room.open(profile)
+			room.seat_tapped.connect(_tap_seat)
 		"coast": room=load("res://world/coast.gd").new()
 		_: room=City.new()
 	add_child(room)
-	if district=="downtown": room.set_hour(hour)
-	if home and profile.layout:
-		room.load_layout(profile.layout)
+	if district!="coast": room.set_hour(hour)
 	_spawn()
 	previous_hint=""
 	_play()
@@ -119,6 +121,8 @@ func _play():
 		action=""
 		rhythm=null
 	if screen=="edit":
+		if is_instance_valid(decorator):
+			decorator.close()
 		room.end_edit()
 		_spawn()
 	if social:
@@ -179,7 +183,7 @@ func command(id:String):
 
 func _track():
 	nearby=""
-	var hint:="Tap for furniture and seating"
+	var hint:="Tap a seat to sit   ·   Tap here to decorate"
 	if not home:
 		var best:=INF
 		for place in stops:
@@ -195,18 +199,18 @@ func _track():
 				hint="%s   ·   %d m"%[place,ceili(dist)]
 		if best==INF: hint="City passport   ·   %d / %d"%[stops.size(),stops.size()]
 		if nearby: hint=nearby+"   ·   Discovered"
-	var area:="Atelier 06  /  Home" if home else ("Downtown   ·   Online" if net.connected else "Downtown   ·   Solo")
+	var area:String=room.HOMES[room.home_id].title+"  /  Home" if home else ("Downtown   ·   Online" if net.connected else "Downtown   ·   Solo")
 	if district=="coast": area="Coastline   ·   Solo"
 	if previous_hint!=area+hint:
 		hud.status(area,hint)
 		previous_hint=area+hint
 
 func _journal():
-	sheet.open("Atelier 06" if home else "City passport")
+	sheet.open(room.HOMES[room.home_id].title if home else "City passport")
 	if home:
-		sheet.label("Your starter apartment")
-		sheet.button(sheet.column,"Relax on sofa",_sit)
-		sheet.button(sheet.column,"Arrange furniture",_edit,true)
+		if room.has_seat(): sheet.button(sheet.column,"Take a seat",_sit)
+		sheet.button(sheet.column,"Decorate",_edit,true)
+		sheet.button(sheet.column,"My homes",_homes)
 	else:
 		sheet.label("Visit each stop to collect its stamp.")
 		for place in stops:
@@ -276,12 +280,18 @@ func _delete_photo(filename:String):
 		_album(mini(photo_index,shots.size()-1))
 	sheet.flash("Photo deleted")
 
-func _sit():
+func _tap_seat(piece:int,seat:int):
+	# A tap on the walking stick is not a tap on the furniture behind it.
+	var stick=player._stick
+	if screen=="game" and stick.offset(get_viewport().get_mouse_position()).length()>stick.RADIUS*1.48:
+		_sit(piece,seat)
+
+func _sit(piece:=-1,seat:=0):
 	_pause("sit")
-	avatar.global_transform=room.global_transform*room.seat_transform()
+	avatar.global_transform=room.global_transform*room.seat_transform(piece,seat)
 	action="sit"
 	stage.fov=49
-	stage.global_transform=room.global_transform*room.seat_camera()
+	stage.global_transform=room.global_transform*room.seat_camera(piece,seat)
 	stage.make_current()
 	sheet.open("",true)
 	sheet.button(sheet.row(),"Stand up",_play,true)
@@ -424,25 +434,22 @@ func _wear(index:int):
 
 func _edit():
 	screen="edit"
+	sheet.clear()
 	avatar.hide()
 	room.begin_edit()
-	_edit_bar()
+	decorator=load("res://ui/decorate.gd").new()
+	add_child(decorator)
+	decorator.open(room,profile,sheet)
+	decorator.finished.connect(_play)
 
-func _edit_bar():
-	sheet.open("",true)
-	var r=sheet.row()
-	sheet.button(r,room.item_name()+"   ›",func():
-		room.next_item()
-		_edit_bar())
-	for key in ["W","N","S","E","Rotate"]:
-		sheet.button(r,key,_place.bind(key))
-	sheet.button(r,"Done",_play,true)
+func _homes():
+	load("res://ui/homes.gd").list(self,sheet,profile)
 
-func _place(key:String):
-	var d:Vector2i={"W":Vector2i.LEFT,"E":Vector2i.RIGHT,"N":Vector2i.UP,"S":Vector2i.DOWN,"Rotate":Vector2i.ZERO}[key]
-	var ok=room.rotate_item() if key=="Rotate" else room.move_item(d.x,d.y)
-	if not ok:
-		sheet.flash("Blocked   /   Leave space around furniture")
+func _move_home(id:String):
+	_save()
+	profile.homes["now"]=id
+	home=false # already saved; do not write the old room over the new choice
+	_travel("home")
 
 func _photo():
 	_pause("photo")

@@ -1,0 +1,296 @@
+extends RefCounted
+## Everything that can be bought for a home, and how each piece is built.
+##
+## Furniture is countable: one purchase is one piece ("stack"). `life.buy(id)`
+## adds a copy each time, `stock(life, id)` says how many are owned in total.
+## Starter pieces come with one free copy; their price is for another one.
+## Finishes ("wall", "floor") and homes ("home") are bought once.
+##
+## footprint: metres, width by depth, front towards +Z. height: metres, collision.
+## seats: [x, cushion height, z] of each sitter. top: free table top, [height, width, depth].
+## mount: centre height of a wall piece. tint: colour variant of the same model.
+
+const KINDS := {"seat":"Seats","bed":"Beds","table":"Tables","storage":"Storage","light":"Lights","plant":"Plants",
+	"fun":"Fun","rug":"Rugs","wallart":"Walls","small":"Small things","wall":"Wall finish","floor":"Floor finish","home":"Homes"}
+
+const ITEMS := {
+	# Seats
+	"sofa_cloud": {"title":"Cloud sofa","price":520,"kind":"seat","stack":true,"starter":true,"footprint":Vector2(3,1),"height":.81,"model":"sofa","seats":[[0,.47,.172],[-.84,.47,.172],[.84,.47,.172]]},
+	"sofa_cloud_dusk": {"title":"Cloud sofa, dusk blue","price":620,"level":2,"kind":"seat","stack":true,"footprint":Vector2(3,1),"height":.81,"model":"sofa","tint":"8ea6cf","seats":[[0,.47,.172],[-.84,.47,.172],[.84,.47,.172]]},
+	"loveseat_emerald": {"title":"Emerald loveseat","price":560,"level":3,"kind":"seat","stack":true,"footprint":Vector2(1.7,.95),"height":.85,"model":"props/loveseat","seats":[[-.36,.485,.05],[.36,.485,.05]]},
+	"armchair_rust": {"title":"Barrel armchair","price":340,"kind":"seat","stack":true,"footprint":Vector2(.88,.94),"height":.84,"model":"props/armchair","seats":[[0,.485,.06]]},
+	"armchair_ink": {"title":"Barrel armchair, ink","price":380,"level":4,"kind":"seat","stack":true,"footprint":Vector2(.88,.94),"height":.84,"model":"props/armchair","shift":"ink","seats":[[0,.485,.06]]},
+	"chair_dining": {"title":"Dining chair","price":120,"kind":"seat","stack":true,"footprint":Vector2(.5,.55),"height":.84,"model":"props/dining_chair","seats":[[0,.485,-.08]],"tuck":true},
+	"chair_bistro": {"title":"Bistro chair","price":90,"kind":"seat","stack":true,"footprint":Vector2(.56,.58),"height":.84,"model":"props/cafe_chair","seats":[[0,.47,-.07]],"tuck":true},
+	"pouf_sage": {"title":"Sage pouf","price":80,"kind":"seat","stack":true,"footprint":Vector2(.6,.6),"height":.42,"model":"home/pouf","seats":[[0,.425,-.04]],"tuck":true},
+	"daybed_oak": {"title":"Oak daybed","price":460,"level":2,"kind":"seat","stack":true,"footprint":Vector2(2,.9),"height":.8,"model":"home/daybed","seats":[[0,.46,.12],[-.6,.46,.12],[.6,.46,.12]]},
+	# Beds
+	"bed_platform": {"title":"Platform bed, forest","price":780,"kind":"bed","stack":true,"starter":true,"footprint":Vector2(2.1,2.4),"height":.6,"model":"props/bed_platform","seats":[[0,.54,.74]]},
+	"bed_platform_dusk": {"title":"Platform bed, plum","price":880,"level":4,"kind":"bed","stack":true,"footprint":Vector2(2.1,2.4),"height":.6,"model":"props/bed_platform","shift":"plum","seats":[[0,.54,.74]]},
+	# Tables
+	"table_coffee": {"title":"Travertine table","price":240,"kind":"table","stack":true,"starter":true,"footprint":Vector2(1.6,.9),"height":.4,"model":"home/table_coffee","top":[.40,1.5,.8]},
+	"table_side": {"title":"Marble side table","price":130,"kind":"table","stack":true,"footprint":Vector2(.48,.48),"height":.51,"model":"home/table_side","top":[.512,.46,.46]},
+	"table_dining": {"title":"Oak dining table","price":420,"kind":"table","stack":true,"footprint":Vector2(1.8,.88),"height":.74,"model":"home/table_dining","top":[.74,1.7,.84],"knees":true},
+	"table_bistro": {"title":"Bistro table","price":150,"kind":"table","stack":true,"footprint":Vector2(.84,.84),"height":.75,"model":"props/cafe_table","top":[.75,.6,.6],"knees":true},
+	"nightstand": {"title":"Walnut nightstand","price":140,"kind":"table","stack":true,"footprint":Vector2(.5,.46),"height":.48,"model":"home/nightstand","top":[.481,.46,.42]},
+	"vanity": {"title":"Dressing table","price":480,"level":3,"kind":"table","stack":true,"footprint":Vector2(1.06,.52),"height":1.4,"model":"props/vanity","knees":true},
+	"kitchen_island": {"title":"Marble kitchen island","price":720,"level":4,"kind":"table","stack":true,"footprint":Vector2(1.8,.8),"height":.905,"model":"home/kitchen_island","top":[.905,1.7,.7]},
+	# Storage
+	"console_record": {"title":"Record console","price":440,"kind":"storage","stack":true,"starter":true,"footprint":Vector2(2,.6),"height":.85,"model":"props/record_console"},
+	"media_tv": {"title":"Media console and TV","price":690,"level":2,"kind":"storage","stack":true,"footprint":Vector2(2,.5),"height":1.3,"model":"home/media_tv","screen":true},
+	"bookshelf": {"title":"Library shelf","price":380,"kind":"storage","stack":true,"footprint":Vector2(1.22,.48),"height":2,"model":"props/bookshelf"},
+	"wardrobe_oak": {"title":"Sliding wardrobe","price":520,"level":2,"kind":"storage","stack":true,"footprint":Vector2(1.5,.6),"height":2.1,"model":"home/wardrobe"},
+	# Lights
+	"lamp_reading": {"title":"Reading lamp","price":160,"kind":"light","stack":true,"starter":true,"footprint":Vector2(.5,.6),"height":1.56,"model":"home/lamp_reading","light":[0,1.36,.16]},
+	"lamp_arc": {"title":"Brass arc lamp","price":330,"level":2,"kind":"light","stack":true,"footprint":Vector2(1.2,.45),"height":1.85,"model":"home/lamp_arc","light":[.39,1.35,0]},
+	"lamp_table": {"title":"Ceramic table lamp","price":90,"kind":"small","stack":true,"footprint":Vector2(.28,.28),"height":.4,"model":"home/lamp_table","light":[0,.33,0]},
+	"neon_moon": {"title":"Moon neon","price":260,"level":3,"kind":"wallart","stack":true,"footprint":Vector2(.75,.08),"height":.74,"mount":2.05,"model":"home/neon_moon","light":[0,0,.3],"glow":"e6ffa8"},
+	# Plants
+	"plant_paradise": {"title":"Bird of paradise","price":180,"kind":"plant","stack":true,"starter":true,"footprint":Vector2(.76,.76),"height":1.5,"model":"props/paradise"},
+	"plant_shrub": {"title":"Potted camellia","price":150,"kind":"plant","stack":true,"footprint":Vector2(.8,.8),"height":.8,"model":"props/shrub","scale":.48,"base":"home/planter","lift":.24},
+	"plant_palm": {"title":"Indoor palm","price":290,"level":3,"kind":"plant","stack":true,"footprint":Vector2(.8,.8),"height":2.2,"model":"home/palm_pot"},
+	"plant_pot": {"title":"Little paradise","price":60,"kind":"small","stack":true,"footprint":Vector2(.3,.3),"height":.6,"model":"props/paradise","scale":.4},
+	# Fun
+	"arcade_machine": {"title":"Arcade machine","price":900,"level":5,"kind":"fun","stack":true,"footprint":Vector2(.8,.95),"height":1.82,"model":"props/arcade_machine"},
+	"dj_console": {"title":"DJ booth","price":1100,"level":6,"kind":"fun","stack":true,"footprint":Vector2(1.65,.8),"height":1.0,"model":"props/dj_console","base":"home/dj_stand","lift":.765},
+	"bar_counter": {"title":"Café bar","price":980,"level":5,"kind":"fun","stack":true,"footprint":Vector2(4.1,1),"height":1.3,"model":"props/bar_counter"},
+	"mannequin": {"title":"Dress form","price":210,"level":2,"kind":"fun","stack":true,"footprint":Vector2(.6,.5),"height":1.78,"model":"props/mannequin"},
+	# Rugs
+	"rug_loom": {"title":"Loom rug","price":190,"kind":"rug","stack":true,"starter":true,"footprint":Vector2(4.7,3.8),"height":.015,"rug":"rug_loom"},
+	"rug_berber": {"title":"Berber rug","price":260,"kind":"rug","stack":true,"footprint":Vector2(2.6,2.9),"height":.015,"rug":"rug_berber"},
+	"rug_arcs": {"title":"Arcs rug","price":300,"level":2,"kind":"rug","stack":true,"footprint":Vector2(2.6,2.9),"height":.015,"rug":"rug_arcs"},
+	# Walls
+	"art_cafe": {"title":"Café Sol print","price":70,"kind":"wallart","stack":true,"starter":true,"footprint":Vector2(1.03,.04),"height":1.66,"mount":1.95,"model":"home/frame","picture":"surfaces/poster_cafe"},
+	"art_luma": {"title":"Luma print","price":70,"kind":"wallart","stack":true,"starter":true,"footprint":Vector2(1.03,.04),"height":1.66,"mount":1.95,"model":"home/frame","picture":"surfaces/poster_luma"},
+	"art_club": {"title":"After Dark print","price":70,"kind":"wallart","stack":true,"starter":true,"footprint":Vector2(1.03,.04),"height":1.66,"mount":1.95,"model":"home/frame","picture":"surfaces/poster_club"},
+	"art_bay": {"title":"Bay at dusk, oil","price":220,"kind":"wallart","stack":true,"footprint":Vector2(1.03,.04),"height":1.66,"mount":1.95,"model":"home/frame","picture":"home/art_bay"},
+	"art_citrus": {"title":"Citrus and jug","price":180,"kind":"wallart","stack":true,"footprint":Vector2(1.03,.04),"height":1.66,"mount":1.95,"model":"home/frame","picture":"home/art_citrus"},
+	"art_paper": {"title":"Torn paper no. 4","price":200,"level":2,"kind":"wallart","stack":true,"footprint":Vector2(1.03,.04),"height":1.66,"mount":1.95,"model":"home/frame","picture":"home/art_paper"},
+	"shelf_wall": {"title":"Wall shelves","price":170,"kind":"wallart","stack":true,"footprint":Vector2(1.2,.24),"height":.75,"mount":1.6,"model":"home/shelf_wall"},
+	# Small things, for any free table top
+	"books_stack": {"title":"Books and cup","price":30,"kind":"small","stack":true,"starter":true,"footprint":Vector2(.3,.24),"height":.18,"model":"home/books_stack"},
+	"vase_olive": {"title":"Olive branches","price":50,"kind":"small","stack":true,"footprint":Vector2(.28,.28),"height":.6,"model":"home/vase_olive"},
+	"coffee_machine": {"title":"Espresso machine","price":360,"level":3,"kind":"small","stack":true,"footprint":Vector2(.5,.58),"height":.54,"model":"props/coffee_machine","scale":.75},
+	# Room finishes: texture, metres per repeat, roughness, colour
+	"wall_sand": {"title":"Sand plaster","price":0,"kind":"wall","finish":["plaster",Vector2(3,3),.9,"f7eadc"]},
+	"wall_chalk": {"title":"Chalk plaster","price":0,"kind":"wall","finish":["plaster",Vector2(3,3),.9,"f4efe6"]},
+	"wall_sage": {"title":"Sage plaster","price":120,"kind":"wall","finish":["plaster",Vector2(3,3),.9,"d3dbcb"]},
+	"wall_clay": {"title":"Clay plaster","price":120,"kind":"wall","finish":["plaster",Vector2(3,3),.9,"e3b49c"]},
+	"wall_night": {"title":"Night blue plaster","price":160,"kind":"wall","finish":["plaster",Vector2(3,3),.85,"9aa6c2"]},
+	"wall_brick": {"title":"Loft brick","price":240,"level":2,"kind":"wall","finish":["brick",Vector2(1.9,1.0),.92,"ffffff"]},
+	"wall_panel": {"title":"Oak panelling","price":320,"level":3,"kind":"wall","finish":["panel",Vector2(1.2,2.4),.6,"f2dcc8"]},
+	"wall_botanic": {"title":"Olive grove paper","price":360,"level":4,"kind":"wall","finish":["paper",Vector2(2.4,1.35),.9,"ffffff"]},
+	"floor_oak": {"title":"Oak boards","price":0,"kind":"floor","finish":["wood",Vector2(1.6,2.4),.55,"ebe2da"]},
+	"floor_walnut": {"title":"Dark walnut boards","price":180,"kind":"floor","finish":["wood",Vector2(1.6,2.4),.5,"bdaea0"]},
+	"floor_herringbone": {"title":"Oak herringbone","price":320,"level":2,"kind":"floor","finish":["herringbone",Vector2(1.6,1.6),.5,"ffeedd"]},
+	"floor_terrazzo": {"title":"Terrazzo","price":280,"level":2,"kind":"floor","finish":["terrazzo",Vector2(1.6,1.6),.35,"ffffff"]},
+	"floor_marble": {"title":"Carrara tiles","price":420,"level":4,"kind":"floor","finish":["marble",Vector2(2.4,2.4),.22,"ffffff"]},
+	"floor_stone": {"title":"Bleached boards","price":160,"kind":"floor","finish":["wood",Vector2(1.6,2.4),.65,"ffffff"],"bleach":true},
+	# Homes
+	"home_atelier": {"title":"Atelier 06","price":0,"kind":"home","home":"atelier"},
+	"home_beach": {"title":"Tide House","price":4500,"level":6,"kind":"home","home":"beach"},
+}
+
+## Catalog order of the first six pieces, as stored by builds up to 0.4.
+const LEGACY := ["sofa_cloud","table_coffee","bed_platform","plant_paradise","lamp_reading","console_record"]
+const MAX_COPIES := 12
+const PICTURE := Vector2(.93,1.57)
+const SofaVisual := preload("res://world/sofa_visual.gd")
+const SOFA_ASSET := "res://assets/furniture/cloud-sofa-mobile.glb"
+
+static var _materials := {}
+
+static func item(id: String) -> Dictionary:
+	return ITEMS.get(id,{})
+
+## Pieces owned in total, wherever they stand. `life` may be null (starter set only).
+static func stock(life: RefCounted, id: String) -> int:
+	if not ITEMS.has(id):
+		return 0
+	var entry: Dictionary = ITEMS[id]
+	if not entry.has("stack"):
+		return 1 if (life.owns(id) if life else int(entry.price) == 0) else 0
+	var count := 1 if entry.has("starter") else 0
+	if life:
+		count += maxi(int(life.stats.get("have_"+id,0)),1 if life.owned.has(id) else 0)
+	return count
+
+static func icon(id: String) -> Texture2D:
+	var path := "res://assets/home/icons/%s.png"%id
+	return load(path) if ResourceLoader.exists(path) else null
+
+static func finish(id: String) -> ShaderMaterial:
+	var data: Array = ITEMS[id].finish
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/surface.gdshader")
+	mat.set_shader_parameter("surface",load("res://assets/surfaces/%s.jpg"%data[0]))
+	mat.set_shader_parameter("relief",load("res://assets/surfaces/%s_n.png"%data[0]))
+	mat.set_shader_parameter("metres",data[1])
+	mat.set_shader_parameter("rough",data[2])
+	mat.set_shader_parameter("paint",Color(data[3]))
+	return mat
+
+## The one material of every Blender-made piece (tools/model_home.py).
+static func atlas() -> StandardMaterial3D:
+	if not _materials.has("atlas"):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = load("res://assets/home/atlas.jpg")
+		mat.normal_enabled = true
+		mat.normal_texture = load("res://assets/home/atlas_n.png")
+		mat.roughness_texture = load("res://assets/home/atlas_rm.png")
+		mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		mat.metallic = 1.0
+		mat.metallic_texture = mat.roughness_texture
+		mat.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+		mat.emission_enabled = true
+		mat.emission = Color.BLACK
+		mat.emission_texture = load("res://assets/home/atlas_glow.png")
+		mat.emission_energy_multiplier = 1.15
+		_materials.atlas = mat
+	return _materials.atlas
+
+static func _mesh_of(path: String) -> MeshInstance3D:
+	var scene := (load("res://assets/%s.glb"%path) as PackedScene).instantiate()
+	var source := scene.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	var node := MeshInstance3D.new()
+	node.mesh = source.mesh
+	if path.begins_with("home/"):
+		node.material_override = atlas()
+	scene.free()
+	return node
+
+static func _variant(id: String, base: Material) -> Material:
+	if not _materials.has(id):
+		var entry: Dictionary = ITEMS[id]
+		if entry.has("tint"):
+			var mat := base.duplicate() as StandardMaterial3D
+			mat.albedo_color = Color(entry.tint)
+			_materials[id] = mat
+		else:
+			var mat := ShaderMaterial.new()
+			mat.shader = preload("res://world/upholstery.gdshader")
+			var source := base as StandardMaterial3D
+			mat.set_shader_parameter("surface",source.albedo_texture)
+			mat.set_shader_parameter("relief",source.normal_texture)
+			mat.set_shader_parameter("rm",source.roughness_texture)
+			mat.set_shader_parameter("level",.169 if entry.shift == "ink" else .032)
+			mat.set_shader_parameter("dye",Color("3d4a6b") if entry.shift == "ink" else Color("7a3d5a"))
+			mat.set_shader_parameter("warm",1.0 if entry.shift == "ink" else 0.0)
+			_materials[id] = mat
+	return _materials[id]
+
+static func _quad(size: Vector2, texture: Texture2D, lit: bool) -> MeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = size
+	var paint := StandardMaterial3D.new()
+	paint.albedo_texture = texture
+	paint.roughness = .7
+	if not lit:
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	quad.material = paint
+	var node := MeshInstance3D.new()
+	node.mesh = quad
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+static func _rug(entry: Dictionary) -> MeshInstance3D:
+	var size: Vector2 = entry.footprint
+	var h: float = entry.height
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Top, then a rounded lip; the picture runs over the edge.
+	var rings := [[0.0,0.0],[.004,h*.55],[.016,h]]
+	var corners := [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]
+	var spots := []
+	for ring: Array in rings:
+		var line := []
+		for c: Vector2 in corners:
+			var p: Vector2 = c*(size*.5-Vector2.ONE*ring[0])
+			line.append([Vector3(p.x,ring[1],p.y),p/size+Vector2(.5,.5)])
+		spots.append(line)
+	var add := func(corner: Array, normal: Vector3) -> void:
+		tool.set_normal(normal)
+		tool.set_uv(corner[1])
+		tool.add_vertex(corner[0])
+	for k in 2:
+		for i in 4:
+			var j := (i+1)%4
+			var out := Vector3(corners[i].x+corners[j].x,1.2,corners[i].y+corners[j].y).normalized()
+			for corner: Array in [spots[k][i],spots[k][j],spots[k+1][j],spots[k][i],spots[k+1][j],spots[k+1][i]]:
+				add.call(corner,out)
+	for corner: Array in [spots[2][0],spots[2][1],spots[2][2],spots[2][0],spots[2][2],spots[2][3]]:
+		add.call(corner,Vector3.UP)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load("res://assets/home/%s.jpg"%entry.rug)
+	mat.roughness = 1.0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	tool.set_material(mat)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+## A standalone visual, pivot on the floor (wall pieces: centre of the back).
+## Use it for shop previews; the home adds collision and placement.
+static func build(id: String) -> Node3D:
+	var entry := item(id)
+	var root := Node3D.new()
+	root.name = "Item"
+	if entry.is_empty():
+		return root
+	if entry.has("finish"):
+		var panel := MeshInstance3D.new()
+		var slab := BoxMesh.new()
+		slab.size = Vector3(1.6,1.6,.04) if entry.kind == "wall" else Vector3(1.6,.04,1.6)
+		slab.material = finish(id)
+		panel.mesh = slab
+		panel.position.y = .8 if entry.kind == "wall" else .02
+		root.add_child(panel)
+		return root
+	if entry.kind == "home":
+		var picture := icon(id)
+		if picture:
+			var card := _quad(Vector2(1.6,1.6),picture,false)
+			card.position.y = .8
+			root.add_child(card)
+		return root
+	if entry.has("rug"):
+		root.add_child(_rug(entry))
+		return root
+	if entry.model == "sofa":
+		var fitted := SofaVisual.load_visual(SOFA_ASSET)
+		if not fitted.is_empty():
+			root.add_child(fitted.visual)
+			if entry.has("tint"):
+				var cover := (fitted.visual as Node3D).find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+				cover.material_override = _variant(id,cover.mesh.surface_get_material(0))
+		return root
+	var node := _mesh_of(entry.model)
+	node.scale = Vector3.ONE*float(entry.get("scale",1.0))
+	if entry.has("tint") or entry.has("shift"):
+		node.material_override = _variant(id,node.mesh.surface_get_material(0))
+	root.add_child(node)
+	if entry.has("base"):
+		node.position.y = entry.lift
+		root.add_child(_mesh_of(entry.base))
+	if entry.has("picture"):
+		var art := _quad(PICTURE,load("res://assets/%s.jpg"%entry.picture),true)
+		art.position.z = .014
+		root.add_child(art)
+	if entry.has("screen"):
+		var show := _quad(Vector2(1.27,.712),load("res://assets/home/art_bay.jpg"),false)
+		var mat := (show.mesh as QuadMesh).material as StandardMaterial3D
+		mat.uv1_scale = Vector3(1,.332,1)
+		mat.uv1_offset = Vector3(0,.12,0)
+		mat.albedo_color = Color(.86,.86,.9)
+		show.position = Vector3(0,.927,-.0175)
+		root.add_child(show)
+	if entry.has("light"):
+		var bulb := OmniLight3D.new()
+		bulb.name = "Bulb"
+		bulb.position = Vector3(entry.light[0],entry.light[1],entry.light[2])
+		bulb.omni_range = 3.4
+		bulb.light_energy = 1.1
+		bulb.light_color = Color(entry.get("glow","ffb470"))
+		root.add_child(bulb)
+	return root

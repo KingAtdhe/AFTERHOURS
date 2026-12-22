@@ -107,7 +107,7 @@ func run():
 		game._play()
 	game.command("quests")
 	game._edit()
-	game._place("E")
+	assert(game.room.move_item(1,0))
 	await frame("editor")
 	var layout=game.room.save_layout()
 	game._play()

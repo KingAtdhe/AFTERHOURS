@@ -54,7 +54,7 @@ func buy(id: String) -> String:
 	var entry := item(id)
 	if entry.is_empty():
 		return "This item is not available"
-	if owns(id):
+	if owns(id) and not entry.has("stack"):
 		return "You already own this"
 	if level() < int(entry.get("level", 1)):
 		return "Reach level %d first" % int(entry.level)
@@ -62,6 +62,9 @@ func buy(id: String) -> String:
 		return "You need %d more Credits" % (int(entry.price) - credits)
 	credits -= int(entry.price)
 	owned[id] = true
+	# Countable furniture: every purchase is one more piece.
+	if entry.has("stack"):
+		stats["have_" + id] = mini(int(stats.get("have_" + id, 0)) + 1, 99)
 	changed.emit()
 	return ""
 
