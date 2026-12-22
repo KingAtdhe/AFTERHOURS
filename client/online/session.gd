@@ -57,6 +57,7 @@ func _arrive(info: Dictionary) -> void:
 			var side := randf_range(-PI, PI)
 			_game.player.position += Vector3(sin(side), 0, cos(side)) * (.7 if guest_of else 1.6)
 	if info.place == "home" and not guest_of:
+		_game.room.store(_game.profile)
 		share_home(true)
 	_game.previous_hint = ""
 

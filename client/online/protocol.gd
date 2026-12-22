@@ -79,13 +79,12 @@ static func catalogue() -> Dictionary:
 ## The home the player lives in, as others will see it. Read from the save, so it
 ## works from anywhere, and finishes that are only being tried are not included.
 static func home_of(profile) -> Dictionary:
-	var room: Node3D = Home.new()
-	room.open(profile)
-	var spec: Dictionary = Home.HOMES[room.home_id]
-	var data := {"home": room.home_id, "items": room.save_layout(),
-		"wall": room.wall_finish if room.wall_finish else spec.wall, "floor": room.floor_finish if room.floor_finish else spec.floor}
-	room.free()
-	return {"v": HOME_VERSION, "data": data}
+	var id: Variant = profile.homes.get("now", "atelier")
+	if not Home.HOMES.has(id):
+		id = "atelier"
+	var saved: Dictionary = profile.homes.get(id, {})
+	return {"v": HOME_VERSION, "data": {"home": id, "items": saved.get("items", Home.starter_layout()),
+		"wall": saved.get("wall", Home.HOMES[id].wall), "floor": saved.get("floor", Home.HOMES[id].floor)}}
 
 
 ## Prepare a new world/home.gd, before it enters the tree, as another player's home.
