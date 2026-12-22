@@ -113,7 +113,7 @@ func _wardrobe(actor: Node3D, model: String) -> bool:
 		for color: String in colors:
 			actor.dress_studio({item.slot:id},{id:color})
 			var dye := _garments(actor)[0].material_override as ShaderMaterial
-			if not dye or dye.get_shader_parameter("albedo") == null or dye.get_shader_parameter("dye") != Color(colors[color]):
+			if not dye or dye.get_shader_parameter("albedo") == null or dye.get_shader_parameter("dye") != Garments._rgb(colors[color]):
 				_fail("%s in %s has no working colour"%[id,color])
 				return false
 		actor.dress_studio({item.slot:id},{})

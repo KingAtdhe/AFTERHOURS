@@ -1,5 +1,6 @@
 extends SceneTree
 ## The wardrobe screen: trying on, colours, buying, outfits and giving back.
+const Profile = preload("res://profile.gd")
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -85,6 +86,9 @@ func _run() -> void:
 	if game.closet or not game.sheet.root.visible:
 		return _fail("There is no way back to the editor")
 	game._play()
+	game.free()
+	for path in [Profile.FILE,Profile.FILE+".old"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("Wardrobe passed")
 	quit()
 

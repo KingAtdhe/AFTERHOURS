@@ -53,6 +53,10 @@ static func sanitize_dyes(value: Variant) -> Dictionary:
 static func palette(id: String) -> Dictionary:
 	return HAIR if id == "hair" else ITEMS.get(id,{}).get("colors",{})
 
+static func _rgb(hex: String) -> Vector3:
+	var color := Color(hex)
+	return Vector3(color.r,color.g,color.b)
+
 ## The garment's material in another colour, or null for the original.
 static func dyed(id: String, original: Material, color: String) -> Material:
 	if not color in palette(id) or not original is BaseMaterial3D:
@@ -64,8 +68,8 @@ static func dyed(id: String, original: Material, color: String) -> Material:
 		made.set_shader_parameter("albedo",original.albedo_texture)
 		made.set_shader_parameter("surface",original.roughness_texture)
 		made.set_shader_parameter("relief",original.normal_texture)
-		made.set_shader_parameter("cloth",Color(ITEMS[id].cloth))
-		made.set_shader_parameter("dye",Color(ITEMS[id].colors[color]))
+		made.set_shader_parameter("cloth",_rgb(ITEMS[id].cloth))
+		made.set_shader_parameter("dye",_rgb(ITEMS[id].colors[color]))
 		made.set_shader_parameter("keep",ITEMS[id].get("keep",Vector2(9,10)))
 		_dyed[key] = made
 	return _dyed[key]
@@ -136,8 +140,8 @@ static func _hair(model: String, original: Material, color: String) -> Material:
 		made.set_shader_parameter("surface",original.roughness_texture)
 		made.set_shader_parameter("relief",original.normal_texture)
 		made.set_shader_parameter("region",load("res://assets/avatars/%s-hair.png"%model))
-		made.set_shader_parameter("cloth",Color(HAIR_CLOTH[model]))
-		made.set_shader_parameter("dye",Color(HAIR[color]))
+		made.set_shader_parameter("cloth",_rgb(HAIR_CLOTH[model]))
+		made.set_shader_parameter("dye",_rgb(HAIR[color]))
 		made.set_shader_parameter("depth",.55)
 		_dyed[key] = made
 	return _dyed[key]

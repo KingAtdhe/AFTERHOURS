@@ -65,7 +65,7 @@ func tabs() -> Array:
 	return TABS.keys().filter(func(id): return id in Accessories.SLOTS or _model in ["female","male"])
 
 func _ready() -> void:
-	layer = 11
+	layer = 9 # messages of the sheet stay on top
 	add_child(_thumbs)
 	_thumbs.ready_for.connect(_picture_ready)
 	add_child(_root)
@@ -397,7 +397,7 @@ func _buy() -> void:
 	if problem:
 		notice.emit(problem)
 		return
-	notice.emit("%s is yours"%entry(_picked).title)
+	notice.emit("Yours now   /   %s"%entry(_picked).title)
 	_apply()
 
 ## Gives back everything that was only tried on.

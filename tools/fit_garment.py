@@ -28,8 +28,8 @@ AVATARS, OUT = Path("client/assets/avatars"), Path("client/assets/garments")
 # reach: (garment armpit, body armpit, garment cuff, body cuff) along the arm.
 trouser_area = lambda v: (v[:, 1] > .068) & (v[:, 1] < .615) & (abs(v[:, 2]) < .17)
 pullover_area = lambda v: (v[:, 1] > .52) & (v[:, 1] < .815) & (abs(v[:, 2]) < .389)
-# Under a closed jacket: sleeves, waist and back. The neckline stays, with whatever shows there.
-jacket_area = lambda v: (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .389) & (v[:, 1] > .70) | (v[:, 1] > .60) & (v[:, 1] < .70) & (abs(v[:, 2]) < .17) | (v[:, 0] < -.005) & (v[:, 1] > .60) & (v[:, 1] < .825) & (abs(v[:, 2]) < .389)
+# Under a closed jacket: sleeves, waist, chest and back. The neckline stays, with whatever shows there.
+jacket_area = lambda v: (v[:, 1] > .60) & (v[:, 1] < .778) & (abs(v[:, 2]) < .17) | (abs(v[:, 2]) > .112) & (abs(v[:, 2]) < .389) & (v[:, 1] > .70) | (v[:, 1] > .60) & (v[:, 1] < .70) & (abs(v[:, 2]) < .17) | (v[:, 0] < -.005) & (v[:, 1] > .60) & (v[:, 1] < .825) & (abs(v[:, 2]) < .389)
 RECIPES = {
     "wide_trousers": dict(slot="bottom", sit=.52, y0=.045, sy=.592, s=.66, x=-.010, gap=.004, one_layer=True, flatten=.35, hide=lambda v: (v[:, 1] > .068) & (v[:, 1] < .615) & (abs(v[:, 2]) < .17)),
     "biker_jacket": dict(slot="top", y0=.583, sy=.80, s=.84, x=0.0, gap=.007, over=["wide_trousers"],
@@ -277,11 +277,11 @@ def welded(q):
 def close_gaps(q, longest=.35, within=(0, 1)):
     """Fill small holes the low-poly step or the lining left, never the neck, cuffs or hem."""
     w, inv, f = welded(q); e = np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, n = np.unique(e, axis=0, return_counts=True); rim = u[n == 1]
-    first = np.full(len(w), -1); first[inv[::-1]] = np.arange(len(inv))[::-1]; made = 0
+    first = np.full(len(w), -1); first[inv[::-1]] = np.arange(len(inv))[::-1]; made = 0; low, top = w[:, 1].min() + .04, w[:, 1].max() - .07
     for loop in trimesh.graph.connected_components(rim, min_len=3):
         own = rim[np.isin(rim, loop).all(1)]; size = np.linalg.norm(w[own[:, 0]] - w[own[:, 1]], axis=1).sum()
         z, y = abs(w[loop].mean(0)[2]), w[loop].mean(0)[1]
-        if size > longest or z > .33 or z < .06 and size > .16 or not within[0] < y < within[1]: continue
+        if size > longest or z > .33 or z < .06 and size > .16 and (y > top or y < low) or not within[0] < y < within[1]: continue
         mid = len(q["v"]); a = first[own[0, 0]]; at = np.arange(len(loop)) + mid + 1; where = dict(zip(loop, at)); src = first[loop]
         q["v"] = np.vstack([q["v"], w[loop].mean(0), w[loop]]); q["n"] = np.vstack([q["n"], q["n"][src].mean(0), q["n"][src]]); q["uv"] = np.vstack([q["uv"], np.tile(q["uv"][a], (len(loop) + 1, 1))])
         tri = np.array([[mid, where[i], where[j]] for i, j in own]); m = np.cross(q["v"][tri[:, 1]] - q["v"][tri[:, 0]], q["v"][tri[:, 2]] - q["v"][tri[:, 0]])
@@ -301,6 +301,13 @@ def ease_folds(q, push, rounds):
         edge = u[n == 1]; edge = np.vstack([edge, edge[:, ::-1]]); num = np.bincount(edge[:, 0], minlength=len(w)); on = num == 2
         along = np.column_stack([np.bincount(edge[:, 0], x[edge[:, 1], c], len(w)) for c in range(3)]) / np.maximum(num, 1)[:, None]; x[on] = .6 * x[on] + .4 * along[on]
         q["v"] = x[inv]; push()
+
+def calm_collar(q, above, reach=.009):
+    """Single points thrown out by the neck, the bust or a cuff go back to their neighbours."""
+    for _ in range(12):
+        w, inv, f = welded(q); e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.unique(np.vstack([e, e[:, ::-1]]), axis=0); deg = np.bincount(e[:, 0], minlength=len(w))
+        d = np.column_stack([np.bincount(e[:, 0], w[e[:, 1], c], len(w)) for c in range(3)]) / np.maximum(deg, 1)[:, None] - w; far = np.linalg.norm(d, axis=1)
+        on = (deg > 0) & (far > reach) & ((w[:, 1] > above) & (np.abs(w[:, 2]) < .10) | (np.abs(w[:, 2]) > .33)); w[on] += (d * (1 - reach / np.maximum(far, 1e-9))[:, None])[on]; q["v"] = w[inv]
 
 def smooth_normals(q):
     """One normal per point, also across texture seams, so cuffs do not look blocky."""
@@ -441,8 +448,8 @@ def main(name, source, who="female"):
     if him and "lift" in r: q["v"][:, 1] = np.where(np.abs(q["v"][:, 2]) < .5, np.interp(q["v"][:, 1], *r["lift"]), q["v"][:, 1])
     col = sample(body["base"], body["uv"]); v = body["v"]
     hair = (col.sum(1) < 200) & (v[:, 1] > (.80 if him else .655)) & (np.abs(v[:, 2]) < .2)  # not the shadows between the fingers
-    if "unseen" in r and not him:  # the painted hair region leaves her throat solid, so collars stay outside it
-        hair = sample(Image.open(AVATARS / f"{who}-hair.png").convert("RGB"), body["uv"])[:, 0] > 128
+    if "unseen" in r and not him:  # her throat stays solid, so collars stay outside it
+        x, y, z = v[:, 0], v[:, 1], np.abs(v[:, 2]); hair = (col.mean(1) < 81) & (y > .655) & (z < .13) & ~((x > .030) & (z < .052) & (y < .92)) & ~((y < .80) & (x > -.03) & (z < .05))
     faces = ~hair[body["f"]].any(1)
     inside = None if him else r.get("hair_inside")  # hair is worn under a pullover, over a jacket
     solid = trimesh.Trimesh(v, body["f"] if inside else body["f"][faces], process=True)
@@ -459,7 +466,8 @@ def main(name, source, who="female"):
     if fine: close_gaps(q, within=(h(.10), h(.58)) if r["slot"] == "bottom" else (0, 1))
     for _ in range(2): push()  # one layer at a time: inside the trousers can still be outside the body
     if fine: ease_folds(q, push, fine)
-    if "unseen" in r: push_faces(q, solid, .003, h(.66))
+    if "unseen" in r and r["slot"] == "top": calm_collar(q, h(.68))
+    if "unseen" in r: push_faces(q, solid, .003, h(.785))
     if r.get("under_hair") and not him: tuck_under(q, trimesh.Trimesh(v, body["f"][hair[body["f"]].all(1)], process=False), top=.875 if "unseen" in r else .835)
     if "flatten" in r: q["base"] = flatten(q["base"], r["flatten"], r.get("tint"))
     m = trimesh.Trimesh(q["v"], q["f"], process=False); fixed = m.vertex_normals

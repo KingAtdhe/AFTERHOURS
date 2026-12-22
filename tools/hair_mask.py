@@ -20,7 +20,7 @@ SIZE = 1024
 # further than (height, x). skin: share of red that is skin, not hair. fade: heights
 # between which sideburns blend into the beard. dark: brightness range
 # over which the mask fades from hair to skin.
-WHO = {"female": dict(lowest=.655, face=((.80, -.03), (.846, -.03), (.852, -.012), (1, -.012)), wide=((.80, .026), (.838, .028), (.846, .036), (.854, .034), (.88, .039), (.919, .039), (.924, 0)), lock=(1, 1), skin=9, fade=None, dark=(62, 100)),
+WHO = {"female": dict(lowest=.655, face=((.80, -.03), (.846, -.03), (.852, -.012), (1, -.012)), wide=((.80, .026), (.836, .028), (.843, .037), (.856, .036), (.88, .039), (.919, .039), (.924, 0)), lock=(1, 1), skin=9, fade=None, dark=(62, 100)),
        "male": dict(lowest=.800, face=((.80, -.012), (.862, -.012), (.868, .030), (.893, .040), (.905, .2)), wide=((0, .043), (.89, .043), (.91, .06)), lock=(.884, .0475), skin=.415, fade=(.846, .872), dark=(66, 104))}
 
 def position_map(b):

@@ -26,7 +26,7 @@ The original GLB exports use meshopt compression and quantized attributes. See `
 
 ## Integration boundaries
 
-Studio characters are local, fixed-outfit presentations. The previous modular avatar system remains available in the wardrobe under Custom and for all online sessions. Existing profile saves keep their original customizable look. New profiles select the female Studio character when available; the player can switch models. The woman has separate clothing (batch 04 below); the man does not yet. Face morphs and proportions are not supported. The multiplayer protocol does not sync Studio model IDs in this version. Never claim these as finished character customization or online character systems.
+Studio characters are local, fixed-outfit presentations. The previous modular avatar system remains available in the wardrobe under Custom and for all online sessions. Existing profile saves keep their original customizable look. New profiles select the female Studio character when available; the player can switch models. Both have separate clothing (batches 04 and 06 below). Face morphs and proportions are not supported. The multiplayer protocol does not sync Studio model IDs in this version. Never claim these as finished character customization or online character systems.
 
 The sofa retains the old collision envelope, editable placement and local save layout. No property purchase or ownership service was added. The existing apartment visual serves as a fallback if the imported prop is unavailable.
 
@@ -62,7 +62,7 @@ Surface images in `art/surfaces` were generated in ElevenLabs. `python tools/bui
 
 Generated as empty garments with standard geometry and 2K textures, then baked Smart Low Poly at 1024. `python tools/fit_garment.py <name> <decoded.glb>` places the garment, pushes it off the body, copies skin weights and writes the mask of body triangles it covers. `client/actor/garments.gd` leaves those triangles out while the garment is worn. The generated jacket arrived with a hole in the upper back; the tool closes it with a leather panel.
 
-Limits: the characters have their original clothes modelled in, so a garment must cover at least what it replaces. Shorts, skirts and sleeveless tops need a new base body. Each garment is fitted to one character. `tools/repair_weights.py` corrected 10 hair points on the woman that were tied to distant bones.
+Limits: the characters have their original clothes modelled in, so a garment must cover at least what it replaces. Shorts, skirts and sleeveless tops need a new base body. `tools/repair_weights.py` corrected 10 hair points on the woman that were tied to distant bones.
 
 ### Second set
 
@@ -89,3 +89,25 @@ The fitting tool now also straightens drooping sleeves and splayed trouser legs 
 Standard geometry, 2K masters, baked low poly at 1024. The arcade picture is drawn by `tools/prepare_props.py`; the water is `client/world/fountain.gdshader`. Metal/roughness maps of props and garments import at 512.
 
 `tools/fix_motion.py <original export> <output>` rebuilds three clips in the character GLBs: the run (trunk lean reduced, calmer arms, same legs), the wave (standing idle with a waving right arm instead of the seated gesture) and sitting (upright loop with hands on the thighs). For a new export, apply `tools/repair_weights.py` first; never run fix_motion on its own output. `imported_model.gd` plays walk and run at the pace of the planted foot (1.18 and 4.25 m/s at normal playback) and keeps the stride in step when changing between them. Walking speed is 1.75 m/s; the old 2.15 made the feet skate.
+
+## Batch 06: a wardrobe for both characters
+
+| Item | Master | Low-poly model ID |
+|---|---|---|
+| denim_jacket | `01a29dd4-4afe-7a60-898e-09acfe7f7a49` | `01a29dd5-bc25-76eb-b80f-6376e1a869aa` |
+| straight_jeans | `01a29dd4-066c-7536-9f24-176e99052b8a` | `01a29dd5-b011-7665-a637-3df77ca9361c` |
+| varsity_jacket | `01a29ddb-1a7f-7e81-a41a-fbaa94bc987b` | `01a29ddd-3c01-7e3c-856e-10158fea335a` |
+| blazer | `01a29dda-d919-78bc-94f8-83d27e7748c5` | `01a29ddc-dcee-72d4-ab55-81526b687902` |
+| oxford_shirt | `01a29de0-5e15-7df8-a48d-ec6aa90456b7` | `01a29de5-750d-7009-91b7-bb9233b4d120` |
+| joggers | `01a29de0-9656-7dee-8c2a-a03823e50986` | `01a29de5-54f8-75df-b1b2-a3b1e615b328` |
+| beanie | `01a29deb-334d-7238-bbcd-cd7d111c34d3` | `01a29df4-b788-71b0-a70f-7a99ad98989c` |
+| crossbody_bag | `01a29deb-5608-79b7-94f2-498951b9c3c4` | `01a29df4-5eea-795e-a0ea-1e7be921c169` |
+| watch (rejected: dial lay on top of the strap loop) | `01a29dff-0c22-7aac-8856-2d2b7125ef7e` | `01a29e0c-9dd3-7e80-bc1f-7c720628b99d` |
+
+`python tools/fit_garment.py <name> <decoded.glb> female|male`. Recipes are written once, in the woman's space. For the man the placed garment is carried over by matching joints (`HIS_Y`, `HIS_Z`), widened over chest and arms and pushed off his own body; `MALE` holds the few keys that differ. Fit `wide_trousers` and `cargo_trousers` first: tops are fitted over them. New steps: `unseen` drops the lining by how much open space lies in front of it, `fine` relaxes folds and smooths shading across texture seams (this removed the specks in the sweater and the blocky hoodie cuffs), `sit` stores a seated shape as a blend shape that lies on the legs. `local_avatar.gd` blends it in while sitting, for all trousers and the long coat.
+
+Colours: `ITEMS[id].cloth` is the colour a garment was made in and `colors` its other colourways. `client/actor/cloth.gdshader` exchanges them at draw time on the same mesh and texture and leaves other hues (cream sleeves, buttons, stitching) alone within `keep`. The choice is saved per garment id in `profile.dyes`; the key `hair` tints the Studio characters' hair inside the area painted by `tools/hair_mask.py` (`client/assets/avatars/*-hair.png`). The man's sideburns, beard and the inside of his forelock keep their natural colour.
+
+`tools/model_accessories.py` models the round glasses, watch and necklace in Blender. The crossbody strap is made in `accessories.gd` from the outline of whatever the character wears. Under a cap or beanie the part of the head above the brim is left out, so no hair comes through; it is put back when the hat comes off.
+
+`client/ui/wardrobe.gd` is the wardrobe screen and `client/ui/thumbs.gd` renders its pictures from the real items, one per frame, kept for the session.
