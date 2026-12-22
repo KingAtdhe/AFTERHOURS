@@ -98,7 +98,7 @@ func _ready():
 	_travel("downtown")
 	command("menu")
 	# The creator opens behind the loading picture, so it is there when that fades.
-	if profile.fresh and OS.get_environment("AFTERHOURS_TEST")!="1" and not OS.has_feature("probe"):
+	if profile.fresh and OS.get_environment("AFTERHOURS_TEST")!="1":
 		_create(true)
 	cover.ride(self,"")
 	if OS.has_feature("probe"): add_child(load("res://probe/probe.gd").new()) # only in the test build

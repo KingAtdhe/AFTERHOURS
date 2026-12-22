@@ -76,7 +76,7 @@ jobs:
   play:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 110
+    timeout-minutes: 150
     env:
       ANDROID_USER_HOME: /home/runner/.android
       ANDROID_AVD_HOME: /home/runner/.android/avd

@@ -158,7 +158,7 @@ class Play:
 
 
 # ------------------------------------------------------------------ the course
-def launch(p, name):
+def launch(p, name, creator=False):
     d = p.d
     d.shell("am force-stop " + PACKAGE)
     p.full = None
@@ -166,7 +166,8 @@ def launch(p, name):
     start = time.time()
     said = d.shell("am start -W -n " + ACTIVITY)
     d.connect(240)
-    d.until(lambda s: s["screen"] == "menu" and not s["covered"], "the menu", 120)
+    first = d.until(lambda s: (s["screen"] == "menu" or s["creator"]) and not s["covered"], "the menu", 120)
+    p.need(first["creator"] == creator, "the creator should %s open" % ("" if creator else "not"))
     p.report["times"][name] = round(time.time() - start, 2)
     took = re.search(r"TotalTime: (\d+)", said)
     if took:
@@ -175,11 +176,56 @@ def launch(p, name):
 
 @step
 def first_start(p):
-    launch(p, "cold_start_empty_profile")
+    launch(p, "cold_start_empty_profile", True)
     time.sleep(3)
-    p.shot("menu")
+    p.shot("creator")
+    p.measure("creator", 6)
     s = p.d.state()
     p.report["screen"] = {k: s[k] for k in ("view", "window", "screen_px", "scale", "safe", "cutouts", "max_fps", "scale_3d")}
+
+
+@step
+def creator(p):
+    """The very first screen: a person of one's own, by touch, with a typed name."""
+    d = p.d
+    if not d.state()["creator"]:
+        p.world()
+        p.press("wardrobe", lambda s: s["screen"] == "wardrobe", wait=60)
+        p.press("Me", lambda s: s["creator"], wait=60)
+    p.press("Man")
+    p.press("Woman")
+    for tab in ("Face", "Skin", "Eyes", "Hair", "Make-up"):
+        p.press(tab)
+        time.sleep(3)
+        p.shot("creator_" + tab.lower())
+        small_targets(p, d.state(), "creator " + tab)
+    p.press("Red" if p.find("Red") else "Smoky")
+    p.press("Random")
+    p.press("Body")
+    p.press("Athletic")
+    s = d.state()
+    slider = max((b for b in s["buttons"] if "value" in b and b["shown"] > .9), key=lambda b: b["at"][1], default=None)
+    if slider:
+        d.drag([slider["at"], (slider["at"][0] + 60, slider["at"][1])])
+    p.shot("creator_body")
+    p.press("Name")
+    if d.rooted:
+        p.note("unplugged: " + ", ".join(d.unplug_keyboard()))
+    d.tap(d.state()["fields"][0]["at"])
+    s = d.until(lambda s: s["keyboard"] > 0, "the keyboard", 20)
+    time.sleep(2)
+    d.text("Nova")
+    s = d.until(lambda s: "Nova" in s["fields"][0]["text"], "the typed name", 15)
+    p.shot("creator_name")
+    f = s["fields"][0]
+    p.need(f["at"][1] + f["rect"][3] * s["scale"] / 2 <= s["window"][1] - s["keyboard"] + 2, "the keyboard covers the name")
+    d.key("BACK")
+    s = d.until(lambda s: s["keyboard"] == 0, "the keyboard to close", 15)
+    p.need(s["creator"], "closing the keyboard also closed the creator")
+    p.press("Done", lambda s: s["screen"] == "menu" and not s["creator"], wait=60)
+    p.need(d.state()["model"] == "me", "the new person is not in use")
+    time.sleep(2)
+    p.shot("menu")
     p.measure("menu")
 
 
@@ -281,6 +327,30 @@ def walk_to_cafe(p):
     time.sleep(1)
     p.shot("cafe")
     p.need(p.find("Start a shift"), "no shift offer in the cafe")
+
+
+@step
+def long_run(p):
+    """Twelve minutes of travelling, dressing and walking: memory must level off."""
+    end, rounds = time.time() + p.minutes * 60, []
+    while time.time() < end or len(rounds) < 3:
+        for title, district in (("Atelier", "home"), ("Coastline", "coast"), ("Halcyon", "roof"), ("Downtown", "downtown")):
+            p.travel(title, district)
+        p.press("wardrobe", lambda s: s["screen"] == "wardrobe", wait=60)
+        p.press("Bottoms")
+        time.sleep(3)
+        p.world()
+        p.press("shop", lambda s: s["screen"] == "shop", wait=60)
+        time.sleep(3)
+        p.world()
+        memory, _ = p.d.memory()
+        perf = p.d.ask("perf")
+        rounds.append([round(time.time() - end + p.minutes * 60), memory.get("pss_mb"), perf["static_mb"], perf["video_mb"], perf["nodes"], perf["objects"], perf["orphans"]])
+        print("   ", rounds[-1], flush=True)
+        p.report["long_run"] = rounds
+    first, last = rounds[1], rounds[-1]
+    p.need(last[1] - first[1] < 40, "memory grew from %s to %s MB" % (first[1], last[1]))
+    p.need(last[4] - first[4] < 60 and last[6] <= first[6] + 5, "nodes grew: %s to %s" % (first, last))
 
 
 def comeback(p):
@@ -418,7 +488,7 @@ def wardrobe(p):
     p.shot("wardrobe")
     s = p.d.state()
     w, h = s["window"]
-    for tab in ("Tops", "Shoes"):
+    for tab in ("Tops", "Bottoms", "Shoes", "Headwear", "Bags", "Outfits"):
         if p.find(tab):
             p.press(tab)
             time.sleep(2)
@@ -471,6 +541,18 @@ def talk(p):
     p.press("Talk to", lambda s: s["screen"] == "talk")
     time.sleep(1.5)
     p.shot("talk")
+    p.need(p.find("Together"), "nothing to do together")
+    p.press("Together")
+    time.sleep(1)
+    p.shot("together")
+    p.press("Fist bump", lambda s: s["duet"] == "fist_bump", "the fist bump to begin", 40)
+    p.sharp()
+    time.sleep(1)
+    p.shot("fist_bump")
+    p.d.until(lambda s: not s["duet"], "the fist bump to end", 60)
+    if p.d.state()["screen"] != "game":
+        p.world()
+    p.press("Talk to", lambda s: s["screen"] == "talk")
     if p.find("Ask:"):
         p.press("Ask:")
         p.shot("talk_topic")
@@ -501,6 +583,18 @@ def measure_downtown(p):
     p.world()
     time.sleep(3)
     p.measure("downtown", 10)
+
+
+@step
+def people_in_view(p):
+    """As many own people as a place shows, looked at from the middle of the crowd."""
+    p.world()
+    p.steer(0, -12.4, 1.2)
+    time.sleep(6)
+    p.measure("people", 8)
+    s = p.d.state()
+    p.report["people_shown"] = sum(q["shown"] for q in s["people"])
+    p.shot("people")
 
 
 @step
@@ -718,7 +812,7 @@ def old_save(p):
     launch(p, "cold_start_old_save")
     p.press("play", lambda s: s["screen"] == "game")
     s = d.state()
-    p.need(s["model"] == "female", "old save: character is '%s'" % s["model"])
+    p.need(s["model"] == "female" and not s["creator"], "old save: character is '%s'" % s["model"])
     p.shot("old_save")
     d.key("HOME")
     time.sleep(2)
@@ -787,6 +881,7 @@ def main():
     ask.add_argument("--out", default="android_run")
     ask.add_argument("--only", default="")
     ask.add_argument("--serial")
+    ask.add_argument("--minutes", type=float, default=12, help="length of the long run")
     ask.add_argument("--server", action="store_true", help="a room server listens on port 8080 of this computer")
     args = ask.parse_args()
     out = Path(args.out)
@@ -794,6 +889,7 @@ def main():
     d = Device(args.serial)
     p = Play(d, out)
     p.server = args.server
+    p.minutes = args.minutes
     for line in ("settings put global hide_error_dialogs 1", "settings put secure stylus_handwriting_enabled 0", "settings put secure show_ime_with_hard_keyboard 1", "settings put system screen_off_timeout 1800000",
                  "settings put secure immersive_mode_confirmations confirmed", "settings put system accelerometer_rotation 0", "settings put system user_rotation 1", "input keyevent WAKEUP", "wm dismiss-keyguard"):
         d.shell(line)
