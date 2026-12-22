@@ -18,6 +18,13 @@ var clothes := Garments.EMPTY.duplicate()
 ## Colour chosen per garment id, and "hair". Up to six complete outfits.
 var dyes := {}
 var looks := []
+## A person of one's own (actor/person.gd): the one worn now, {} for the Studio
+## characters, and the one last made, {"model","person"}, to go back to.
+const Person := preload("res://actor/person.gd")
+var person := {}
+var me := {}
+var name := ""
+var fresh := true # nothing was ever saved on this device
 ## Solo Credits, level and owned items.
 var life := preload("res://game/life.gd").new()
 var best_score:=0
@@ -71,6 +78,12 @@ func restore() -> void:
 		worn=Accessories.sanitize(data.get("worn"))
 		clothes=Garments.sanitize(data.get("clothes"))
 		dyes=Garments.sanitize_dyes(data.get("dyes"))
+		fresh=false
+		name=Person.clean_name(data.get("name"))
+		person=Person.sanitize(data.get("person"),model_id)
+		var made:Variant=data.get("me")
+		if made is Dictionary and made.get("model") is String and not Person.sanitize(made.get("person"),made.model).is_empty():
+			me={"model":made.model,"person":Person.sanitize(made.person,made.model)}
 		if data.get("looks") is Array:
 			looks=data.looks.map(clean_look).filter(func(entry): return not entry.is_empty()).slice(0,6)
 		life.unpack(data.get("life"))
@@ -90,7 +103,7 @@ func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"homes":homes,"audio":audio,"emotes":emotes,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn,"clothes":clothes,"dyes":dyes,"looks":looks,"life":life.pack()}))
+	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"homes":homes,"audio":audio,"emotes":emotes,"stamps":stamps,"low":low,"model_id":model_id,"worn":worn,"clothes":clothes,"dyes":dyes,"looks":looks,"person":person,"me":me,"name":name,"life":life.pack()}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()

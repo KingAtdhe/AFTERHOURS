@@ -47,9 +47,9 @@ const ITEMS := {
 	"cargo_trousers": {"slot":"bottom", "title":"Cargo trousers", "price":150, "level":2, "for":BOTH, "cloth":"5d6240",
 		"colors":{"Black":"2c2d2e","Khaki":"9b8a68","Steel":"5b656e"}},
 	# What the Studio characters came with, for people of one's own (person.gd).
-	"white_tee": {"slot":"top", "title":"White T-shirt", "price":0, "person":true, "for":["female"], "tuck":{"female":.552}, "cloth":"e6e3e0",
+	"white_tee": {"slot":"top", "title":"White T-shirt", "price":0, "person":true, "for":["female"], "tuck":{"female":.548}, "cloth":"e6e3e0",
 		"colors":{"Black":"2a2a2d","Rose":"d79aa0","Sky":"9fbcd8","Olive":"6d7250"}},
-	"teal_tee": {"slot":"top", "title":"Teal T-shirt", "price":0, "person":true, "for":["male"], "tuck":{"male":.50}, "cloth":"4b6b78",
+	"teal_tee": {"slot":"top", "title":"Teal T-shirt", "price":0, "person":true, "for":["male"], "tuck":{"male":.478}, "cloth":"4b6b78",
 		"colors":{"White":"e6e3e0","Black":"2a2a2d","Rust":"9c4f31","Olive":"5f6446"}},
 	"black_jeans": {"slot":"bottom", "title":"Washed black jeans", "price":0, "person":true, "for":["female"], "cloth":"3a3b3e",
 		"colors":{"Indigo":"2c3d62","Light wash":"86a3bf","Ecru":"cfc5b0"}},
@@ -61,7 +61,7 @@ const ITEMS := {
 		"colors":{"Black":"2b2b2e","Forest":"33523f","Navy":"2a3a5e"}},
 	# The first clothes for bare arms and legs. bare: the legs show, so boots keep their shaft.
 	# lined: a dark lining instead of the light base layer. whole: worn without anything in the bottom slot.
-	"ribbed_top": {"slot":"top", "title":"Ribbed sleeveless top", "price":70, "person":true, "for":BOTH, "tuck":{"female":.585,"male":.520}, "cloth":"cfbfae",
+	"ribbed_top": {"slot":"top", "title":"Ribbed sleeveless top", "price":70, "person":true, "for":BOTH, "tuck":{"female":.543,"male":.480}, "cloth":"cfbfae",
 		"colors":{"White":"e9e6e1","Black":"29292c","Terracotta":"b0593d","Sage":"94a487"}},
 	"denim_shorts": {"slot":"bottom", "title":"Denim shorts", "price":80, "bare":true, "person":true, "for":BOTH, "cloth":"5f82a8", "keep":Vector2(.5,.9),
 		"colors":{"Indigo":"2a3a5c","Washed black":"3a3b40","Ecru":"d3cab6"}},

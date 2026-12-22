@@ -100,6 +100,32 @@ func _apply_worn() -> void:
 		if held.has_meta("rest"):
 			_bag = held
 
+## Blinking, and a smile that comes with what the person is doing.
+const SMILES := {"wave":.9, "dance":.7, "dance_two_step":.8, "dance_hands_up":1.0, "laugh":1.0, "cheer":1.0, "heart_hands":.9, "blow_kiss":.5, "thumbs_up":.8, "selfie":1.0, "bow":.4, "clap":.8, "think":0.0, "facepalm":0.0, "shrug":.1}
+var _face_mesh: MeshInstance3D
+var _smile := .15
+var _lids := randf_range(1.0,4.0)
+
+func _live(delta: float, action: String) -> void:
+	if not is_instance_valid(_face_mesh):
+		_face_mesh = null
+		for item: MeshInstance3D in _imported.find_children("Head","MeshInstance3D",true,false):
+			_face_mesh = item
+	if not _face_mesh or _face_mesh.mesh.get_blend_shape_count() < 2:
+		return
+	_lids -= delta
+	var closed := smoothstep(0.0,.07,-_lids)*(1.0-smoothstep(.09,.20,-_lids))
+	if _lids < -.2:
+		_lids = randf_range(.25,.4) if randf() < .14 else randf_range(2.2,5.2)
+	if action == "laugh":
+		closed = maxf(closed,.45)
+	_smile = move_toward(_smile,SMILES.get(action,.15),delta*2.5)
+	# Unchanged faces cost nothing.
+	if absf(_face_mesh.get_blend_shape_value(0)-closed) > .004:
+		_face_mesh.set_blend_shape_value(0,closed)
+	if absf(_face_mesh.get_blend_shape_value(1)-_smile) > .004:
+		_face_mesh.set_blend_shape_value(1,_smile)
+
 func set_street(enabled: bool) -> void:
 	if enabled and not street:
 		street = preload("res://actor/street.glb").instantiate()
@@ -177,6 +203,8 @@ func animate(speed: float, action: String, delta: float) -> void:
 			cloth.set_blend_shape_value(0,smoothstep(0.0,1.0,_lap))
 		if _bag:
 			Accessories.lift_bag(_bag,smoothstep(0.0,1.0,_lap))
+	if _imported_person:
+		_live(delta,action if speed <= 0.15 else "")
 	if not street or not street.visible:
 		return
 	_rig.hide()

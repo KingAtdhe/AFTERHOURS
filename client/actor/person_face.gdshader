@@ -62,14 +62,17 @@ void fragment() {
 	float hair = noise(UV * vec2(900.0, 420.0));
 	c = mix(c, brow * (.75 + .5 * hair), clamp(raw.a * brow_weight, 0.0, 1.0));
 	if (beard.a > 0.0) {
-		float round_mouth = 1.0 - smoothstep(.060, .082, length((UV - mouth) * vec2(1.0, .82)));
-		float grow = part.a * mix(round_mouth, 1.0, beard_reach);
+		// Chin tuft and moustache, joined by a thin line: ellipses round the mouth.
+		vec2 at = UV - mouth;
+		float chin = 1.0 - smoothstep(.75, 1.15, length((at - vec2(0.0, .062)) / vec2(.040, .044)));
+		float lip_hair = 1.0 - smoothstep(.75, 1.10, length((at - vec2(0.0, -.036)) / vec2(.070, .021)));
+		float grow = part.a * mix(max(chin, lip_hair), 1.0, beard_reach);
 		float strand = noise(UV * vec2(620.0, 260.0)) * .55 + noise(UV * vec2(240.0, 120.0)) * .45;
 		float cover = clamp(grow * beard.a * 1.25 - (1.0 - grow) * .3 + (strand - .5) * .55 * (1.0 - abs(2.0 * grow * beard.a - 1.0) * .6), 0.0, 1.0) * smoothstep(.02, .2, grow);
 		c = mix(c, beard.rgb * (.74 + .5 * strand), cover);
 	}
 	float grown = stubble.a * smoothstep(.44, .60, line.g + (hair - .5) * .10);
-	c = mix(c, stubble.rgb * (.8 + .4 * hair), grown);
+	c = mix(c, stubble.rgb * (.88 + .24 * hair), grown);
 	c = clamp(c, 0.0, 1.0);
 	ALBEDO = OUTPUT_IS_SRGB ? c : to_linear(c);
 	ROUGHNESS = mix(.57 + pore * .14, .40 - gloss * .16, smoothstep(.3, .8, part.r));

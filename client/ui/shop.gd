@@ -245,7 +245,7 @@ func open_tab(id: String) -> void:
 	_refresh()
 
 func _fits(entry: Dictionary) -> bool:
-	return not entry.has("for") or model in entry["for"]
+	return not entry.has("for") or model in entry["for"] and (not entry.has("person") or not profile.person.is_empty())
 
 func _add_card(id: String, entry: Dictionary) -> void:
 	var card := Button.new()
@@ -362,6 +362,8 @@ func _refresh() -> void:
 			_note.text = "You have %d." % count
 
 func _made_for(entry: Dictionary) -> String:
+	if entry.has("person") and profile.person.is_empty():
+		return "a person of your own (Wardrobe, Create me)"
 	return ", ".join(entry["for"].map(func(id): return PEOPLE.get(id, id)))
 
 func _worn(id: String) -> bool:
@@ -459,7 +461,11 @@ func _show_preview() -> void:
 		_actor.dress(profile.look)
 	_actor.show()
 	var who := model if _fits(entry) else String(entry["for"][0])
-	if _actor.get_model() != who:
+	var person: Dictionary = profile.person if who == profile.model_id else {}
+	if person.is_empty() and entry.has("person"):
+		person = LocalAvatar.Person.DEFAULT[who]
+	if _actor.get_model() != who or _actor.person != person:
+		_actor.person = person
 		_actor.set_model(who)
 	var clothes: Dictionary = profile.clothes.duplicate()
 	var worn: Dictionary = profile.worn.duplicate()

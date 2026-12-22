@@ -93,7 +93,7 @@ def age_lines(h, T, B, v):
     R = np.zeros(T.shape); R[on] = out * (p[:, 0] > .004); return R
 
 # start, peak and end of a brow: distance from the nose, height over the lid; thickness, and how wild it grows
-BROWS = {"female": ((.0085, .0062), (.0245, .0098), (.0310, .0066), .0019, .8), "base": ((.0080, .0048), (.0235, .0072), (.0290, .0050), .0024, 1.0), "male": ((.0070, .0040), (.0230, .0066), (.0288, .0044), .0027, 1.0)}
+BROWS = {"female": ((.0085, .0062), (.0245, .0098), (.0310, .0066), .0019, .8), "base": ((.0080, .0048), (.0235, .0072), (.0290, .0050), .0024, 1.0), "male": ((.0070, .0040), (.0230, .0066), (.0288, .0044), .0022, .9)}
 
 def painted_brow(p, eyes, style, size):
     """Single hairs laid along a clean arch, for faces whose own brows were hidden or torn."""

@@ -5,6 +5,7 @@ const Balance := preload("res://game/balance.gd")
 ## tried on; only owned items are written to the profile and kept on leaving.
 signal closed
 signal model_wanted(id: String)
+signal create_wanted
 signal turned(amount: float)
 signal saved
 signal notice(text: String)
@@ -17,7 +18,7 @@ const LIME := Color("d5ff61")
 const MUTED := Color("bcbec9")
 const CARD := Color("272c3d")
 const TABS := {"top":"Tops", "bottom":"Bottoms", "shoes":"Shoes", "eyes":"Eyewear", "head":"Headwear", "neck":"Necklaces", "wrist":"Watches", "back":"Bags", "hair":"Hair", "looks":"Outfits"}
-const MODELS := [["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]
+const MODELS := [["me","Me"],["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]
 const LOOKS := 6
 ## tab -> [height the camera looks at, visible height in metres]
 const FRAMING := {"eyes":[1.60,.62], "head":[1.62,.70], "neck":[1.46,.80], "hair":[1.58,.80], "wrist":[1.12,1.15], "top":[1.20,1.35], "back":[1.18,1.40], "bottom":[.62,1.50], "shoes":[.24,.95], "looks":[.92,2.05]}
@@ -28,6 +29,7 @@ var _profile: RefCounted
 var _avatar: Node3D
 var _camera: Camera3D
 var _model := ""
+var _me := false # a person of one's own, who can wear everything
 ## What the character shows right now, owned or not.
 var _clothes := {}
 var _worn := {}
@@ -54,6 +56,7 @@ func setup(profile: RefCounted, avatar: Node3D, camera: Camera3D) -> void:
 
 func _take_from_profile() -> void:
 	_model = _avatar.get_model()
+	_me = not _profile.person.is_empty() and _model in ["female","male"]
 	_clothes = _profile.clothes.duplicate()
 	_worn = _profile.worn.duplicate()
 	_dyes = _profile.dyes.duplicate()
@@ -63,7 +66,7 @@ func _take_from_profile() -> void:
 	_look = -1
 
 func tabs() -> Array:
-	return TABS.keys().filter(func(id): return id in Accessories.SLOTS or _model in ["female","male"])
+	return TABS.keys().filter(func(id): return id in Accessories.SLOTS or _model in ["female","male"] and not (_me and id == "hair"))
 
 func _ready() -> void:
 	layer = 9 # messages of the sheet stay on top
@@ -181,8 +184,13 @@ func _show_all() -> void:
 	_money()
 	_empty(_people)
 	for person in MODELS:
-		if _avatar.model_available(person[0]):
-			_button(_people,person[1],_choose_model.bind(person[0]),person[0] == _model)
+		if person[0] == "me":
+			var own := _button(_people,"Me" if _profile.me else "Create me",_choose_model.bind("me"),_me)
+			own.custom_minimum_size.x = 60
+			if _me:
+				_button(_people,"Edit",func(): create_wanted.emit())
+		elif _avatar.model_available(person[0]):
+			_button(_people,person[1],_choose_model.bind(person[0]),person[0] == _model and not _me)
 	_empty(_tabs)
 	for id: String in tabs():
 		var made := _button(_tabs,TABS[id],open_tab.bind(id),id == tab)
@@ -193,7 +201,9 @@ func _show_all() -> void:
 	_show_bar()
 
 func _choose_model(id: String) -> void:
-	if id != _model or id.is_empty(): # the editable avatar has its own editor to go back to
+	if id == "me" and _me:
+		return
+	if id != _model or _me or id.is_empty(): # the editable avatar has its own editor to go back to
 		revert()
 		model_wanted.emit(id)
 
@@ -222,7 +232,7 @@ static func entry(id: String) -> Dictionary:
 func _choices() -> Array:
 	if tab in Accessories.SLOTS:
 		return Accessories.SLOTS[tab]
-	return Garments.choices(tab,_model)
+	return Garments.choices(tab,_model,_me)
 
 func _show_grid() -> void:
 	_empty(_grid)
@@ -234,7 +244,7 @@ func _show_grid() -> void:
 		"looks":
 			for i in _profile.looks.size():
 				var look: Dictionary = _profile.looks[i]
-				_card("look:"+JSON.stringify(look),{"kind":"look","look":look},"Outfit %d"%(i+1),"",_look == i,_wear_look.bind(i))
+				_card("look:"+JSON.stringify(look)+(JSON.stringify(_profile.person) if _me else ""),{"kind":"look","look":look,"person":_profile.person if _me and look.model == _model else {}},"Outfit %d"%(i+1),"",_look == i,_wear_look.bind(i))
 			if _profile.looks.size() < LOOKS:
 				_card("",{},"Save this look","",false,_save_look)
 		_:
@@ -243,6 +253,8 @@ func _show_grid() -> void:
 				if id.is_empty():
 					if tab in Accessories.SLOTS:
 						_card("",{},"None","",worn,_pick.bind(id))
+					elif _me:
+						_card("bare:%s:%s"%[tab,JSON.stringify(_profile.person)],{"kind":"person","model":_model,"person":_profile.person,"frame":tab},"Barefoot" if tab == "shoes" else "Base layer","",worn,_pick.bind(id))
 					else:
 						_card("own:%s:%s"%[_model,tab],{"kind":tab,"model":_model},"Original","",worn,_pick.bind(id))
 					continue
@@ -313,7 +325,7 @@ func _show_bar() -> void:
 		_text("Hair colour","Free, change it whenever you like")
 		return
 	if _picked.is_empty():
-		_text("The outfit it came with" if tab in ["top","bottom"] else "Nothing worn here","Tap an item to try it on")
+		_text("Plain base layer" if _me and tab != "shoes" else "The outfit it came with" if tab in ["top","bottom"] else "Nothing worn here","Tap an item to try it on")
 		return
 	var item := entry(_picked)
 	var owned: bool = _profile.life.owns(_picked)

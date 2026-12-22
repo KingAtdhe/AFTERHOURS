@@ -34,15 +34,33 @@ def settle(v, f, label, turns=4):
 def main(work):
     work = Path(work); b = dict(np.load(work / "body.npz")); f = b["f"]; h = dict(np.load(work / "heads.npz"))
     # The reduction left the cloth's edge folded over in places. Those patches are spread out flat again.
-    v = b["female"]; m = trimesh.Trimesh(v, f, process=False); n, c = m.face_normals, m.triangles_center
-    mid = np.column_stack([np.full(len(c), -.012), c[:, 1], np.where(c[:, 1] < .50, np.sign(c[:, 2]) * np.interp(c[:, 1], (.1, .3, .42, .5), (.098, .078, .064, .05)), 0)]); out = c - mid; out[:, 1] = 0; out /= np.linalg.norm(out, axis=1, keepdims=True) + 1e-9
-    fold = (np.einsum("ij,ij->i", n, out) < -.15) & (c[:, 1] > .53) & (c[:, 1] < .79) & (np.abs(c[:, 2]) < .058) & (np.abs(n[:, 1]) < .9); near = np.zeros(len(v), bool); near[f[fold]] = True
-    for _ in range(3): near[f[near[f].any(1)]] = True
-    near &= (v[:, 1] < .80) & (v[:, 1] > .10); print("folded faces", int(fold.sum()), "points spread out", int(near.sum()))
-    import scipy.sparse as sp
-    from scipy.sparse.linalg import spsolve
-    L = laplacian(len(v), f).tocsr(); i = np.flatnonzero(near); o = np.flatnonzero(~near)
-    for who in ("female", "male"): x = b[who].copy(); A = L[i]; x[i] = spsolve(A[:, i].tocsc(), -(A[:, o] @ x[o])); b[who] = x
+    from mathutils import Vector
+    from mathutils.geometry import delaunay_2d_cdt
+    from people_head import loops_of
+    def renew(low, high, wide, sign):
+        """Cut a patch of the trunk out and lay new faces between its visible points."""
+        nonlocal f
+        v = b["female"]; m = trimesh.Trimesh(v, f, process=False); c = m.triangles_center; hit = (c[:, 0] * sign > -.004) & (c[:, 1] > low) & (c[:, 1] < high) & (np.abs(c[:, 2]) < wide - .22 * np.clip(c[:, 1] - .745, 0, 1)); hit &= ~np.isin(f, b["neck"]).any(1)
+        rest = f[~hit]; parts = trimesh.graph.connected_components(trimesh.Trimesh(v, rest, process=False).face_adjacency, nodes=np.arange(len(rest))); rest = rest[np.sort(max(parts, key=len))]; loop = max((l for l in loops_of(rest) if not np.isin(l, b["neck"]).any()), key=len); used = np.unique(rest)
+        for who in ("female", "male"):
+            y = b[who].copy()
+            for _ in range(8): y[loop] = (np.roll(y[loop], 1, 0) + 2 * y[loop] + np.roll(y[loop], -1, 0)) / 4
+            b[who] = y
+        v = b["female"]
+        cand = np.setdiff1d(np.unique(f[hit]), used); q = v[cand].copy(); q[:, 0] = sign * .5; loc, ray, _ = m.ray.intersects_location(q, np.tile([-sign * 1.0, 0, 0], (len(q), 1)), multiple_hits=False); x = np.full(len(q), 9.0); x[ray] = loc[:, 0]; cand = cand[np.abs(x - v[cand][:, 0]) < .0012]; keep = []
+        for i in cand:
+            if min((np.linalg.norm(v[i][1:] - v[j][1:]) for j in [*keep, *loop]), default=1) > .0062: keep.append(i)
+        ids = np.concatenate([loop, np.array(keep, int)]); pts = [Vector((v[i][2], v[i][1])) for i in ids]; n = len(loop); p, _, tri, orig, *_ = delaunay_2d_cdt(pts, [(i, (i + 1) % n) for i in range(n)], [], 1, 1e-9); assert all(orig), "the patch outline crosses itself"
+        new = np.array([[ids[orig[k][0]] for k in t] for t in tri]); g = np.cross(v[new[:, 1]] - v[new[:, 0]], v[new[:, 2]] - v[new[:, 0]]); new[g[:, 0] * sign < 0] = new[g[:, 0] * sign < 0][:, ::-1]; f = np.vstack([rest, new]); print("patch renewed:", int(hit.sum()), "faces out,", len(new), "in"); return np.unique(new)
+    fresh = renew(.60, .790, .070, 1); used, inv = np.unique(f, return_inverse=True); at = np.full(len(b["female"]), -1); at[used] = np.arange(len(used)); f = inv.reshape(-1, 3); b["neck"] = at[b["neck"]]; fresh = at[fresh]
+    for who in ("female", "male"): b[who] = b[who][used]
+    b["f"] = f; e = np.unique(np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0); print("handles left:", (1 - (len(used) - len(e) + len(f))) / 2)
+    L = laplacian(len(used), f); w = np.zeros(len(used)); w[fresh] = 1
+    for who in ("female", "male"):
+        x = b[who]
+        for _ in range(8):
+            for by in (.55, -.45): x = x - (by * w)[:, None] * (L @ x)
+        n = trimesh.Trimesh(x, f, process=False).face_normals[np.isin(f, fresh).all(1)]; print(who, "faces turned away:", int((n[:, 0] < 0).sum())); b[who] = x
     # Strap and hem edges of the generated base layer are smoothed away; the layer itself is painted.
     for who, crotch, neck, cut in (("female", .50, .824, .43), ("male", .425, .781, .345)):
         x = b[who]; L = laplacian(len(x), f); z = np.abs(x[:, 2]); up = np.clip((x[:, 1] - cut) / .03, 0, 1) * np.clip((neck - .004 - x[:, 1]) / .012, 0, 1) * np.clip((.135 - z) / .03, 0, 1); up[b["neck"]] = 0

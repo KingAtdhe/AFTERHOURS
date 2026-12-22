@@ -177,12 +177,12 @@ def lap(m, p, who, top):
 def make(work, name, who):
     p = person(work, who); h = h_(who); her = who == "female"
     if name == "ribbed_top":
-        x = lambda v: np.minimum(base_layer(v) + .002, (v[:, 1] - .565)); V, F, W, H, edge = surface(p, x, lambda v: .0030 + .0095 * ease((.665 - v[:, 1]) / .045), 10); lo, hi = .565, .84; u = wrap_uv(H, F); uv = np.stack([u, ((hi - H[:, 1]) / (hi - lo))[F]], -1); lines = ribbed(); m = corners(V, vertex_normals(V, F), F, uv, W); return finish(who, name, m, *lines, p["body"])
+        x = lambda v: np.minimum(base_layer(v) + .002, (v[:, 1] - .553)); V, F, W, H, edge = surface(p, x, lambda v: .0030 + .0095 * ease((.665 - v[:, 1]) / .045), 10); lo, hi = .553, .84; u = wrap_uv(H, F); uv = np.stack([u, ((hi - H[:, 1]) / (hi - lo))[F]], -1); lines = ribbed(); m = corners(V, vertex_normals(V, F), F, uv, W); return finish(who, name, m, *lines, p["body"])
     if name in ("white_tee", "teal_tee"):
         hem = .562 if name == "white_tee" else .545
         def x(v):
             z = np.abs(v[:, 2]); front = ease((v[:, 0] + .030) / .02); neck = (.790 * front + .808 * (1 - front)) + .040 * np.clip(z / .046, 0, 1.5) ** 4 - v[:, 1]; return np.minimum(np.minimum(np.where(z < .060, neck / 1.2, .05), .172 - z), v[:, 1] - hem)
-        V, F, W, H, edge = surface(p, x, lambda v: .0032 + .0098 * ease((.665 - v[:, 1]) / .045) + .0045 * ease((np.abs(v[:, 2]) - .10) / .06), 14); arm = ease((np.abs(H[:, 2]) - .10) / .02); u = wrap_uv(H, F); uv = np.stack([u, ((.84 - H[:, 1]) / .30 + np.abs(H[:, 2]) * 1.5)[F]], -1); m = corners(V, vertex_normals(V, F), F, uv, W); return finish(who, name, m, *jersey(colour=(231, 229, 227) if name == "white_tee" else (75, 107, 120)), p["body"])
+        V, F, W, H, edge = surface(p, x, lambda v: .0032 + .0098 * ease((.665 - v[:, 1]) / .045) + .0028 * ease((np.abs(v[:, 2]) - .10) / .06), 14); arm = ease((np.abs(H[:, 2]) - .10) / .02); u = wrap_uv(H, F); uv = np.stack([u, ((.84 - H[:, 1]) / .30 + np.abs(H[:, 2]) * 1.5)[F]], -1); m = corners(V, vertex_normals(V, F), F, uv, W); return finish(who, name, m, *jersey(colour=(231, 229, 227) if name == "white_tee" else (75, 107, 120)), p["body"])
     if name in ("denim_shorts", "chino_shorts"):
         low = .432 if her and name == "denim_shorts" else .395; hi = .618; leg = lambda v: ease((.50 - v[:, 1]) / (.50 - low)); x = lambda v: np.where(np.abs(v[:, 2]) < .17, np.minimum(v[:, 1] - low, hi - v[:, 1]), -1); V, F, W, H, edge = surface(p, x, lambda v: .0042 + (.009 if name == "denim_shorts" else .0075) * leg(v) + .002 * ease((v[:, 1] - .57) / .03), 16, .0026); u = wrap_uv(H, F); uv = np.stack([u, ((hi - H[:, 1]) / (hi - low))[F]], -1); pic = denim() if name == "denim_shorts" else cotton(1024)
         m = corners(V, vertex_normals(V, F), F, uv, W); return finish(who, name, m, *pic, p["body"], (h(.56), h(low - .02), .006))

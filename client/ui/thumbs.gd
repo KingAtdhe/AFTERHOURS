@@ -13,6 +13,7 @@ var _busy := false
 var _view := SubViewport.new()
 var _camera := Camera3D.new()
 var _stand := Node3D.new()
+var _suns: Array[DirectionalLight3D] = []
 
 func _ready() -> void:
 	_view.size = Vector2i(SIZE,SIZE)
@@ -34,6 +35,7 @@ func _ready() -> void:
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = light[0]
 		sun.light_energy = light[1]
+		_suns.append(sun)
 		_view.add_child(sun)
 	_view.add_child(_stand)
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -77,6 +79,8 @@ func _show(job: Dictionary) -> void:
 	for old in _stand.get_children():
 		_stand.remove_child(old)
 		old.free()
+	for i in _suns.size(): # skin needs softer light than cloth
+		_suns[i].light_energy = [1.05,.45][i]*(.62 if job.kind == "person" else 1.0)
 	match String(job.kind):
 		"garment":
 			var scene := (load("res://assets/garments/%s_%s.glb"%[job.model,job.id]) as PackedScene).instantiate()
@@ -106,11 +110,27 @@ func _show(job: Dictionary) -> void:
 				_aim(tall*.06,tall*.34)
 			else:
 				_aim(tall*(.70 if job.kind == "top" else .28),tall*(.46 if job.kind == "top" else .62))
+		"person":
+			# Somebody made in the creator, or the plain body under the clothes.
+			var actor: Node3D = load("res://actor/local_avatar.gd").new()
+			_stand.add_child(actor)
+			_stand.rotation = Vector3(0,PI-(.35 if job.frame in ["face","hair"] else .25),0)
+			actor.person = job.person
+			actor.clothes = job.get("clothes",{})
+			actor.set_model(job.model)
+			for i in 4:
+				actor.animate(0,"",.1)
+			if actor._imported:
+				actor._imported._player.advance(1.0)
+			var tall: float = actor._imported.scale.y if actor._imported else 1.0
+			var view: Array = {"face":[1.60,.37],"hair":[1.555,.58],"body":[.92,1.96],"top":[1.22,.95],"bottom":[.55,1.15],"shoes":[.12,.60]}[job.frame]
+			_aim(view[0]*tall,view[1])
 		"look":
 			var actor: Node3D = load("res://actor/local_avatar.gd").new()
 			_stand.add_child(actor)
 			_stand.rotation = Vector3(0,PI-.25,0)
 			actor.dress({})
+			actor.person = job.get("person",{})
 			actor.set_model(job.look.model)
 			actor.wear(job.look.worn)
 			actor.dress_studio(job.look.clothes,job.look.dyes)

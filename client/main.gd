@@ -68,6 +68,7 @@ func _ready():
 	add_child(locals)
 	avatar.wear(profile.worn)
 	avatar.dress_studio(profile.clothes,profile.dyes)
+	avatar.person=profile.person
 	_sync_avatar_model()
 	hud.command.connect(command)
 	net.notice.connect(sheet.flash)
@@ -79,6 +80,8 @@ func _ready():
 	add_child(play)
 	_travel("downtown")
 	command("menu")
+	if profile.fresh and OS.get_environment("AFTERHOURS_TEST")!="1":
+		_create(true)
 
 func _quality():
 	Engine.max_fps=30 if profile.low else 60
@@ -152,6 +155,7 @@ func _play():
 	if social:
 		social.close()
 	_close_closet()
+	_close_creator()
 	if screen in ["wardrobe","edit"]:
 		_save()
 	screen="game"
@@ -391,7 +395,56 @@ func _sync_avatar_model():
 	if screen=="wardrobe":
 		_wardrobe()
 
-func _select_model(id:String):
+## The person of one's own, see ui/creator.gd. On the very first start it comes
+## before the menu; later the wardrobe opens it.
+var creator
+func _create(first:=false):
+	if not first:
+		_close_closet()
+		sheet.clear()
+	screen="wardrobe"
+	player.active=false
+	hud.show_screen("hidden")
+	turn=0
+	creator=load("res://ui/creator.gd").new()
+	creator.setup(profile,avatar,stage,first)
+	creator.closed.connect(func():
+		_close_creator()
+		if first:
+			_save()
+			command("menu")
+		else: _wardrobe())
+	creator.done.connect(func(model,person,title):
+		profile.me={"model":model,"person":person}
+		profile.name=title
+		for slot in creator.FIRST[model]:
+			if not Garments.wearable(profile.clothes[slot],model,true) if profile.clothes[slot] else true:
+				if slot!="bottom" or not Garments.ITEMS.get(profile.clothes.top,{}).has("whole"):
+					profile.clothes[slot]=creator.FIRST[model][slot]
+		creator.queue_free()
+		creator=null
+		_select_model("me",first)
+		if first: command("menu"))
+	creator.turned.connect(func(amount):turn+=amount)
+	add_child(creator)
+
+func _close_creator():
+	if creator:
+		creator.queue_free()
+		creator=null
+		avatar.person=profile.person
+		avatar.clothes=profile.clothes.duplicate()
+		avatar.set_model(profile.model_id)
+
+func _select_model(id:String,quiet:=false):
+	var wanted:={}
+	if id=="me":
+		if profile.me.is_empty():
+			_create()
+			return
+		id=profile.me.model
+		wanted=profile.me.person.duplicate(true)
+	avatar.person=wanted
 	if id!="" and not avatar.model_available(id):
 		sheet.flash("This character is unavailable")
 		return
@@ -399,10 +452,13 @@ func _select_model(id:String):
 		sheet.flash("Character could not be loaded")
 		return
 	profile.model_id=id
+	profile.person=wanted
 	portrait=false
 	turn=0
+	if not quiet:
+		avatar.dress_studio(profile.clothes,profile.dyes)
 	_save()
-	_wardrobe()
+	if not quiet: _wardrobe()
 
 ## The picture wardrobe. For the editable avatar it holds the accessories only.
 func _open_closet():
@@ -414,6 +470,7 @@ func _open_closet():
 	closet.setup(profile,avatar,stage)
 	closet.closed.connect(_play)
 	closet.model_wanted.connect(_select_model)
+	closet.create_wanted.connect(_create)
 	closet.turned.connect(func(amount):turn+=amount)
 	closet.saved.connect(_save)
 	closet.notice.connect(sheet.flash)
@@ -432,8 +489,8 @@ func _wardrobe():
 	_close_closet()
 	sheet.open("Personal style")
 	var model_row=sheet.row()
-	for choice in [["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]:
-		if avatar.model_available(choice[0]):
+	for choice in [["me","Me" if profile.me else "Create me"],["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]:
+		if choice[0]=="me" or avatar.model_available(choice[0]):
 			sheet.button(model_row,choice[1],_select_model.bind(choice[0]),choice[0]=="")
 	sheet.button(sheet.column,"Glasses, hats, bags and more",_open_closet)
 	var tabs=sheet.row()

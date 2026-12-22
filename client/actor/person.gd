@@ -16,8 +16,8 @@ const FACES := {
 		"m4":{"title":"Jun","map":"asi","brows":1.3}, "m5":{"title":"Rashid","map":"base","age":1.0,"brows":1.2}}}
 ## tone, lips, cheeks, palms (display colours).
 const SKIN := [
-	["f3d2bb","cc9184","e8a994","f4d3bf"], ["ecc3a8","c5857a","dd9683","efc6af"], ["dfae8c","bd7568","cf8a72","e6b697"], ["cf9a74","ac6759","bd785d","dba785"], ["bc825b","9a594c","a96649","cf9874"],
-	["a56c48","87493f","945539","c28b69"], ["8c5739","733d36","7c442d","b27c5e"], ["74442c","613330","673723","a06c52"], ["5a3423","4d2a2a","50291c","8d5d47"], ["432719","3b2123","3b1f17","7c503d"]]
+	["f3d2bb","cf8c78","e8a48b","f4d3bf"], ["ecc3a8","c57f6c","dd9279","efc6af"], ["dfae8c","b8705c","cf8a72","e6b697"], ["cf9a74","a66350","bd785d","dba785"], ["bc825b","945543","a96649","cf9874"],
+	["a56c48","824738","945539","c28b69"], ["8c5739","703b30","7c442d","b27c5e"], ["74442c","5f3229","673723","a06c52"], ["5a3423","4b2a24","50291c","8d5d47"], ["432719","39211c","3b1f17","7c503d"]]
 const SKIN_NAMES := ["Porcelain","Rose","Sand","Honey","Olive","Amber","Chestnut","Umber","Espresso","Ebony"]
 const EYES := {"brown":["4a2c18","7a4c26"], "dark":["241611","3d2519"], "hazel":["5c4a22","97682c"], "amber":["7a4a14","c08330"], "green":["3d5a36","8a8c46"], "blue":["3f5f78","93abb9"], "grey":["565f66","99a3a8"], "teal":["1f5a58","6fa79c"]}
 const EYE_NAMES := {"brown":"Brown","dark":"Dark","hazel":"Hazel","amber":"Amber","green":"Green","blue":"Blue","grey":"Grey","teal":"Teal"}
@@ -26,7 +26,7 @@ const TINTS := {"Jet":"17161a","Espresso":"2c1c15","Chestnut":"54311e","Copper":
 const MAKEUP := {"":{"title":"None"}, "soft":{"title":"Soft rose","lip":["b9565a",.55],"eye":["8a5a4e",.35],"flush":.32}, "nude":{"title":"Nude","lip":["a3685a",.6],"eye":["6e4c3c",.45],"flush":.24},
 	"red":{"title":"Classic red","lip":["a3121f",.88],"eye":["5a3a30",.35],"flush":.26,"gloss":.4}, "berry":{"title":"Berry","lip":["6d1636",.85],"eye":["5b2f4a",.55],"flush":.28}, "smoky":{"title":"Smoky","lip":["9a5a55",.5],"eye":["1f1c20",.72],"flush":.2},
 	"coral":{"title":"Coral","lip":["db5a45",.75],"eye":["d08a4e",.5],"flush":.36,"gloss":.7}, "neon":{"title":"Night neon","lip":["c2388a",.8],"eye":["2c7fb8",.7],"flush":.3,"gloss":1.0}}
-const BEARDS := {"":{"title":"Shaved"}, "stubble":{"title":"Stubble","density":.40}, "circle":{"title":"Circle beard","density":.95,"reach":0.0}, "short":{"title":"Short beard","density":.80}, "full":{"title":"Full beard","density":1.0,"shell":true}}
+const BEARDS := {"":{"title":"Shaved"}, "stubble":{"title":"Stubble","density":.40}, "circle":{"title":"Circle beard","density":.84,"reach":0.0}, "short":{"title":"Short beard","density":.80}, "full":{"title":"Full beard","density":.94}}
 const SHAPES := {"average":"Average", "slim":"Slim", "athletic":"Athletic", "curvy":"Curvy", "plus":"Plus size"}
 ## Figures: per bone how much deeper and wider, and how far it moves (depth, width).
 ## Worked into the bind poses of the skin that body, clothes and straps share, so
@@ -347,7 +347,7 @@ static func face_material(model: String, person: Dictionary) -> ShaderMaterial:
 	material.set_shader_parameter("flush",paint.get("flush",.16))
 	var beard: Dictionary = BEARDS[person.beard]
 	if beard.has("density"):
-		var own := hair*.8
+		var own := hair*.8+Vector3(.03,.02,.015)
 		material.set_shader_parameter("beard",Vector4(own.x,own.y,own.z,beard.density))
 		material.set_shader_parameter("beard_reach",beard.get("reach",1.0))
 	var below := hair*.75
