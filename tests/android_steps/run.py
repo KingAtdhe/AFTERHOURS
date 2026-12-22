@@ -329,30 +329,6 @@ def walk_to_cafe(p):
     p.need(p.find("Start a shift"), "no shift offer in the cafe")
 
 
-@step
-def long_run(p):
-    """Twelve minutes of travelling, dressing and walking: memory must level off."""
-    end, rounds = time.time() + p.minutes * 60, []
-    while time.time() < end or len(rounds) < 3:
-        for title, district in (("Atelier", "home"), ("Coastline", "coast"), ("Halcyon", "roof"), ("Downtown", "downtown")):
-            p.travel(title, district)
-        p.press("wardrobe", lambda s: s["screen"] == "wardrobe", wait=60)
-        p.press("Bottoms")
-        time.sleep(3)
-        p.world()
-        p.press("shop", lambda s: s["screen"] == "shop", wait=60)
-        time.sleep(3)
-        p.world()
-        memory, _ = p.d.memory()
-        perf = p.d.ask("perf")
-        rounds.append([round(time.time() - end + p.minutes * 60), memory.get("pss_mb"), perf["static_mb"], perf["video_mb"], perf["nodes"], perf["objects"], perf["orphans"]])
-        print("   ", rounds[-1], flush=True)
-        p.report["long_run"] = rounds
-    first, last = rounds[1], rounds[-1]
-    p.need(last[1] - first[1] < 40, "memory grew from %s to %s MB" % (first[1], last[1]))
-    p.need(last[4] - first[4] < 60 and last[6] <= first[6] + 5, "nodes grew: %s to %s" % (first, last))
-
-
 def comeback(p):
     """Not part of the course (--only comeback): away and back again and again."""
     d, stuck = p.d, []
@@ -523,8 +499,8 @@ def dance_game(p):
     p.press("Exit", lambda s: s["screen"] == "game")
 
 
-@step
-def talk(p):
+def meet(p):
+    """Walks to somebody until the button to talk appears."""
     p.world()
     for _ in range(5):
         s = p.d.state()
@@ -538,26 +514,45 @@ def talk(p):
         time.sleep(.5)
         if p.find("Talk to"):
             break
+
+
+@step
+def talk(p):
+    meet(p)
     p.press("Talk to", lambda s: s["screen"] == "talk")
     time.sleep(1.5)
     p.shot("talk")
+    if p.find("Ask:"):
+        p.press("Ask:")
+        p.shot("talk_topic")
+    p.press("I have to go" if p.find("I have to go") else "Just saying hi")
+    p.world()
+
+
+@step
+def duet(p):
+    """An emote with a resident. They offer it only to people they know, so this starts
+    from the player's own save with one talk's worth of friendship for everybody."""
+    d = p.d
+    people = [q["id"] for q in p.world()["people"]]
+    d.key("HOME")
+    time.sleep(3)
+    d.shell("am force-stop " + PACKAGE)
+    save = json.loads(d.shell("run-as %s cat %s" % (PACKAGE, SAVE)))
+    for one in people:
+        save["life"]["stats"]["friend_" + one] = 4
+    d.shell("run-as %s sh -c 'cat > %s' <<'X'\n%s\nX" % (PACKAGE, SAVE, json.dumps(save, ensure_ascii=False)))
+    launch(p, "cold_start_with_friends")
+    meet(p)
+    p.press("Talk to", lambda s: s["screen"] == "talk")
     p.need(p.find("Together"), "nothing to do together")
     p.press("Together")
     time.sleep(1)
     p.shot("together")
     p.press("Fist bump", lambda s: s["duet"] == "fist_bump", "the fist bump to begin", 40)
     p.sharp()
-    time.sleep(1)
     p.shot("fist_bump")
-    p.d.until(lambda s: not s["duet"], "the fist bump to end", 60)
-    if p.d.state()["screen"] != "game":
-        p.world()
-    p.press("Talk to", lambda s: s["screen"] == "talk")
-    if p.find("Ask:"):
-        p.press("Ask:")
-        p.shot("talk_topic")
-    p.press("I have to go" if p.find("I have to go") else "Just saying hi")
-    p.world()
+    d.until(lambda s: not s["duet"], "the fist bump to end", 60)
 
 
 @step
@@ -850,6 +845,30 @@ def notch(p):
     d.shell("settings put system user_rotation 1")
     time.sleep(3)
     launch(p, "cold_start_last")
+
+
+@step
+def long_run(p):
+    """Twelve minutes of travelling, dressing and walking: memory must level off."""
+    end, rounds = time.time() + p.minutes * 60, []
+    while time.time() < end or len(rounds) < 3:
+        for title, district in (("Atelier", "home"), ("Coastline", "coast"), ("Halcyon", "roof"), ("Downtown", "downtown")):
+            p.travel(title, district)
+        p.press("wardrobe", lambda s: s["screen"] == "wardrobe", wait=60)
+        p.press("Bottoms")
+        time.sleep(3)
+        p.world()
+        p.press("shop", lambda s: s["screen"] == "shop", wait=60)
+        time.sleep(3)
+        p.world()
+        memory, _ = p.d.memory()
+        perf = p.d.ask("perf")
+        rounds.append([round(time.time() - end + p.minutes * 60), memory.get("pss_mb"), perf["static_mb"], perf["video_mb"], perf["nodes"], perf["objects"], perf["orphans"]])
+        print("   ", rounds[-1], flush=True)
+        p.report["long_run"] = rounds
+    first, last = rounds[1], rounds[-1]
+    p.need(last[1] - first[1] < 40, "memory grew from %s to %s MB" % (first[1], last[1]))
+    p.need(last[4] - first[4] < 60 and last[6] <= first[6] + 5, "nodes grew: %s to %s" % (first, last))
 
 
 def small_copies(out):
