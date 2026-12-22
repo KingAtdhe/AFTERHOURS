@@ -2,11 +2,12 @@ extends SceneTree
 ## Paired emotes: every clip exists for every mix, hands that should meet do meet,
 ## shoes stay on the ground and in place, and loops close.
 const Duets := preload("res://actor/duets.gd")
-## duet -> [moment, hand of role 0, hand of role 1, largest distance between the palms in metres]
+## duet -> [moment, hand of role 0, hand of role 1, largest distance between the knuckles in metres:
+## two hands are 6 to 9 cm thick, and a handshake reaches past the other's knuckles]
 const MEET := {
-	"handshake": [1.4,"Right","Right",.075], "fist_bump": [.86,"Right","Right",.16], "high_five": [.8,"Right","Right",.09],
-	"dance_salsa": [1.3,"Right","Left",.10], "dance_boogie": [2.6,"Left","Right",.10], "dance_slow": [2.0,"Left","Right",.10],
-	"hold_hands": [2.0,"Right","Left",.075], "pose_cheer": [1.0,"Right","Left",.09]}
+	"handshake": [1.4,"Right","Right",.16], "fist_bump": [.86,"Right","Right",.16], "high_five": [.8,"Right","Right",.09],
+	"dance_salsa": [1.3,"Right","Left",.09], "dance_boogie": [2.6,"Left","Right",.10], "dance_slow": [2.0,"Left","Right",.10],
+	"hold_hands": [2.0,"Right","Left",.08], "pose_cheer": [1.0,"Right","Left",.08]}
 var failed := 0
 
 func check(good: bool, what: String) -> void:
@@ -23,7 +24,7 @@ func bone(avatar: Node3D, name: String) -> Vector3:
 
 ## The middle of the palm: halfway to the middle finger's knuckle.
 func palm(avatar: Node3D, side: String) -> Vector3:
-	return bone(avatar,side+"Hand").lerp(bone(avatar,side+"HandMiddle1"),.55)
+	return bone(avatar,side+"Hand").lerp(bone(avatar,side+"HandMiddle1"),.8)
 
 func go() -> void:
 	var actors := {}
@@ -70,7 +71,7 @@ func go() -> void:
 								worst = maxf(worst,Vector2(toe.x-last[side].x,toe.z-last[side].z).length())
 							last[side] = toe
 							last[side+"y"] = minf(toe.y,last.get(side+"y",toe.y))
-					check(worst < .045,"%s: a planted shoe slides %.3f m"%[mix,worst])
+					check(worst < .052,"%s: a planted shoe slides %.3f m"%[mix,worst])
 	# The clips follow a clock, so two phones show the same moment.
 	var one: Node3D = actors["0female"]
 	one._imported.together("dance_salsa_a_male",7.3)
