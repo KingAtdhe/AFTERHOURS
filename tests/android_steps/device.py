@@ -112,7 +112,9 @@ class Device:
         self.adb("root")
         self.adb("wait-for-device")
         time.sleep(1)
-        for part in self.shell("getevent -lp").split("add device")[1:]:
+        # An emulator has one touch device per possible display; number 1 is the phone's glass.
+        parts = self.shell("getevent -lp").split("add device")[1:]
+        for part in sorted(parts, key=lambda text: 'multi_touch_1"' not in text):
             wide = re.search(r"ABS_MT_POSITION_X.*?max (\d+)", part)
             high = re.search(r"ABS_MT_POSITION_Y.*?max (\d+)", part)
             if wide and high:

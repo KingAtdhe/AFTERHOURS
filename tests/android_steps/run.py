@@ -48,8 +48,10 @@ class Play:
     def press(self, words, until=None, what="", wait=30):
         """Taps the button with these words. A tap that does nothing is a failure, not a retry."""
         for _ in range(40):
-            button = self.find(words)
-            if button and not button.get("off"):
+            now = self.d.state()
+            button = None if now["covered"] else self.find(words, now)
+            # Buttons beside each other move when one appears; wait until it stands still.
+            if button and not button.get("off") and button["at"] == (self.find(words) or button)["at"]:
                 break
             time.sleep(.25)
         else:
@@ -77,7 +79,7 @@ class Play:
         self.world()
         self.press("map", lambda s: s["screen"] == "map")
         start = time.time()
-        now = self.press(title, lambda s: s["screen"] == "game" and s["district"] == district, wait=90)
+        now = self.press(title, lambda s: s["screen"] == "game" and s["district"] == district and not s["covered"], wait=90)
         self.report["times"]["travel_" + district] = round(time.time() - start, 2)
         return now
 
@@ -135,7 +137,7 @@ def launch(p, name):
     start = time.time()
     said = d.shell("am start -W -n " + ACTIVITY)
     d.connect(240)
-    d.until(lambda s: s["screen"] == "menu", "the menu", 120)
+    d.until(lambda s: s["screen"] == "menu" and not s["covered"], "the menu", 120)
     p.report["times"][name] = round(time.time() - start, 2)
     took = re.search(r"TotalTime: (\d+)", said)
     if took:
@@ -203,9 +205,19 @@ def two_fingers(p):
     events = d.raw(0, (x, y)) + d.raw(0, (x, y - s["stick_reach"] * .9))
     for q in look:
         events += d.raw(1, q)
+    try:
+        thumbs(p, d, s, events)
+    finally:
+        d.shell("; ".join(d.raw(1) + d.raw(0)))
+    p.need(d.state()["stick"] == [0, 0], "stick stayed pushed")
+    p.world()
+
+
+def thumbs(p, d, s, events):
     d.shell("; ".join(events))
     time.sleep(.5)
     held = d.state()
+    p.report["touches"] = d.ask("touches")
     p.need(abs(held["yaw"] - s["yaw"]) > .1, "second finger did not turn the camera")
     p.need(held["stick"][1] < -.5, "stick was lost while the second finger turned the camera")
     d.shell("; ".join(d.raw(1)))
@@ -214,10 +226,7 @@ def two_fingers(p):
     time.sleep(1)
     after = d.state()
     p.shot("two_fingers")
-    d.shell("; ".join(d.raw(0)))
     p.need(bool(p.find("dance", after)) and len(after["buttons"]) > len(held["buttons"]), "a button pressed while walking did nothing")
-    p.need(d.state()["stick"] == [0, 0], "stick stayed pushed")
-    p.world()
 
 
 @step
@@ -460,6 +469,7 @@ def online(p, server="10.0.2.2:8080"):
     p.shot("online")
     field = p.d.state()["fields"][0]
     d.tap(field["at"])
+    p.note("keyboard config: " + d.shell("am get-config | grep -oE 'qwerty|nokeys|keysexposed|keyshidden|keyssoft' | tr '\\n' ' '"))
     s = d.until(lambda s: s["keyboard"] > 0, "the keyboard", 20)
     time.sleep(1.5)
     p.shot("keyboard_name")
@@ -556,6 +566,8 @@ def back_button(p):
     front = d.shell("dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity'")
     p.shot("after_back")
     p.need(PACKAGE not in front, "back in the menu does not leave the game")
+    d.shell("am start -n " + ACTIVITY)
+    d.until(lambda s: s["screen"] == "menu", "the menu after coming back")
 
 
 @step
@@ -596,9 +608,10 @@ def notch(p):
     if not tall:
         p.note("no cutout overlay in this image")
         return
+    # Changing the overlay restarts any activity, so the game starts afresh with it.
     d.shell("cmd overlay enable-exclusive --category " + tall)
     time.sleep(4)
-    d.shell("am start -n " + ACTIVITY)
+    launch(p, "cold_start_notch")
     for turn in (1, 3):
         d.shell("settings put system user_rotation %d" % turn)
         time.sleep(4)
@@ -613,6 +626,7 @@ def notch(p):
     d.shell("cmd overlay disable " + tall)
     d.shell("settings put system user_rotation 1")
     time.sleep(3)
+    launch(p, "cold_start_last")
 
 
 def small_copies(out):
@@ -666,6 +680,7 @@ def main():
     log = open(out / "logcat.txt", "wb")
     listener = subprocess.Popen(d.base + ["logcat", "-v", "threadtime"], stdout=log)
     p.report["device"] = {k: d.shell("getprop " + v) for k, v in {"android": "ro.build.version.release", "api": "ro.build.version.sdk", "model": "ro.product.model", "abis": "ro.product.cpu.abilist"}.items()}
+    p.report["device"]["gl"] = d.shell("dumpsys SurfaceFlinger | grep -m1 GLES")
     p.report["device"]["size"] = d.shell("wm size")
     only = [n for n in args.only.split(",") if n]
     failed = 0
