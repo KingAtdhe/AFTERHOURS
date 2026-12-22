@@ -311,13 +311,31 @@ func advance(delta: float) -> void:
 				_detour(one)
 		else:
 			one.stuck = 0.0
-		if one.step(delta,blocked,seen if seen.is_finite() else one.global_position):
+		var before := one.global_position
+		var there: bool = one.step(delta,blocked,seen if seen.is_finite() else one.global_position)
+		if one.grounded() and _bumps(one,before):
+			# Two routes met faster than either saw the other: wait, then go around.
+			one.global_position = before
+			one.stuck += delta
+			if one.stuck > .7:
+				_detour(one)
+			continue
+		if there:
 			arrived.emit(one.person.id,one.spot)
 			_settle(one)
 		if not one.busy and one.greet <= 0.0 and one.state in ["stay","sitting"]:
 			one.left -= delta
 			if one.left <= 0.0:
 				_leave(one)
+
+
+func _bumps(one: Resident, before: Vector3) -> bool:
+	for other in people:
+		if other != one and other.grounded():
+			var gap := one.global_position.distance_to(other.global_position)
+			if gap < .42 and gap < before.distance_to(other.global_position)-.0001:
+				return true
+	return false
 
 
 func _process(delta: float) -> void:

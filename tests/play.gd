@@ -294,13 +294,14 @@ func session() -> void:
 	# Trying on is free, keeping is not.
 	if game.avatar.model_available("female"):
 		game._select_model("female")
-		game._next_garment("top")
-		var tried: String = game.profile.clothes.top
-		check(tried != "" and play.on_trial() == [tried], "clothes can be tried on")
+		var tried := "hoodie"
+		game.closet.open_tab("top")
+		game.closet._pick(tried)
+		check(game.avatar.clothes.top == tried and game.profile.clothes.top == "", "clothes can be tried on")
 		var stored = load("res://profile.gd").new()
 		stored.restore()
 		check(stored.clothes.top == "", "a trial is not saved")
-		check(play.price_tag(tried).contains(str(Life.item(tried).price)), "the trial shows its price")
+		check(game.closet._tag(tried) == str(int(Life.item(tried).price)), "the trial shows its price")
 		game._play()
 		check(game.profile.clothes.top == "" and game.avatar.clothes.top == "", "unpaid clothes stay in the shop")
 	game._play()

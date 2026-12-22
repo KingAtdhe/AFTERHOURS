@@ -12,6 +12,7 @@ func _run() -> void:
 	var profile: RefCounted = game.profile
 	game.command("wardrobe")
 	var closet: CanvasLayer = game.closet
+	profile.life.credits = 600
 	if not closet or closet._model != "female" or closet.tabs().size() != 9:
 		return _fail("The wardrobe did not open for the woman")
 	for tab: String in closet.tabs():

@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Balance := preload("res://game/balance.gd")
 ## The wardrobe for the authored characters: categories, pictures of the real
 ## items, colours, saved outfits and shopping with solo Credits. Anything can be
 ## tried on; only owned items are written to the profile and kept on leaving.
@@ -252,8 +253,8 @@ func _show_grid() -> void:
 func _tag(id: String) -> String:
 	if _profile.life.owns(id):
 		return ""
-	if _profile.life.level() < int(entry(id).get("level",1)):
-		return "Level %d"%int(entry(id).level)
+	if _profile.life.level() < Balance.lock(entry(id)):
+		return "Level %d"%Balance.lock(entry(id))
 	return "%d"%int(entry(id).price)
 
 func _card(key: String, request: Dictionary, title: String, tag: String, chosen: bool, handler: Callable) -> void:
@@ -316,8 +317,8 @@ func _show_bar() -> void:
 		return
 	var item := entry(_picked)
 	var owned: bool = _profile.life.owns(_picked)
-	var locked: bool = _profile.life.level() < int(item.get("level",1))
-	_text(item.title,"Yours" if owned else ("Trying on   ·   from level %d"%int(item.level) if locked else "Trying on"))
+	var locked: bool = _profile.life.level() < Balance.lock(item)
+	_text(item.title,"Yours" if owned else ("Trying on   ·   from level %d"%Balance.lock(item) if locked else "Trying on"))
 	var palette := Garments.palette(_picked)
 	if not palette.is_empty():
 		for color: String in [""]+palette.keys():
