@@ -22,8 +22,10 @@ func _run() -> void:
 		if on.size() != 1 or on[0].skeleton != body.skeleton or on[0].skin.get_bind_count() == 0:
 			return _fail(id+" is not on the character's skeleton")
 		var hidden: int = full-body.mesh.get_faces().size()/3
-		if hidden < 2000 or hidden > full*.8:
+		if hidden < 2000 or hidden > full*.85:
 			return _fail("%s hides %d of %d body triangles"%[id,hidden,full])
+		if _arms(body.mesh,.40) != _arms(whole,.40):
+			return _fail(id+" cuts into the hands")
 		var triangles: int = on[0].mesh.get_faces().size()/3
 		if triangles > 8000:
 			return _fail("%s has %d triangles"%[id,triangles])
@@ -33,6 +35,12 @@ func _run() -> void:
 	actor.dress_studio({"top":"biker_jacket","bottom":"wide_trousers"})
 	if _garments(actor).size() != 2:
 		return _fail("Full outfit is incomplete")
+	for top: String in Garments.choices("top","female"):
+		for bottom: String in Garments.choices("bottom","female"):
+			actor.dress_studio({"top":top,"bottom":bottom})
+			if _garments(actor).size() != int(top != "")+int(bottom != ""):
+				return _fail("%s with %s is incomplete"%[top,bottom])
+	actor.dress_studio({"top":"biker_jacket","bottom":"wide_trousers"})
 	actor.set_model("male")
 	if not _garments(actor).is_empty():
 		return _fail("The man was given the woman's clothes")
@@ -57,11 +65,11 @@ func _run() -> void:
 	print("Garments passed")
 	quit()
 
-func _arms(mesh: Mesh) -> int:
+func _arms(mesh: Mesh, from := .18) -> int:
 	var points := mesh.get_faces()
 	var count := 0
 	for i in range(0,points.size(),3):
-		if absf(((points[i]+points[i+1]+points[i+2])/3.0).z) > .18:
+		if absf(((points[i]+points[i+1]+points[i+2])/3.0).z) > from:
 			count += 1
 	return count
 

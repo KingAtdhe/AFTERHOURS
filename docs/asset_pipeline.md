@@ -63,3 +63,14 @@ Surface images in `art/surfaces` were generated in ElevenLabs. `python tools/bui
 Generated as empty garments with standard geometry and 2K textures, then baked Smart Low Poly at 1024. `python tools/fit_garment.py <name> <decoded.glb>` places the garment, pushes it off the body, copies skin weights and writes the mask of body triangles it covers. `client/actor/garments.gd` leaves those triangles out while the garment is worn. The generated jacket arrived with a hole in the upper back; the tool closes it with a leather panel.
 
 Limits: the characters have their original clothes modelled in, so a garment must cover at least what it replaces. Shorts, skirts and sleeveless tops need a new base body. Each garment is fitted to one character. `tools/repair_weights.py` corrected 10 hair points on the woman that were tied to distant bones.
+
+### Second set
+
+| Garment | Master | Low-poly model ID |
+|---|---|---|
+| hoodie | `01a29d31-4148-7d3b-ab9f-ff3c392d38f7` | `01a29d34-2d3f-7afd-b3c1-80edabcce801` |
+| long_coat | `01a29d31-acbf-748b-b711-fba5791f71bc` | `01a29d34-6ed7-768f-9bcd-26880e0fb5e3` |
+| cargo_trousers | `01a29d31-9b8c-7d04-b530-d2d64aa7dea8` | `01a29d33-fbc5-7cff-8f13-8e1361128879` |
+| knit_sweater | `01a29d31-940a-7651-8aee-1404995da576` | `01a29d34-702e-77c2-bf79-e564a64fe2c0` |
+
+The fitting tool now also straightens drooping sleeves and splayed trouser legs onto the limbs, removes the inside layer of generated clothes, fits tops over both trousers one layer at a time and lets a coat hang from both thighs. Under the hoodie and sweater her long hair is worn inside the collar.

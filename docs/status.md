@@ -4,7 +4,7 @@
 |---|---|---|
 | Branches | 0.3.0 Studio work and main (interiors, Street 01, camera) are one line again | Nothing on other branches is newer |
 | City art | Six tiling surfaces with relief, three artworks, ten modelled props; rendered at sunset, noon and night | Boats, parasols, club seating, kitchen and bed are still simple shapes |
-| Clothing | Jacket and trousers on the woman, checked by tests/garments.gd | More pieces, fits for the man, online sync |
+| Clothing | Four tops and two bottoms on the woman, checked by tests/garments.gd | More pieces, fits for the man, online sync |
 | Accessories | Four items on four characters, checked by tests/props.gd | Online sync, more items, shop |
 | Cost | Downtown about 140 to 185 draw calls on desktop GL | Frame time and memory on real phones |
 
