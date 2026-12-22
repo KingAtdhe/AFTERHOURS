@@ -71,7 +71,10 @@ func _ready():
 	_sync_avatar_model()
 	hud.command.connect(command)
 	net.notice.connect(sheet.flash)
-	net.chat_line.connect(func(_id,_name,_line): audio.play("message"))
+	net.chat_line.connect(func(id,_name,_text):
+		if id!=net.id: audio.play("message"))
+	net.direct_line.connect(func(_id,line):
+		if not line.begins_with("You:"): audio.play("message"))
 	play.setup(self)
 	add_child(play)
 	_travel("downtown")
@@ -118,7 +121,8 @@ func _travel(destination:String):
 	match district:
 		"home":
 			room=Home.new()
-			room.open(profile)
+			if link.visiting: link.furnish(room)
+			else: room.open(profile)
 			room.seat_tapped.connect(_tap_seat)
 			room.refused.connect(sheet.flash)
 		"coast": room=load("res://world/coast.gd").new()
@@ -243,14 +247,14 @@ func _leave_settings():
 
 func _track():
 	nearby=""
-	var hint:="Tap a seat to sit   ·   Tap here to decorate"
+	var hint:="Tap a seat to sit" if home and room.has_meta("visited") else "Tap a seat to sit   ·   Tap here to decorate"
 	if not home:
 		var best:=INF
 		for place in stops:
 			var dist:float=player.position.distance_to(stops[place])
 			if dist<2.1:
 				nearby=place
-				if place not in profile.stamps:
+				if place not in profile.stamps and not net.connected:
 					profile.stamps.append(place)
 					_save()
 					sheet.flash("Passport stamped   /   "+place)
@@ -346,6 +350,7 @@ func _tap_seat(piece:int,seat:int):
 		_sit(piece,seat)
 
 func _sit(piece:=-1,seat:=0):
+	if link.seat_taken(room.global_transform*room.seat_transform(piece,seat).origin): return
 	_pause("sit")
 	avatar.global_transform=room.global_transform*room.seat_transform(piece,seat)
 	action="sit"
@@ -364,7 +369,7 @@ func _dance_game():
 	add_child(rhythm)
 
 func _score(points:int):
-	if points>profile.best_score:
+	if points>profile.best_score and not net.connected:
 		profile.best_score=points
 		audio.play("cheer")
 		_save()
@@ -513,7 +518,7 @@ func _process(delta):
 	if speed>0.15 or (wave_time<0 and action!="" and not Emotes.ITEMS.get(action,{"loop":true}).loop):
 		action=""
 	if screen!="sit":
-		avatar.rotation.y=PI+turn-0.18 if screen in ["wardrobe","menu"] else player.facing
+		avatar.rotation.y=PI+turn-0.18 if screen in ["wardrobe","menu","fitting"] else player.facing
 	avatar.animate(speed,action,delta)
 	audio.follow(self,delta)
 	link.step()

@@ -29,6 +29,10 @@ def outfit(model="female", garments=None, accessories=None, colors=None, **look)
                 wear=dict(garments=garments or {}, accessories=accessories or {}))
 
 
+def shared(home="atelier", items=(), wall="wall_sand", floor="floor_oak"):
+    return dict(v=2, data=dict(home=home, wall=wall, floor=floor, items=[list(row) for row in items]))
+
+
 class Player:
     """A bare protocol client that remembers everything it received."""
 
@@ -199,7 +203,9 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_catalogue_is_complete(self):
         self.assertTrue(set(SHARED.kinds) >= {"garments", "accessories"})
-        self.assertTrue(set(SHARED.districts) >= {"downtown", "coast"})
+        self.assertTrue(set(SHARED.districts) >= {"downtown", "coast", "roof"})
+        self.assertEqual(SHARED.actions["clap"], {"loop": False, "length": 3.1, "for": ["female", "male"]})
+        self.assertNotIn("sofa_cloud", SHARED.prices)
         self.assertIn(PAID, SHARED.prices)
 
     # Movement and visibility
@@ -213,6 +219,12 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertLessEqual(a.poses[b.id][0], 100 + 500)
         # A pose meant for a room left behind is ignored.
         await b.pose(x=-9, n=b.n - 1)
+        await b.send("wear", look=outfit(model="male"))
+        await b.pose(x=5, action="clap")
+        await a.until(lambda: a.poses[b.id][4] == "clap")
+        await b.send("wear", look=outfit(model="street"))
+        await b.pose(x=5, action="clap")   # a motion this character does not have
+        await a.until(lambda: a.poses[b.id][4] == "")
         await b.pose(x=5, action="wave")
         await a.until(lambda: a.poses[b.id][4] == "wave")
         self.assertGreater(a.poses[b.id][0], 0)
@@ -250,23 +262,25 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         a, b = await self.join("Ira"), await self.join("Tao")
         await b.until(lambda: a.id in b.peers)
         await a.send("wear", look=outfit(garments={"top": PAID, "bottom": "gold_trousers"},
-                                         accessories={"head": "cap", "eyes": "cap"}, hair=2, colors={"hair": 3}))
+                                         accessories={"head": "cap", "eyes": "cap"}, hair=2, colors={"hair": "No such colour"}))
         wearing = await a.until(lambda: next((m for m in a.inbox if m["type"] == "wearing" and m["look"]), None))
         self.assertEqual(wearing["denied"], sorted({PAID, "gold_trousers", "cap"}))
         self.assertEqual(wearing["look"]["wear"], dict(garments={}, accessories={}))
         await b.until(lambda: b.peers[a.id]["look"]["model"] == "female")
-        self.assertEqual(b.peers[a.id]["look"]["colors"], {"hair": 3})
+        self.assertEqual(b.peers[a.id]["look"]["colors"], {})
         self.assertNotIn(PAID, json.dumps(b.inbox))
         for forged in (dict(model="robot"), dict(look={}), dict(look=LOOK | dict(hair=9)), dict(look=LOOK | dict(hair=True)),
                        dict(wear={"garments": {"top": ["x"]}}), dict(wear={"weapons": {}}), dict(wear=[]),
-                       dict(wear={"garments": {"top": "../../secret"}}), dict(colors={"hair": 1.5}),
-                       dict(colors={"hair": 99}), dict(colors={"c%d" % i: 1 for i in range(17)}), dict(script="quit()")):
+                       dict(wear={"garments": {"top": "../../secret"}}), dict(colors={"hair": 1}),
+                       dict(colors={"hair": "x" * 41}), dict(colors={"c%d" % i: "x" for i in range(17)}), dict(script="quit()")):
             cheat = await self.join("Cheat")
             await cheat.send("wear", look=outfit() | forged)
             await cheat.until(lambda: cheat.closed)
             self.assertEqual(cheat.closed[0], 1008, forged)
 
     async def test_economy(self):
+        self.hub.catalogue.kinds["garments"][PAID]["colors"] = ["Test red"]
+        self.hub.catalogue.hair = {"Test blue"}
         a, b = await self.join("Ira"), await self.join("Tao")
         wallet = await a.get("wallet")
         self.assertEqual((wallet["balance"], wallet["owned"], wallet["bonus"]), (500, [], 100))
@@ -293,9 +307,10 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(wallet["balance"], expected)
             a.inbox.clear()
         # Bought here, so it may be worn here and others see it.
-        await a.send("wear", look=outfit(garments={"top": PAID}, colors={PAID: 2, "unknown": 1}))
+        await a.send("wear", look=outfit(garments={"top": PAID}, colors={PAID: "Test red", "hair": "Test blue",
+                                                                                     "cap": "Test red", "unknown": "x"}))
         await b.until(lambda: b.peers.get(a.id, {}).get("look", {}).get("wear", {}).get("garments") == {"top": PAID})
-        self.assertEqual(b.peers[a.id]["look"]["colors"], {PAID: 2})
+        self.assertEqual(b.peers[a.id]["look"]["colors"], {PAID: "Test red", "hair": "Test blue"})
         # Clothes for another character are taken off.
         await a.send("wear", look=outfit(model="", garments={"top": PAID}))
         await b.until(lambda: b.peers[a.id]["look"]["model"] == "")
@@ -494,7 +509,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
     async def test_homes(self):
         owner, friend, guest = await self.join("Owner"), await self.join("Friend"), await self.join("Guest")
         await self.befriend(owner, friend)
-        layout = dict(v=1, data=[[-2, -5, 0], [-2, -1, 0]])
+        layout = shared("beach", [["sofa_cloud", -2, -5, 0], ["table_coffee", -2, -1, 0]])
         await owner.send("enter", place="home")
         await owner.send("home", layout=layout)
         self.assertEqual((await owner.get("layout_saved"))["denied"], [])
@@ -521,10 +536,10 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         await guest.until(lambda: guest.room["place"] == "home" and friend.id in guest.peers)
         self.assertEqual(guest.room["code"], "")
         # Visitors follow the layout and cannot change it.
-        layout["data"][0] = [3, 3, 1]
+        layout["data"]["items"][0] = ["sofa_cloud", 3, 3, 1]
         await owner.send("home", layout=layout)
         self.assertEqual((await guest.get("layout"))["layout"], layout)
-        await guest.send("home", layout=dict(v=1, data=[]), access="friends")
+        await guest.send("home", layout=shared(), access="friends")
         await guest.get("layout_saved")
         self.assertEqual(self.hub.homes[owner.id].layout, layout)
         await guest.send("remove", id=friend.id)
@@ -563,39 +578,33 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.hub.homes, {})
 
     async def test_forged_layouts(self):
-        good = [dict(v=1, data=[[0, 0, 0]] * 80),
-                dict(v=2, data=dict(size="", items=[dict(x=1.5, z=-2, r=3, at=[1, 2, 3], lit=True)]))]
-        catalogue = self.hub.catalogue
-        for layout in good:
-            self.assertEqual(catalogue.clean_layout(layout, set()), (layout, []))
-        # Furniture that is unknown or not bought online is left out.
-        self.assertEqual(catalogue.clean_layout(dict(v=2, data=[["cap", 1, 2], ["gold_throne", 1, 2]]), {"cap"}),
-                         (dict(v=2, data=[["cap", 1, 2]]), ["gold_throne"]))
-        self.assertEqual(catalogue.clean_layout(dict(v=2, data=dict(items=[dict(id="cap", x=1)])), set()),
-                         (dict(v=2, data=dict(items=[])), ["cap"]))
-        # The starter furniture stands in every home without being bought.
-        start = dict(v=2, data=[["sofa_cloud", -2, -5, 0], ["armchair_rust", 0, 2, 0]])
-        self.assertEqual(catalogue.clean_layout(start, set()),
-                         (dict(v=2, data=start["data"][:1]), ["armchair_rust"]))
-        self.assertEqual(catalogue.clean_layout(dict(v=2, data=[["sofa_cloud", 1, 2, 0], ["sofa_cloud", 5, 2, 0]]), set()),
-                         (dict(v=2, data=[["sofa_cloud", 1, 2, 0]]), ["sofa_cloud"]))
+        clean = self.hub.catalogue.clean_layout
+        chair, art = ["chair_dining", 1, 2, 3], ["art_cafe", 14, -2, 3]
+        good = shared("beach", [chair, art], "wall_sage", "floor_marble")
+        self.assertEqual(clean(good), (good, []))
+        # Unknown, uncountable, misplaced and surplus pieces are left out.
+        bad = [["gold_throne", 0, 0, 0], ["wall_sage", 0, 0, 0], ["cap", 0, 0, 0], ["art_cafe", 15, 0, 3], ["chair_dining", 0, 60, 0]]
+        self.assertEqual(clean(shared("beach", [chair] + bad)), (shared("beach", [chair]), [row[0] for row in bad]))
+        self.assertEqual(len(clean(shared(items=[chair] * 20))[0]["data"]["items"]), 12)
         deep = []
         for _ in range(200):
             deep = [deep]
-        for forged in (None, [], dict(v=1), dict(v=1, data=None), dict(v=0, data=[]), dict(v="1", data=[]),
-                       dict(v=1, data=[[0, 0, 0]] * 81), dict(v=1, data=[["res://main.gd", 0, 0]]),
-                       dict(v=1, data=[[1e9, 0, 0]]), dict(v=1, data=["x"]), dict(v=1, data=[[0] * 13]),
-                       dict(v=1, data=deep), dict(v=1, data=dict(items=[dict(id=5)])), dict(v=1, data=[], path="x"),
-                       dict(v=1, data=[{"../x": 1}]), dict(v=1, data=[["y" * 41]]), dict(v=1, data=dict(a=dict(b=1)))):
+        for forged in (None, [], dict(v=2), dict(v=1, data=[[0, 0, 0]] * 6), dict(shared(), v="2"), dict(shared(), path="x"),
+                       dict(v=2, data=dict(shared()["data"], script="x")), shared("palace"), shared(["beach"]),
+                       shared(wall="floor_oak"), shared(wall="res://x"), shared(floor=5), shared(items=[chair] * 61),
+                       shared(items=[["chair_dining", 1e9, 0, 0]]), shared(items=[["chair_dining", .5, 0, 0]]),
+                       shared(items=[["chair_dining", 0, 0, 4]]), shared(items=[["chair_dining", 0, 0]]),
+                       shared(items=[["res://main.gd", 0, 0, 0]]), shared(items=[[5, 0, 0, 0]]), shared(items=[deep]),
+                       shared(items=[["y" * 41, 0, 0, 0]]), shared(items=[["chair_dining", True, 0, 0]])):
             with self.assertRaises(ValueError, msg=str(forged)[:80]):
-                catalogue.clean_layout(forged, set())
+                clean(forged)
         cheat = await self.join("Cheat")
-        await cheat.send("home", layout=dict(v=1, data=[[99999, 0, 0]]))
+        await cheat.send("home", layout=shared(items=[["sofa_cloud", 99999, 0, 0]]))
         await cheat.until(lambda: cheat.closed)
         self.assertEqual(cheat.closed[0], 1008)
         cheat = await self.join("Cheat")
         with self.suppress_closed():
-            await cheat.send("home", layout=dict(v=1, data=["x" * 20000]))
+            await cheat.send("home", layout=shared(items=[["x" * 20000, 0, 0, 0]]))
         await cheat.until(lambda: cheat.closed)
 
     async def test_version_two_database(self):
@@ -629,7 +638,14 @@ async def godot_pair(url, folder):
             "godot", "--headless", "--path", root / "client", "--script", root / "server/smoke.gd",
             env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT))
     try:
-        results = await asyncio.wait_for(asyncio.gather(*(p.communicate() for p in procs)), 110)
+        async def follow(proc):
+            out = await proc.communicate()
+            if proc.returncode:   # the other game would only wait for this one
+                for peer in procs:
+                    if peer.returncode is None:
+                        peer.kill()
+            return out
+        results = await asyncio.wait_for(asyncio.gather(*map(follow, procs)), 130)
         for role, proc, (out, _) in zip(("one", "two"), procs, results):
             text = out.decode(errors="replace")
             print(f"--- game {role}\n{text}", file=sys.stderr)

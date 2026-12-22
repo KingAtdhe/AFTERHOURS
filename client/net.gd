@@ -248,7 +248,7 @@ func _receive(data: Dictionary) -> void:
 		"layout_saved":
 			var left_out := _strings(data.get("denied"))
 			if not left_out.is_empty():
-				notice.emit("Visitors do not see %d pieces you have not bought online." % left_out.size())
+				notice.emit("This server does not know %d of your pieces." % left_out.size())
 		"contacts":
 			_contacts(data)
 		"wallet":
@@ -331,7 +331,7 @@ func _tick(data: Dictionary) -> void:
 			var row: Variant = moved[key]
 			if not peers.has(key) or not row is Array or row.size() != 6 or not row[4] is String:
 				continue
-			if row[4] and row[4] not in Protocol.ACTIONS:
+			if row[4] and row[4] != "sit" and not Protocol.Emotes.ITEMS.has(row[4]):
 				row[4] = ""
 			if _bounded(row[0], 10000) and _bounded(row[1], 1000) and _bounded(row[2], 10000) and _bounded(row[3], 315) and _bounded(row[5], 1000):
 				list[key] = row

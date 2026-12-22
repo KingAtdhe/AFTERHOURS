@@ -62,10 +62,11 @@ Run it daily from cron, keep copies on another machine, and delete old ones. To 
 
 ## What the server decides
 
-- **Appearance.** Clients name a character, clothes and colours by id. The server checks every id against `catalogue.json` and the player's online purchases, and takes off the rest. No files, addresses or scripts are ever accepted from a client.
+- **Appearance.** Clients name a character, clothes and colours by id or name. The server checks every id against `catalogue.json` and the player's online purchases, and takes off the rest. No files, addresses or scripts are ever accepted from a client.
 - **Credits.** `economy.py` keeps a ledger: 500 online Credits to start, 100 once per UTC day, prices from the catalogue. Each purchase has a request id, so a repeated request never pays twice. Solo Credits, items and levels on the phone never enter, and online ones never leave.
+- **Emotes.** Only those in the catalogue, and only for characters that have the motion.
 - **Movement.** Positions stay inside the place and within 8 m/s. Walls are checked by the client only.
-- **Homes.** Closed until the owner opens them to friends or by an 8 character code, which changes each time and is limited to five attempts per minute. The layout is checked for size, shape and known, owned furniture. Removed players stay out until the home closes. A home closes 30 seconds after its owner's connection is lost.
+- **Homes.** Closed until the owner opens them to friends or by an 8 character code, which changes each time and is limited to five attempts per minute. Visitors see the home as its owner decorated it in solo play: which home, wall, floor and up to 60 pieces. The server checks that all of it exists and stands inside that home, but it cannot check solo purchases, so a home is decoration only and has no value online. Furniture is therefore not sold online. Removed players stay out until the home closes. A home closes 30 seconds after its owner's connection is lost.
 - **Talk.** Public chat reaches 25 m. Four messages in eight seconds; links, contact details and listed words are refused or masked. Private messages go between mutual friends only. Messages are never stored, but whoever runs the server could read them. Blocked players never see or hear each other, in any place.
 
 ## What is stored

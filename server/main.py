@@ -150,10 +150,10 @@ class Guest:
             return
         self.socket.transport.abort()
 
-    def pose(self, packet, actions):
+    def pose(self, packet, catalogue):
         values = [number(packet.get(key), 1000) for key in ("x", "y", "z", "yaw")]
         action = packet.get("action")
-        if not isinstance(action, str) or (action and action not in actions):
+        if not isinstance(action, str) or (action and action not in catalogue.actions):
             raise ValueError("Unknown action")
         sent_at = number(packet.get("t"), 1e12)
         x0, z0, x1, z1 = self.room.bounds
@@ -169,7 +169,7 @@ class Guest:
         self.sampled = max(now - 1.0, min(now, (sent_at + self.clock) / 1000))
         self.travel = min(BURST, self.travel + (now - self.moved) * MAX_SPEED)
         self.moved = now
-        self.action = action
+        self.action = catalogue.shows(action, self.visible_look(catalogue)["model"])
         if action == "sit":
             # Seats are reached without walking, and standing up returns to the feet.
             near = math.hypot(x - self.x, z - self.z) <= 20 or self.fresh
@@ -407,7 +407,7 @@ class Hub:
         handler(user, packet)
 
     def on_pose(self, user, packet):
-        user.pose(packet, self.catalogue.actions)
+        user.pose(packet, self.catalogue)
 
     def _text(self, user, packet):
         text = self.words.message(packet.get("text"))
@@ -574,7 +574,7 @@ class Hub:
             user.notice("Too many changes. Wait a moment.")
             return
         if "layout" in packet:
-            home.layout, denied = self.catalogue.clean_layout(packet["layout"], user.owned)
+            home.layout, denied = self.catalogue.clean_layout(packet["layout"])
             line = encode(dict(type="layout", layout=home.layout))
             for peer in home.members.values():
                 if peer is not user:

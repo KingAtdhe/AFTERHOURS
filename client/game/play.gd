@@ -315,7 +315,8 @@ func _job_over(result: Dictionary) -> void:
 	var pay: Vector2i = progress.finish(result.job, result.credits, result.xp, result.stars, result.complete)
 	if result.job == "delivery":
 		delivery = null
-		main.avatar.wear(profile.worn)
+		if solo(): main.avatar.wear(profile.worn)
+		else: main.link._dress()
 	if result.complete:
 		_intro_done(4)
 	main._save()
@@ -714,7 +715,7 @@ func _watch(delta: float, in_world: bool) -> void:
 		_sum("dance_time", delta, 5)
 	if main.nearby != _seen.nearby:
 		_seen.nearby = main.nearby
-		if main.nearby and not progress.today("at_" + main.nearby):
+		if solo() and main.nearby and not progress.today("at_" + main.nearby):
 			life.stats["d_at_" + main.nearby] = 1
 			did("calls")
 	if main.district == "coast":

@@ -24,6 +24,8 @@ var room: Node3D
 var place := ""
 var player: Node3D
 var grid: AStarGrid2D
+## Online: only the seats work, nobody from the solo game is about.
+var alone := false
 ## Seats in use: index -> resident id, or "player".
 var taken := {}
 var _spots: Array = []
@@ -45,6 +47,8 @@ func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
 		_rng.randomize()
 	set_physics_process(false)
 	set_process(false)
+	if alone:
+		return
 	# Colliders are in the space after a physics frame.
 	await get_tree().physics_frame
 	await get_tree().physics_frame

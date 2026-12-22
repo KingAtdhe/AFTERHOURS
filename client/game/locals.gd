@@ -71,6 +71,8 @@ func _pill(accent: bool) -> Button:
 ## Called after a room has been added to the game.
 func enter(district: String, room: Node3D) -> void:
 	_end()
+	if is_instance_valid(residents):
+		residents.queue_free()
 	residents = null
 	seat = -1
 	_near = {}
@@ -80,6 +82,7 @@ func enter(district: String, room: Node3D) -> void:
 		return
 	residents = Residents.new()
 	room.add_child(residents)
+	residents.alone = game.profile.life.paused
 	residents.open(district,room,game.player)
 	game.player.collision_mask |= 2
 
@@ -154,7 +157,7 @@ func tap(at: Vector2) -> bool:
 
 # --------------------------------------------------------------------- seats
 func sit(index: int) -> void:
-	if index < 0 or residents.taken.has(index):
+	if index < 0 or residents.taken.has(index) or game.link.seat_taken(game.room.global_transform*game.room.seat_pose(index).origin):
 		return
 	residents.taken[index] = "player"
 	var pose: Transform3D = game.room.global_transform*game.room.seat_pose(index)

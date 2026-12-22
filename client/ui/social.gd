@@ -8,7 +8,7 @@ const MUTED := Color("bcbec9")
 const IVORY := Color("fff9eb")
 const WIDTH := 616.0
 const REPORTS := {"chat": "Chat messages", "name": "Name", "behaviour": "Behaviour", "other": "Something else"}
-const KINDS := {"garments": "Clothes", "accessories": "Accessories", "furniture": "Furniture"}
+const KINDS := {"garments": "Clothes", "accessories": "Accessories"}
 const CHARACTERS := {"female": "Woman", "male": "Man", "street": "Street 01", "": "Custom"}
 
 ## Follows the on-screen keyboard so the text field stays visible.
@@ -324,6 +324,9 @@ func _chat_page() -> void:
 	_body.move_child(quick, _body.get_child_count() - 2)
 	for id: String in ["wave", "dance"]:
 		_small(_ui.button(quick, id.capitalize(), _game.command.bind(id)), 84)
+	_small(_ui.button(quick, "Emotes", func() -> void:
+		_game._play()
+		_game._pick_emote()), 84)
 	for phrase: String in Protocol.QUICK:
 		_small(_ui.button(quick, phrase, func() -> void: _net.say(phrase)), 70)
 
@@ -485,7 +488,7 @@ func _places_page() -> void:
 	_text(list, "My home", 17, _ui.LIME)
 	var access: String = _net.home.get("access", "closed")
 	var inside: bool = _net.room.get("owner") == _net.id
-	var row := _entry(list, "Atelier 06", {"closed": "Closed. Only you can enter.", "friends": "Open to your friends",
+	var row := _entry(list, Protocol.Home.HOMES[_game.profile.homes.get("now", "atelier")].title, {"closed": "Closed. Only you can enter.", "friends": "Open to your friends",
 		"code": "Open to friends and to anyone with the code"}[access])
 	if not inside:
 		_small(_ui.button(row, "Go", _net.enter.bind("home"), true), 100)
@@ -494,7 +497,9 @@ func _places_page() -> void:
 		_text(list, "Invite code     " + code.left(4) + "-" + code.substr(4), 26, IVORY)
 	var choices := _line(list)
 	for option: Array in [["closed", "Closed"], ["friends", "Friends"], ["code", "New code" if access == "code" else "Invite code"]]:
-		_ui.button(choices, option[1], _net.open_home.bind(option[0]), access == option[0]).mouse_filter = Control.MOUSE_FILTER_PASS
+		_ui.button(choices, option[1], func() -> void:
+			_game.link.share_home(true)
+			_net.open_home(option[0]), access == option[0]).mouse_filter = Control.MOUSE_FILTER_PASS
 	_note("Closing the home sends every visitor back to Downtown. It also closes when you go offline.", list)
 	_text(list, "Visit with an invite code", 17, _ui.LIME)
 	var line := _line(list)
@@ -513,7 +518,7 @@ func _stage(on: bool) -> void:
 	_staged = on
 	_game.link.crowd.visible = not on
 	if on:
-		_game.screen = "wardrobe"
+		_game.screen = "fitting"
 		_game.action = ""
 		_game.turn = 0
 		var base := Vector3(0, 0, 2 if _game.home else 4)
@@ -524,7 +529,7 @@ func _stage(on: bool) -> void:
 		_game.stage.make_current()
 	else:
 		_game.avatar.position = Vector3.ZERO
-		if _game.screen == "wardrobe":
+		if _game.screen == "fitting":
 			_game.screen = "online"
 			_game.player.camera.make_current()
 
@@ -541,7 +546,7 @@ func _shop_page() -> void:
 	var kinds := _line(_body)
 	var options := {"character": "Character"}
 	var catalogue := Protocol.catalogue()
-	for kind: String in catalogue.kinds:
+	for kind: String in ["garments", "accessories"]:   # homes are shown as decorated in solo play
 		options[kind] = KINDS.get(kind, kind.capitalize())
 	for kind: String in options:
 		_ui.button(kinds, options[kind], func() -> void:
@@ -571,11 +576,11 @@ func _shop_page() -> void:
 				_fill(), true), 120)
 			buy.disabled = _net.buying.has(id)
 		elif look.wear.has(_kind) and fits:
+			if worn and not Protocol.palette(id).is_empty():
+				_small(_ui.button(row, look.colors.get(id, "Original colour"), _dye.bind(id)), 150)
 			_small(_ui.button(row, "Take off" if worn else "Wear", _wear.bind(_kind, item.slot, "" if worn else id), not worn), 120)
 	if shown == 0:
 		_note("Nothing here for this character yet.", list)
-	elif _kind == "furniture":
-		_note("Furniture bought here is what visitors see in your home. Pieces from your solo shop stay in solo play until you own them online too.", list)
 
 
 func _characters(list: VBoxContainer, look: Dictionary) -> void:
@@ -588,8 +593,22 @@ func _characters(list: VBoxContainer, look: Dictionary) -> void:
 				var next := _look()
 				next.model = id
 				_net.wear(next), true), 120)
+	if look.model in ["female", "male"] and not Protocol.palette("hair").is_empty():
+		var hair := _entry(list, "Hair colour", "")
+		_small(_ui.button(hair, look.colors.get("hair", "Original"), _dye.bind("hair")), 120)
 	var copy := _entry(list, "Solo look", "Character, face, hair and the items you also own online")
 	_small(_ui.button(copy, "Copy", func() -> void: _net.wear(Protocol.look_of(_game.profile))), 120)
+
+
+## The next colour; after the last one the original again.
+func _dye(id: String) -> void:
+	var next := _look()
+	var names := [""] + Protocol.palette(id)
+	var color: String = names[(names.find(next.colors.get(id, "")) + 1) % names.size()]
+	next.colors.erase(id)
+	if color:
+		next.colors[id] = color
+	_net.wear(next)
 
 
 func _wear(kind: String, slot: String, id: String) -> void:
