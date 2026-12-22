@@ -2,7 +2,7 @@
 import json, re, socket, subprocess, time
 
 PACKAGE = "org.afterhours.world"
-ACTIVITY = PACKAGE + "/com.godot.game.GodotApp"
+ACTIVITY = PACKAGE + "/com.godot.game.GodotAppLauncher"
 PORT = 8765
 
 
