@@ -92,7 +92,7 @@ def styles(s):
     # Curtain along the parting, so no bare line shows wider than a parting is.
     def parting(part, length, width, lift, fall, seed, steps=11, **ribbon):
         x = np.linspace(.036, -.045, 11); q = np.column_stack([x, np.full(11, 1.2), np.full(11, part)]); loc, ray, tri = s.head.ray.intersects_location(q, np.tile([0, -1.0, 0], (11, 1)), multiple_hits=False); n = s.head.face_normals[tri]; P, M, D, L = [], [], [], []
-        for side in (1, -1): P.append(loc + [0, 0, side * .0006]); M.append(n); d = away(loc + [0, 0, side * .01], 0.0); D.append(d); L.append(np.array(length(loc + [0, 0, side * .02]) if callable(length) else np.full(len(loc), length)))
+        for side in (1, -1): P.append(loc + [0, 0, side * -.0012]); M.append(n); d = away(loc + [0, 0, side * .01], 0.0); D.append(d); L.append(np.array(length(loc + [0, 0, side * .02]) if callable(length) else np.full(len(loc), length)))
         p, n, d, l = map(np.concatenate, (P, M, D, L)); X, N = s.grow(p, n, d, l * jit(len(p), .06), steps, fall, lift); return ribbons(X, N, width, seed, **ribbon)
     chin = lambda p: np.interp(p[:, 1] - s.eye, (-.05, 0, .06), (.045, .085, .150)) + .012 * (p[:, 0] > 0)
     out["bob"] = join(*fall_style(74, chin, .012, .0165, .0085, .30, 21, 7, taper=.55, tip=.9), parting(.012, .158, .0175, .0095, .30, 22, 7, taper=.55, tip=.9))

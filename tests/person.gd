@@ -240,6 +240,7 @@ func _creator() -> String:
 	screen.choose("face","f4")
 	screen.choose("hair","bun")
 	screen.choose("skin",7)
+	screen.choose("tune",[0,0,0,0,0,0])
 	screen._tune(2.0,1)
 	screen._tune(99.0,0)
 	screen.title = "  Nia "

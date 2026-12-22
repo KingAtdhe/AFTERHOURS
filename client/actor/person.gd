@@ -1,6 +1,6 @@
 extends RefCounted
 ## A person of one's own: face, skin, eyes, hair, make-up, beard, body shape.
-## One flat dictionary (see KEYS and docs/people.md); {} is the Studio character
+## One flat dictionary (see KEYS and docs/asset_pipeline.md, batch 08); {} is the Studio character
 ## as it always was. Everybody shares one body and one head topology, so skin,
 ## make-up, beards, expressions and sliders work on every face, and all clips,
 ## clothes and accessories of the Studio skeletons keep working.

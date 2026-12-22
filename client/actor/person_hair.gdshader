@@ -29,7 +29,7 @@ void fragment() {
 		vec3 s = texture(strands, UV).rgb;
 		// Roots start full; the tips thin out.
 		if (s.g < mix(.30, .55, along)) discard;
-		if (s.r < .92 * (1.0 - smoothstep(.0, .13, along))) discard; // hairs leave the skin one by one, not as a cut edge
+		if (s.r < .92 * (1.0 - smoothstep(.0, .045, along))) discard; // hairs leave the skin one by one, not as a cut edge
 		light = s.r * 1.55;
 		n = normalize(n + normalize(cross(flow, n)) * (s.b - .5) * .9);
 	} else if (UV.x < 3.0) { // three strands laid over each other

@@ -134,3 +134,18 @@ Measured on 22 Dec 2026 with `godot --headless --path client --export-pack Andro
 Shoes are a third clothing slot. One generated shoe becomes a pair on the character's own feet; the mask leaves out the modelled-in trainers, and a boot shaft is left out under separate trousers. All sleeves now end at the wrist, so a watch sits just outside them. `closed` tops leave a necklace off. The strap of the crossbody bag is skinned like the trunk.
 
 Street 01 was reduced from 51,716 to 20,141 triangles with `tools/lighten_street.py`; the full model is `client/actor/street.glb` at commit `62224af`.
+
+## Batch 08: people of one's own
+
+`client/actor/person.gd` holds the choices and builds a person: `profile.person` = `{face, skin, eyes, hair, tint, makeup, beard, shape, height, tune[6]}`, `{}` is the Studio character exactly as before. `ui/creator.gd` edits it. Everybody shares one body and one head topology (woman and man differ only in the places of the points), so masks, make-up, beards, blink, smile and the six sliders fit every face.
+
+| Source (Tripo H3.5, 4K) | Model ID | Used for |
+|---|---|---|
+| woman in base layer | `01a29ee6-38c0-75fd-8dd8-0c76c6d3cda9`, quad low poly `01a29ef0-229f-75af-91bf-4da70fb76a16` | body of everybody |
+| man in base layer | `01a29eeb-c5bb-75b8-99dd-d027fba93186` | the man's shape, one face |
+| two women's heads | `01a29eec-3ee2-7c31-9be0-2f5dd4e63642` | head topology, faces |
+| two more women's heads | `01a29ef3-58ce-75ca-882e-abe5f9855f2c` | not used yet: generated with the last credits, never exported |
+
+Order of the tools, each with a work folder: `people_fit.py` (bodies onto the Studio skeletons), `people_head.py` (head with loops round eyes and mouth, laid on every head), `people_uv.py`, `people_paint.py` (skin without its tone), `people_build.py` (weights, `people/*.glb`), `people_faces.py` + `build_people.gd` (`people.res`), `people_hair.py` + `build_hair.gd`, `people_clothes.py` (clothes cut from the body), `people_covers.py` + `build_covers.gd`. **After any garment was added or fitted anew, run the last pair again**, `tests/person.gd` notices when it is missing. Then `optimise_assets.py`.
+
+Figures (slim, athletic, curvy, plus size) are factors per bone worked into the bind poses of the skin that body, clothes, hair and straps share. Garments with `"person": true` need the new body and are not offered to the Studio characters.
