@@ -165,12 +165,16 @@ const ITEMS := {
 		"colors":{"Black":"26262a","Emerald":"14563f","Berry":"7c2348","Ivory":"ded5c4"}},
 	"chef_jacket": {"slot":"top", "title":"Chef jacket", "price":150, "set":"work", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.54,"male":.47}, "cloth":"cdccc7",
 		"colors":{"Black":"2a2a2d","Slate":"56636f","Brick":"8e4234"}},
-	"pyjama_trousers": {"slot":"bottom", "title":"Pyjama trousers", "price":60, "set":"work", "person":true, "for":BOTH, "cloth":"4a648e", "keep":Vector2(.5,.85),
+	"pyjama_trousers": {"slot":"bottom", "title":"Pyjama trousers", "price":60, "set":"special", "person":true, "for":BOTH, "cloth":"4a648e", "keep":Vector2(.5,.85),
 		"colors":{"Burgundy":"6e2a3a","Bottle green":"23503f","Lilac":"9a86b8","Charcoal":"3b3c42"}},
-	"pyjama_shirt": {"slot":"top", "title":"Pyjama shirt", "price":70, "set":"work", "skin":true, "person":true, "for":BOTH, "tuck":{"female":.54,"male":.47}, "cloth":"4a648e", "keep":Vector2(.5,.85),
+	"pyjama_shirt": {"slot":"top", "title":"Pyjama shirt", "price":70, "set":"special", "skin":true, "person":true, "for":BOTH, "tuck":{"female":.54,"male":.47}, "cloth":"4a648e", "keep":Vector2(.5,.85),
 		"colors":{"Burgundy":"6e2a3a","Bottle green":"23503f","Lilac":"9a86b8","Charcoal":"3b3c42"}},
-	"long_tunic": {"slot":"top", "title":"Festive long tunic", "price":560, "set":"work", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.31,"male":.27}, "cloth":"1a5232", "keep":Vector2(.55,.9),
-		"colors":{"Midnight":"1b2450","Wine":"5c1c30","Ivory":"d8cdb6","Black":"222226"}}}
+	"long_tunic": {"slot":"top", "title":"Festive long tunic", "price":560, "set":"special", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.31,"male":.27}, "cloth":"1a5232", "keep":Vector2(.55,.9),
+		"colors":{"Midnight":"1b2450","Wine":"5c1c30","Ivory":"d8cdb6","Black":"222226"}},
+	"wedding_gown": {"slot":"top", "title":"Lace wedding gown", "price":920, "set":"special", "lined":true, "skin":true, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"d9d0bf",
+		"colors":{"Blush":"d9a8a0","Champagne":"c9ad80","Ice blue":"a9bccb","Black":"26262a"}},
+	"dressing_gown": {"slot":"top", "title":"Terry bathrobe", "price":120, "set":"special", "skin":true, "person":true, "for":BOTH, "tuck":{"female":.31,"male":.27}, "cloth":"965b67",
+		"colors":{"White":"d8d4cc","Navy":"2a3558","Sage":"7f9478","Charcoal":"3d3e44"}}}
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}
