@@ -23,6 +23,12 @@ func _initialize() -> void:
 				names.append(id)
 				sizes.append(points.size())
 				all.append(points)
+			var hair: Dictionary = (load("res://assets/people/hair.res") as Resource).get_meta("hair")
+			for style: String in Person.HAIR:
+				if Person.HAIR[style].has("low"):
+					names.append("hair:"+style)
+					sizes.append(hair[style][model].v.size())
+					all.append(hair[style][model].v)
 			for points in all:
 				file.store_buffer(points.to_byte_array())
 			FileAccess.open(folder.path_join("points_%s.json"%model),FileAccess.WRITE).store_string(JSON.stringify({"names":names,"sizes":sizes,"tops":ids.filter(func(id): return Garments.ITEMS[id].slot == "top" and not Garments.ITEMS[id].has("whole")),"shut":ids.filter(func(id): return Garments.ITEMS[id].has("closed") or id in ["big_tee","white_tee","teal_tee","polo_shirt","camp_shirt"])}))

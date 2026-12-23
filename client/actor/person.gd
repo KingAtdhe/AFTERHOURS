@@ -656,6 +656,7 @@ static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) 
 		body.get_parent().add_child(old)
 		old.transform = body.transform
 		old.skeleton = body.skeleton
+	old.set_meta("style",person.hair)
 	old.skin = body.skin
 	old.mesh = mesh
 	if HAIR[person.hair].has("wig"):

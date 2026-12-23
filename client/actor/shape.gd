@@ -102,7 +102,11 @@ static func _moved(item: MeshInstance3D, model: String) -> Mesh:
 		var arrays := whole.surface_get_arrays(surface)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var shapes := whole.surface_get_blend_shape_arrays(surface)
-		if part in ["head","hair"]:
+		var laid := ways(model,"hair:"+String(item.get_meta("style",""))) if part == "hair" else PackedVector3Array()
+		if part == "hair" and laid.size() == points.size(): # long hair lies on the shoulders
+			for i in points.size():
+				points[i] += laid[i]
+		elif part in ["head","hair"]:
 			points = _on_head(model)*points
 			for shape: Array in shapes:
 				var offsets: PackedVector3Array = shape[Mesh.ARRAY_VERTEX]

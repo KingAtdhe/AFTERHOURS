@@ -86,6 +86,21 @@ def main():
         keep = ease((w[:, 1] - w[ring_b][:, 1].mean() + .02) / .02) * (np.abs(w[:, 2]) < .07); w[ring_b] = H[ring_h] * s + off
         np.savez(work / f"body2_{who}.npz", old=old, v=w, f=b["f"], j_old=J, j=Jp, names=names, head=np.r_[s, off], w=W, flat=z); trimesh.Trimesh(np.vstack([w, H * s + off]), f_all, process=False).export(f"/tmp/bodies/view_new_{who}.glb"); print("  joints", {n: Jp[id[n]].round(3).tolist() for n in ("Hips", "RightUpLeg", "RightLeg", "RightFoot", "RightArm", "RightHand", "Head")})
 
+def drape(d, p):
+    """Long hair: goes with the head, then lies on shoulders and arms as they hang."""
+    from scipy.spatial import cKDTree
+    names = d["names"].tolist(); s, off = d["head"][0], d["head"][1:]; q = p * s + off; body = d["v"].copy()
+    for side, sign in (("Left", -1), ("Right", 1)):
+        w = d["w"][:, [i for i, n in enumerate(names) if n.startswith(side) and ("Arm" in n or "Hand" in n)]].sum(1)[:, None]; c = d["j"][names.index(side + "Arm")]; a = np.radians(74) * w[:, 0] * sign; r = body - c
+        body = np.column_stack([r[:, 0], r[:, 1] * np.cos(a) - r[:, 2] * np.sin(a), r[:, 1] * np.sin(a) + r[:, 2] * np.cos(a)]) + c
+    low = ease((d["j"][names.index("Neck")][1] + .012 - q[:, 1]) / .03); skin = trimesh.Trimesh(body, d["f"], process=False); tree = cKDTree(q); r, near = tree.query(q, 24); w = np.exp(-(r / .009) ** 2); w /= w.sum(1, keepdims=True); start = q.copy()
+    wide = np.abs(q[:, 2]); limit = d["j"][names.index("RightArm")][2] - .028; q[:, 2] = np.sign(q[:, 2]) * np.where(wide > limit, limit + (wide - limit) * (1 - .65 * low), wide)
+    normals = trimesh.Trimesh(body, d["f"], process=False).vertex_normals
+    for step in range(14):
+        on, far, tri = nearest(skin, q, 12); m = skin.face_normals[tri]; side = np.einsum("ij,ij->i", q - on, m); need = np.clip(.012 - side, 0, None) * (far < .06) * low
+        push = m * need[:, None]; soft = (push[near] * w[..., None]).sum(1); q = q + (.5 * push + .5 * soft if step > 8 else soft)
+    print("   hair: moved at most %.3f, still inside %d of %d" % (np.linalg.norm(q - start, axis=1).max(), ((np.einsum("ij,ij->i", q - on, m) < .002) & (low > .5)).sum(), len(q))); return q - p
+
 def clothes():
     """Every point of the clothes goes the way the skin beneath it goes."""
     import json
@@ -95,12 +110,13 @@ def clothes():
         d = np.load(work / f"body2_{who}.npz"); old, new = d["old"], d["v"]; way = new - old; meta = json.loads((work / f"points_{who}.json").read_text()); P = np.fromfile(work / f"points_{who}.bin", np.float32).reshape(-1, 3).astype(float); tree = cKDTree(old); out, at = [], 0; skin_ = trimesh.Trimesh(old, d["f"], process=False); names_ = d["names"].tolist()
         for name, n in zip(meta["names"], meta["sizes"]):
             p = P[at:at + n]; at += n
+            if name.startswith("hair:"): out.append(drape(d, p).astype(np.float16)); continue
             if name == "body": q = way[tree.query(p)[1]]
             else: r, k = tree.query(p, 40); w = 1 / (r + .004) ** 2 * ease((r[:, -1:] * 1.05 - r) / (r[:, -1:] * .5)); q = (way[k] * w[..., None]).sum(1) / w.sum(1, keepdims=True)
             if name in meta["tops"]:
                 # The clothes were cut for the stocky body: loose cloth comes in to a bit over half of its room,
                 # and the last centimetres above the trousers go a hair outwards, so nothing shows through.
-                near, far, t = nearest(skin_, p, 24); room = p - near; hip = d["j_old"][names_.index("RightUpLeg")][1]; much = np.clip(far - .007, 0, None); new_far = .007 + much * (.50 if name in meta["shut"] else .78); k = np.where(far > .007, new_far / np.maximum(far, 1e-6), 1.0); fade = ease((p[:, 1] - hip - .015) / .05) * ease((.075 - far) / .02); q = q + room * ((k - 1) * fade)[:, None]
+                near, far, t = nearest(skin_, p, 24); room = p - near; hip = d["j_old"][names_.index("RightUpLeg")][1]; much = np.clip(far - .007, 0, None); floor = .007 + .008 * ease((hip + .065 - p[:, 1]) / .05); much = np.clip(far - floor, 0, None); new_far = floor + much * (.50 if name in meta["shut"] else .78); k = np.where(far > floor, new_far / np.maximum(far, 1e-6), 1.0); fade = ease((.075 - far) / .02); q = q + room * ((k - 1) * fade)[:, None]
                 low = ease((hip + .075 - p[:, 1]) / .03) * (np.abs(p[:, 2]) < .16); away = (p + q - [-.012, 0, 0]) * [1, 0, 1]; q = q + away / np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-6) * (.0040 * low)[:, None]
             out.append(q.astype(np.float16))
         np.vstack(out).tofile(work / f"shape_{who}.bin"); (work / f"shape_{who}.json").write_text(json.dumps(dict(names=meta["names"], sizes=meta["sizes"], head=d["head"].tolist(), joints={n: d["j"][i].tolist() for i, n in enumerate(d["names"].tolist())}))); print(who, len(out), "meshes, widest way %.3f" % np.abs(np.vstack(out)).max())
