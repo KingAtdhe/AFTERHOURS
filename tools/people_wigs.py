@@ -27,6 +27,8 @@ WIGS = {
  "crop": dict(file="crop", turn=180, s=.134, sx=.136, sy=.126, top=.982, front=.056, drop=lambda c: (c[:, 1] < .42) & (np.abs(c[:, 2]) > .30), clear=.020, line=.930),
  "ponytail": dict(file="ponytail", turn=-24, white=165, s=.215, sx=.215, sy=.215, top=1.003, front=.050, line=.925),
  "long": dict(file="straight", s=.350, sx=.345, sy=.250, top=.982, front=.057, open=(.041, .048, .066, .070), line=.932),
+ "braids": dict(file="braids", s=.255, sx=.275, sy=.285, top=.982, front=.052, open=(.014, .046, .066, .074), line=.938),
+ "swept": dict(file="swept", s=.142, sx=.158, sy=.140, top=.985, front=.059, line=.935, clear=.020),
  "waves": dict(file="long", s=.272, sx=.315, sy=.285, top=.979, front=.052, open=(.026, .047, .066, .073)),
 }
 
