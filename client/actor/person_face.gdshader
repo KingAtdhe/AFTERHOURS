@@ -48,7 +48,7 @@ void fragment() {
 	if (patches > 0.0) base = mix(base, mix(tone, vec3(.965, .845, .770), .88), smoothstep(patches - .018, patches + .018, mark.r));
 	base = mix(base, lip, part.r);
 	base = mix(base, lipstick.rgb, smoothstep(.25, .7, part.r) * lipstick.a);
-	base = mix(base, shadow.rgb, smoothstep(0.0, .9, part.b) * shadow.a);
+	base = mix(base, shadow.rgb, smoothstep(0.0, .9, part.b) * shadow.a * .55);
 	vec3 c = base * way;
 	// No skin is one colour: slow patches of warmth, and pores.
 	float warm = noise(UV * 21.0) + .5 * noise(UV * 47.0) - .75;
