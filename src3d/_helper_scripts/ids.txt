@@ -1,0 +1,11 @@
+01a2a378-fef4-7967-a7d0-1e4da0dacdab shoe loafers
+01a2a379-0b56-77ae-87e2-9d4a1ef3b646 shoe runners
+01a2a37d-3245-7032-bcad-83dd408149e2 shoe high_tops
+01a2a37d-7909-7bd6-be0e-bf74a705b43f shoe hiking_boots
+01a2a382-074c-7a36-b325-e41d3dbb56f0 shoe ballet_flats
+01a2a388-1501-727a-bb92-fb1f7a0ac93b prop sun_hat
+01a2a389-2933-774e-bead-34177181c499 prop fedora
+01a2a389-3e7f-7c99-9f62-6985da638e35 shoe knee_boots
+01a2a38d-a12a-7598-9225-ec286017e869 prop beret
+01a2a38d-9365-7eed-8b50-c6d26c5c565b prop moon_bag
+01a2a391-9df0-7056-adc0-e6a33350df29 shoe oxfords
