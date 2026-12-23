@@ -23,6 +23,7 @@ WORK = Path(os.environ.get("PEOPLE_SOURCE", "/home/claude/src3d/people")) / "bui
 # file, s: width, sx: depth, sy: height, top and front: where crown and hairline end up,
 # open: (from, to, outer from, outer to) half widths of the opening beside the face
 WIGS = {
+ "bob": dict(file="bob", s=.172, sx=.172, sy=.160, top=.980, front=.054, open=(.034, .047, .064, .070)),
  "waves": dict(file="long", s=.272, sx=.315, sy=.285, top=.979, front=.052, open=(.026, .047, .066, .073)),
 }
 
