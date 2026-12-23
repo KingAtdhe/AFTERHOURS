@@ -94,4 +94,6 @@ RECIPES |= {
 SHOES = {
     "loafers": dict(plain=((-.50, -.27, .17, .32),), tall=.062, top=.062, inside=.026, rough=.35),
     "runners": dict(x=-.004, gap=.0045, unseen=0, most=4400, plain=((-.50, -.17, .17, .335, (225, 40, 38)),), tall=.082, top=.082, inside=.050, rough=.75),
+    "high_tops": dict(tall=.128, top=.128, inside=.085, rough=.85, room=.007, most=4100, unseen=0),
+    "hiking_boots": dict(long=1.14, wide=1.18, tall=.135, top=.135, inside=.090, rough=.8, room=.009, most=4400, unseen=0),
 }

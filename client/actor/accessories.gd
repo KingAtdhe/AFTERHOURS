@@ -8,16 +8,27 @@ const ITEMS := {
 	"round_glasses": {"slot":"eyes", "title":"Round glasses", "price":45, "bone":"head"},
 	"sunglasses": {"slot":"eyes", "title":"Tortoise sunglasses", "price":60, "bone":"head"},
 	"shield_sunglasses": {"slot":"eyes", "title":"Shield sunglasses", "price":120, "bone":"head"},
+	"square_glasses": {"slot":"eyes", "title":"Square glasses", "price":55, "bone":"head"},
+	"cat_eye": {"slot":"eyes", "title":"Cat-eye glasses", "price":75, "bone":"head"},
+	"aviators": {"slot":"eyes", "title":"Pilot sunglasses", "price":95, "bone":"head"},
+	"pearl_studs": {"slot":"ears", "title":"Pearl studs", "price":60, "bone":"head"},
+	"hoops": {"slot":"ears", "title":"Gold hoops", "price":45, "bone":"head"},
+	"drop_earrings": {"slot":"ears", "title":"Turquoise drops", "price":85, "bone":"head"},
 	"bucket_hat": {"slot":"head", "title":"Bucket hat", "price":55, "bone":"head", "covers":.048},
 	"beanie": {"slot":"head", "title":"Ribbed beanie", "price":40, "bone":"head", "covers":.074},
 	"cap": {"slot":"head", "title":"Washed cap", "price":50, "bone":"head", "covers":.046, "opening":[.064,.056]},
 	"headphones": {"slot":"head", "title":"Studio headphones", "price":180, "level":2, "bone":"head"},
 	"necklace": {"slot":"neck", "title":"Pearl pendant", "price":90, "bone":"chest"},
+	"bead_necklace": {"slot":"neck", "title":"Bead necklace", "price":40, "bone":"chest"},
+	"bold_chain": {"slot":"neck", "title":"Bold chain", "price":170, "bone":"chest"},
+	"braided_band": {"slot":"wrist", "title":"Braided band", "price":35, "bone":"wrist"},
+	"bangles": {"slot":"wrist", "title":"Bangles", "price":70, "bone":"wrist"},
+	"sport_watch": {"slot":"wrist", "title":"Sport watch", "price":150, "bone":"wrist"},
 	"watch": {"slot":"wrist", "title":"Dress watch", "price":240, "level":2, "bone":"wrist"},
 	"backpack": {"slot":"back", "title":"Canvas backpack", "price":130, "bone":"chest", "deep":1.17},
 	"crossbody_bag": {"slot":"back", "title":"Crossbody bag", "price":210, "level":2, "bone":"waist", "strap":true}}
-const SLOTS := {"eyes":["","round_glasses","sunglasses","shield_sunglasses"], "head":["","beanie","cap","bucket_hat","headphones"], "neck":["","necklace"], "wrist":["","watch"], "back":["","backpack","crossbody_bag"]}
-const EMPTY := {"eyes":"", "head":"", "neck":"", "wrist":"", "back":""}
+const SLOTS := {"eyes":["","round_glasses","square_glasses","cat_eye","sunglasses","aviators","shield_sunglasses"], "ears":["","hoops","pearl_studs","drop_earrings"], "head":["","beanie","cap","bucket_hat","headphones"], "neck":["","bead_necklace","necklace","bold_chain"], "wrist":["","braided_band","bangles","sport_watch","watch"], "back":["","backpack","crossbody_bag"]}
+const EMPTY := {"eyes":"", "ears":"", "head":"", "neck":"", "wrist":"", "back":""}
 const BONES := {"head":["mixamorigHead","Head"], "chest":["mixamorigSpine2","Chest","Spine"], "waist":["mixamorigSpine","Spine"], "wrist":["mixamorigLeftForeArm","Forearm.L","Elbow-1"]}
 ## Half the width and depth of the hair under a brim, and how far back its middle lies.
 const PRESSED := Vector3(.082,.102,.0)
@@ -27,6 +38,39 @@ const HANDS := ["mixamorigLeftHand","Hand.L"]
 ## turned outwards by that angle instead, along the hip. Items on the wrist:
 ## [distance up the arm from the hand joint, scale, distance towards the dial].
 const FIT := {
+	"square_glasses": {
+		"female":[Vector3(0,1.647,-.080),1.0,0.0], "male":[Vector3(0,1.642,-.103),1.02,0.0],
+		"street":[Vector3(0,1.590,-.091),1.0,0.0], "":[Vector3(0,1.632,-.118),1.14,0.0]},
+	"cat_eye": {
+		"female":[Vector3(0,1.647,-.080),1.0,0.0], "male":[Vector3(0,1.642,-.103),1.02,0.0],
+		"street":[Vector3(0,1.590,-.091),1.0,0.0], "":[Vector3(0,1.632,-.118),1.14,0.0]},
+	"aviators": {
+		"female":[Vector3(0,1.647,-.080),1.0,0.0], "male":[Vector3(0,1.642,-.103),1.02,0.0],
+		"street":[Vector3(0,1.590,-.091),1.0,0.0], "":[Vector3(0,1.632,-.118),1.14,0.0]},
+	"hoops": {
+		"female":[Vector3(0,1.622,.036),1.0,0.0], "male":[Vector3(0,1.615,.040),1.09,0.0],
+		"street":[Vector3(0,1.555,.016),1.0,0.0], "":[Vector3(0,1.600,.0),1.35,0.0]},
+	"pearl_studs": {
+		"female":[Vector3(0,1.622,.036),1.0,0.0], "male":[Vector3(0,1.615,.040),1.17,0.0],
+		"street":[Vector3(0,1.555,.016),1.0,0.0], "":[Vector3(0,1.600,.0),1.35,0.0]},
+	"drop_earrings": {
+		"female":[Vector3(0,1.622,.036),1.0,0.0], "male":[Vector3(0,1.615,.040),1.09,0.0],
+		"street":[Vector3(0,1.555,.016),1.0,0.0], "":[Vector3(0,1.600,.0),1.35,0.0]},
+	"bead_necklace": {
+		"female":[Vector3(0,1.50,.03),1.0,0.0], "male":[Vector3(0,1.505,.022),1.25,0.0],
+		"street":[Vector3(0,1.43,-.012),1.1,0.0], "":[Vector3(0,1.512,-.050),1.15,0.0]},
+	"bold_chain": {
+		"female":[Vector3(0,1.50,.03),1.0,0.0], "male":[Vector3(0,1.505,.022),1.25,0.0],
+		"street":[Vector3(0,1.43,-.012),1.1,0.0], "":[Vector3(0,1.512,-.050),1.15,0.0]},
+	"braided_band": {
+		"female":[.035,1.0,0.0], "male":[.035,1.15,0.0],
+		"street":[.002,1.0,0.0], "":[-.012,1.2,0.0]},
+	"bangles": {
+		"female":[.035,1.0,0.0], "male":[.035,1.15,0.0],
+		"street":[.002,1.0,0.0], "":[-.012,1.2,0.0]},
+	"sport_watch": {
+		"female":[.035,1.0,0.0], "male":[.035,1.15,0.0],
+		"street":[.002,1.0,0.0], "":[-.012,1.2,0.0]},
 	"round_glasses": {
 		"female":[Vector3(0,1.647,-.080),1.0,0.0], "male":[Vector3(0,1.642,-.103),1.02,0.0],
 		"street":[Vector3(0,1.590,-.091),1.0,0.0], "":[Vector3(0,1.632,-.118),1.14,0.0]},
@@ -122,7 +166,9 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 		var bone := _find(rig,BONES[ITEMS[item].bone])
 		if bone < 0:
 			continue
-		var fit: Array = FIT[item][model]
+		var fit: Array = FIT[item][model].duplicate()
+		if slot == "eyes" and model == "male" and rig.has_meta("shape"): # the men one makes oneself have flatter faces
+			fit[0] += Vector3(0,.005,.014)
 		if slot == "wrist" and not top.is_empty():
 			fit = [CUFF[model],fit[1],fit[2]] # just outside the sleeve
 		var place := _on_wrist(rig,bone,to_rig,fit) if slot == "wrist" else Transform3D(Basis(Vector3.RIGHT,deg_to_rad(fit[2]))*Basis(Vector3.UP,0.0 if item == "backpack" else PI).scaled(Vector3(1,1,ITEMS[item].get("deep",1.0))*float(fit[1])),fit[0])
