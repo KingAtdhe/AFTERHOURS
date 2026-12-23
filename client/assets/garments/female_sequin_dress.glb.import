@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dyhy8n4g8rk6p"
-path="res://.godot/imported/male_sequin_bomber.glb-5ea893987a187872503fcf00fc84c805.scn"
+uid="uid://ciajybq1s4tvv"
+path="res://.godot/imported/female_sequin_dress.glb-43ce7050c9a68a39984e60f4de45eb98.scn"
 
 [deps]
 
-source_file="res://assets/garments/male_sequin_bomber.glb"
-dest_files=["res://.godot/imported/male_sequin_bomber.glb-5ea893987a187872503fcf00fc84c805.scn"]
+source_file="res://assets/garments/female_sequin_dress.glb"
+dest_files=["res://.godot/imported/female_sequin_dress.glb-43ce7050c9a68a39984e60f4de45eb98.scn"]
 
 [params]
 

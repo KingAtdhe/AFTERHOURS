@@ -311,7 +311,7 @@ static func body_material(model: String, skin: int, lined := false, open := fals
 	if made[1]:
 		material.set_shader_parameter("detail",load("res://assets/people/body_%s.png"%model))
 		material.set_shader_parameter("relief",load("res://assets/people/body_%s_n.png"%model))
-		material.set_shader_parameter("regions",load("res://assets/people/%s.png"%("body_open" if open else "body_regions")))
+		material.set_shader_parameter("regions",load("res://assets/people/%s.png"%("body_open_regions" if open else "body_regions")))
 		material.set_shader_parameter("tone",rgb(SKIN[skin][0]))
 		material.set_shader_parameter("palm",rgb(SKIN[skin][3]))
 		if lined:

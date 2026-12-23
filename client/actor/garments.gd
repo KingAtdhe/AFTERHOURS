@@ -8,6 +8,9 @@ extends RefCounted
 ## closed: nothing on the neck shows with it. cloth: the colour the garment was made in. colors: other colourways, applied by
 ## cloth.gdshader to the same mesh and texture. keep: hue distance from the cloth
 ## at which stitching, buttons and other materials keep their own colour.
+## prints: names in colors that are painted patterns, with their file; the colour is then
+## only their dot in the wardrobe. set: what belongs together in the shop.
+## open: bare shoulders, so the painted base layer has no straps (person.gd).
 const BOTH := ["female","male"]
 const ITEMS := {
 	"oxford_shirt": {"slot":"top", "title":"Oxford shirt", "price":110, "for":BOTH, "tuck":{"female":0.57,"male":0.5}, "closed":true, "cloth":"f3f2ef",
@@ -74,16 +77,29 @@ const ITEMS := {
 	# Party (fitted by tools/fit_wear.py, like everything below)
 	"slip_dress": {"slot":"top", "title":"Satin slip dress", "price":390, "level":4, "set":"party", "person":true, "open":true, "lined":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"deb880",
 		"colors":{"Midnight":"27345c","Emerald":"1f6048","Rosewood":"8c3a44","Black":"29292d"}},
-	"corset_top": {"slot":"top", "title":"Brocade corset top", "price":260, "level":3, "set":"party", "person":true, "open":true, "for":["female"], "tuck":{"female":.612}, "cloth":"6a0a2b",
+	"corset_top": {"slot":"top", "title":"Brocade corset top", "price":260, "level":2, "set":"party", "person":true, "open":true, "for":["female"], "tuck":{"female":.599}, "cloth":"6a0a2b",
 		"colors":{"Ivory":"e2d8c8","Black":"28272b","Sapphire":"24407c","Forest":"23503c"}},
-	"tux_trousers": {"slot":"bottom", "title":"Evening trousers", "price":210, "level":3, "set":"party", "person":true, "for":BOTH, "cloth":"2a2a2c",
+	"tux_trousers": {"slot":"bottom", "title":"Evening trousers", "price":210, "level":2, "set":"party", "person":true, "for":BOTH, "cloth":"2a2a2c",
 		"colors":{"Ivory":"ddd5c5","Midnight":"232c48","Bordeaux":"54202c","Dove grey":"8d8e94"}},
 	"velvet_jacket": {"slot":"top", "title":"Velvet dinner jacket", "price":520, "level":5, "set":"party", "closed":true, "for":BOTH, "tuck":{"female":.585,"male":.515}, "cloth":"11163f", "keep":Vector2(.5,.95),
 		"colors":{"Bottle green":"143a2c","Burgundy":"571a2a","Plum":"43204f"}},
-	"sequin_bomber": {"slot":"top", "title":"Sequin bomber", "price":420, "level":4, "set":"party", "person":true, "closed":true, "for":BOTH, "tuck":{"female":.60,"male":.525}, "cloth":"2a2468", "keep":Vector2(.5,.9),
-		"colors":{"Champagne":"b89a68","Silver":"9a9ea8","Emerald":"125c46","Ruby":"7c1a30"}},
+	"sequin_dress": {"slot":"top", "title":"Sequin party dress", "price":560, "level":5, "set":"party", "person":true, "closed":true, "lined":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"8c8c8d",
+		"colors":{"Ruby":"8c1c33","Midnight":"2b3270","Emerald":"17684c","Champagne":"c2a06a"}},
+	"satin_skirt": {"slot":"bottom", "title":"Satin midi skirt", "price":240, "level":2, "set":"party", "bare":true, "lined":true, "person":true, "for":["female"], "cloth":"a84a26",
+		"colors":{"Champagne":"d6bc93","Forest":"24503f","Midnight":"262f55","Black":"2a292d"}},
 	"satin_shirt": {"slot":"top", "title":"Satin party shirt", "price":180, "set":"party", "person":true, "for":BOTH, "tuck":{"female":.575,"male":.505}, "cloth":"14684e",
-		"colors":{"Ivory":"e5dccb","Midnight":"28335a","Plum":"5b2748","Copper":"a45b34"}}}
+		"colors":{"Ivory":"e5dccb","Midnight":"28335a","Plum":"5b2748","Copper":"a45b34"}},
+	# Everyday
+	"overshirt": {"slot":"top", "title":"Flannel overshirt", "price":150, "set":"everyday", "person":true, "closed":true, "for":BOTH, "tuck":{"female":.565,"male":.50}, "cloth":"cdb595",
+		"colors":{"Red check":"8a2c29","Green check":"40604a","Blue check":"9aa6b6","Moss":"5c6343"},
+		"prints":{"Red check":"check_red","Green check":"check_green","Blue check":"check_blue"}},
+	"polo_shirt": {"slot":"top", "title":"Knitted polo", "price":120, "set":"everyday", "person":true, "closed":true, "for":BOTH, "tuck":{"female":.575,"male":.505}, "cloth":"e6d9bd",
+		"colors":{"Navy stripe":"5a6580","Retro stripe":"a8805a","Bottle green":"24473a","Black":"29292c","Terracotta":"b0603f"},
+		"prints":{"Navy stripe":"stripe_navy","Retro stripe":"retro"}},
+	"cardigan": {"slot":"top", "title":"Cable knit cardigan", "price":170, "set":"everyday", "person":true, "closed":true, "for":BOTH, "tuck":{"female":.605,"male":.535}, "cloth":"d69ea4", "keep":Vector2(.45,.8),
+		"colors":{"Cream":"e3d8c2","Mustard":"c08a34","Forest":"3d5c48","Sky":"9ab6cf"}},
+	"flared_jeans": {"slot":"bottom", "title":"Flared jeans", "price":160, "set":"everyday", "person":true, "for":BOTH, "cloth":"335680", "keep":Vector2(.45,.85),
+		"colors":{"Washed black":"37383d","Light wash":"86a3bf","Plum":"543049","Rust":"8a4527"}}}
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}
@@ -129,6 +145,9 @@ static func dyed(id: String, original: Material, color: String) -> Material:
 		made.set_shader_parameter("cloth",_rgb(ITEMS[id].cloth))
 		made.set_shader_parameter("dye",_rgb(ITEMS[id].colors[color]))
 		made.set_shader_parameter("keep",ITEMS[id].get("keep",Vector2(9,10)))
+		if color in ITEMS[id].get("prints",{}): # a painted pattern (tools/print_cloth.py) is shown as it is
+			made.set_shader_parameter("albedo",load("res://assets/garments/%s_print_%s.jpg"%[id,ITEMS[id].prints[color]]))
+			made.set_shader_parameter("keep",Vector2(-2,-1))
 		_dyed[key] = made
 	return _dyed[key]
 

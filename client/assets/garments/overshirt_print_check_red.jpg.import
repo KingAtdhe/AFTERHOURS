@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsdpffpsj8mf7"
-path.s3tc="res://.godot/imported/body_open.png-e8f07797cfa910d78f38df09725a28c6.s3tc.ctex"
-path.etc2="res://.godot/imported/body_open.png-e8f07797cfa910d78f38df09725a28c6.etc2.ctex"
+uid="uid://cs8hmplqv6paj"
+path.s3tc="res://.godot/imported/overshirt_print_check_red.jpg-dcbdf5a7d6af7d99037010b28272433d.s3tc.ctex"
+path.etc2="res://.godot/imported/overshirt_print_check_red.jpg-dcbdf5a7d6af7d99037010b28272433d.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/people/body_open.png"
-dest_files=["res://.godot/imported/body_open.png-e8f07797cfa910d78f38df09725a28c6.s3tc.ctex", "res://.godot/imported/body_open.png-e8f07797cfa910d78f38df09725a28c6.etc2.ctex"]
+source_file="res://assets/garments/overshirt_print_check_red.jpg"
+dest_files=["res://.godot/imported/overshirt_print_check_red.jpg-dcbdf5a7d6af7d99037010b28272433d.s3tc.ctex", "res://.godot/imported/overshirt_print_check_red.jpg-dcbdf5a7d6af7d99037010b28272433d.etc2.ctex"]
 
 [params]
 

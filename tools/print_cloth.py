@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Paint patterns onto the cloth of a garment, by its real shape instead of its UVs.
+
+python tools/print_cloth.py [garment ...]
+Stripes run round the body and round the sleeves, checks meet at the seams, flowers
+lie where they fall. Folds, buttons and other materials of the original picture stay.
+Writes client/assets/garments/<garment>_print_<file>.jpg; garments.gd names it in
+"prints", so one mesh has plain colours and patterns. PRINTS below lists them.
+"""
+import sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+sys.path.insert(0, str(Path(__file__).parent))
+from fit_garment import OUT, load, pad
+from people_paint import texels, spread, ease
+
+rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
+TALL = 1.75  # metres per model unit, so sizes below are centimetres on a person
+
+class Cloth:
+    """Every texel's place on the body: along the limb or trunk and round it, in centimetres."""
+    def __init__(self, name, size=1024):
+        path = next(p for p in (OUT / f"female_{name}.glb", OUT / f"male_{name}.glb") if p.exists()); q = load(path); base = q["base"].convert("RGB").resize((size, size), Image.LANCZOS); self.q, self.size = q, size
+        uv = q["uv"][q["f"]] % 1.00001; T, B = texels(np.stack([uv[..., 0], 1 - uv[..., 1]], -1), q["f"], size); self.on = on = T >= 0; v, f = q["v"], q["f"]
+        self.p = p = np.einsum("ij,ijk->ik", B[on], v[f[T[on]]]) * TALL * 100; self.n = np.einsum("ij,ijk->ik", B[on], q["n"][f[T[on]]]); self.raw = np.asarray(base).astype(float)[on]
+        z = np.abs(p[:, 2]); sleeve = (z > .135 * TALL * 100) & (p[:, 1] > .66 * TALL * 100); self.arm = sleeve
+        mid = np.array([p[sleeve][:, 0].mean(), p[sleeve][:, 1].mean()]) if sleeve.any() else np.zeros(2)
+        self.along = np.minimum(p[:, 1], (.80 - (z / TALL / 100 - .07)) * TALL * 100); a = np.arctan2(p[:, 2], p[:, 0] + 2.0); leg = p[:, 1] < .44 * TALL * 100; self.around = np.where(sleeve, np.arctan2(p[:, 1] - mid[1], p[:, 0] - mid[0]) * 7.0, a * 15.0)
+    def cover(self, cloth, keep=(.45, .8), dark=.0):
+        """1 where the garment's own cloth is, 0 on buttons, zips and other materials."""
+        c = rgb(cloth); light = self.raw.mean(1); hue = np.linalg.norm(self.raw / np.maximum(light, 5)[:, None] - c / c.mean(), axis=1); m = 1 - ease((hue - keep[0]) / (keep[1] - keep[0])); return m * ease((light / c.mean() - dark) / .12) if dark else m
+    def paint(self, name, file, colour, cloth, depth=.75, **k):
+        light = self.raw.mean(1); m = self.cover(cloth, **k)[:, None]; fold = (np.maximum(light, 4) / rgb(cloth).mean()) ** depth; new = np.where(fold[:, None] <= 1, colour * fold[:, None], colour + (255 - colour) * np.clip((fold[:, None] - 1) * .35, 0, .6))
+        out = np.zeros((self.size, self.size, 3)); out[self.on] = self.raw * (1 - m) + new * m; img = spread(out, self.on) if False else out; img = pad(Image.fromarray(img.clip(0, 255).astype(np.uint8)), self.q["uv"], self.q["f"]); img.save(OUT / f"{name}_print_{file}.jpg", "JPEG", quality=88)
+        avg = np.median(colour, 0) if colour.ndim > 1 else colour; print(name, file, "average %02x%02x%02x" % tuple(np.mean(colour, 0).clip(0, 255).astype(int)))
+
+def soft(x, edge=.12): return np.clip(x / edge + .5, 0, 1)
+
+def stripes(c, colours, widths, along=None):
+    """Bands round body and sleeves; widths in centimetres, repeated."""
+    s = (c.along if along is None else along) % sum(widths); out = np.zeros((len(s), 3)); at = 0; out[:] = rgb(colours[-1])
+    for col, w in zip(colours, widths):
+        k = (soft(s - at) * soft(at + w - s))[:, None]; out = out * (1 - k) + rgb(col) * k; at += w
+    return out
+
+def check(c, ground, bands):
+    """A woven check: (colour, start, width, strength) bands in both directions over a repeat."""
+    rep = bands[0]; out = np.tile(rgb(ground), (len(c.along), 1)); way = [c.along, np.where(c.arm, c.around, np.arctan2(c.p[:, 2], c.p[:, 0] + 2) * 15.0)]
+    way[1] = np.where(c.arm, way[1], np.sign(c.p[:, 2]) * 0 + c.p[:, 2] * (np.abs(c.n[:, 0]) > .55) + (c.p[:, 0] + 40) * (np.abs(c.n[:, 0]) <= .55))
+    for w in way:
+        s = w % rep
+        for col, a, b, k in bands[1]: m = (soft(s - a) * soft(a + b - s) * k)[:, None]; out = out * (1 - m) + rgb(col) * m
+    twill = .985 + .03 * (np.sin((c.along + way[1]) * 2 * np.pi / .55) > 0); return out * twill[:, None]
+
+def scatter(c, gap, seed=3):
+    """Points spread evenly over the cloth, and for every texel its nearest one: distance and angle on the surface."""
+    from scipy.spatial import cKDTree
+    rng = np.random.default_rng(seed); order = rng.permutation(len(c.p))[:60000]; tree, picked = None, []
+    grid = {}
+    for i in order:
+        p = c.p[i]; key = tuple((p // gap).astype(int)); near = [j for a in (-1, 0, 1) for b in (-1, 0, 1) for d in (-1, 0, 1) for j in grid.get((key[0] + a, key[1] + b, key[2] + d), ())]
+        if all(((c.p[j] - p) ** 2).sum() > gap * gap for j in near): grid.setdefault(key, []).append(i); picked.append(i)
+    q = np.array(picked); d, k = cKDTree(c.p[q]).query(c.p); off = c.p - c.p[q][k]; n = c.n[q][k]; up = np.array([0, 1., 0]) - n * n[:, 1:2]; up = np.where(np.linalg.norm(up, axis=1, keepdims=True) > .2, up, np.array([1., 0, 0])); up /= np.linalg.norm(up, axis=1, keepdims=True) + 1e-9; side = np.cross(up, n); x, y = (off * side).sum(1), (off * up).sum(1); return np.hypot(x, y), np.arctan2(y, x), k, len(q), rng
+
+def flowers(c, ground, petals, heart, leaf, size=1.5, gap=4.2, seed=3, number=5):
+    r, a, k, n, rng = scatter(c, gap, seed); out = np.tile(rgb(ground), (len(r), 1)); s = rng.uniform(.75, 1.15, n)[k] * size; turn = rng.uniform(0, 6.28, n)[k]; col = np.array([rgb(p) for p in petals])[rng.integers(0, len(petals), n)][k]
+    la = np.minimum(np.abs((a - turn + np.pi) % (2 * np.pi) - np.pi), np.abs((a - turn - 2.3 + np.pi) % (2 * np.pi) - np.pi)); m = (soft(.30 - la * (r / s) * .9 + .0, .25) * soft(r - .5 * s) * soft(s * 1.55 - r))[:, None]; out = out * (1 - m) + rgb(leaf) * m
+    edge = s * (.66 + .34 * np.abs(np.cos((a - turn) * number / 2))); m = soft(edge - r)[:, None]; shade = (.80 + .20 * np.clip(r / s, 0, 1))[:, None]; out = out * (1 - m) + col * shade * m; m = soft(.24 * s - r)[:, None]; return out * (1 - m) + rgb(heart) * m
+
+def dots(c, ground, colour, size=.45, gap=2.2, seed=4):
+    r, a, k, n, rng = scatter(c, gap, seed); m = soft(size - r)[:, None]; return rgb(ground) * (1 - m) + rgb(colour) * m
+
+def blocks(c, colours, heights):
+    """Broad fields of colour from the hem up; heights in centimetres above the floor."""
+    out = np.tile(rgb(colours[0]), (len(c.along), 1))
+    for col, h in zip(colours[1:], heights): m = soft(c.p[:, 1] - h, .3)[:, None]; out = out * (1 - m) + rgb(col) * m
+    return out
+
+TARTAN = lambda a, b, line, rep=11.0: (rep, ((a, 0, rep * .36, .62), (b, rep * .46, rep * .16, .55), (line, rep * .80, .55, .75), (line, rep * .17, .35, .5)))
+PRINTS = {
+    "overshirt": ("cdb595", {}, {
+        "check_red": lambda c: check(c, "9e2f2b", TARTAN("33201f", "1e1a1c", "e4d3b4")),
+        "check_green": lambda c: check(c, "4a6b4c", TARTAN("22352a", "1c2a3a", "e0c36a")),
+        "check_blue": lambda c: check(c, "e6e2d8", TARTAN("4a6b94", "2c3f63", "c96f4a"))}),
+    "polo_shirt": ("e6d9bd", {}, {
+        "stripe_navy": lambda c: stripes(c, ("28375c", "ece4d2"), (1.6, 2.6)),
+        "retro": lambda c: stripes(c, ("2f6d66", "ecdcb8", "c8743c", "ecdcb8", "5c3a2c", "ecdcb8"), (3.0, 1.0, 3.0, 1.0, 3.0, 6.0))}),
+}
+
+def main(only):
+    for name, (cloth, kept, rows) in PRINTS.items():
+        if only and name not in only: continue
+        c = Cloth(name)
+        for file, make in rows.items(): c.paint(name, file, make(c), cloth, **kept)
+
+if __name__ == "__main__": main(sys.argv[1:])

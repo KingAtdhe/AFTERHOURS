@@ -726,6 +726,19 @@
         "price": 80,
         "slot": "bottom"
       },
+      "corset_top": {
+        "colors": [
+          "Ivory",
+          "Black",
+          "Sapphire",
+          "Forest"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 260,
+        "slot": "top"
+      },
       "court_sneakers": {
         "colors": [
           "Black",
@@ -844,6 +857,20 @@
         "price": 380,
         "slot": "top"
       },
+      "overshirt": {
+        "colors": [
+          "Red check",
+          "Green check",
+          "Blue check",
+          "Moss"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 190,
+        "slot": "top"
+      },
       "oxford_shirt": {
         "colors": [
           "Sky",
@@ -896,6 +923,59 @@
           "male"
         ],
         "price": 70,
+        "slot": "top"
+      },
+      "satin_shirt": {
+        "colors": [
+          "Ivory",
+          "Midnight",
+          "Plum",
+          "Copper"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 180,
+        "slot": "top"
+      },
+      "satin_skirt": {
+        "colors": [
+          "Champagne",
+          "Forest",
+          "Midnight",
+          "Black"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 240,
+        "slot": "bottom"
+      },
+      "sequin_dress": {
+        "colors": [
+          "Ruby",
+          "Midnight",
+          "Emerald",
+          "Champagne"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 560,
+        "slot": "top"
+      },
+      "slip_dress": {
+        "colors": [
+          "Midnight",
+          "Emerald",
+          "Rosewood",
+          "Black"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 390,
         "slot": "top"
       },
       "straight_jeans": {
@@ -978,6 +1058,20 @@
         "price": 130,
         "slot": "top"
       },
+      "tux_trousers": {
+        "colors": [
+          "Ivory",
+          "Midnight",
+          "Bordeaux",
+          "Dove grey"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 210,
+        "slot": "bottom"
+      },
       "varsity_jacket": {
         "colors": [
           "Navy",
@@ -990,6 +1084,19 @@
           "male"
         ],
         "price": 340,
+        "slot": "top"
+      },
+      "velvet_jacket": {
+        "colors": [
+          "Bottle green",
+          "Burgundy",
+          "Plum"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 520,
         "slot": "top"
       },
       "white_sneakers": {

@@ -27,7 +27,7 @@ AVATARS, OUT = Path("client/assets/avatars"), Path("client/assets/garments")
 # skirt: height where cloth stops following one leg and hangs from both.
 # reach: (garment armpit, body armpit, garment cuff, body cuff) along the arm.
 OUTSIDE = ["wide_trousers", "cargo_trousers", "leather_trousers"]  # the thickest trousers; fit them before any top
-SHIRTLESS = ["oxford_shirt", "hoodie", "knit_sweater", "varsity_jacket", "puffer_jacket", "turtleneck", "trench_coat", "blazer", "velvet_jacket", "sequin_bomber"]  # closed, or with a shirt of their own
+SHIRTLESS = ["oxford_shirt", "hoodie", "knit_sweater", "varsity_jacket", "puffer_jacket", "turtleneck", "trench_coat", "blazer", "velvet_jacket"]  # closed, or with a shirt of their own
 trouser_area = lambda v: (v[:, 1] > .068) & (v[:, 1] < .615) & (abs(v[:, 2]) < .17)
 pullover_area = lambda v: (v[:, 1] > .52) & (v[:, 1] < .815) & (abs(v[:, 2]) < .370)
 # Under a closed jacket: sleeves, waist, chest and back. The neckline stays, with whatever shows there.
@@ -83,7 +83,7 @@ HIS_Z = ((0, .080, .108, .252, .392, .49), (0, .096, .119, .247, .384, .49))
 low_waist = lambda v: (v[:, 1] > .068) & (v[:, 1] < .562) & (abs(v[:, 2]) < .17)
 WAIST = ((0, .42, .575, 1), (0, .42, .527, 1))
 closed_top = lambda v: jacket_area(v) | (v[:, 1] > .60) & (v[:, 1] < .823) & (abs(v[:, 2]) < .17)  # his T-shirt reaches the neck
-MALE = {"velvet_jacket": dict(hide=closed_top, neck_room=True), "sequin_bomber": dict(hide=closed_top, neck_room=True), "varsity_jacket": dict(hide=closed_top), "puffer_jacket": dict(hide=closed_top), "turtleneck": dict(hide=closed_top), "leather_trousers": dict(lift=WAIST, hide=low_waist), "oxford_shirt": dict(hide=closed_top), "joggers": dict(lift=WAIST, hide=low_waist), "straight_jeans": dict(lift=WAIST, hide=low_waist), "wide_trousers": dict(lift=WAIST, hide=low_waist), "cargo_trousers": dict(lift=WAIST, hide=low_waist),
+MALE = {"velvet_jacket": dict(hide=closed_top, neck_room=True), "varsity_jacket": dict(hide=closed_top), "puffer_jacket": dict(hide=closed_top), "turtleneck": dict(hide=closed_top), "leather_trousers": dict(lift=WAIST, hide=low_waist), "oxford_shirt": dict(hide=closed_top), "joggers": dict(lift=WAIST, hide=low_waist), "straight_jeans": dict(lift=WAIST, hide=low_waist), "wide_trousers": dict(lift=WAIST, hide=low_waist), "cargo_trousers": dict(lift=WAIST, hide=low_waist),
         "biker_jacket": dict(panel_top=(.015, .025), bare=.612),
         "hoodie": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1))), "knit_sweater": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1)))}
 
