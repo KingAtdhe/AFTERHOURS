@@ -89,3 +89,9 @@ RECIPES |= {
     "dressing_gown": dict(slot="top", set="special", ymap=((0, .285), (.575, .650), (.69, .742), (.77, .779), (.875, .820), (.936, .848)), s=.78, sx=.74, x=-.012, sy=1, y0=0,
                           reach=(.178, .118, .499, .372), sleeves=.75, gap=.012, cut=.655, skirt=.545, sit=.575, dye=((150, 92, 104), (5, 6), .8), rough=.98, fine=1, bare=.33, hide=lambda v: trunk(.56, .72)(v) | sleeved(.60)(v)),
 }
+
+# One generated shoe each, see fit_shoes.py. Heights in the woman's space.
+SHOES = {
+    "loafers": dict(plain=((-.50, -.27, .17, .32),), tall=.062, top=.062, inside=.026, rough=.35),
+    "runners": dict(x=-.004, gap=.0045, unseen=0, most=4400, plain=((-.50, -.17, .17, .335, (225, 40, 38)),), tall=.082, top=.082, inside=.050, rough=.75),
+}

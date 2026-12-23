@@ -14,8 +14,8 @@ from people_fit import folders
 from fit_garment import OUT, RECIPES as BOUGHT, MALE, HIS_Y, from_him, load, covered, nearest
 
 from people_clothes import RECIPES as OWN
-from person_recipes import RECIPES as FITTED
-RECIPES = BOUGHT | OWN | FITTED
+from person_recipes import RECIPES as FITTED, SHOES
+RECIPES = BOUGHT | OWN | FITTED | {k: dict(v, slot="shoes") for k, v in SHOES.items()}
 
 def main(work, out):
     result = {}

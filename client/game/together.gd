@@ -98,6 +98,12 @@ func find_place(kind: String, me: Vector3, other: Vector3) -> Array:
 
 # ---------------------------------------------------------- beginning, ending
 
+## The figure of one of the two; fuller ones stand a little further apart.
+func _shape(one: Dictionary) -> String:
+	if one.get("avatar") and is_instance_valid(one.avatar):
+		return String(one.avatar.person.get("shape",""))
+	return ""
+
 func actor(who: String, id: String, node: Node3D, avatar: Node3D) -> Dictionary:
 	return {"who":who,"id":id,"node":node,"avatar":avatar,"model":avatar.get_model(),"from":node.global_transform,"size":1.0}
 
@@ -303,7 +309,7 @@ func _step(pair: Dictionary, delta: float) -> void:
 	_same_height(pair,at)
 	for role in 2:
 		var one: Dictionary = pair.people[role]
-		var goal: Transform3D = pair.centre*Duets.stand(pair.kind,role)
+		var goal: Transform3D = pair.centre*Duets.stand(pair.kind,role,_shape(one))
 		if at < 0.0:
 			_approach(pair,one,goal,now,delta)
 			continue

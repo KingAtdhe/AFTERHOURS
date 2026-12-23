@@ -65,6 +65,10 @@ const ITEMS := {
 	# The first clothes for bare arms and legs. bare: the legs show, so boots keep their shaft.
 	# lined: a dark lining instead of the light base layer.
 	# skin: a lower neckline of its own, so the top half of the base layer is not drawn. whole: worn without anything in the bottom slot; legs: it has trouser legs of its own.
+	"loafers": {"slot":"shoes", "title":"Leather loafers", "price":140, "person":true, "for":BOTH, "cloth":"663825", "keep":Vector2(.6,.95),
+		"colors":{"Black":"26242a","Oxblood":"5a1c22","Navy":"26304a"}},
+	"runners": {"slot":"shoes", "title":"Running shoes", "price":130, "person":true, "for":BOTH, "cloth":"7c798b", "keep":Vector2(.3,.5),
+		"colors":{"Black":"2a2b30","Sage":"8fa58a","Sand":"c9b79a"}},
 	"ribbed_top": {"slot":"top", "title":"Ribbed sleeveless top", "price":70, "person":true, "for":BOTH, "tuck":{"female":.561,"male":.484}, "cloth":"cfbfae",
 		"colors":{"White":"e9e6e1","Black":"29292c","Terracotta":"b0593d","Sage":"94a487"}},
 	"denim_shorts": {"slot":"bottom", "title":"Denim shorts", "price":80, "bare":true, "person":true, "for":BOTH, "cloth":"5f82a8", "keep":Vector2(.5,.9),
