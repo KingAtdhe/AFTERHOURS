@@ -6,6 +6,7 @@ const Balance := preload("res://game/balance.gd")
 signal closed
 signal model_wanted(id: String)
 signal create_wanted
+signal look_wanted(id: String)
 signal turned(amount: float)
 signal saved
 signal notice(text: String)
@@ -17,11 +18,13 @@ const IVORY := Color("fff9eb")
 const LIME := Color("d5ff61")
 const MUTED := Color("bcbec9")
 const CARD := Color("272c3d")
-const TABS := {"top":"Tops", "bottom":"Bottoms", "shoes":"Shoes", "eyes":"Eyewear", "ears":"Earrings", "head":"Headwear", "neck":"Necklaces", "wrist":"Wrists", "back":"Bags", "hair":"Hair", "looks":"Outfits"}
+const TABS := {"people":"Looks", "top":"Tops", "bottom":"Bottoms", "shoes":"Shoes", "eyes":"Eyewear", "ears":"Earrings", "head":"Headwear", "neck":"Necklaces", "wrist":"Wrists", "back":"Bags", "hair":"Hair", "looks":"Outfits"}
+const Looks := preload("res://actor/looks.gd")
+const Person := preload("res://actor/person.gd")
 const MODELS := [["me","Me"],["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]
 const LOOKS := 6
 ## tab -> [height the camera looks at, visible height in metres]
-const FRAMING := {"eyes":[1.60,.62], "ears":[1.60,.46], "head":[1.62,.70], "neck":[1.46,.80], "hair":[1.58,.80], "wrist":[1.12,1.15], "top":[1.20,1.35], "back":[1.18,1.40], "bottom":[.62,1.50], "shoes":[.24,.95], "looks":[.92,2.05]}
+const FRAMING := {"eyes":[1.60,.62], "ears":[1.60,.46], "head":[1.62,.70], "neck":[1.46,.80], "hair":[1.58,.80], "wrist":[1.12,1.15], "top":[1.20,1.35], "back":[1.18,1.40], "bottom":[.62,1.50], "shoes":[.24,.95], "looks":[.92,2.05], "people":[.92,2.05]}
 const PANEL := 716.0
 
 var tab := "top"
@@ -62,12 +65,15 @@ func _take_from_profile() -> void:
 	_dyes = _profile.dyes.duplicate()
 	if tab not in tabs():
 		tab = tabs()[0]
+	_try = ""
 	_picked = _current()
 	_look = -1
 
 ## Street 01 has earrings of her own; others would stay hidden in her hair.
 func tabs() -> Array:
-	return TABS.keys().filter(func(id): return not (_model == "street" and id == "ears") and (id in Accessories.SLOTS or _model in ["female","male"] and not (_me and id == "hair")))
+	if whole(): # face, hair and clothes are one piece
+		return ["people"]
+	return TABS.keys().filter(func(id): return id == "people" or not (_model == "street" and id == "ears") and (id in Accessories.SLOTS or _model in ["female","male"] and not (_me and id == "hair")))
 
 func _ready() -> void:
 	layer = 9 # messages of the sheet stay on top
@@ -215,6 +221,8 @@ func refresh() -> void:
 	_show_all()
 
 func open_tab(id: String) -> void:
+	if _try:
+		revert()
 	tab = id
 	_picked = _current()
 	_look = -1
@@ -222,13 +230,19 @@ func open_tab(id: String) -> void:
 	_scroll.scroll_vertical = 0
 	_show_all()
 
+## Is the player one of the complete looks?
+func whole() -> bool:
+	return _me and Person.is_whole(_profile.person,_model)
+
 func _current() -> String:
+	if tab == "people":
+		return _try if _try else (_profile.person.face if whole() else "")
 	if tab == "hair":
 		return "hair"
 	return _worn.get(tab,_clothes.get(tab,""))
 
 static func entry(id: String) -> Dictionary:
-	return Garments.ITEMS.get(id,Accessories.ITEMS.get(id,{}))
+	return Garments.ITEMS.get(id,Accessories.ITEMS.get(id,Looks.ITEMS.get(id,{})))
 
 func _choices() -> Array:
 	if tab in Accessories.SLOTS:
@@ -239,6 +253,10 @@ func _show_grid() -> void:
 	_empty(_grid)
 	_cards.clear()
 	match tab:
+		"people":
+			for id: String in Looks.ITEMS:
+				var made := Looks.person(id)
+				_card("person:"+id,{"kind":"person","model":Looks.ITEMS[id].model,"person":made,"frame":"people"},Looks.ITEMS[id].title,_tag(id),_current() == id,_try_look.bind(id))
 		"hair":
 			for color: String in [""]+Garments.HAIR.keys():
 				_card("hair:%s:%s"%[_model,color],{"kind":"hair","model":_model,"color":color},color if color else "Natural","",_dyes.get("hair","") == color,_dye.bind("hair",color))
@@ -312,8 +330,33 @@ func _picture_ready(key: String) -> void:
 	if _cards.has(key) and is_instance_valid(_cards[key]):
 		_cards[key].texture = _thumbs.picture(key,{})
 
+var _try := "" # a complete look tried on, not yet taken
+
+func _try_look(id: String) -> void:
+	_try = id
+	if _profile.life.owns(id):
+		look_wanted.emit(id)
+		return
+	_avatar.person = Looks.person(id)
+	_avatar.set_model(Looks.ITEMS[id].model)
+	_show_grid()
+	_show_bar()
+
 func _show_bar() -> void:
 	_empty(_bar)
+	if tab == "people":
+		var id := _current()
+		if id.is_empty():
+			_text("Complete looks","Face, hair and outfit made as one. Tap somebody to be them")
+			return
+		var owned: bool = _profile.life.owns(id)
+		var locked: bool = _profile.life.level() < Balance.lock(entry(id))
+		_text(entry(id).title,"This is you   ·   change any time" if owned else ("Trying on   ·   from level %d"%Balance.lock(entry(id)) if locked else "Trying on"))
+		if owned:
+			_button(_bar,"Make my own person",func(): create_wanted.emit())
+		else:
+			_button(_bar,"Buy   %d"%int(entry(id).price),_buy,not locked).custom_minimum_size.x = 112
+		return
 	if tab == "looks":
 		if _look >= 0:
 			_text("Outfit %d"%(_look+1),"Worn now")
@@ -410,6 +453,12 @@ func unpaid() -> Array:
 	return (_clothes.values()+_worn.values()).filter(func(id): return not _profile.life.owns(id))
 
 func _buy() -> void:
+	if tab == "people":
+		var trouble: String = _profile.life.buy(_try)
+		notice.emit(trouble if trouble else "Yours now   /   %s"%entry(_try).title)
+		if not trouble:
+			look_wanted.emit(_try)
+		return
 	var problem: String = _profile.life.buy(_picked)
 	if problem:
 		notice.emit(problem)
@@ -419,6 +468,10 @@ func _buy() -> void:
 
 ## Gives back everything that was only tried on.
 func revert() -> void:
+	if _try:
+		_try = ""
+		_avatar.person = _profile.person.duplicate(true)
+		_avatar.set_model(_profile.model_id)
 	_clothes = _profile.clothes.duplicate()
 	_worn = _profile.worn.duplicate()
 	_dyes = _profile.dyes.duplicate()

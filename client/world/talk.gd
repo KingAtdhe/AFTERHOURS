@@ -152,6 +152,9 @@ static func answer(mind: Mind, text: String, world: Dictionary) -> Dictionary:
 	var named := _after(line,["my name is","my names","call me","im called","i am called"],2)
 	if named:
 		mind.learn("name",named.get_slice(" ",0).capitalize())
+		var also := _after(line,["i like","i love","i really like","i really love"])
+		if also:
+			mind.learn("likes",also)
 		out.say = _voice(mind,mind.pick(["%s. That suits you. I'm %s.","%s! I'll remember that. %s, by the way."])%[kept.name,mind.person.name])
 		out.act = "wave"
 		out.worth = 2

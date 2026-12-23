@@ -157,6 +157,8 @@ func _empty(box: Node) -> void:
 		old.queue_free()
 
 func tabs() -> Array:
+	if Person.is_whole(person,model): # face, hair and clothes are one piece
+		return ["name"]
 	return TABS.keys().filter(func(id): return id != ("beard" if model == "female" else "makeup"))
 
 func _show_all() -> void:
@@ -242,7 +244,7 @@ func _show_page() -> void:
 			_note("Figure and height","Clothes, seats and moves follow")
 		"face":
 			var grid := _grid(4)
-			for id: String in Person.FACES[model]:
+			for id: String in Person.FACES[model].keys().filter(func(face): return not Person.FACES[model][face].has("whole")):
 				_card(grid,Person.FACES[model][id].title,person.face == id,choose.bind("face",id),{"face":id},"face")
 			for i in Person.TUNES.size():
 				_slider(_page,Person.TUNES[i],person.tune[i],-5,5,_tune.bind(i),"","",true)

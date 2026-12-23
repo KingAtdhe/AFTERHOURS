@@ -475,6 +475,12 @@ func _close_creator():
 		avatar.clothes=profile.clothes.duplicate()
 		avatar.set_model(profile.model_id)
 
+## A complete look (actor/looks.gd): the player is this person from now on.
+func _be(id:String):
+	var Looks=load("res://actor/looks.gd")
+	profile.me={"model":Looks.ITEMS[id].model,"person":Looks.person(id)}
+	_select_model("me")
+
 func _select_model(id:String,quiet:=false):
 	var wanted:={}
 	if id=="me":
@@ -509,7 +515,12 @@ func _open_closet():
 	closet.setup(profile,avatar,stage)
 	closet.closed.connect(_play)
 	closet.model_wanted.connect(_select_model)
-	closet.create_wanted.connect(_create)
+	closet.create_wanted.connect(func():
+		# From a complete look one starts afresh, with parts of one's own.
+		if avatar.Person.is_whole(profile.person,profile.model_id):
+			profile.me={"model":profile.model_id,"person":avatar.Person.random(profile.model_id)}
+		_create())
+	closet.look_wanted.connect(_be)
 	closet.turned.connect(func(amount):turn+=amount)
 	closet.saved.connect(_save)
 	closet.notice.connect(sheet.flash)

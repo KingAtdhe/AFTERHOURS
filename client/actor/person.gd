@@ -13,11 +13,11 @@ const FACES := {
 	"female":{"f1":{"title":"Lucia","map":"lucia"}, "f2":{"title":"Ama","map":"afr"}, "f3":{"title":"Mei","map":"asi"},
 		"f4":{"title":"Farah","map":"farah"}, "f5":{"title":"Signe","map":"signe","freckles":.5},
 		"f6":{"title":"Priya","map":"priya"}, "f7":{"title":"Nilda","map":"nilda"}, "f8":{"title":"Ingrid","map":"ingrid","age":.3}, "f9":{"title":"Zola","map":"zola"}, "f10":{"title":"Vega","map":"vega","glam":true},
-		"w_bella":{"title":"Bella","whole":"bella"}},
+		"w_bella":{"title":"Bella","whole":"bella"}, "w_amara":{"title":"Amara","whole":"amara"}},
 	"male":{"m1":{"title":"Marco","map":"marco"}, "m2":{"title":"Anton","map":"anton"}, "m3":{"title":"Kwame","map":"kwame"},
 		"m4":{"title":"Jun","map":"jun"}, "m5":{"title":"Rashid","map":"rashid","age":.35}, "m6":{"title":"Samuel","map":"samuel","age":.3}, "m7":{"title":"Arjun","map":"arjun"}, "m8":{"title":"Mateo","map":"mateo"},
 		"m9":{"title":"Elias","map":"elias","freckles":.6}, "m10":{"title":"Manu","map":"tomas"}, "m11":{"title":"Dario","map":"dario","glam":true},
-		"w_dante":{"title":"Dante","whole":"dante"}}}
+		"w_dante":{"title":"Dante","whole":"dante"}, "w_malik":{"title":"Malik","whole":"malik"}}}
 ## tone, lips, cheeks, palms (display colours).
 const SKIN := [
 	["e6bea3","c27f6b","da957b","ebc6b0"], ["dcad8e","b87462","cf8670","e5b99f"], ["d2a07c","ad6a56","c4806a","dcab8b"], ["cf9a74","a66350","bd785d","dba785"], ["bc825b","945543","a96649","cf9874"],

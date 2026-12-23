@@ -11,7 +11,7 @@ const MAX_CREDITS := 9_999_999
 const DAILY := Balance.DAILY
 ## Every purchasable thing, by globally unique id. Each catalogue is a script with
 ## `const ITEMS := {id: {"title": String, "price": int, ...}}`; price 0 is free.
-const CATALOGS := ["res://actor/garments.gd", "res://actor/accessories.gd", "res://world/furniture.gd"]
+const CATALOGS := ["res://actor/garments.gd", "res://actor/accessories.gd", "res://world/furniture.gd", "res://actor/looks.gd"]
 
 ## True while online. Nothing can be earned, bought or counted here then.
 var paused := false
