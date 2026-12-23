@@ -1,0 +1,39 @@
+# Handover, 23 December 2026
+
+Read this first, then docs/agent_guide.md (rules for everybody), docs/status.md, docs/asset_pipeline.md.
+Newest build: 0.6.1 (version code 11). `main` has everything; the round-three agents were stopped before they made anything (no commits, no Tripo models logged).
+
+## Set up a fresh workspace
+1. Clone this repository in full (never with --depth) to /home/claude/afterhours.
+2. Godot 4.8-stable: https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip, unzip, install as /home/claude/godot/godot. Needs xvfb and Mesa for pictures.
+3. `pip install --break-system-packages bpy==5.3.1 numpy scipy trimesh Pillow` (Python that matches bpy).
+4. `mkdir -p /tmp/gt && cd /tmp/gt && npm i @gltf-transform/cli`.
+5. 3D originals: release `3d-originals-1`, file afterhours_3d_originals.tar.gz, unpack in /home/claude so that /home/claude/src3d exists (tools/build_people.gd, people_fit.py, build_covers.gd and build_hair.gd read it). It also holds `_helper_scripts/`: the render and fitting helpers which the guide mentions under /tmp (copy map, ward, cl, sofa .gd back to /tmp; style/ and people/ to /tmp/style and /tmp/people).
+6. `export PATH=/home/claude/godot:$PATH; godot --headless --path client --import`, then `bash tests/check.sh` must end with exit 0 before any change.
+7. One git worktree per agent: `git worktree add /home/claude/wt/<name> -b agent/<name> main`, and copy client/.godot into it.
+
+## Publishing
+Lead merges agent branches one at a time (verify with `git merge-base --is-ancestor agent/X main`), runs tests/check.sh, raises version name and code in client/export_presets.cfg, updates docs/status.md and README, pushes main. GitHub Actions then publishes the APK as a release. `[skip ci]` in the message avoids a build. Only `gh api` (REST) works, not GraphQL.
+
+## Plan for round three (owner approved: "as much content as you need")
+Tripo was topped up to about 25,000 credits. Budget for this round about 11,500 (cap 13,000), about 65 per finished model; the balance cannot be read with the tools. Run one, at most two agents at a time to save the owner's usage. Publish after each finished block.
+
+1. **Clothes** (45 models): from about 21 to 60 garments, own-person bodies first, Studio characters where their baked clothes allow it. Sets of about 8: party; everyday; winter; summer and beach; sport and street; work and special. Tasteful, adults only, nothing sheer. Loose skirts and wide trousers need good weights and seated shapes; run check_clipping on every item with all body shapes, bags and coats. Patterns (stripes, check, florals, colour blocks) through the cloth shader.
+2. **Looks** (45 models): own faces for the three men that borrow from women's heads (keep ids), then about 9 faces per body with varied ages and backgrounds, never a real person; hair 10 to 20; shoes 3 to 12; hats, glasses, jewellery, belts, scarves, gloves, bags and hand items 12 to 35; nails, tattoos, freckles, vitiligo, make-up in the creator. Fix: long hair standing off the back when seated; two plus-size people overlap in hug and slow dance (client/actor/duets.gd).
+3. **Homes** (50 models): furniture and decor 45 to 120 in complete sets (Nordic, industrial, boho, glam, Japandi, seventies, music and gaming, kitchen, bathroom, terrace, seasonal, pets), working seats, lamps and players, two more homes. Old layouts and server catalogue must keep working.
+4. **Places** (35 models): seasons system with winter and New Year first; then a park with lake, a two-level shopping gallery whose shops open the matching screen (`game.command("shop:<tab or set>")`), and one original place of its own mood; about 6 residents, seats, 3 passport stops, sound, map entry and small working activities each.
+5. **Shop** (no models): filters, search, sets, favourites and fast thumbnails for 250+ items; weekly featured set, set collections, style challenge; own boutique, café or gallery from about level 8; rebalancing by simulation; optional item packs as separate downloads (data only, SHA-256 checked, no scripts) because the APK is already 167 MB.
+Later, not approved yet: store icon, pictures, privacy page and Play Store package.
+
+ElevenLabs: about 43,700 credits at the last reading; save them, one take each. Homes at most 3,000 (images), places at most 6,000.
+
+## Known weak points
+Skirts fall behind the knees when sitting on the ground; small pale streaks in some dyed shirts; cap brim in the facepalm; bag strap end on wide coats. The return-to-game stop is much rarer, not gone (1 in 48 in the emulator). Never tested on a real phone, nobody has listened to the audio, the server's Docker and TLS files were never run, and there is no public server.
+Do not export Tripo model 01a29ef3-58ce-75ca-882e-abe5f9855f2c (blocked by a permission check): generate new heads instead.
+
+## Rules from the owner (Saba)
+- Do requested work without asking first; tell her what was done. Never ask her for device tests or recordings. Never ask for keys in chat.
+- Tell her at once when Tripo or ElevenLabs credits run out.
+- Original designs only, no "AI slop", no dead buttons or fake features. Models always fully textured; inspect every mesh.
+- APKs as a GitHub release link. Plain language, honest about what was not tested.
+- Only she can: add the secret ANDROID_DEBUG_KEYSTORE (docs/android.md; without it each update deletes the save), rent a server, open a Play developer account. Open questions to her: minimum age 16, separate solo and online Credits (keep both as they are).
