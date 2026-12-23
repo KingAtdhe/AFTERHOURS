@@ -20,9 +20,9 @@ from people_paint import vertex_normals
 
 SHAPES = ["blink", "smile", "nose_width", "nose_length", "lips", "jaw", "eyes", "brows"]
 FACES = {
- "female": {"f1": ({"female": 1}, {"smile": .2, "eyes": -.55, "lips": .15}), "f2": ({"afr": .9, "asi": .1}, {"jaw": .35, "nose_length": -.2, "smile": .3}), "f3": ({"asi": 1}, {"smile": .25}),
+ "female": {"f1": ({"lucia": 1}, {"smile": .35}), "f2": ({"afr": .9, "asi": .1}, {"jaw": .35, "nose_length": -.2, "smile": .3}), "f3": ({"asi": 1}, {"smile": .25}),
             "f4": ({"female": .55, "afr": .45}, {"nose_width": -.25, "nose_length": .6, "jaw": .3, "eyes": -.5, "lips": -.4, "smile": .15}), "f5": ({"asi": .55, "female": .45}, {"nose_width": -.5, "nose_length": .15, "jaw": -.55, "lips": -.45, "brows": .1, "eyes": -.3, "smile": .3}), "f6": ({"priya": 1}, {"smile": .35}), "f7": ({"nilda": 1}, {"smile": .35})},
- "male": {"m1": ({"male": 1}, {"smile": .45}), "m2": ({"base": 1}, {"eyes": .1, "smile": .9, "lips": .2}), "m3": ({"kwame": 1}, {"smile": .5}), "m4": ({"jun": 1}, {"smile": .5}), "m5": ({"rashid": 1}, {"smile": .6})}}
+ "male": {"m1": ({"marco": 1}, {"smile": .5}), "m2": ({"anton": 1}, {"smile": .6}), "m3": ({"kwame": 1}, {"smile": .5}), "m4": ({"jun": 1}, {"smile": .5}), "m5": ({"rashid": 1}, {"smile": .6})}}
 BOTH = [.85, .75]  # how much of a man's skull the third and fourth face take
 
 def bump(p, c, r): return np.exp(-(((p - c) / r) ** 2).sum(1))
@@ -77,8 +77,9 @@ def main(work, out):
                 for e in "RL": c = m[reg["eye" + e][1]].mean(0); free *= 1 - np.exp(-((np.linalg.norm((m - c)[:, 1:], axis=1) / .017) ** 4))
                 sheet = np.clip((m[:, 0] - .012) / .02, 0, 1); share = take + (1 - take) * (1 - sheet); shift = np.stack([(delta[reg["eye" + e]].reshape(-1, 3)).mean(0) for e in "RL"]).mean(0) * take; v = m + delta * (share * free)[:, None] + shift * (1 - free)[:, None]; low = m[:, 1] < h["v_base"][reg["neck"]][:, 1].mean() + .03; keep = np.clip((m[:, 1] - h["v_base"][reg["neck"]][:, 1].mean() - .012) / .03, 0, 1)[:, None]; v = v * keep + h["v_base"] * (1 - keep)
                 ball = {e: np.append(to_him(ball[e][None, :3])[0] + shift, ball[e][3] * size) for e in "RL"}
-            if who == "male" and name != "m2":  # one skull for all men, so every hairstyle and hat fits
-                skull = np.maximum(ease((v[:, 1] - max(v[reg["eyeR"][4]][:, 1].max(), v[reg["eyeL"][4]][:, 1].max()) - .010) / .020), ease((-.004 - v[:, 0]) / .02) * ease((v[:, 1] - .815) / .02))[:, None]; v = v * (1 - skull) + h["v_base"] * skull
+            if who == "male" or next(iter(shares)) not in ("asi", "afr", "female"):  # one skull for all men and one for all women, so every hairstyle and hat fits
+                like, nape = h["v_base" if who == "male" else "v_asi"], .815 if who == "male" else .859
+                skull = np.maximum(ease((v[:, 1] - max(v[reg["eyeR"][4]][:, 1].max(), v[reg["eyeL"][4]][:, 1].max()) - .010) / .020), ease((-.004 - v[:, 0]) / .02) * ease((v[:, 1] - nape) / .02))[:, None]; v = v * (1 - skull) + like * skull
             base = shapes(clear(v, reg, ball), reg, ball)
             for k, a in push.items(): v = v + base[k] * a
             v[reg["neck"]] = h["v_asi" if who == "female" else "v_base"][reg["neck"]]; v = clear(v, reg, ball); sh = shapes(v, reg, ball); vn = vertex_normals(v, f); eyes = [cap(v, reg, ball[e], e) for e in "RL"]

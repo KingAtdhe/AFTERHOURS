@@ -10,10 +10,10 @@ const DEFAULT := {
 	"male":{"face":"m2","skin":3,"eyes":"brown","hair":"crop","tint":"Chestnut","makeup":"","beard":"","shape":"average","height":0,"tune":[0,0,0,0,0,0]}}
 ## map: which painted skin; age and freckles belong to the face; brows: weight.
 const FACES := {
-	"female":{"f1":{"title":"Lucia","map":"female"}, "f2":{"title":"Ama","map":"afr"}, "f3":{"title":"Mei","map":"asi"},
+	"female":{"f1":{"title":"Lucia","map":"lucia"}, "f2":{"title":"Ama","map":"afr"}, "f3":{"title":"Mei","map":"asi"},
 		"f4":{"title":"Farah","map":"afr","age":.85,"brows":1.25}, "f5":{"title":"Signe","map":"asi","freckles":.9,"brows":.8},
 		"f6":{"title":"Priya","map":"priya"}, "f7":{"title":"Nilda","map":"nilda"}},
-	"male":{"m1":{"title":"Marco","map":"male"}, "m2":{"title":"Anton","map":"base","brows":1.15}, "m3":{"title":"Kwame","map":"kwame"},
+	"male":{"m1":{"title":"Marco","map":"marco"}, "m2":{"title":"Anton","map":"anton"}, "m3":{"title":"Kwame","map":"kwame"},
 		"m4":{"title":"Jun","map":"jun"}, "m5":{"title":"Rashid","map":"rashid","age":.35}}}
 ## tone, lips, cheeks, palms (display colours).
 const SKIN := [
