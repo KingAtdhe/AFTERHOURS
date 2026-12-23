@@ -26,6 +26,7 @@ WIGS = {
  "bob": dict(file="bob", s=.172, sx=.172, sy=.160, top=.980, front=.054, open=(.034, .047, .064, .070)),
  "crop": dict(file="crop", turn=180, s=.134, sx=.136, sy=.126, top=.982, front=.056, drop=lambda c: (c[:, 1] < .42) & (np.abs(c[:, 2]) > .30), clear=.020, line=.930),
  "ponytail": dict(file="ponytail", turn=-24, white=165, s=.215, sx=.215, sy=.215, top=1.003, front=.050, line=.925),
+ "long": dict(file="straight", s=.350, sx=.345, sy=.250, top=.982, front=.057, open=(.041, .048, .066, .070), line=.932),
  "waves": dict(file="long", s=.272, sx=.315, sy=.285, top=.979, front=.052, open=(.026, .047, .066, .073)),
 }
 
@@ -41,8 +42,8 @@ def set_on(r, solid, head_v):
     a0, b0, a1, b1 = r.get("open", (0, 0, 1, 1)); z = np.abs(v[:, 2]); wide = np.interp(z, (0, a0, a1, a1 + 1), (0, b0, b1, b1 + 1)); t = ease((v[:, 0] + .012) / .030) * ease((r.get("line", .945) - v[:, 1]) / .025); v[:, 2] = np.sign(v[:, 2]) * (z * (1 - t) + wide * t)
     c = v[q["f"]].mean(1); q["f"] = q["f"][~((c[:, 0] > r.get("clear", .010)) & (c[:, 1] < r.get("line", .945) - .020) & (np.abs(c[:, 2]) < .046))]  # nothing hangs before the face
     w, inv, f = welded(dict(q, v=v)); near = r.get("near", .0045); first = w.copy()
-    for k in range(8):
-        p, d, tri = nearest(solid, w); n = solid.face_normals[tri]; out = np.einsum("ij,ij->i", w - p, n); push = np.maximum(near - out, 0) * (d < .05); w = w + n * push[:, None]
+    for k in range(8):  # over the shoulders there is room for clothes
+        p, d, tri = nearest(solid, w); n = solid.face_normals[tri]; out = np.einsum("ij,ij->i", w - p, n); push = np.maximum(near + .017 * ease((.845 - w[:, 1]) / .035) - out, 0) * (d < .05); w = w + n * push[:, None]
         e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.vstack([e, e[:, ::-1]]); deg = np.maximum(np.bincount(e[:, 0], minlength=len(w)), 1); mean = np.column_stack([np.bincount(e[:, 0], w[e[:, 1], c], len(w)) for c in range(3)]) / deg[:, None]; soft = (push > 1e-5)[:, None] * .35 * (k < 6); w = w * (1 - soft) + mean * soft
     lost = np.linalg.norm(w - first, axis=1) > .06; w[lost] = first[lost]; v = w[inv]; n = vertex_normals(w, f)[inv]; piece = np.zeros(len(w)); rng = np.random.default_rng(4)
     for c in trimesh.graph.connected_components(np.vstack([f[:, [0, 1]], f[:, [1, 2]]]), nodes=np.arange(len(w))): piece[c] = .35 + .3 * rng.random()

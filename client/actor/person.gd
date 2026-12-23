@@ -45,13 +45,15 @@ const KEYS := ["face","skin","eyes","hair","tint","makeup","beard","shape","heig
 const HAIR := {
 	"":{"title":"Shaved","scalp":.32,"for":["female","male"]}, "buzz":{"title":"Buzz cut","scalp":.94,"for":["female","male"]},
 	"crop":{"title":"Textured crop","wig":true,"scalp":.92,"for":["female","male"]}, "fade":{"title":"High fade","scalp":.80,"for":["female","male"]}, "swept":{"title":"Swept back","scalp":.92,"for":["female","male"]},
-	"bob":{"title":"Bob","wig":true,"scalp":.95,"for":["female","male"]}, "ponytail":{"title":"High ponytail","wig":true,"scalp":.95,"low":true,"for":["female","male"]}, "waves":{"title":"Long waves","wig":true,"scalp":.95,"low":true,"for":["female","male"]}, "long":{"title":"Long straight","scalp":.95,"low":true,"for":["female","male"]},
+	"bob":{"title":"Bob","wig":true,"scalp":.95,"for":["female","male"]}, "ponytail":{"title":"High ponytail","wig":true,"scalp":.95,"low":true,"for":["female","male"]}, "waves":{"title":"Long waves","wig":true,"scalp":.95,"low":true,"for":["female","male"]}, "long":{"title":"Long with fringe","wig":true,"scalp":.95,"low":true,"for":["female","male"]},
 	"curls":{"title":"Natural curls","scalp":.97,"for":["female","male"]}, "bun":{"title":"Bun","scalp":.95,"for":["female","male"]}, "braids":{"title":"Box braids","scalp":.62,"low":true,"for":["female","male"]}, "locs":{"title":"Short locs","scalp":.70,"for":["female","male"]}}
 const TINT_OF := {"f1":"Espresso","f2":"Jet","f3":"Jet","f4":"Espresso","f5":"Copper","f6":"Jet","f7":"Jet","f8":"Silver"}
 ## Height of the Studio characters in model units: people are scaled like them.
 const TALL := {"female":.97869873, "male":.92938232}
 ## Hair below this height goes inside a closed collar or a hood.
 const COLLAR := {"female":.808, "male":.758}
+## Under these the hair stays inside; over every other closed top it falls outside.
+const THICK := ["hoodie","varsity_jacket","puffer_jacket","parka","ski_suit","quilted_vest","windbreaker"]
 const STEP := .0085 # of the height, for one step of "height"
 
 static var _data := {}
@@ -511,7 +513,7 @@ static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) 
 	var old: MeshInstance3D
 	for item: MeshInstance3D in root.find_children("Hair","MeshInstance3D",true,false):
 		old = item
-	var inside := worn.any(func(id): return preload("res://actor/garments.gd").ITEMS[id].has("closed"))
+	var inside := worn.any(func(id): return preload("res://actor/garments.gd").ITEMS[id].has("closed") and (id in THICK or not HAIR[person.hair].has("wig")))
 	var mesh := hair_mesh(model,person.hair,body.skin,inside and HAIR[person.hair].has("low"))
 	if not mesh:
 		if old:
