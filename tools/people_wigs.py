@@ -34,6 +34,7 @@ WIGS = {
  "bun": dict(file="bun", white=165, s=.158, sx=.156, sy=.156, top=.995, front=.051, line=.925),
  "pixie": dict(file="pixie", s=.153, sx=.158, sy=.138, top=.981, front=.056, open=(.030, .046, .066, .069), line=.935, clear=.015, fringe=.66),
  "locs": dict(file="locs", s=.163, sx=.180, sy=.162, top=.987, front=.056, open=(.022, .046, .068, .073), line=.940),
+ "taper": dict(file="gent", white=165, s=.146, sx=.150, sy=.146, top=.985, front=.055, line=.925, near=.0030),
  "waves": dict(file="long", s=.272, sx=.315, sy=.285, top=.979, front=.052, open=(.026, .047, .066, .073)),
 }
 
