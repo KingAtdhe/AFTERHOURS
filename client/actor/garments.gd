@@ -8,6 +8,8 @@ extends RefCounted
 ## closed: nothing on the neck shows with it. cloth: the colour the garment was made in. colors: other colourways, applied by
 ## cloth.gdshader to the same mesh and texture. keep: hue distance from the cloth
 ## at which stitching, buttons and other materials keep their own colour.
+## prints: names in colors that are painted patterns, with their file; the colour is then
+## only their dot in the wardrobe.
 const BOTH := ["female","male"]
 const ITEMS := {
 	"oxford_shirt": {"slot":"top", "title":"Oxford shirt", "price":110, "for":BOTH, "tuck":{"female":0.57,"male":0.5}, "closed":true, "cloth":"f3f2ef",
@@ -15,7 +17,8 @@ const ITEMS := {
 	"hoodie": {"slot":"top", "title":"Hoodie", "price":140, "for":BOTH, "tuck":{"female":0.55,"male":0.505}, "closed":true, "cloth":"758973",
 		"colors":{"Oat":"d2c5ae","Graphite":"3d4046","Rust":"a7522f","Lilac":"a497c4","Navy":"2b3a5c"}},
 	"knit_sweater": {"slot":"top", "title":"Knit sweater", "price":160, "for":BOTH, "tuck":{"female":0.57,"male":0.515}, "closed":true, "cloth":"cab799",
-		"colors":{"Forest":"3f5a47","Cherry":"96303a","Charcoal":"4b4c50","Powder blue":"9db6cc"}},
+		"colors":{"Forest":"3f5a47","Cherry":"96303a","Charcoal":"4b4c50","Powder blue":"9db6cc","Nordic":"4c5870"},
+		"prints":{"Nordic":"nordic"}},
 	"denim_jacket": {"slot":"top", "title":"Denim jacket", "price":260, "level":2, "for":BOTH, "tuck":{"female":0.595,"male":0.525}, "cloth":"255084", "keep":Vector2(.55,.95),
 		"colors":{"Washed black":"34353a","Light wash":"7f9fc0","Ecru":"cdc2ab"}},
 	"biker_jacket": {"slot":"top", "title":"Biker jacket", "price":320, "level":3, "for":BOTH, "tuck":{"female":.607,"male":9.0}, "cloth":"2b2b2a",
@@ -61,7 +64,7 @@ const ITEMS := {
 		"colors":{"Black":"2b2b2e","Forest":"33523f","Navy":"2a3a5e"}},
 	# The first clothes for bare arms and legs. bare: the legs show, so boots keep their shaft.
 	# lined: a dark lining instead of the light base layer.
-	# skin: a lower neckline of its own, so the top half of the base layer is not drawn. whole: worn without anything in the bottom slot.
+	# skin: a lower neckline of its own, so the top half of the base layer is not drawn. whole: worn without anything in the bottom slot; legs: it has trouser legs of its own.
 	"ribbed_top": {"slot":"top", "title":"Ribbed sleeveless top", "price":70, "person":true, "for":BOTH, "tuck":{"female":.561,"male":.484}, "cloth":"cfbfae",
 		"colors":{"White":"e9e6e1","Black":"29292c","Terracotta":"b0593d","Sage":"94a487"}},
 	"denim_shorts": {"slot":"bottom", "title":"Denim shorts", "price":80, "bare":true, "person":true, "for":BOTH, "cloth":"5f82a8", "keep":Vector2(.5,.9),
@@ -69,7 +72,8 @@ const ITEMS := {
 	"chino_shorts": {"slot":"bottom", "title":"Chino shorts", "price":80, "bare":true, "person":true, "for":BOTH, "cloth":"c4b28e",
 		"colors":{"Navy":"2a3652","Olive":"62674a","Brick":"9a4f3c"}},
 	"pleated_skirt": {"slot":"bottom", "title":"Pleated skirt", "price":130, "bare":true, "lined":true, "person":true, "for":["female"], "cloth":"3a4a5c",
-		"colors":{"Black":"27272a","Camel":"b08a5c","Bordeaux":"64242f"}},
+		"colors":{"Black":"27272a","Camel":"b08a5c","Bordeaux":"64242f","Red tartan":"7a2c2c","Grey tartan":"85868c"},
+		"prints":{"Red tartan":"tartan_red","Grey tartan":"tartan_grey"}},
 	"summer_dress": {"slot":"top", "title":"Summer dress", "price":240, "lined":true, "level":2, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"c45448", "keep":Vector2(.45,.8),
 		"colors":{"Cornflower":"5673b4","Marigold":"d39a35","Forest":"33593f","Black":"2a2a2e"}},
 	# Fitted by tools/fit_person.py for people of one's own. set: the collection it belongs to.
@@ -98,7 +102,20 @@ const ITEMS := {
 	"corduroy_skirt": {"slot":"bottom", "title":"Button corduroy skirt", "price":150, "set":"everyday", "bare":true, "lined":true, "person":true, "for":["female"], "cloth":"7c3d14",
 		"colors":{"Bottle green":"2c4a38","Plum":"5a2b48","Navy":"2c3858"}},
 	"shirt_dress": {"slot":"top", "title":"Striped shirt dress", "price":270, "set":"everyday", "closed":true, "lined":true, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"6b94e6",
-		"colors":{"Coral":"d9705c","Sage":"7c9a78","Charcoal":"4c4e55"}}}
+		"colors":{"Coral":"d9705c","Sage":"7c9a78","Charcoal":"4c4e55"}},
+	"denim_skirt": {"slot":"bottom", "title":"Denim button skirt", "price":120, "set":"everyday", "bare":true, "lined":true, "person":true, "for":["female"], "cloth":"3e5d80", "keep":Vector2(.45,.85),
+		"colors":{"Washed black":"37383d","Ecru":"cfc5b0","Forest":"3a5546"}},
+	"dungarees": {"slot":"top", "title":"Dungarees and shirt", "price":250, "set":"everyday", "legs":true, "closed":true, "person":true, "whole":true, "for":BOTH, "tuck":{"female":9.0,"male":9.0}, "cloth":"23405f", "keep":Vector2(.4,.75),
+		"colors":{"Washed black":"303136","Olive":"545a38","Rust":"8a4527","Ecru":"b9ad92"}},
+	"polo_shirt": {"slot":"top", "title":"Knitted polo", "price":120, "set":"everyday", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.565,"male":.495}, "cloth":"d2c4a6",
+		"colors":{"Navy stripe":"5a6580","Retro stripe":"a8805a","Bottle green":"24473a","Black":"29292c","Terracotta":"b0603f"},
+		"prints":{"Navy stripe":"stripe_navy","Retro stripe":"retro"}},
+	"parka": {"slot":"top", "title":"Winter parka", "price":420, "level":4, "set":"winter", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.50,"male":.43}, "cloth":"4e5a28", "keep":Vector2(.35,.6),
+		"colors":{"Black":"26272a","Navy":"26314e","Sand":"b79f74","Burgundy":"5a1f2c"}},
+	"aviator_jacket": {"slot":"top", "title":"Shearling aviator jacket", "price":480, "set":"winter", "person":true, "for":BOTH, "tuck":{"female":.575,"male":.505}, "cloth":"4a3630", "keep":Vector2(.35,.6),
+		"colors":{"Black":"27272a","Cognac":"8a4f2a","Forest":"33463a"}},
+	"ski_suit": {"slot":"top", "title":"Retro ski suit", "price":540, "set":"winter", "legs":true, "closed":true, "person":true, "whole":true, "for":BOTH, "tuck":{"female":9.0,"male":9.0}, "cloth":"be3e34", "keep":Vector2(.5,.9),
+		"colors":{"Turquoise":"2a8f92","Sun yellow":"d8a02c","Violet":"6a4a9a","Forest":"2f6248"}}}
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}
@@ -144,6 +161,9 @@ static func dyed(id: String, original: Material, color: String) -> Material:
 		made.set_shader_parameter("cloth",_rgb(ITEMS[id].cloth))
 		made.set_shader_parameter("dye",_rgb(ITEMS[id].colors[color]))
 		made.set_shader_parameter("keep",ITEMS[id].get("keep",Vector2(9,10)))
+		if color in ITEMS[id].get("prints",{}): # a painted pattern (tools/print_cloth.py) is shown as it is
+			made.set_shader_parameter("albedo",load("res://assets/garments/%s_print_%s.jpg"%[id,ITEMS[id].prints[color]]))
+			made.set_shader_parameter("keep",Vector2(-2,-1))
 		_dyed[key] = made
 	return _dyed[key]
 
@@ -210,7 +230,7 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 		cloth.name = "Garment_"+id
 		cloth.set_meta("garment",id)
 		cloth.mesh = _tucked(source.mesh,id,ITEMS[worn[0]].tuck[model],model) if ITEMS[id].slot == "bottom" and ITEMS[worn[0]].slot == "top" else source.mesh
-		if ITEMS[id].slot == "shoes" and wanted.get("bottom","") in worn and not ITEMS[wanted.bottom].has("bare"):
+		if ITEMS[id].slot == "shoes" and (wanted.get("bottom","") in worn and not ITEMS[wanted.bottom].has("bare") or ITEMS[worn[0]].has("legs")):
 			cloth.mesh = _tucked(source.mesh,id,SHAFT[model],model,false)
 		if person and ITEMS[id].has("lined"):
 			cloth.mesh = _wider(cloth.mesh,"%s:%s"%[model,id],FLARE.get(body.get_node(body.skeleton).get_meta("shape",""),0.0))

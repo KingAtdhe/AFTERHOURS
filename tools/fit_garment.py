@@ -58,7 +58,7 @@ RECIPES = {
                          reach=(.175, .118, .499, .376), sleeves=.80, rough=.8, flatten=.5, tint=(243, 242, 239), under_hair=True, hide=jacket_area),
     "joggers": dict(slot="bottom", sit=.52, unseen=.04, y0=.045, sy=.6, s=.60, sx=.62, x=-.006, gap=.004, legs=.455, fine=2,
                     ymap=((0, .67, .998), (.050, .452, .637)), rough=.9, hide=trouser_area),
-    "ankle_boots": dict(slot="shoes", length=.166, wide=1.0, tall=.92, top=.112, bare=.088, rough=.45),
+    "ankle_boots": dict(slot="shoes", inside=.092, length=.166, wide=1.0, tall=.92, top=.112, bare=.088, rough=.45),
     "suede_sneakers": dict(slot="shoes", length=.166, wide=1.0, tall=1.0, top=.112, bare=.088, rough=.7),
     "puffer_jacket": dict(slot="top", unseen=.06, y0=.535, sy=.485, s=.64, sx=.62, x=-.012, gap=.012, over=OUTSIDE, fine=1, bare=.57,
                           reach=(.190, .128, .499, .376), sleeves=.95, rough=.66, flatten=.85, tint=(46, 78, 158), under_hair=True, hide=jacket_area),

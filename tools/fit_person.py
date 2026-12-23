@@ -249,6 +249,10 @@ def below_knee(q, p, who, share):
     for S in ("Left", "Right"): a, b = names.index(f"mixamorig:{S}UpLeg"), names.index(f"mixamorig:{S}Leg"); W[:, b] += W[:, a] * t; W[:, a] *= 1 - t
     j = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, j, 1); q["j"], q["w"] = j, w / w.sum(1, keepdims=True)
 
+def dye(q, to, keep=(.45, .8), depth=.8, frm=None):
+    """A better colour for the main cloth; buttons and stitching keep theirs (as cloth.gdshader does)."""
+    a = np.asarray(q["base"].convert("RGB")).astype(float); lum = a.mean(2); on = lum > 12; c = np.array(frm, float) if frm else np.median(a[on], 0); hue = np.linalg.norm(a / np.maximum(lum, 5)[..., None] - c / c.mean(), axis=2); m = 1 - np.clip((hue - keep[0]) / (keep[1] - keep[0]), 0, 1); k = (np.maximum(lum, 3) / c.mean()) ** depth; q["base"] = G.Image.fromarray(np.clip(a * (1 - m[..., None]) + np.array(to, float) * k[..., None] * m[..., None], 0, 255).astype(np.uint8))
+
 def fit(name, source, who, P):
     r = dict(gap=.005, fine=2, rough=.8, unseen=.14) | RECIPES[name]; him = who == "male"
     if him: r |= r.get("him", {})
@@ -292,12 +296,15 @@ def fit(name, source, who, P):
     G.drop_scraps(q, 1, r.get("scraps", 25)); G.even_rims(q, r.get("rims", 24))
     if r["slot"] == "top" and r.get("level", True):
         v = q["v"]; trunk = np.abs(v[:, 2]) < .2; low = trunk & (v[:, 1] < v[trunk, 1].min() + .10); v[:, 1] -= G.level(q, -v[:, 1], low, np.arctan2(v[:, 2], v[:, 0]))
+    if sleeves and r["reach"][3] < .30:  # short sleeves end in one round edge
+        G.round_cuffs(q, body, float(np.percentile(np.abs(q["v"][:, 2]), 99.5)) - .006, .022)
     if "neck" in r: G.round_neck(q, h(.785), r["neck"])
     if table: outside(q, table)
     if r["unseen"] and "skirt" not in r: one_skin(q, solid)
     G.push_faces(q, solid, .0025, h(r.get("clear", .56 if "skirt" in r else .05)))
     if "relief" in r:
         a = np.asarray(q["nm"]).astype(float); a[..., :2] = 127.5 + (a[..., :2] - 127.5) * r["relief"]; a[..., 2] = 127.5 + 127.5 * np.sqrt(np.clip(1 - ((a[..., :2] / 127.5 - 1) ** 2).sum(-1), 0, 1)); q["nm"] = G.Image.fromarray(a.astype(np.uint8))
+    if "dye" in r: dye(q, *r["dye"])
     if "flatten" in r: q["base"] = G.flatten(q["base"], r["flatten"], r.get("tint"))
     G.smooth_normals(q); out = trimesh.Trimesh(q["v"], q["f"], process=False)
     if "check" in r:  # laid straight on the finished fit; both bodies share the picture
@@ -307,6 +314,9 @@ def fit(name, source, who, P):
         t = (q["uv"] % 1)[q["f"]]; a, b = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; none = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) < 1e-8; q["uv"][np.unique(q["f"][none])] = patch_of(q, np.array(r["check"][1]) * .75, 6)[0]
     elif whole: q["base"] = G.pad(q["base"], *whole)
     G.weights(q, body, np.ones(len(body["f"]), bool), 70, None, h, sleeves)
+    if sleeves and r["reach"][3] < .30:
+        for sd in (1, -1):
+            v = q["v"]; on = v[:, 2] * sd > np.abs(v[:, 2]).max() - .02; arm = body["v"][np.abs(body["v"][:, 2] * sd - np.abs(v[:, 2]).max()) < .02][:, :2]; mid = (arm.min(0) + arm.max(0)) / 2; d = v[on][:, :2] - mid; far = np.linalg.norm(d, axis=1); most = np.ptp(arm, axis=0).max() / 2 + .013; v[on, :2] = mid + d * np.minimum(1, most / np.maximum(far, 1e-9))[:, None]
     if "skirt" in r:
         drape(q, p, who, h(r["skirt"]), r.get("split", .030))
         if q["v"][:, 1].min() < h(.26): below_knee(q, p, who, r.get("shin", .95))

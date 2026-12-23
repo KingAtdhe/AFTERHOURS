@@ -23,13 +23,14 @@ def main(work, out):
         b = np.load(Path(work) / f"body_{who}.npz"); body = dict(v=b["v"], f=b["f"]); v, f = b["v"], b["f"]; him = who == "male"; h = (lambda y: float(np.interp(y, *HIS_Y))) if him else (lambda y: y); w, inv = np.unique(v.round(5), axis=0, return_inverse=True); adj = trimesh.Trimesh(w, inv.ravel()[f], process=False).face_adjacency
         for path in sorted(OUT.glob(f"{who}_*.glb")):
             name = path.stem[len(who) + 1:]; r = RECIPES.get(name, {}) | (MALE.get(name, {}) if him else {}); q = load(path); hide = covered(body, q)
-            if r.get("slot") == "shoes": hide = (v[f][..., 1] < h(.062)).all(1) | hide & (v[f][..., 1] < h(r["top"]) - .006).all(1)
+            if r.get("slot") == "shoes": hide = (v[f][..., 1] < h(r.get("inside", .062))).all(1) | hide & (v[f][..., 1] < h(r["top"]) - .006).all(1)
             else:
                 if "hide" in r: hide |= r["hide"](from_him(v) if him else v)[f].all(1)
                 if "skirt" in r and name in FITTED: hide |= ((v[f][..., 1] < h(.60)) & (np.abs(v[f][..., 2]) < .17)).all(1)
                 if "bare" in r and r.get("slot") != "shoes": hide &= (v[f][..., 1] > h(r["bare"])).all(1)
                 hide &= (v[f][..., 1].mean(1) < h(.775)) | covered(body, q, .016)  # inside an open collar the neck stays
                 c = v[f].mean(1); near = nearest(trimesh.Trimesh(q["v"], q["f"], process=False), c)[1] < .008; hide |= near & (c[:, 1] >= h(.775)) & (c[:, 1] < h(.835)) & ((c[:, 0] < -.030) | (np.abs(c[:, 2]) > .055)) & (r.get("slot") == "top")  # shoulders and back must not come through
+                if "hood" in r: hide |= (c[:, 0] < -.020) & (c[:, 1] > h(.775)) & (c[:, 1] < h(r["hood"]))  # the nape under a hood
                 hide &= (np.abs(v[f][..., 2]) < (.366 if him else .374)).all(1)
                 if r.get("sleeveless") or name in ("ribbed_top", "summer_dress"):  # skin beside a strap or an armhole stays, one row under the cloth as well
                     low = c[:, 1] < h(.70); hide = hide & low | covered(body, q)

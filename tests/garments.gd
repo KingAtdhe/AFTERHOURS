@@ -168,7 +168,7 @@ func _wardrobe(actor: Node3D, model: String) -> bool:
 				_fail(id+" stays seated")
 				return false
 		var colors: Dictionary = item.colors
-		if colors.size() < 3 or colors.size() > 5 or on[0].material_override != null:
+		if colors.size() < 3 or colors.size() > 7 or on[0].material_override != null:
 			_fail(id+" needs its original and three to five other colours")
 			return false
 		for color: String in colors:
