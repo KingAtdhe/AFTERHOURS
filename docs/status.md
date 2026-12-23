@@ -1,3 +1,7 @@
+# 0.7.2 new bodies
+
+Woman and man on newly generated bodies; garments, hair, hats, bags, seats, dances and duets follow (client/actor/shape.gd, build.gd). Checked shirt sewn anew, long hair laid on the shoulders, free view in creator and wardrobe. Checked: tests/check.sh complete, pictures of both in about a dozen tops, body types, duets, sitting, running. Not tested: a real phone, frame rate on a phone.
+
 # 0.7.1 the look of the people
 
 | Area | Checked by | Not proven |

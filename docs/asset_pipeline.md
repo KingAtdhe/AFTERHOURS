@@ -309,3 +309,12 @@ Generated pieces go through `tools/prepare_props.py <folder> [names]` (PROPS: si
 ## Batch 13: the look of the people
 
 `tools/face_regions.py head.json` paints lips, cheeks and eyelids of head_regions.png; the dump is made by `tools/dump_head.gd`. No generated models in this batch.
+
+## Batch 14: bodies
+
+Two detailed generations, no low poly; the shared surface is laid on them by `tools/people_body2.py`.
+
+| Body | Model |
+| --- | --- |
+| woman | `01a2a485-0e20-7895-a4f1-b19b7da3e3ed` |
+| man | `01a2a485-34a3-7ccb-8b72-794352390992` |
