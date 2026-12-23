@@ -1,0 +1,3 @@
+cd /home/claude/wt/style; export PATH=/home/claude/godot:$PATH; B=/home/claude/src3d/people/build
+for n in "$@"; do for s in "" _n; do F=client/assets/people/face_$n$s.png.import; [ -f $F ] || sed "s/face_afr${s}\.png/face_$n$s.png/g; /^uid=/d; s/face_$n$s.png-[0-9a-f]*/face_$n$s.png-x/g" client/assets/people/face_afr$s.png.import > $F; done; done
+python3 tools/people_faces.py $B $B/people.bin 2>&1 | grep -iE "error|KB"; timeout 300 godot --headless --path client --import >/tmp/heads/imp.log 2>&1; timeout 60 godot --headless --path client -s ../tools/build_people.gd 2>&1 | tail -1; timeout 300 godot --headless --path client --import >/tmp/heads/imp.log 2>&1; grep ERROR /tmp/heads/imp.log | head -3
