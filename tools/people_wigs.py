@@ -16,7 +16,7 @@ from PIL import Image
 from scipy.interpolate import RBFInterpolator
 from scipy.ndimage import gaussian_filter
 sys.path.insert(0, str(Path(__file__).parent))
-from fit_garment import load, nearest, welded
+from fit_garment import close_gaps, load, nearest, pad, welded
 from people_paint import ease, vertex_normals
 from people_thin import thin
 
@@ -49,17 +49,28 @@ def set_on(r, solid, head_v):
     if "fringe" in r: k = ease((v[:, 0] - .005) / .02) * ease((.052 - np.abs(v[:, 2])) / .012); v[:, 1] = r["top"] - (r["top"] - v[:, 1]) * (1 - k * (1 - r["fringe"]))  # a shorter fringe
     a0, b0, a1, b1 = r.get("open", (0, 0, 1, 1)); z = np.abs(v[:, 2]); wide = np.interp(z, (0, a0, a1, a1 + 1), (0, b0, b1, b1 + 1)); t = ease((v[:, 0] + .012) / .030) * ease((r.get("line", .945) - v[:, 1]) / .025); v[:, 2] = np.sign(v[:, 2]) * (z * (1 - t) + wide * t)
     c = v[q["f"]].mean(1); q["f"] = q["f"][~((c[:, 0] > r.get("clear", .010)) & (c[:, 1] < r.get("line", .945) - .020) & (np.abs(c[:, 2]) < .046))]  # nothing hangs before the face
+    q["v"] = v; close_gaps(q, .10); v = q["v"]
     w, inv, f = welded(dict(q, v=v)); near = r.get("near", .0045); first = w.copy()
     for k in range(8):  # over the shoulders there is room for clothes
         p, d, tri = nearest(solid, w); n = solid.face_normals[tri]; out = np.einsum("ij,ij->i", w - p, n); push = np.maximum(near + .017 * ease((.845 - w[:, 1]) / .035) - out, 0) * (d < .05); w = w + n * push[:, None]
         e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.vstack([e, e[:, ::-1]]); deg = np.maximum(np.bincount(e[:, 0], minlength=len(w)), 1); mean = np.column_stack([np.bincount(e[:, 0], w[e[:, 1], c], len(w)) for c in range(3)]) / deg[:, None]; soft = (push > 1e-5)[:, None] * .35 * (k < 6); w = w * (1 - soft) + mean * soft
-    lost = np.linalg.norm(w - first, axis=1) > .06; w[lost] = first[lost]; v = w[inv]; n = vertex_normals(w, f)[inv]; piece = np.zeros(len(w)); rng = np.random.default_rng(4)
+    lost = np.linalg.norm(w - first, axis=1) > .06; w[lost] = first[lost]; q["f"] = face_out(w[inv], q["f"], solid); f = inv[q["f"]]; v = w[inv]; n = vertex_normals(w, f)[inv]; piece = np.zeros(len(w)); rng = np.random.default_rng(4)
     for c in trimesh.graph.connected_components(np.vstack([f[:, [0, 1]], f[:, [1, 2]]]), nodes=np.arange(len(w))): piece[c] = .35 + .3 * rng.random()
     if len(q["f"]) > MOST: q["f"] = thin(v, q["f"], MOST, None, .008)
     return q, v, n, piece[inv]
 
+def face_out(v, f, solid, rays=24):
+    """Pieces that were generated inside out are turned: the side that sees more sky is the outside."""
+    m = trimesh.util.concatenate([trimesh.Trimesh(v, f, process=False), solid]); n, c = m.face_normals[:len(f)], m.triangles_center[:len(f)]; sky = []
+    for side in (1, -1):
+        N = n * side; a = np.cross(N, np.where(np.abs(N[:, :1]) > .8, [0, 1., 0], [1., 0, 0])); a /= np.linalg.norm(a, axis=1, keepdims=True) + 1e-9; b = np.cross(N, a); free = np.zeros(len(f))
+        for k in range(rays): s, t = np.sqrt((k + .5) / rays), k * 2.39996; free += ~m.ray.intersects_any(c + N * .0004, a * s * np.cos(t) + b * s * np.sin(t) + N * np.sqrt(1 - s * s))
+        sky.append(free / rays)
+    turn = sky[1] > sky[0] + .12; f = f.copy(); f[turn] = f[turn][:, ::-1]; print("  turned", int(turn.sum())); return f
+
 def picture(q, name):
-    a = np.asarray(q["base"].convert("RGB")).astype(float).mean(2); used = a > 8; mid = np.median(a[used]); wide = gaussian_filter(np.where(used, a, mid), 60); a = a / wide ** .6 * mid ** .6; x = np.clip((a / np.median(a[used]) - 1) * 1.7 + 1, .1, 1.9) * 127.5; Image.fromarray(x.astype(np.uint8)).save(OUT / f"wig_{name}.png")
+    q["base"] = pad(q["base"], q["uv"], q["f"])  # no black between the patches
+    a = np.asarray(q["base"].convert("RGB")).astype(float).mean(2); used = a > 8; mid = np.median(a[used]); wide = gaussian_filter(np.where(used, a, mid), 60); a = a / wide ** .6 * mid ** .6; x = np.clip((a / np.median(a[used]) - 1) * 1.7 + 1, .35, 1.9) * 127.5; Image.fromarray(x.astype(np.uint8)).save(OUT / f"wig_{name}.png")
 
 def main(names):
     raw = (WORK / "hair.bin").read_bytes(); n = struct.unpack("<I", raw[:4])[0]; head = json.loads(raw[4:4 + n]); blob = bytearray(raw[4 + n:]); h = np.load(WORK / "heads_uv.npz"); body = np.load(WORK / "body_uv.npz")

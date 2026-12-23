@@ -530,4 +530,8 @@ static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) 
 		old.skeleton = body.skeleton
 	old.skin = body.skin
 	old.mesh = mesh
+	if HAIR[person.hair].has("wig"):
+		old.set_meta("wig",true)
+	else:
+		old.remove_meta("wig")
 	old.material_override = hair_material(person.tint,1.0 if HAIR[person.hair].has("low") else .35,person.hair)

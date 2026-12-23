@@ -23,15 +23,16 @@ void vertex() {
 
 void fragment() {
 	float light = texture(strands, UV).r * 2.0;
-	NORMAL = FRONT_FACING ? normalize(NORMAL) : -normalize(NORMAL);
-	light = mix(1.0, light, 1.25) * .86;
+	vec3 n = normalize(NORMAL);
+	NORMAL = dot(n, VIEW) < 0.0 ? -n : n; // always towards the viewer: torn pieces have no reliable inside
+	light = max(mix(1.0, light, 1.25), .52) * .86;
 	vec3 c = clamp(tint * light * mix(.92, 1.14, along) * (.9 + .2 * piece), 0.0, 1.0);
 	c = mix(c, c * vec3(1.08, .99, .90), smoothstep(.3, 1.0, along) * .6);
-	if (!FRONT_FACING) c *= .55;
+	if (!FRONT_FACING) c *= .9;
 	ALBEDO = OUTPUT_IS_SRGB ? c : to_linear(c);
 	ROUGHNESS = .55;
 	SPECULAR = 0.0;
-	AO = clamp(light, .35, 1.0);
+	AO = clamp(light, .6, 1.0);
 }
 
 void light() {

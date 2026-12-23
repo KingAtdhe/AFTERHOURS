@@ -19,6 +19,8 @@ const ITEMS := {
 const SLOTS := {"eyes":["","round_glasses","sunglasses","shield_sunglasses"], "head":["","beanie","cap","bucket_hat","headphones"], "neck":["","necklace"], "wrist":["","watch"], "back":["","backpack","crossbody_bag"]}
 const EMPTY := {"eyes":"", "head":"", "neck":"", "wrist":"", "back":""}
 const BONES := {"head":["mixamorigHead","Head"], "chest":["mixamorigSpine2","Chest","Spine"], "waist":["mixamorigSpine","Spine"], "wrist":["mixamorigLeftForeArm","Forearm.L","Elbow-1"]}
+## Half the width and depth of the hair under a brim, and how far back its middle lies.
+const PRESSED := Vector3(.082,.102,.0)
 const HANDS := ["mixamorigLeftHand","Hand.L"]
 ## deep stretches front to back, so shoulder straps clear the chest.
 ## item -> character -> [position, scale, pitch in degrees]. A bag on a strap is
@@ -277,9 +279,18 @@ static func _tuck_hair(rig: Skeleton3D, to_rig: Transform3D, item: String, place
 				var arrays := whole.surface_get_arrays(surface)
 				var points: PackedVector3Array = to_brim*(arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 				var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+				if body.has_meta("wig"): # full hair is pressed to the head where the brim sits
+					for i in points.size():
+						var out := Vector2(points[i].x/PRESSED.x,(points[i].z-PRESSED.z)/PRESSED.y).length()
+						if out > 1.0:
+							var by := lerpf(1.0,1.0/out,smoothstep(height-.060,height-.012,points[i].y))*(1.0-.10*smoothstep(height,height+.03,points[i].y))
+							points[i] = Vector3(points[i].x*by,points[i].y,PRESSED.z+(points[i].z-PRESSED.z)*by)
+					arrays[Mesh.ARRAY_VERTEX] = to_brim.affine_inverse()*points
 				var kept := PackedInt32Array()
 				for t in range(0,index.size(),3):
 					var at := (points[index[t]]+points[index[t+1]]+points[index[t+2]])/3.0
+					if body.has_meta("wig"): # large pieces stay if they reach out below: they are pressed to the head
+						at.y = minf(points[index[t]].y,minf(points[index[t+1]].y,points[index[t+2]].y))+.006
 					if at.y < height+(opening[1] if at.z < -.03 and absf(at.x) < opening[0] else 0.0):
 						kept.append_array([index[t],index[t+1],index[t+2]])
 				arrays[Mesh.ARRAY_INDEX] = kept if not kept.is_empty() else PackedInt32Array([0,0,0])
