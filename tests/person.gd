@@ -178,7 +178,7 @@ func _figures() -> String:
 				for part: MeshInstance3D in _parts(actor).values():
 					if part.skin and part.skin != _parts(actor).body.skin:
 						return "%s does not share the figure %s"%[part.name,shape]
-				if not is_equal_approx(actor._imported.scale.y,(1.0+height*Person.STEP)*Person.BUILD[model].size):
+				if not is_equal_approx(actor._imported.scale.y,1.0+height*Person.STEP):
 					return "Height does not work"
 				for doing in [[0.0,""],[1.75,""],[0.0,"sit"],[0.0,"cheer"]]:
 					for i in 20:
@@ -230,7 +230,7 @@ func _together() -> String:
 		var palms := []
 		for role in 2:
 			pair[role].transform = duets.stand(id,role,["plus","slim"][role])
-			pair[role]._imported.scale = Vector3.ONE*(Person.BUILD.female.size+Person.BUILD.male.size)*.5
+			pair[role]._imported.scale = Vector3.ONE
 		for i in 20: # long enough for the arms to give way
 			for role in 2:
 				duets.pose(pair[role],id,role,["male","female"][role],meet[id][0])

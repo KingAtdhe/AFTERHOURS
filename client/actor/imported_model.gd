@@ -122,7 +122,7 @@ func prepare_scene(scene: PackedScene) -> bool:
 func _hold_arms() -> void:
 	var rig := _player.get_node(_player.root_node).find_children("*","Skeleton3D",true,false)[0] as Skeleton3D if not _rig else _rig
 	_rig = rig
-	var angle: float = Person.FIGURE.get(rig.get_meta("shape",""),{}).get("arms",0.0)+float(Person.BUILD.get(rig.get_meta("build",""),{}).get("arms",0.0))
+	var angle: float = Person.FIGURE.get(rig.get_meta("shape",""),{}).get("arms",0.0)
 	if angle == 0.0:
 		return
 	_spread = move_toward(_spread,0.0 if _player.current_animation.begins_with("duets/") else 1.0,.08)

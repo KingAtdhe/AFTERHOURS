@@ -3,6 +3,7 @@ extends SkeletonModifier3D
 ## coat or a hoodie is wider, so a hand on the belly, behind the back or beside the
 ## hip would sink into it. After every animation step the arm turns about the
 ## shoulder just far enough to bring the hand to the surface of the cloth.
+const Shape := preload("res://actor/shape.gd")
 const BANDS := 24
 const SECTORS := 24
 const TRUNK := ["Hips","Spine","Spine1","Spine2"]
@@ -46,13 +47,13 @@ func _measure(rig: Skeleton3D, body: MeshInstance3D, clothes: Array) -> bool:
 		if not _bones.has(part):
 			return false
 	# A figure (person.gd) is worked into the binds; the mesh space itself is the plain one.
-	var plain: Skin = body.get_meta("plain",body.skin)
+	var plain: Skin = body.get_meta("plain_shape",body.get_meta("plain",body.skin))
 	var hips: Transform3D = _binds[_bones.Hips]
 	for i in body.skin.get_bind_count():
 		if body.skin.get_bind_pose(i) == hips:
 			hips = plain.get_bind_pose(i)
 			break
-	_to_mesh = (rig.get_bone_global_rest(_bones.Hips)*hips).affine_inverse()
+	_to_mesh = (Shape.rest(rig,_bones.Hips)*hips).affine_inverse()
 	var key := ""
 	for mesh: Mesh in clothes:
 		key += "%d,"%mesh.get_instance_id()
@@ -68,7 +69,7 @@ static func _plain(name: String) -> String:
 	return name.replace("mixamorig","").trim_prefix(":").trim_prefix("_")
 
 func _rest(rig: Skeleton3D, part: String) -> Vector3:
-	return _to_mesh*rig.get_bone_global_rest(_bones[part]).origin
+	return _to_mesh*Shape.rest(rig,_bones[part]).origin
 
 ## How far the cloth reaches from the middle of the trunk and of each thigh, by
 ## height and direction, in the modelled pose.

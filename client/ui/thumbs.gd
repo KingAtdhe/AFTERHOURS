@@ -125,8 +125,6 @@ func _show(job: Dictionary) -> void:
 			if actor._imported:
 				actor._imported._player.advance(1.0)
 			var tall: float = actor._imported.scale.y if actor._imported else 1.0
-			if not actor.person.is_empty() and actor.Person.BUILD.has(job.model): # the build is lower, not the head
-				tall /= actor.Person.BUILD[job.model].size
 			var view: Array = {"face":[1.60,.37],"hair":[1.555,.58],"body":[.92,1.96],"figure":[1.10,1.36],"top":[1.22,.95],"bottom":[.55,1.15],"shoes":[.12,.60],
 				"ink_vines":[1.20,.85],"ink_bands":[1.05,.50],"ink_moons":[1.05,.50],"ink_waves":[1.28,.50],"ink_fern":[.36,.62],"ink_sun":[1.05,.50]}[job.frame]
 			_aim(view[0]*tall,view[1])

@@ -43,14 +43,6 @@ const FIGURE := {
 	"athletic":{"Hips":[.97,.95], "Spine":[.94,.92], "Spine1":[1.03,1.03], "Spine2":[1.12,1.13], "Shoulder":[1.05,1.05], "UpLeg":[1.08,1.08], "Leg":[1.12,1.12], "Arm":[1.24,1.24], "ForeArm":[1.15,1.15], "Neck":[1.09,1.09], "arms":4.0},
 	"curvy":{"Hips":[1.13,1.15], "Spine":[1.03,1.01], "Spine1":[1.02,1.0], "Spine2":[1.11,1.05], "UpLeg":[1.13,1.13,.0,.005], "Leg":[1.06,1.06], "Arm":[1.06,1.06], "arms":3.0},
 	"plus":{"Hips":[1.18,1.17,.002,.0], "Spine":[1.30,1.23,.008,.0], "Spine1":[1.24,1.20,.005,.0], "Spine2":[1.18,1.11], "Shoulder":[1.08,1.02], "UpLeg":[1.21,1.21,.0,.009], "Leg":[1.15,1.15], "Arm":[1.23,1.23], "ForeArm":[1.13,1.13], "Neck":[1.07,1.07], "arms":8.0}}
-## Everybody one makes oneself: the painted body is stocky, so limbs get slimmer and
-## legs longer, the trunk shorter and the head smaller. Works for every figure and,
-## through the binds, for all clothes. long: along the bone, see build.gd.
-const BUILD := {
-	"female":{"long":{"UpLeg":1.13,"Leg":1.13,"Spine":.94,"Spine1":.94,"Spine2":.95,"Shoulder":.90,"Arm":.97,"ForeArm":.97}, "head":.94, "hand":.93, "drop":.006, "size":.95, "arms":-4.0,
-		"girth":{"Hips":[.95,.94],"Spine":[.95,.93],"Spine1":[.95,.93],"Spine2":[.95,.91],"UpLeg":[.81,.82],"Leg":[.72,.71],"Foot":[.88,.82],"ToeBase":[.88,.82],"Arm":[.84,.80],"ForeArm":[.86,.86],"Neck":[.99,.99]}},
-	"male":{"long":{"UpLeg":1.12,"Leg":1.12,"Spine":.94,"Spine1":.94,"Spine2":.94,"Shoulder":.80,"Arm":.95,"ForeArm":.95}, "head":.98, "hand":.90, "drop":.012, "size":.955, "arms":-3.0,
-		"girth":{"Hips":[.95,.93],"Spine":[.93,.90],"Spine1":[.91,.88],"Spine2":[.90,.85],"UpLeg":[.88,.88],"Leg":[.82,.82],"Foot":[.92,.88],"ToeBase":[.92,.88],"Arm":[.80,.76],"ForeArm":[.86,.86],"Neck":[.97,.97]}}}
 const TUNES := ["Nose width","Nose length","Lips","Jaw","Eyes","Brows"]
 const KEYS := ["face","skin","eyes","hair","tint","makeup","beard","shape","height","tune","marks","ink","nails"]
 ## What lies on the skin, see tools/people_skin.py. patches: how far vitiligo reaches.
@@ -76,6 +68,7 @@ const COLLAR := {"female":.808, "male":.758}
 const THICK := ["hoodie","varsity_jacket","puffer_jacket","parka","ski_suit","quilted_vest","windbreaker"]
 const STEP := .0085 # of the height, for one step of "height"
 
+const Shape := preload("res://actor/shape.gd")
 static var _data := {}
 static var _covers := {}
 static var _hair := {}
@@ -580,30 +573,18 @@ static func _along(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVecto
 static func figure(shape: String, rig: Skeleton3D, bone: int) -> Transform3D:
 	var part := part_of(rig,bone)
 	var side := 1.0 if part[1] == "Right" else -1.0
-	var build: Dictionary = BUILD.get(rig.get_meta("build",""),{})
-	var row: Array = FIGURE.get(shape,{}).get(part[0],[1.0,1.0])
-	var slim: Array = build.get("girth",{}).get(part[0],[1.0,1.0])
-	var long: float = build.get("long",{}).get(part[0],1.0)
-	var from := rig.get_bone_global_rest(bone).origin
+	if not FIGURE.has(shape) or not FIGURE[shape].has(part[0]):
+		return Transform3D.IDENTITY
+	var row: Array = FIGURE[shape][part[0]]
+	var from := Shape.rest(rig,bone).origin
 	var centre := Vector3(-.012,from.y,0.0) # the trunk grows round its own middle
-	var wide := Vector2(row[0]*slim[0],row[1]*slim[1])
-	var grow := Vector3(wide.x,long,wide.y)
+	var grow := Vector3(row[0],1.0,row[1])
 	if part[0] in ["UpLeg","Leg","Arm","ForeArm"]:
 		for child in rig.get_bone_children(bone):
-			centre = (from+rig.get_bone_global_rest(child).origin)/2.0
+			centre = (from+Shape.rest(rig,child).origin)/2.0
 			break
 		if part[0] in ["Arm","ForeArm"]:
-			grow = Vector3(wide.x,wide.y,long)
-			centre.z = from.z
-		else:
-			centre.y = from.y
-	elif part[0] == "Shoulder":
-		grow = Vector3(wide.x,wide.y,long)
-		centre = from
-	elif part[0] == "Foot":
-		centre = from
-	elif part[0] == "ToeBase":
-		centre = rig.get_bone_global_rest(rig.get_bone_parent(bone)).origin
+			grow = Vector3(row[0],row[1],1.0)
 	var move := Vector3(row[2],0.0,row[3]*side) if row.size() > 2 else Vector3.ZERO
 	return Transform3D(Basis.from_scale(grow),centre-centre*grow+move)
 
@@ -645,12 +626,11 @@ static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) 
 	var rig := body.get_node(body.skeleton) as Skeleton3D
 	if not body.has_meta("plain"):
 		body.set_meta("plain",body.skin)
-	rig.set_meta("build",model)
-	preload("res://actor/build.gd").fit(rig,BUILD[model])
+	preload("res://actor/build.gd").fit(rig,model)
 	body.skin = figure_skin(model,person.shape,body.get_meta("plain"),rig)
 	head.skin = body.skin
 	rig.set_meta("shape",person.shape)
-	root.scale = Vector3.ONE*(1.0+person.height*STEP)*BUILD[model].size
+	root.scale = Vector3.ONE*(1.0+person.height*STEP)
 	body.mesh = body_mesh(model,worn)
 	body.material_override = body_material(model,person,worn.any(func(id): return preload("res://actor/garments.gd").ITEMS[id].has("lined")),
 		worn.any(func(id): return preload("res://actor/garments.gd").ITEMS[id].has("skin")))

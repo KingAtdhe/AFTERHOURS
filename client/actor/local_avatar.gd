@@ -88,6 +88,7 @@ func _apply_worn() -> void:
 	elif not id.is_empty():
 		rig = _imported.find_children("*","Skeleton3D",true,false)[0]
 	_drapes = []
+	preload("res://actor/shape.gd").undo(rig)
 	# Before dressing: the garments must find the whole body, without strap or hat.
 	Accessories.clear(rig)
 	if id in ["female","male"]:
@@ -96,6 +97,8 @@ func _apply_worn() -> void:
 			Person.apply(_imported,id,custom,Garments.worn_ids(id,clothes,true))
 		_drapes = Garments.apply(_imported,id,clothes,dyes)
 	Accessories.apply(self,rig,id,worn)
+	if rig.has_meta("shape"):
+		preload("res://actor/shape.gd").finish(rig,id)
 	_bag = null
 	for held in rig.find_children("Worn_*","BoneAttachment3D",false,false):
 		if held.has_meta("rest"):
@@ -104,7 +107,7 @@ func _apply_worn() -> void:
 ## Blinking, and a smile that comes with what the person is doing.
 const SMILES := {"wave":.9, "dance":.7, "dance_two_step":.8, "dance_hands_up":1.0, "laugh":1.0, "cheer":1.0, "heart_hands":.9, "blow_kiss":.5, "thumbs_up":.8, "selfie":1.0, "bow":.4, "clap":.8, "think":0.0, "facepalm":0.0, "shrug":.1}
 var _face_mesh: MeshInstance3D
-var _smile := .15
+var _smile := .3
 var _lids := randf_range(1.0,4.0)
 
 func _live(delta: float, action: String) -> void:
@@ -120,7 +123,7 @@ func _live(delta: float, action: String) -> void:
 		_lids = randf_range(.25,.4) if randf() < .14 else randf_range(2.2,5.2)
 	if action == "laugh":
 		closed = maxf(closed,.45)
-	_smile = move_toward(_smile,SMILES.get(action,.15),delta*2.5)
+	_smile = move_toward(_smile,SMILES.get(action,.3),delta*2.5)
 	# Unchanged faces cost nothing.
 	if absf(_face_mesh.get_blend_shape_value(0)-closed) > .004:
 		_face_mesh.set_blend_shape_value(0,closed)
