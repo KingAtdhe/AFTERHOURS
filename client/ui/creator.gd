@@ -16,7 +16,6 @@ const CARD := Color("272c3d")
 const PANEL := 716.0
 const TABS := {"body":"Body", "face":"Face", "skin":"Skin", "eyes":"Eyes", "hair":"Hair", "makeup":"Make-up", "beard":"Beard", "ink":"Tattoos", "name":"Name"}
 ## What a first person wears: the clothes the Studio characters came with.
-const FIRST := {"female":{"top":"white_tee","bottom":"black_jeans","shoes":"white_sneakers"}, "male":{"top":"teal_tee","bottom":"indigo_jeans","shoes":"court_sneakers"}}
 ## tab -> [height the camera looks at, visible height] for somebody 1.78 m tall.
 const FRAMING := {"body":[.90,2.05], "skin":[1.38,.98], "name":[1.30,1.15], "hair":[1.55,.66], "face":[1.62,.42], "eyes":[1.645,.26], "makeup":[1.61,.38], "beard":[1.58,.38], "ink":[1.05,1.75]}
 
@@ -201,7 +200,7 @@ func _tune(value: float, index: int) -> void:
 
 func _random() -> void:
 	var keep := title
-	person = Person.random(model)
+	person = Person.random(model,person.face)
 	title = keep
 	_changed()
 	_show_page()
@@ -210,11 +209,15 @@ func _changed() -> void:
 	person = Person.sanitize(person,model)
 	_show_on_avatar()
 
+func first_clothes() -> Dictionary:
+	return Person.first_clothes(model,person)
+
 func _outfit() -> Dictionary:
 	var result := _clothes.duplicate()
-	for slot: String in FIRST[model]:
+	var first := first_clothes()
+	for slot: String in first:
 		if result.get(slot,"") == "" or not Garments.wearable(result[slot],model,true):
-			result[slot] = "" if slot == "bottom" and Garments.ITEMS.get(result.get("top",""),{}).has("whole") else FIRST[model][slot]
+			result[slot] = "" if slot == "bottom" and Garments.ITEMS.get(result.get("top",""),{}).has("whole") else first[slot]
 	return result
 
 func _show_on_avatar() -> void:

@@ -1,7 +1,7 @@
 # Handover, 23 December 2026
 
 Read this first, then docs/agent_guide.md (rules for everybody), docs/status.md, docs/asset_pipeline.md.
-Newest build: 0.7.0 (version code 17). `main` has everything.
+Newest build: 0.7.1 (version code 18). `main` has everything.
 
 ## Round three, as it stands
 - Only one session works on this now. Fetch main and read this list before generating or pushing. Garment ids must be unique: the ids below are taken.
@@ -15,6 +15,7 @@ Newest build: 0.7.0 (version code 17). `main` has everything.
 - **Block 2 (looks) is complete**, with fewer accessories than planned (26 of 35): faces, hair, 11 shoes, earrings slot, tattoos, vitiligo, freckles, nails, make-up, residents. f2 (Ama) and f3 (Mei) are the older heads. Not made: belts, scarves, gloves, items in the hand.
 - **Block 3 (homes) is complete**: 23 generated and 19 hand-modelled pieces, 10 city props reused as furniture, two homes. Not made: jukebox (it came out too close to a famous real one), bonsai, a Nordic set, more rugs and pictures.
 - Furniture: rows in client/world/furniture.gd (`set` names the set, for the shop later; `use` what a tap does; `seats` may have a turn). Shop pictures: tools/render_icons.gd. A home is a row in HOMES (home.gd) plus a `home_...` item; finishes that come with it are in GIFTS.
+- **0.7.1: the owner said her character looked silly and weird.** Cause and cure: BUILD in client/actor/person.gd plus client/actor/build.gd (longer legs, slimmer limbs, smaller head, through binds and a skeleton modifier; bones read outside the modifier show the old skeleton, use a BoneAttachment3D to measure), lashes in head_mesh, tools/face_regions.py (the lip, cheek and lid map had been wiped: never resize an RGBA map in one go with PIL, and keep `fix_alpha_border=false` for client/assets/people), STARTS instead of random mixtures. Look at people close up, in the street, at dusk, before calling them done.
 - **Next: block 4 (places).**
 - Shoes: ask for "exactly one single ... only the right shoe"; "for the right foot" alone gave a pair once and a heel once. The generator invents emblems on heels: `plain` in SHOES (tools/person_recipes.py) paints them over; look at every shoe from behind.
 - Heads: prompt "Single object: a realistic head and neck of a fictional ... an invented face that is nobody in particular. Shaved bald scalp ... The neck ends in a straight cut", texture detailed, face_limit 200000, no low poly, export at 2048. Say "smooth clear skin", or older-looking lumps appear.

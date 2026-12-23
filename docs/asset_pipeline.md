@@ -305,3 +305,7 @@ Generated pieces go through `tools/prepare_props.py <folder> [names]` (PROPS: si
 | hammock | `01a2a3e4-da83-774b-93cc-edbb925c9fc8` | `01a2a3e7-681d-7527-b78c-a061830ff324` |
 | guitar | `01a2a3ea-3e5e-7455-95c7-b91480a7be4d` | `01a2a3eb-f552-7f3f-8043-773cba242359` |
 | monstera | `01a2a3eb-013d-7ada-9a46-de359795547b` | `01a2a3ec-9a56-71e0-bea5-a5a5febb384a` |
+
+## Batch 13: the look of the people
+
+`tools/face_regions.py head.json` paints lips, cheeks and eyelids of head_regions.png; the dump is made by `tools/dump_head.gd`. No generated models in this batch.

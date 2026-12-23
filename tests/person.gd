@@ -57,7 +57,7 @@ func _bodies() -> String:
 				var mesh := Person.head_mesh(model,face,tune)
 				var arrays := mesh.surface_get_arrays(0)
 				var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-				if mesh.get_surface_count() != 2 or mesh.get_blend_shape_count() != 2 or mesh.get_faces().size()/3 > 4500:
+				if mesh.get_surface_count() != 3 or mesh.get_blend_shape_count() != 2 or mesh.get_faces().size()/3 > 4500:
 					return "The head %s is incomplete"%face
 				for i in points.size():
 					if not points[i].is_finite() or not is_equal_approx((arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array)[i].length(),1.0):
@@ -178,7 +178,7 @@ func _figures() -> String:
 				for part: MeshInstance3D in _parts(actor).values():
 					if part.skin and part.skin != _parts(actor).body.skin:
 						return "%s does not share the figure %s"%[part.name,shape]
-				if not is_equal_approx(actor._imported.scale.y,1.0+height*Person.STEP):
+				if not is_equal_approx(actor._imported.scale.y,(1.0+height*Person.STEP)*Person.BUILD[model].size):
 					return "Height does not work"
 				for doing in [[0.0,""],[1.75,""],[0.0,"sit"],[0.0,"cheer"]]:
 					for i in 20:
@@ -216,17 +216,29 @@ func _together() -> String:
 	var pair := [_actor("female",wide),_actor("male",lean)]
 	pair[0].dress_studio({"top":"ribbed_top","bottom":"denim_shorts"})
 	pair[1].dress_studio({"top":"teal_tee","bottom":"indigo_jeans"})
+	# Where the hands really are: after the build and the clothes had their say.
+	var spots := []
+	for role in 2:
+		var rig: Skeleton3D = pair[role]._imported.find_children("*","Skeleton3D",true,false)[0]
+		spots.append({})
+		for part in ["RightHand","RightHandMiddle1","LeftHand","LeftHandMiddle1"]:
+			var mark := BoneAttachment3D.new()
+			rig.add_child(mark)
+			mark.bone_name = "mixamorig_"+part
+			spots[role][part] = mark
 	for id: String in meet:
 		var palms := []
 		for role in 2:
-			pair[role].transform = duets.stand(id,role)
-			for i in 20: # long enough for the arms to give way
+			pair[role].transform = duets.stand(id,role,["plus","slim"][role])
+			pair[role]._imported.scale = Vector3.ONE*(Person.BUILD.female.size+Person.BUILD.male.size)*.5
+		for i in 20: # long enough for the arms to give way
+			for role in 2:
 				duets.pose(pair[role],id,role,["male","female"][role],meet[id][0])
-			pair[role]._imported.scale = Vector3.ONE
-			var rig: Skeleton3D = pair[role]._imported.find_children("*","Skeleton3D",true,false)[0]
+			await process_frame
+		for role in 2:
 			var side: String = meet[id][1+role]
-			var spots := ["Hand","HandMiddle1"].map(func(part): return rig.global_transform*rig.get_bone_global_pose(rig.find_bone("mixamorig_"+side+part)).origin)
-			palms.append(spots[0].lerp(spots[1],.8))
+			palms.append(spots[role][side+"Hand"].global_position.lerp(spots[role][side+"HandMiddle1"].global_position,.8))
+		print("%s %.3f m"%[id,palms[0].distance_to(palms[1])])
 		if palms[0].distance_to(palms[1]) > meet[id][3]:
 			return "%s: hands %.3f m apart"%[id,palms[0].distance_to(palms[1])]
 	for one: Node3D in pair:
@@ -291,7 +303,7 @@ func _creator() -> String:
 		return "The profile changed before Done"
 	screen._finish()
 	await process_frame
-	if game.creator or game.screen != "menu" or game.profile.name != "Nia" or game.profile.person.face != "f4" or game.profile.model_id != "female" or game.profile.clothes.top != "white_tee":
+	if game.creator or game.screen != "menu" or game.profile.name != "Nia" or game.profile.person.face != "f4" or game.profile.model_id != "female" or game.profile.clothes.top != "flannel_shirt":
 		return "The first person was not taken over: %s %s"%[game.screen,game.profile.clothes]
 	# The Back key leaves the creator like Skip.
 	game._create(true)

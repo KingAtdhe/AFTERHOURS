@@ -6,8 +6,8 @@ extends RefCounted
 ## clothes and accessories of the Studio skeletons keep working.
 
 const DEFAULT := {
-	"female":{"face":"f3","skin":3,"eyes":"brown","hair":"bob","tint":"Chestnut","makeup":"","beard":"","shape":"average","height":0,"tune":[0,0,0,0,0,0],"marks":"","ink":"","nails":""},
-	"male":{"face":"m2","skin":3,"eyes":"brown","hair":"crop","tint":"Chestnut","makeup":"","beard":"","shape":"average","height":0,"tune":[0,0,0,0,0,0],"marks":"","ink":"","nails":""}}
+	"female":{"face":"f1","skin":3,"eyes":"hazel","hair":"waves","tint":"Chestnut","makeup":"soft","beard":"","shape":"average","height":0,"tune":[0,0,0,0,0,0],"marks":"","ink":"","nails":""},
+	"male":{"face":"m8","skin":3,"eyes":"brown","hair":"taper","tint":"Espresso","makeup":"","beard":"","shape":"average","height":0,"tune":[0,0,0,0,0,0],"marks":"","ink":"","nails":""}}
 ## map: which painted skin; age and freckles belong to the face; brows: weight.
 const FACES := {
 	"female":{"f1":{"title":"Lucia","map":"lucia"}, "f2":{"title":"Ama","map":"afr"}, "f3":{"title":"Mei","map":"asi"},
@@ -18,14 +18,14 @@ const FACES := {
 		"m9":{"title":"Elias","map":"elias","freckles":.6}, "m10":{"title":"Manu","map":"tomas"}}}
 ## tone, lips, cheeks, palms (display colours).
 const SKIN := [
-	["f3d2bb","cf8c78","e8a48b","f4d3bf"], ["ecc3a8","c57f6c","dd9279","efc6af"], ["dfae8c","b8705c","cf8a72","e6b697"], ["cf9a74","a66350","bd785d","dba785"], ["bc825b","945543","a96649","cf9874"],
+	["e6bea3","c27f6b","da957b","ebc6b0"], ["dcad8e","b87462","cf8670","e5b99f"], ["d2a07c","ad6a56","c4806a","dcab8b"], ["cf9a74","a66350","bd785d","dba785"], ["bc825b","945543","a96649","cf9874"],
 	["a56c48","824738","945539","c28b69"], ["8c5739","703b30","7c442d","b27c5e"], ["74442c","5f3229","673723","a06c52"], ["5a3423","4b2a24","50291c","8d5d47"], ["432719","39211c","3b1f17","7c503d"]]
 const SKIN_NAMES := ["Porcelain","Rose","Sand","Honey","Olive","Amber","Chestnut","Umber","Espresso","Ebony"]
 const EYES := {"brown":["4a2c18","7a4c26"], "dark":["241611","3d2519"], "hazel":["5c4a22","97682c"], "amber":["7a4a14","c08330"], "green":["3d5a36","8a8c46"], "blue":["3f5f78","93abb9"], "grey":["565f66","99a3a8"], "teal":["1f5a58","6fa79c"]}
 const EYE_NAMES := {"brown":"Brown","dark":"Dark","hazel":"Hazel","amber":"Amber","green":"Green","blue":"Blue","grey":"Grey","teal":"Teal"}
-const TINTS := {"Jet":"17161a","Espresso":"2c1c15","Chestnut":"54311e","Copper":"96451f","Honey":"a97a42","Blonde":"d0ad73","Platinum":"ddd2bd","Silver":"a0a4aa","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8","Cobalt":"2b50a8"}
+const TINTS := {"Jet":"17161a","Espresso":"2c1c15","Chestnut":"4b3427","Copper":"84492e","Honey":"9c7a52","Blonde":"cdb083","Platinum":"ddd2bd","Silver":"a0a4aa","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8","Cobalt":"2b50a8"}
 ## lipstick, eye shadow: [colour, strength]
-const MAKEUP := {"":{"title":"None"}, "soft":{"title":"Soft rose","lip":["b9565a",.55],"eye":["8a5a4e",.35],"flush":.32}, "nude":{"title":"Nude","lip":["a3685a",.6],"eye":["6e4c3c",.45],"flush":.24},
+const MAKEUP := {"":{"title":"None"}, "soft":{"title":"Soft rose","lip":["b9565a",.36],"eye":["8a5a4e",.35],"flush":.32}, "nude":{"title":"Nude","lip":["a3685a",.6],"eye":["6e4c3c",.45],"flush":.24},
 	"red":{"title":"Classic red","lip":["a3121f",.88],"eye":["5a3a30",.35],"flush":.26,"gloss":.4}, "berry":{"title":"Berry","lip":["6d1636",.85],"eye":["5b2f4a",.55],"flush":.28}, "smoky":{"title":"Smoky","lip":["9a5a55",.5],"eye":["1f1c20",.72],"flush":.2},
 	"plum":{"title":"Plum smoke","lip":["7c3350",.7],"eye":["4a2348",.75],"flush":.26}, "gold":{"title":"Gold","lip":["a4583e",.65],"eye":["b98a3c",.72],"flush":.26,"gloss":.6},
 	"peach":{"title":"Peach","lip":["e08a72",.65],"eye":["e0a080",.45],"flush":.4,"gloss":.35}, "bronze":{"title":"Bronze","lip":["8a4a35",.7],"eye":["7a4524",.65],"flush":.3},
@@ -41,6 +41,14 @@ const FIGURE := {
 	"athletic":{"Hips":[.98,.97], "Spine":[.95,.93], "Spine1":[1.0,.99], "Spine2":[1.07,1.07], "Shoulder":[1.03,1.02], "UpLeg":[1.04,1.04], "Leg":[1.07,1.07], "Arm":[1.15,1.15], "ForeArm":[1.08,1.08], "Neck":[1.06,1.06], "arms":4.0},
 	"curvy":{"Hips":[1.11,1.12], "Spine":[1.0,.98], "Spine1":[.99,.97], "Spine2":[1.09,1.03], "UpLeg":[1.10,1.10,.0,.004], "Leg":[1.03,1.03], "Arm":[1.03,1.03], "arms":3.0},
 	"plus":{"Hips":[1.18,1.17,.002,.0], "Spine":[1.30,1.23,.008,.0], "Spine1":[1.24,1.20,.005,.0], "Spine2":[1.18,1.11], "Shoulder":[1.08,1.02], "UpLeg":[1.21,1.21,.0,.009], "Leg":[1.15,1.15], "Arm":[1.23,1.23], "ForeArm":[1.13,1.13], "Neck":[1.07,1.07], "arms":8.0}}
+## Everybody one makes oneself: the painted body is stocky, so limbs get slimmer and
+## legs longer, the trunk shorter and the head smaller. Works for every figure and,
+## through the binds, for all clothes. long: along the bone, see build.gd.
+const BUILD := {
+	"female":{"long":{"UpLeg":1.13,"Leg":1.13,"Spine":.94,"Spine1":.94,"Spine2":.95}, "head":.92, "size":.95, "arms":-4.0,
+		"girth":{"Hips":[.95,.94],"Spine":[.95,.93],"Spine1":[.95,.94],"Spine2":[.95,.94],"UpLeg":[.81,.82],"Leg":[.72,.71],"Foot":[.88,.82],"ToeBase":[.88,.82],"Arm":[.86,.86],"ForeArm":[.86,.86],"Neck":[.99,.99]}},
+	"male":{"long":{"UpLeg":1.13,"Leg":1.13,"Spine":.93,"Spine1":.92,"Spine2":.94}, "head":.91, "size":.955, "arms":-3.0,
+		"girth":{"Hips":[.95,.92],"Spine":[.95,.92],"Spine1":[.94,.93],"Spine2":[.94,.95],"UpLeg":[.82,.82],"Leg":[.75,.75],"Foot":[.90,.86],"ToeBase":[.90,.86],"Arm":[.86,.86],"ForeArm":[.90,.90],"Neck":[.97,.97]}}}
 const TUNES := ["Nose width","Nose length","Lips","Jaw","Eyes","Brows"]
 const KEYS := ["face","skin","eyes","hair","tint","makeup","beard","shape","height","tune","marks","ink","nails"]
 ## What lies on the skin, see tools/people_skin.py. patches: how far vitiligo reaches.
@@ -54,9 +62,9 @@ const NAILS := {"":"", "Rose":"d98a94", "Red":"b01226", "Berry":"6d1636", "Nude"
 ## on the head below. low: parts hang on neck and chest. for: whose list it is in.
 const HAIR := {
 	"":{"title":"Shaved","scalp":.32,"for":["female","male"]}, "buzz":{"title":"Buzz cut","scalp":.94,"for":["female","male"]},
-	"crop":{"title":"Textured crop","wig":true,"scalp":.92,"for":["female","male"]}, "fade":{"title":"High fade","scalp":.80,"for":["female","male"]}, "swept":{"title":"Soft curtains","wig":true,"scalp":.92,"for":["female","male"]},
-	"bob":{"title":"Bob","wig":true,"scalp":.95,"for":["female","male"]}, "taper":{"title":"Tapered cut","wig":true,"scalp":.94,"for":["female","male"]}, "pixie":{"title":"Short layers","wig":true,"scalp":.95,"for":["female","male"]}, "ponytail":{"title":"High ponytail","wig":true,"scalp":.95,"for":["female","male"]}, "waves":{"title":"Long waves","wig":true,"scalp":.95,"low":true,"for":["female","male"]}, "long":{"title":"Long with fringe","wig":true,"scalp":.95,"low":true,"for":["female","male"]},
-	"coils":{"title":"Short coils","wig":true,"scalp":.97,"for":["female","male"]}, "curls":{"title":"Round afro","wig":true,"scalp":.97,"for":["female","male"]}, "bun":{"title":"Bun","wig":true,"scalp":.95,"for":["female","male"]}, "braids":{"title":"Box braids","wig":true,"scalp":.95,"low":true,"for":["female","male"]}, "locs":{"title":"Short locs","wig":true,"scalp":.95,"for":["female","male"]}}
+	"crop":{"title":"Textured crop","wig":true,"edge":0.16,"scalp":.92,"for":["female","male"]}, "fade":{"title":"High fade","scalp":.80,"for":["female","male"]}, "swept":{"title":"Soft curtains","wig":true,"scalp":.92,"for":["female","male"]},
+	"bob":{"title":"Bob","wig":true,"scalp":.95,"for":["female","male"]}, "taper":{"title":"Tapered cut","wig":true,"edge":0.06,"scalp":.94,"for":["female","male"]}, "pixie":{"title":"Short layers","wig":true,"scalp":.95,"for":["female","male"]}, "ponytail":{"title":"High ponytail","wig":true,"edge":0.05,"scalp":.95,"for":["female","male"]}, "waves":{"title":"Long waves","wig":true,"edge":.12,"scalp":.95,"low":true,"for":["female","male"]}, "long":{"title":"Long with fringe","wig":true,"scalp":.95,"low":true,"for":["female","male"]},
+	"coils":{"title":"Short coils","wig":true,"scalp":.97,"for":["female","male"]}, "curls":{"title":"Round afro","wig":true,"scalp":.97,"for":["female","male"]}, "bun":{"title":"Bun","wig":true,"edge":0.14,"scalp":.95,"for":["female","male"]}, "braids":{"title":"Box braids","wig":true,"edge":0.22,"scalp":.95,"low":true,"for":["female","male"]}, "locs":{"title":"Short locs","wig":true,"edge":0.16,"scalp":.95,"for":["female","male"]}}
 const TINT_OF := {"f1":"Espresso","f2":"Jet","f3":"Jet","f4":"Espresso","f5":"Copper","f6":"Jet","f7":"Jet","f8":"Silver","f9":"Jet"}
 ## Height of the Studio characters in model units: people are scaled like them.
 const TALL := {"female":.97869873, "male":.92938232}
@@ -109,26 +117,49 @@ static func clean_name(value: Variant) -> String:
 		result = result.replace("  "," ")
 	return result.strip_edges().left(16).strip_edges()
 
-static func random(model: String) -> Dictionary:
+## Hand-picked people: face, skin, hair and clothes that belong together. A new
+## player and the Random button get one of these, with small differences of their own.
+const STARTS := {
+	"female":[
+		{"face":"f1","skin":3,"eyes":"hazel","hair":"waves","tint":"Chestnut","makeup":"soft","wears":["ribbed_top","black_jeans","high_tops"]},
+		{"face":"f9","skin":8,"eyes":"dark","hair":"coils","tint":"Jet","makeup":"nude","wears":["flannel_shirt","black_jeans","white_sneakers"]},
+		{"face":"f3","skin":2,"eyes":"dark","hair":"bob","tint":"Jet","makeup":"soft","wears":["ribbed_top","denim_skirt","high_tops"]},
+		{"face":"f5","skin":1,"eyes":"green","hair":"ponytail","tint":"Honey","makeup":"soft","wears":["big_tee","black_jeans","white_sneakers"]},
+		{"face":"f7","skin":5,"eyes":"brown","hair":"braids","tint":"Jet","makeup":"gold","wears":["ribbed_top","joggers","white_sneakers"]},
+		{"face":"f4","skin":4,"eyes":"brown","hair":"long","tint":"Espresso","makeup":"nude","wears":["flannel_shirt","denim_skirt","high_tops"]},
+		{"face":"f6","skin":6,"eyes":"dark","hair":"ponytail","tint":"Jet","makeup":"soft","wears":["ribbed_top","black_jeans","white_sneakers"]},
+		{"face":"f2","skin":7,"eyes":"brown","hair":"curls","tint":"Jet","makeup":"gold","wears":["big_tee","denim_skirt","high_tops"]}],
+	"male":[
+		{"face":"m8","skin":3,"eyes":"brown","hair":"taper","tint":"Espresso","beard":"stubble","wears":["flannel_shirt","indigo_jeans","high_tops"]},
+		{"face":"m3","skin":7,"eyes":"dark","hair":"locs","tint":"Jet","beard":"circle","wears":["big_tee","indigo_jeans","court_sneakers"]},
+		{"face":"m4","skin":2,"eyes":"dark","hair":"taper","tint":"Jet","beard":"","wears":["big_tee","chino_shorts","court_sneakers"]},
+		{"face":"m9","skin":1,"eyes":"green","hair":"crop","tint":"Copper","beard":"","wears":["flannel_shirt","indigo_jeans","court_sneakers"]},
+		{"face":"m7","skin":5,"eyes":"brown","hair":"taper","tint":"Jet","beard":"short","wears":["ribbed_top","indigo_jeans","high_tops"]},
+		{"face":"m10","skin":5,"eyes":"brown","hair":"buzz","tint":"Jet","beard":"stubble","wears":["big_tee","joggers","court_sneakers"]},
+		{"face":"m1","skin":4,"eyes":"hazel","hair":"crop","tint":"Espresso","beard":"short","wears":["flannel_shirt","chino_shorts","high_tops"]},
+		{"face":"m3","skin":8,"eyes":"dark","hair":"coils","tint":"Jet","beard":"stubble","wears":["ribbed_top","joggers","high_tops"]}]}
+
+static func random(model: String, not_face := "") -> Dictionary:
 	var result: Dictionary = DEFAULT[model].duplicate(true)
-	result.face = FACES[model].keys().pick_random()
-	result.skin = randi() % SKIN.size()
-	result.eyes = (["brown","dark","hazel","amber"] if result.skin > 5 and randf() < .85 else EYES.keys()).pick_random()
-	result.hair = HAIR.keys().filter(func(id): return model in HAIR[id]["for"]).pick_random()
-	var usual := ["Jet","Espresso","Chestnut"] if result.skin > 4 else ["Jet","Espresso","Chestnut","Copper","Honey","Blonde"]
-	result.tint = usual.pick_random() if randf() < .85 else TINTS.keys().pick_random()
-	if model == "female":
-		result.makeup = MAKEUP.keys().pick_random() if randf() < .6 else ""
-	else:
-		result.beard = BEARDS.keys().pick_random()
-	result.marks = "" if randf() < .75 else MARKS.keys().pick_random()
-	result.ink = "" if randf() < .75 else INK.keys().pick_random()
-	result.nails = NAILS.keys().pick_random() if randf() < (.5 if model == "female" else .08) else ""
+	var start: Dictionary = STARTS[model].filter(func(row): return row.face != not_face).pick_random()
+	for key: String in start:
+		if key != "wears":
+			result[key] = start[key]
 	result.shape = SHAPES.keys().pick_random()
-	result.height = randi_range(-2,2)
+	result.height = randi_range(-1,1)
+	if randf() < .15:
+		result.marks = ["freckles","mole"].pick_random()
 	for i in TUNES.size():
-		result.tune[i] = clampi(int(round(randfn(0.0,1.7))),-4,4)
+		result.tune[i] = randi_range(-1,1)
 	return result
+
+## The first clothes of somebody with this face.
+static func first_clothes(model: String, person: Dictionary) -> Dictionary:
+	var rows: Array = STARTS[model].filter(func(row): return row.face == person.get("face","") and row.hair == person.get("hair",""))
+	if rows.is_empty():
+		rows = STARTS[model].filter(func(row): return row.face == person.get("face",""))
+	var wears: Array = (rows if rows else STARTS[model])[0].wears
+	return {"top":wears[0],"bottom":wears[1],"shoes":wears[2]}
 
 static func data() -> Dictionary:
 	if _data.is_empty():
@@ -199,6 +230,15 @@ static func head_mesh(model: String, face: String, tune: Array) -> ArrayMesh:
 		if amount != 0.0:
 			for p in count:
 				points[p] += shapes[(i+2)*count+p]*amount
+	if model == "male": # the painted men have ears that stand far out
+		var widest := 0.0
+		for p in count:
+			if points[p].y > float(own.ball[1])-.03:
+				widest = maxf(widest,absf(points[p].z))
+		for p in count:
+			var over := absf(points[p].z)-widest*.80
+			if over > 0.0 and points[p].y > float(own.ball[1])-.06:
+				points[p].z -= signf(points[p].z)*over*.42
 	var eye_v: PackedVector3Array = own.eye_v.duplicate()
 	for p in eye_v.size():
 		eye_v[p] += own.eye_grow[p]*(tune[4]/5.0)
@@ -248,7 +288,7 @@ static func head_mesh(model: String, face: String, tune: Array) -> ArrayMesh:
 	for i in eye_v.size():
 		var o := 0 if i < half else 4
 		en.append((eye_v[i]-Vector3(own.ball[o],own.ball[o+1],own.ball[o+2])).normalized())
-		uv2.append(Vector2(all.eye_dark[i],.0046/float(own.ball[o+3])))
+		uv2.append(Vector2(all.eye_dark[i],.0050/float(own.ball[o+3])))
 		bones.append_array([head_bone,0,0,0])
 		weights.append_array([1.0,0.0,0.0,0.0])
 	var none := PackedVector3Array()
@@ -256,10 +296,61 @@ static func head_mesh(model: String, face: String, tune: Array) -> ArrayMesh:
 	var arrays := _arrays(eye_v,en,PackedFloat32Array(),own.eye_uv,bones,weights,all.eye_f)
 	arrays[Mesh.ARRAY_TEX_UV2] = uv2
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[_shape(none,false),_shape(none,false)])
+	_add_lashes(mesh,own,points,shapes,index,head_bone,1.0 if model == "female" else .55)
 	if _meshes.size() > 60:
 		_meshes.clear()
 	_meshes[key] = mesh
 	return mesh
+
+## Lashes along the edge of both upper lids: the open edge of the head round each
+## eye, as far as it moves down in a blink. They fan out and get longer outwards.
+static func _add_lashes(mesh: ArrayMesh, own: Dictionary, points: PackedVector3Array, shapes: PackedVector3Array, index: PackedInt32Array, bone: int, size: float) -> void:
+	var edges := {}
+	for t in range(0,index.size(),3):
+		for k in 3:
+			var a := index[t+k]
+			var b := index[t+(k+1)%3]
+			var turned := Vector2i(b,a)
+			if edges.has(turned):
+				edges.erase(turned)
+			else:
+				edges[Vector2i(a,b)] = true
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var blink := PackedVector3Array()
+	var smile := PackedVector3Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var faces := PackedInt32Array()
+	var count := points.size()
+	for o in [0,4]:
+		var ball := Vector3(own.ball[o],own.ball[o+1],own.ball[o+2])
+		var radius: float = own.ball[o+3]
+		var out := signf(ball.z)
+		for edge: Vector2i in edges:
+			if points[edge.x].distance_to(ball) > radius*1.6 or points[edge.y].distance_to(ball) > radius*1.6 or shapes[edge.x].y+shapes[edge.y].y > -.0012:
+				continue
+			var first := v.size()
+			for p: int in [edge.x,edge.y]:
+				var from := (points[p]-ball)/radius
+				var along := clampf(from.z*out*.62+.5,0.0,1.0) # 0 beside the nose, 1 at the temple
+				var long := .0050*size*(.35+.65*smoothstep(.0,.75,along))
+				var open := Vector3(.80,.58,(along-.35)*.75*out).normalized()
+				var shut := Vector3(.86,-.42,(along-.35)*.75*out).normalized()
+				var root := points[p]+Vector3(.0004,0,0)
+				for tip in 2:
+					v.append(root+open*long*tip)
+					n.append(Vector3(1,.3,0).normalized())
+					uv.append(Vector2(along,tip))
+					blink.append(shapes[p]+(shut-open)*long*tip)
+					smile.append(shapes[count+p])
+					bones.append_array([bone,0,0,0])
+					weights.append_array([1.0,0.0,0.0,0.0])
+			faces.append_array([first,first+2,first+3,first,first+3,first+1])
+	if faces.is_empty():
+		return
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,_arrays(v,n,PackedFloat32Array(),uv,bones,weights,faces),[_shape(blink,false),_shape(smile,false)])
 
 static func _shape(offsets: PackedVector3Array, with_tangents: bool) -> Array:
 	var shape := []
@@ -348,7 +439,7 @@ static func body_material(model: String, person: Dictionary, lined := false, sho
 	return material
 
 static func face_material(model: String, person: Dictionary) -> ShaderMaterial:
-	var made := _made("face:%s"%str([person.face,person.skin,person.hair == "",HAIR[person.hair].scalp,person.tint,person.makeup,person.beard,person.get("marks","")]),preload("res://actor/person_face.gdshader"))
+	var made := _made("face:%s"%str([person.face,person.skin,person.hair == "",HAIR[person.hair].scalp,HAIR[person.hair].get("edge",0.0),person.tint,person.makeup,person.beard,person.get("marks","")]),preload("res://actor/person_face.gdshader"))
 	var material: ShaderMaterial = made[0]
 	if not made[1]:
 		return material
@@ -368,7 +459,7 @@ static func face_material(model: String, person: Dictionary) -> ShaderMaterial:
 		material.set_shader_parameter("patches",marks.get("patches",0.0))
 		material.set_shader_parameter("moles",marks.get("moles",0.0))
 	material.set_shader_parameter("age",face.get("age",0.0))
-	material.set_shader_parameter("brow_weight",face.get("brows",1.0))
+	material.set_shader_parameter("brow_weight",face.get("brows",.74 if model == "female" else .9))
 	var hair := rgb(TINTS[person.tint])
 	# Brows are darker than the hair and never quite as bold in colour.
 	var grey := Vector3.ONE*hair.dot(Vector3(.3,.59,.11))
@@ -386,12 +477,20 @@ static func face_material(model: String, person: Dictionary) -> ShaderMaterial:
 		material.set_shader_parameter("beard",Vector4(own.x,own.y,own.z,beard.density))
 		material.set_shader_parameter("beard_reach",beard.get("reach",1.0))
 	var below := hair*.75
+	material.set_shader_parameter("edge",HAIR[person.hair].get("edge",0.0))
 	material.set_shader_parameter("stubble",Vector4(below.x,below.y,below.z,HAIR[person.hair].scalp))
 	return material
 
 static func _paint(pair: Array) -> Vector4:
 	var c := rgb(pair[0])
 	return Vector4(c.x,c.y,c.z,pair[1])
+
+static func _lash_material() -> ShaderMaterial:
+	if not _materials.has("lash"):
+		var made := ShaderMaterial.new()
+		made.shader = preload("res://actor/person_lash.gdshader")
+		_materials["lash"] = made
+	return _materials["lash"]
 
 static func eye_material(eyes: String) -> ShaderMaterial:
 	var made := _made("eye:"+eyes,preload("res://actor/person_eye.gdshader"))
@@ -477,27 +576,37 @@ static func _along(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVecto
 
 ## What a figure does to the points of one bone, in the space of the meshes.
 static func figure(shape: String, rig: Skeleton3D, bone: int) -> Transform3D:
-	var name := String(rig.get_bone_name(bone)).replace(":","_").get_slice("_",1)
-	var side := 1.0 if name.begins_with("Right") else -1.0
-	var part := name.trim_prefix("Right").trim_prefix("Left")
-	if not FIGURE.has(shape) or not FIGURE[shape].has(part):
-		return Transform3D.IDENTITY
-	var row: Array = FIGURE[shape][part]
+	var part := part_of(rig,bone)
+	var side := 1.0 if part[1] == "Right" else -1.0
+	var build: Dictionary = BUILD.get(rig.get_meta("build",""),{})
+	var row: Array = FIGURE.get(shape,{}).get(part[0],[1.0,1.0])
+	var slim: Array = build.get("girth",{}).get(part[0],[1.0,1.0])
+	var long: float = build.get("long",{}).get(part[0],1.0)
 	var from := rig.get_bone_global_rest(bone).origin
 	var centre := Vector3(-.012,from.y,0.0) # the trunk grows round its own middle
-	var grow := Vector3(row[0],1.0,row[1])
-	if part in ["UpLeg","Leg","Arm","ForeArm"]:
+	var wide := Vector2(row[0]*slim[0],row[1]*slim[1])
+	var grow := Vector3(wide.x,long,wide.y)
+	if part[0] in ["UpLeg","Leg","Arm","ForeArm"]:
 		for child in rig.get_bone_children(bone):
 			centre = (from+rig.get_bone_global_rest(child).origin)/2.0
 			break
-		if part in ["Arm","ForeArm"]:
-			grow = Vector3(row[0],row[1],1.0)
+		if part[0] in ["Arm","ForeArm"]:
+			grow = Vector3(wide.x,wide.y,1.0)
+		else:
+			centre.y = from.y
+	elif part[0] == "Foot":
+		centre = from
+	elif part[0] == "ToeBase":
+		centre = rig.get_bone_global_rest(rig.get_bone_parent(bone)).origin
 	var move := Vector3(row[2],0.0,row[3]*side) if row.size() > 2 else Vector3.ZERO
 	return Transform3D(Basis.from_scale(grow),centre-centre*grow+move)
 
+## ["UpLeg","Left"] for mixamorig_LeftUpLeg.
+static func part_of(rig: Skeleton3D, bone: int) -> Array:
+	var name := String(rig.get_bone_name(bone)).replace(":","_").get_slice("_",1)
+	return [name.trim_prefix("Right").trim_prefix("Left"),"Right" if name.begins_with("Right") else ("Left" if name.begins_with("Left") else "")]
+
 static func figure_skin(model: String, shape: String, original: Skin, rig: Skeleton3D) -> Skin:
-	if not FIGURE.has(shape):
-		return original
 	var key := "skin:%s:%s"%[model,shape]
 	if not _skins.has(key):
 		var made := original.duplicate(true) as Skin
@@ -530,16 +639,20 @@ static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) 
 	var rig := body.get_node(body.skeleton) as Skeleton3D
 	if not body.has_meta("plain"):
 		body.set_meta("plain",body.skin)
+	rig.set_meta("build",model)
+	preload("res://actor/build.gd").fit(rig,BUILD[model])
 	body.skin = figure_skin(model,person.shape,body.get_meta("plain"),rig)
 	head.skin = body.skin
 	rig.set_meta("shape",person.shape)
-	root.scale = Vector3.ONE*(1.0+person.height*STEP)
+	root.scale = Vector3.ONE*(1.0+person.height*STEP)*BUILD[model].size
 	body.mesh = body_mesh(model,worn)
 	body.material_override = body_material(model,person,worn.any(func(id): return preload("res://actor/garments.gd").ITEMS[id].has("lined")),
 		worn.any(func(id): return preload("res://actor/garments.gd").ITEMS[id].has("skin")))
 	head.mesh = head_mesh(model,person.face,person.tune)
 	head.set_surface_override_material(0,face_material(model,person))
 	head.set_surface_override_material(1,eye_material(person.eyes))
+	if head.mesh.get_surface_count() > 2:
+		head.set_surface_override_material(2,_lash_material())
 	var old: MeshInstance3D
 	for item: MeshInstance3D in root.find_children("Hair","MeshInstance3D",true,false):
 		old = item

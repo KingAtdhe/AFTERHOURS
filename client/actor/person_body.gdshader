@@ -48,7 +48,18 @@ void fragment() {
 	vec3 fabric = mix(layer, shorts, smoothstep(.5 - soft_w, .5 + soft_w, waist)) * (1.0 - .16 * smoothstep(.030, .012, abs(waist - .47)));
 	c = mix(c, fabric * (1.0 - hem), cloth);
 	ALBEDO = OUTPUT_IS_SRGB ? clamp(c, 0.0, 1.0) : to_linear(clamp(c, 0.0, 1.0));
+	EMISSION = ALBEDO * vec3(1.0, .74, .60) * .085;
 	ROUGHNESS = mix(mix(.58, .16, polish), .88, cloth);
 	SPECULAR = mix(.32, .22, cloth);
 	NORMAL_MAP = texture(relief, UV).rgb;
+}
+
+void light() {
+	// Skin is soft: light creeps round it, and a cast shadow is never quite black.
+	float shade = LIGHT_IS_DIRECTIONAL ? mix(.42, 1.0, ATTENUATION) : ATTENUATION;
+	float lit = clamp(dot(NORMAL, LIGHT) * .80 + .20, 0.0, 1.0);
+	vec3 warm = mix(vec3(1.0, .72, .60), vec3(1.0), smoothstep(.0, .45, lit * shade));
+	DIFFUSE_LIGHT += lit * shade * warm * LIGHT_COLOR / PI;
+	float shine = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), mix(60.0, 10.0, ROUGHNESS));
+	SPECULAR_LIGHT += shine * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT * (1.0 - ROUGHNESS) * .11;
 }

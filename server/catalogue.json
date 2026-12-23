@@ -1077,7 +1077,7 @@
           "female",
           "male"
         ],
-        "price": 60,
+        "price": 0,
         "slot": "top"
       },
       "biker_jacket": {
@@ -1182,7 +1182,7 @@
           "female",
           "male"
         ],
-        "price": 80,
+        "price": 0,
         "slot": "bottom"
       },
       "chunky_cardigan": {
@@ -1272,7 +1272,7 @@
         "for": [
           "female"
         ],
-        "price": 120,
+        "price": 0,
         "slot": "bottom"
       },
       "dressing_gown": {
@@ -1326,7 +1326,7 @@
           "female",
           "male"
         ],
-        "price": 130,
+        "price": 0,
         "slot": "top"
       },
       "flared_jeans": {
@@ -1367,7 +1367,7 @@
           "female",
           "male"
         ],
-        "price": 110,
+        "price": 0,
         "slot": "shoes"
       },
       "hiking_boots": {
@@ -1420,7 +1420,7 @@
           "female",
           "male"
         ],
-        "price": 90,
+        "price": 0,
         "slot": "bottom"
       },
       "jumpsuit": {
@@ -1722,7 +1722,7 @@
           "female",
           "male"
         ],
-        "price": 70,
+        "price": 0,
         "slot": "top"
       },
       "runners": {

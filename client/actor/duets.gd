@@ -31,6 +31,8 @@ static func length(id: String) -> float:
 	return ITEMS[id].length
 
 ## Metres a figure reaches further than the average one, to the front and to the side.
+## People of one's own reach a little less far than the Studio characters.
+const CLOSER := .93
 const ROOM := {"plus":[.055,.045], "curvy":[.018,.012], "athletic":[.010,.010]}
 
 ## Where role 0 (who asked) or 1 stands, around the middle of the pair. The pair's
@@ -38,7 +40,7 @@ const ROOM := {"plus":[.055,.045], "curvy":[.018,.012], "athletic":[.010,.010]}
 static func stand(id: String, role: int, shape := "") -> Transform3D:
 	var item: Dictionary = ITEMS[id]
 	var k := -1.0 if role == 0 else 1.0
-	var half: float = item.gap*.5
+	var half: float = item.gap*.5*(CLOSER if shape else 1.0)
 	if item.has("near") and ROOM.has(shape):
 		half += ROOM[shape][1 if item.way == "side" else 0]
 	match item.way:

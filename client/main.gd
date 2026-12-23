@@ -455,10 +455,11 @@ func _create(first:=false):
 	creator.done.connect(func(model,person,title):
 		profile.me={"model":model,"person":person}
 		profile.name=title
-		for slot in creator.FIRST[model]:
+		var first_clothes:Dictionary=creator.first_clothes()
+		for slot in first_clothes:
 			if not Garments.wearable(profile.clothes[slot],model,true) if profile.clothes[slot] else true:
 				if slot!="bottom" or not Garments.ITEMS.get(profile.clothes.top,{}).has("whole"):
-					profile.clothes[slot]=creator.FIRST[model][slot]
+					profile.clothes[slot]=first_clothes[slot]
 		creator.queue_free()
 		creator=null
 		_select_model("me",first)

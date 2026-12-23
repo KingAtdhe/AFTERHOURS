@@ -395,7 +395,7 @@ static func own_size(avatar: Node3D) -> float:
 	if not "person" in avatar or not avatar.person is Dictionary or avatar.person.is_empty():
 		return 1.0
 	var person: Dictionary = avatar.Person.sanitize(avatar.person,avatar.get_model())
-	return 1.0+person.get("height",0)*avatar.Person.STEP
+	return (1.0+person.get("height",0)*avatar.Person.STEP)*avatar.Person.BUILD[avatar.get_model()].size
 
 
 ## People differ by a few centimetres. Both ease to the size in between, so that

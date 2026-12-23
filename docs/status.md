@@ -1,3 +1,13 @@
+# 0.7.1 the look of the people
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| New build of all people of one's own | tests/person.gd (sizes, poses, hands of two people measured after the build), photographed standing, walking, running, on a chair, on the floor, dancing, with hat, glasses, bag and watch | Every garment on every figure; every emote for two |
+| Lips, cheeks, eyelids, lashes, brows, skin light | All 19 faces and all hairstyles photographed in neutral light, several in the street at dusk and at night | A real phone |
+| Hand-picked first people | tests/person.gd; twelve of them photographed in the street | |
+
+Known: the front edge of "Long waves" is a little hard close up. People made in older versions get the new build by themselves; their face, hair and colours stay as chosen.
+
 # 0.7.0 homes
 
 | Area | Checked by | Not proven |
