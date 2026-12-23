@@ -9,8 +9,10 @@ extends RefCounted
 ## footprint: metres, width by depth, front towards +Z. height: metres, collision.
 ## seats: [x, cushion height, z, turned by degrees] of each sitter. top: free table top, [height, width, depth].
 ## use: what a tap does. "tune" changes the record, "screen" the channel, "fire" and
-## "water" and every "light" go on and off, "piano" plays a phrase.
+## "water" and every "light" go on and off, "piano" plays a phrase,
+## "pet" answers with one of `words`.
 ## screen: [width, height, centre of the picture, curve] in metres; flame: [width, height, base].
+## roof: the shell closes above the seat.
 ## wide: the top reaches beyond the footprint, high above everybody.
 ## mount: centre height of a wall piece. tint: colour variant of the same model.
 
@@ -35,8 +37,11 @@ const ITEMS := {
 	"stool_bar": {"title":"Leather bar stool","price":130,"kind":"seat","set":"industrial","stack":true,"footprint":Vector2(.42,.42),"height":.72,"model":"home/stool_bar","seats":[[0,.725,-.02]],"tuck":true},
 	"bench_oak": {"title":"Oak bench","price":160,"kind":"seat","set":"japandi","stack":true,"footprint":Vector2(1.2,.36),"height":.45,"model":"home/bench_oak","seats":[[-.28,.452,-.04],[.28,.452,-.04]],"tuck":true},
 	"sofa_orange": {"title":"Corduroy lounge sofa","price":590,"level":3,"kind":"seat","set":"seventies","stack":true,"footprint":Vector2(2.4,1.17),"height":.95,"model":"props/orange_sofa","seats":[[0,.39,.22],[-.78,.39,.22],[.78,.39,.22]]},
-	"sofa_terrace": {"title":"Terrace sofa","price":420,"level":2,"kind":"seat","set":"terrace","stack":true,"footprint":Vector2(1.9,.92),"height":.95,"model":"props/terrace_sofa","seats":[[-.4,.44,.06],[.4,.44,.06]]},
-	"lounger_teak": {"title":"Sun lounger","price":240,"kind":"seat","set":"terrace","stack":true,"footprint":Vector2(.85,2),"height":.8,"model":"props/sun_lounger","seats":[[.17,.455,-.30,90],[-.17,.455,-.30,-90]]},
+	"sofa_terrace": {"title":"Terrace sofa","price":420,"level":2,"kind":"seat","set":"terrace","stack":true,"footprint":Vector2(1.9,.92),"height":.95,"model":"props/terrace_sofa","seats":[[-.4,.52,.06],[.4,.52,.06]]},
+	"lounger_teak": {"title":"Sun lounger","price":240,"kind":"seat","set":"terrace","stack":true,"footprint":Vector2(.85,2),"height":.8,"model":"props/sun_lounger","seats":[[.17,.525,-.30,90],[-.17,.525,-.30,-90]]},
+	"chair_ball": {"title":"Cocoon chair","price":520,"level":4,"kind":"seat","set":"seventies","stack":true,"footprint":Vector2(1.0,1.13),"height":1.2,"model":"props/ball_chair","seats":[[0,.39,.2]]},
+	"chair_egg": {"title":"Hanging egg chair","price":560,"level":5,"kind":"seat","set":"boho","stack":true,"footprint":Vector2(1.17,1.67),"height":1.95,"model":"props/egg_chair","seats":[[0,.49,.34]],"roof":true},
+	"hammock": {"title":"Cotton hammock","price":360,"level":3,"kind":"seat","set":"boho","stack":true,"footprint":Vector2(2.6,1.0),"height":1.5,"model":"props/hammock","seats":[[0,.50,.28]]},
 	# Beds
 	"bed_platform": {"title":"Platform bed, forest","price":780,"kind":"bed","stack":true,"starter":true,"footprint":Vector2(2.1,2.4),"height":.6,"model":"props/bed_platform","seats":[[0,.54,.74]]},
 	"bed_platform_dusk": {"title":"Platform bed, plum","price":880,"level":4,"kind":"bed","stack":true,"footprint":Vector2(2.1,2.4),"height":.6,"model":"props/bed_platform","shift":"plum","seats":[[0,.54,.74]]},
@@ -81,6 +86,7 @@ const ITEMS := {
 	"plant_palm": {"title":"Indoor palm","price":290,"level":3,"kind":"plant","stack":true,"footprint":Vector2(.8,.8),"height":2.2,"model":"home/palm_pot"},
 	"plant_pot": {"title":"Little paradise","price":60,"kind":"small","stack":true,"footprint":Vector2(.3,.3),"height":.6,"model":"props/paradise","scale":.4},
 	"plant_grass": {"title":"Grass planter","price":160,"kind":"plant","set":"terrace","stack":true,"footprint":Vector2(1.9,.86),"height":1.35,"model":"props/grass_planter"},
+	"plant_monstera": {"title":"Big monstera","price":220,"level":2,"kind":"plant","set":"boho","stack":true,"footprint":Vector2(.95,.9),"height":1.28,"model":"props/monstera"},
 	# Fun
 	"arcade_machine": {"title":"Arcade machine","price":900,"level":5,"kind":"fun","stack":true,"footprint":Vector2(.8,.95),"height":1.82,"model":"props/arcade_machine"},
 	"dj_console": {"title":"DJ booth","price":1100,"level":6,"kind":"fun","stack":true,"footprint":Vector2(1.65,.8),"height":1.0,"model":"props/dj_console","base":"home/dj_stand","lift":.765,"use":"tune"},
@@ -88,11 +94,14 @@ const ITEMS := {
 	"mannequin": {"title":"Dress form","price":210,"level":2,"kind":"fun","stack":true,"footprint":Vector2(.6,.5),"height":1.78,"model":"props/mannequin"},
 	"drum_kit": {"title":"Red drum kit","price":820,"level":5,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(1.6,1.4),"height":1.25,"model":"props/drum_kit"},
 	"club_speaker": {"title":"Club speaker","price":480,"level":4,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(.66,.58),"height":1.91,"model":"props/club_speaker","use":"tune"},
+	"guitar": {"title":"Acoustic guitar","price":270,"level":2,"kind":"fun","set":"boho","stack":true,"footprint":Vector2(.46,.42),"height":1.12,"model":"props/guitar"},
 	"piano": {"title":"Walnut piano","price":1250,"level":6,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(1.42,.73),"height":1.39,"model":"props/piano","use":"piano"},
 	"football_table": {"title":"Table football","price":620,"level":4,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(1.4,1.14),"height":.97,"model":"home/table_football"},
 	"telescope": {"title":"Brass telescope","price":330,"level":3,"kind":"fun","set":"lodge","stack":true,"footprint":Vector2(.68,.9),"height":1.46,"model":"home/telescope"},
 	"cat_tree": {"title":"Cat tree","price":180,"kind":"fun","set":"pets","stack":true,"footprint":Vector2(.75,.58),"height":1.45,"model":"home/cat_tree"},
 	"dog_bed": {"title":"Dog bed","price":70,"kind":"fun","set":"pets","stack":true,"footprint":Vector2(.92,.74),"height":.2,"model":"home/dog_bed"},
+	"dog_sleeping": {"title":"Sleepy dog","price":650,"level":4,"kind":"fun","set":"pets","stack":true,"footprint":Vector2(.62,.6),"height":.32,"model":"props/sleeping_dog","use":"pet","breath":3.4,"words":["The dog sighs happily","A paw twitches. A good dream","The tail thumps twice"]},
+	"cat_sleeping": {"title":"Sleepy cat","price":600,"level":3,"kind":"small","set":"pets","stack":true,"footprint":Vector2(.42,.42),"height":.26,"model":"props/sleeping_cat","use":"pet","breath":2.6,"words":["The cat purrs","One ear turns towards you","The cat pretends to be asleep"]},
 	"tree_festive": {"title":"Festive tree","price":380,"level":2,"kind":"fun","set":"festive","stack":true,"footprint":Vector2(1.15,1.15),"height":2.1,"model":"props/xmas_tree","light":[0,1.2,.75]},
 	"gifts": {"title":"Wrapped gifts","price":60,"kind":"fun","set":"festive","stack":true,"footprint":Vector2(.88,.64),"height":.42,"model":"home/gifts"},
 	"parasol": {"title":"Parasol","price":190,"level":2,"kind":"fun","set":"terrace","stack":true,"footprint":Vector2(.7,.7),"height":2.77,"model":"props/parasol","wide":true},
@@ -156,6 +165,15 @@ const SofaVisual := preload("res://world/sofa_visual.gd")
 const SOFA_ASSET := "res://assets/furniture/cloud-sofa-mobile.glb"
 
 static var _materials := {}
+
+## A sleeping animal: the flanks rise slowly, fall a little faster, and rest.
+class Breath extends Node:
+	var seconds := 3.0
+	var _time := randf()*3.0
+	func _process(delta: float) -> void:
+		_time = fmod(_time+delta/seconds,1.0)
+		var full := smoothstep(0.0,.42,_time)*(1.0-smoothstep(.48,.86,_time))
+		(get_parent() as Node3D).scale = Vector3(1.0+.012*full,1.0+.035*full,1.0+.012*full)
 
 static func item(id: String) -> Dictionary:
 	return ITEMS.get(id,{})
@@ -353,7 +371,7 @@ static func use_of(id: String) -> String:
 
 ## How many states a piece has.
 static func states(use: String) -> int:
-	return CHANNELS.size() if use == "screen" else 1 if use in ["","tune","piano"] else 2
+	return CHANNELS.size() if use == "screen" else 1 if use in ["","tune","piano","pet"] else 2
 
 ## Shows a piece in the given state. 0 is on.
 static func show_state(piece: Node3D, use: String, state: int) -> void:
@@ -414,6 +432,10 @@ static func build(id: String) -> Node3D:
 	if entry.has("tint") or entry.has("shift"):
 		node.material_override = _variant(id,node.mesh.surface_get_material(0))
 	root.add_child(node)
+	if entry.has("breath"):
+		var breath := Breath.new()
+		breath.seconds = entry.breath
+		node.add_child(breath)
 	if entry.has("base"):
 		node.position.y = entry.lift
 		root.add_child(_mesh_of(entry.base))

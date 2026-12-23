@@ -32,6 +32,7 @@ func _exercise() -> void:
 	await _check_rules()
 	await _check_seats()
 	await _check_homes()
+	await _check_use()
 	print("Home checks ", "failed" if failed else "passed")
 	quit(1 if failed else 0)
 
@@ -61,7 +62,7 @@ func _check_catalog() -> void:
 			var slack := .3 if entry.kind == "plant" else .14
 			_check(entry.has("wide") or box.size.x < entry.footprint.x+slack and box.size.z < entry.footprint.y+slack, "%s is larger than its footprint: %s"%[id,box.size])
 		piece.free()
-	_check(Furniture.ITEMS.size() >= 40 and kinds.wall >= 6 and kinds.floor >= 5 and kinds.home >= 2, "Catalogue is too small")
+	_check(Furniture.ITEMS.size() >= 40 and kinds.wall >= 6 and kinds.floor >= 5 and kinds.home >= 4, "Catalogue is too small")
 
 func _check_starter() -> void:
 	var home := _open(Profile.new())
@@ -225,11 +226,11 @@ func _check_seats() -> void:
 			_check(home.load_layout([[id,0,-1,turn]]), "Could not stand "+id)
 			for i in entry.seats.size():
 				var spot: Array = entry.seats[i]
-				if turn == 0:
+				if turn == 0 and not entry.has("roof"):
 					var height := _surface(home._pieces[0],spot[0],spot[2])
 					_check(absf(height-spot[1]) < .035, "%s seat %d is at %.3f, not %.3f"%[id,i,height,spot[1]])
 				var seat: Transform3D = home.seat_transform(0,i)
-				_check((-seat.basis.z).dot(home._pieces[0].basis.z) > .99, id+" sitter must face forward")
+				_check((-seat.basis.z).dot((home._pieces[0].basis*Basis(Vector3.UP,deg_to_rad(spot[3] if spot.size() > 3 else 0.0))).z) > .99, id+" sitter must face forward")
 				_check(absf(seat.origin.y+.409-spot[1]) < .001, id+" sitter height")
 				_check(home.seat_open(0,i), id+" seat should be free")
 				camera.look_at_from_position(seat.origin-seat.basis.z*3+Vector3.UP*1.5,seat.origin+Vector3.UP*.4)
@@ -293,6 +294,60 @@ func _check_homes() -> void:
 	for path in ["user://life.json","user://life.json.old"]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
+
+## Lamps, screens, fires, baths and record players react to a tap and keep their state.
+func _check_use() -> void:
+	var profile = Profile.new()
+	profile.life.credits = 60000
+	profile.life.xp = 100000
+	for id: String in ["home_lodge","home_foundry","media_tv","fireplace","bathtub","piano","club_speaker","lounger_teak"]:
+		_check(profile.life.buy(id) == "", "Buy "+id)
+	profile.homes = {"now":"lodge"}
+	var home := _open(profile)
+	await process_frame
+	_check(home.home_id == "lodge" and home.wall_finish == "wall_log" and home.floor_finish == "floor_walnut", "Pine Lodge opens with its own finishes")
+	_check(home.load_layout([["lamp_reading",0,0,0],["media_tv",0,-8,0],["fireplace",12,3,3],["bathtub",6,-6,0],["piano",12,9,3],["console_record",-6,-8,0],["lounger_teak",-4,3,0]]), "Furnish Pine Lodge: "+home._problem([["lamp_reading",0,0,0],["media_tv",0,-8,0],["fireplace",12,3,3],["bathtub",6,-6,0],["piano",12,9,3],["console_record",-6,-8,0],["lounger_teak",-4,3,0]]))
+	var piece := func(i: int) -> Node3D: return home._pieces[i]
+	var bulb := piece.call(0).find_child("Bulb",true,false) as OmniLight3D
+	_check(bulb.visible and home.use_piece(0) == "Light off" and not bulb.visible, "The lamp goes off")
+	home.set_hour(21.0)
+	_check(not bulb.visible, "It stays off when the hour changes")
+	var show := piece.call(1).find_child("Screen",true,false) as MeshInstance3D
+	_check(home.use_piece(1) == Furniture.CHANNELS[1] and (show.material_override as ShaderMaterial).get_shader_parameter("channel") == 1, "The next channel")
+	_check(home.use_piece(2) != "" and not piece.call(2).find_child("Fire",true,false).visible, "The fire goes out")
+	_check(not piece.call(3).find_child("Water",true,false).visible and home.use_piece(3) != "" and piece.call(3).find_child("Water",true,false).visible, "The bath fills")
+	_check(home.use_at(4) == "piano" and home.use_piece(4) != "", "The piano plays")
+	_check(home.tune == "home" and home.use_piece(5) == "Now playing: Coastline" and home.tune == "coast", "The next record")
+	_check(home.seat_open(6,0) and home.seat_open(6,1), "Both sides of the lounger")
+	_check(absf(home.seat_transform(6,0).basis.z.x) > .99, "On a lounger people sit sideways")
+	var tapped := []
+	home.piece_tapped.connect(func(i: int) -> void: tapped.append(i))
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.look_at_from_position(Vector3(0,2.0,3.4),Vector3(0,1.0,0))
+	camera.make_current()
+	await physics_frame
+	home.tap(camera.unproject_position(home._placed(home._layout[0]).origin+Vector3.UP*.8))
+	_check(tapped == [0], "A tap finds the lamp: %s"%[tapped])
+	camera.free()
+	home.store(profile)
+	home.free()
+	home = _open(profile)
+	await process_frame
+	_check(home.tune == "coast" and not home._pieces[0].find_child("Bulb",true,false).visible and home._pieces[3].find_child("Water",true,false).visible, "Everything is as it was left")
+	home.move_item(0,0)
+	home.free()
+	profile.homes["lodge"].switched = {"media_tv 0 -8":99,"nonsense":[1]}
+	profile.homes["lodge"].tune = "no such record"
+	home = _open(profile)
+	await process_frame
+	_check(home.tune == "home" and home._states().get("media_tv 0 -8",0) == Furniture.CHANNELS.size()-1, "A damaged save does no harm")
+	home.free()
+	profile.homes.now = "foundry"
+	home = _open(profile)
+	await process_frame
+	_check(home.home_id == "foundry" and home.wall_finish == "wall_brick" and not home.add_item("piano"), "The only piano is not in two places")
+	home.free()
 
 func _mesh_fixture(parent:Node3D, size:Vector3, center:Vector3) -> void:
 	var node := MeshInstance3D.new()

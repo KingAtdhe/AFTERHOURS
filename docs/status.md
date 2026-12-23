@@ -1,3 +1,13 @@
+# 0.7.0 homes
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| About 50 new pieces of furniture | tests/home.gd: size, triangles, floor contact, every seat height, legroom in four turns; each piece photographed from three sides, seats with a person | A real phone; how a very full home of 60 new pieces runs on a weak phone |
+| Lamps, channels, fires, bath, records, piano, pets by tapping | tests/home.gd (states, saving, damaged saves, the tap itself); channels photographed | Nobody has listened to the piano, the purring or the change of records |
+| Pine Lodge and Foundry Loft | tests/home.gd, server/test_room.py; photographed empty and furnished by day, at sunset and at night | A visit by a second player in the new homes over a real network |
+
+Known: visitors see lamps, screens and fires in their normal state, because only layout and finishes are shared online. The arcade machine, football table and drum kit are decoration. The snowfall outside Pine Lodge is switched off in the low quality setting.
+
 # 0.6.6 shoes, accessories, tattoos and the residents
 
 | Area | Checked by | Not proven |

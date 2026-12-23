@@ -42,7 +42,7 @@ DEPTH = {"bar_counter": .62, "back_bar": .5, "clothes_rail": .7}
 # height is lengthened, so people and the camera fit underneath.
 TRUNK = {"palm": (.20, 4.6)}
 # Extra turn in degrees for models that did not arrive facing +X.
-TURN = {"record_console": -90, "bathtub": 90, "gaming_chair": 90}
+TURN = {"record_console": -90, "bathtub": 90, "gaming_chair": 90, "ball_chair": 90}
 
 def clean(obj):
     bm = bmesh.new(); bm.from_mesh(obj.data)
@@ -161,11 +161,11 @@ PROPS |= {
     "chesterfield": ("x", 2.35, None, .45), "peacock_chair": ("z", 1.42, 0, .7), "piano": ("x", 1.42, None, .3), "bathtub": ("x", 1.72, None, .28),
     "gaming_desk": ("x", 1.6, None, .4), "gaming_chair": ("z", 1.3, None, .5), "fridge": ("z", 1.82, None, .25), "stove": ("x", 1.0, None, .3),
     "ladder_shelf": ("z", 2.0, None, .5), "washstand": ("x", 1.1, None, .3), "shell_chair": ("x", .94, 0, .6), "fireplace": ("x", 1.5, 0, .6), "glam_bed": ("x", 1.9, 0, .6),
-    "snow_fir": ("z", 6.5, 0, .7), "xmas_tree": ("z", 2.1, None, .35), "orange_sofa": ("x", 2.4, 0, .75), "drum_kit": ("x", 1.6, None, .3), "ball_chair": ("x", 1.0, 0, .3), "sleeping_dog": ("x", .62, 0, .8), "sleeping_cat": ("x", .42, 0, .8), "egg_chair": ("z", 1.95, 0, .6), "hammock": ("x", 2.6, 0, .7), "jukebox": ("z", 1.55, None, .3), "guitar": ("z", 1.12, None, .3), "monstera": ("z", 1.35, 0, .5), "bonsai": ("z", .46, 0, .6)}
+    "snow_fir": ("z", 6.5, 0, .7), "xmas_tree": ("z", 2.1, None, .35), "orange_sofa": ("x", 2.4, 0, .75), "drum_kit": ("x", 1.6, None, .3), "ball_chair": ("x", 1.0, 0, .3), "sleeping_dog": ("x", .62, 0, .8), "sleeping_cat": ("x", .42, 0, .8), "egg_chair": ("z", 1.95, 0, .6), "hammock": ("x", 2.6, 0, .7), "guitar": ("z", 1.12, None, .3), "monstera": ("z", 1.28, 0, .5), "bonsai": ("z", .46, 0, .6)}
 # Invented lettering and emblems go: boxes (x0, x1, y0, y1, z0, z1) in finished metres, y < 0 is the front.
 PLAIN = {"piano": ((-.30, .30, -1, .30, .02, .14),)}
 # Woven panels with holes get a sheet between their two faces, seen from these sides.
-FILL = {"peacock_chair": ("front", "side")}
+FILL = {"peacock_chair": ("front", "side"), "egg_chair": ("front", "side")}
 
 def picture_of(obj, socket="Base Color"):
     node = next(n for n in obj.data.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs[socket].links[0].from_node
@@ -189,7 +189,7 @@ def fill_panels(obj, sides):
     from scipy import ndimage
     import trimesh
     me = obj.data; me.calc_loop_triangles(); uv = np.array([d.uv for d in me.uv_layers.active.data]); co = np.array([v.co for v in me.vertices]); f = np.array([t.vertices for t in me.loop_triangles]); lp = np.array([t.loops for t in me.loop_triangles]); m = trimesh.Trimesh(co, f, process=False)
-    bm = bmesh.new(); bm.from_mesh(me); layer = bm.loops.layers.uv.active; step = .036
+    bm = bmesh.new(); bm.from_mesh(me); layer = bm.loops.layers.uv.active; step = .05 if obj.name.startswith("egg") or len(me.loop_triangles) > 4000 else .036
     for side in sides:
         a, b = (0, 1) if side == "front" else (1, 0); lo, hi = co.min(0) - .03, co.max(0) + .03; A, Z = np.arange(lo[a], hi[a], step), np.arange(lo[2], hi[2], step); g = np.stack(np.meshgrid(A, Z, indexing="ij"), -1).reshape(-1, 2)
         for half in ((0,) if side == "front" else (-1, 1)):  # the two arms are looked at one by one
@@ -256,7 +256,13 @@ def round_rug(obj, radius):
     bmesh.ops.triangulate(bm, faces=[new[-1]]); bm.to_mesh(me); bm.free(); me.update(); print("  rug", len(flat))
     if me.attributes.get("custom_normal"): me.attributes.remove(me.attributes["custom_normal"])
 
+def mahogany(obj):
+    """Sides and back of the guitar arrived blue: the same light and dark in red-brown wood."""
+    image = picture_of(obj); w, h = image.size; px = np.array(image.pixels[:], np.float32).reshape(h, w, 4); blue = px[..., 2] - px[..., 0]; k = np.clip((blue + .10) / .12, 0, 1)[..., None]; light = px[..., :3].max(-1, keepdims=True); yy, xx = np.mgrid[0:h, 0:w]; grain = .9 + .1 * np.sin(xx * .55 + 2.2 * np.sin(yy * .021) + np.sin(yy * .007) * 5)[..., None]
+    px[..., :3] = px[..., :3] * (1 - k) + np.array([.42, .19, .10]) * (.62 + .45 * light) * grain * k; image.pixels[:] = px.ravel(); image.update(); image.pack()
+
 def finish_furniture(name, obj):
+    if name == "guitar": mahogany(obj)
     if name in HIGH: obj.data.transform(Matrix.Diagonal((1, 1, HIGH[name], 1)))
     if name == "drum_kit": round_rug(obj, .74)
     if name == "xmas_tree": star(obj)

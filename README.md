@@ -1,4 +1,4 @@
-# AFTERHOURS · 0.6.6
+# AFTERHOURS · 0.7.0
 
 A playable Godot 4.8 Android-first development build. Downtown with a 20-minute day cycle, a daytime beach district, a private studio apartment, optional multiplayer through a separately operated test server. No purchase service or public deployment.
 
@@ -17,6 +17,10 @@ Open client/project.godot in Godot 4.8 and press F5, or run `godot --path client
 ## New in 0.3.0
 
 Two locally selectable Studio characters use original H3.5 detailed master meshes, retopologized and baked to 2K textures with six skeletal motions per character. Their outfits are baked; choose Custom in Wardrobe for the existing modular face and clothing controls. Online play uses the customizable avatar until the network protocol supports Studio characters. The apartment sofa uses an optimized H3.5 mesh with the existing placement, collision and seating interactions. See [asset pipeline](docs/asset_pipeline.md).
+
+## New in 0.7.0
+
+Homes. About fifty new pieces of furniture in sets: industrial, boho, glam, Japandi, seventies, studio (music and gaming), kitchen, bathroom, terrace, festive and pets. Among them a leather sofa, a hammock, a hanging egg chair, a piano, a drum kit, a gaming desk, a fireplace, a bathtub, a festive tree, and a sleeping dog and cat that breathe and react when you stroke them. Tap things to use them: every lamp goes on and off, the television and the gaming desk have four channels, fires can be put out, the bath fills, the piano plays, and record player, club speaker and DJ booth change the music at home. Everything stays the way you left it. Two more homes to buy: Pine Lodge above a snowy valley (level 8) and Foundry Loft by the canal, the biggest home (level 10).
 
 ## New in 0.6.6
 

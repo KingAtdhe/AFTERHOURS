@@ -49,6 +49,8 @@ func _run() -> void:
 		view.add_child(piece)
 		for bulb in piece.find_children("*","OmniLight3D",true,false):
 			bulb.light_energy = .25
+		if entry.has("flame") and entry.flame.size() > 3:
+			piece.find_child("Fire",true,false).free() # added light has nothing to shine on here
 		var box := AABB()
 		var points := PackedVector3Array()
 		for node: MeshInstance3D in piece.find_children("*","MeshInstance3D",true,false):
@@ -77,7 +79,7 @@ func _run() -> void:
 		piece.free()
 	view.free()
 	# Homes: the real room at sunset.
-	for id: String in ["home_atelier","home_beach"]:
+	for id: String in ["home_atelier","home_beach","home_lodge","home_foundry"]:
 		if only and id not in only:
 			continue
 		var home: Node3D = load("res://world/home.gd").new()
@@ -85,6 +87,10 @@ func _run() -> void:
 		home.cycling = false
 		if id == "home_beach":
 			home._layout = [["sofa_cloud",-2,1,2],["rug_loom",-1,-3,0],["table_coffee",-2,-3,0],["plant_paradise",9,-7,0],["books_stack",-2,-3,0]]
+		if id == "home_lodge":
+			home._layout = [["sofa_cognac",-1,-3,2],["table_trolley",-2,-6,0],["fireplace",11,-5,3],["rug_berber",-2,-6,0],["armchair_rust",-6,-6,1],["telescope",5,-8,2]]
+		if id == "home_foundry":
+			home._layout = [["sofa_orange",-2,-2,2],["table_coffee",-2,-6,0],["piano",9,-9,2],["shelf_pipe",15,-3,3],["drum_kit",4,-8,0],["rug_loom",-2,-6,0],["plant_palm",-9,-9,0]]
 		root.add_child(home)
 		home.set_hour(17.2 if id == "home_beach" else 16.2)
 		var eye := Camera3D.new()

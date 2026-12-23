@@ -1,7 +1,7 @@
 # Handover, 23 December 2026
 
 Read this first, then docs/agent_guide.md (rules for everybody), docs/status.md, docs/asset_pipeline.md.
-Newest build: 0.6.6 (version code 16). `main` has everything.
+Newest build: 0.7.0 (version code 17). `main` has everything.
 
 ## Round three, as it stands
 - Only one session works on this now. Fetch main and read this list before generating or pushing. Garment ids must be unique: the ids below are taken.
@@ -13,11 +13,13 @@ Newest build: 0.6.6 (version code 16). `main` has everything.
 - Clothes, set 6 "work" and "special" is finished: suit_jacket, pencil_skirt, jumpsuit, chef_jacket, long_tunic, wedding_gown, pyjama_shirt, pyjama_trousers, dressing_gown.
 - **Block 1 (clothes) is complete.**
 - **Block 2 (looks) is complete**, with fewer accessories than planned (26 of 35): faces, hair, 11 shoes, earrings slot, tattoos, vitiligo, freckles, nails, make-up, residents. f2 (Ama) and f3 (Mei) are the older heads. Not made: belts, scarves, gloves, items in the hand.
-- **Next: block 3 (homes).**
+- **Block 3 (homes) is complete**: 23 generated and 19 hand-modelled pieces, 10 city props reused as furniture, two homes. Not made: jukebox (it came out too close to a famous real one), bonsai, a Nordic set, more rugs and pictures.
+- Furniture: rows in client/world/furniture.gd (`set` names the set, for the shop later; `use` what a tap does; `seats` may have a turn). Shop pictures: tools/render_icons.gd. A home is a row in HOMES (home.gd) plus a `home_...` item; finishes that come with it are in GIFTS.
+- **Next: block 4 (places).**
 - Shoes: ask for "exactly one single ... only the right shoe"; "for the right foot" alone gave a pair once and a heel once. The generator invents emblems on heels: `plain` in SHOES (tools/person_recipes.py) paints them over; look at every shoe from behind.
 - Heads: prompt "Single object: a realistic head and neck of a fictional ... an invented face that is nobody in particular. Shaved bald scalp ... The neck ends in a straight cut", texture detailed, face_limit 200000, no low poly, export at 2048. Say "smooth clear skin", or older-looking lumps appear.
 - Hair: prompt "Single object: an empty wig of ..., hollow inside, no head and no person"; low poly 4000 to 7000. Some arrive with a pale bust (`white` in WIGS removes it) or turned round (`turn`).
-- Tripo so far in this round, by estimate (30 for a generation, 35 for a low poly): about 6,050 of the 13,000 (0.6.6: 12 generations and 12 low polys; up to 0.6.5: 17 heads at 30 to 40, 14 wigs at 65; two wigs not used: ringlets and half-up; the afro gives two styles). Rejected: sequin bomber (twice), a basketball jersey that came as two blotchy shirts.
+- Tripo so far in this round, by estimate (30 for a generation, 35 for a low poly): about 7,650 of the 13,000 (0.7.0: 24 generations and 24 low polys; 0.6.6: 12 generations and 12 low polys; up to 0.6.5: 17 heads at 30 to 40, 14 wigs at 65; two wigs not used: ringlets and half-up; the afro gives two styles). Rejected: sequin bomber (twice), a basketball jersey that came as two blotchy shirts.
 - Trousers: map the crotch of the original (where the smallest |side| reaches 0) to .42 on her body, not higher, or the seat is torn open on a chair. Look at every pair seated from the front with a light shirt.
 - Prompts that work: "T-pose: both long sleeves stretched straight out horizontally to the sides". Longer wordings about sleeve length gave hanging or doubled sleeves.
 - Patterns: `tools/print_cloth.py` paints stripes, checks, flowers, dots and a nordic knit by the real shape of a garment; `"prints"` in garments.gd names them. It cannot be used on white_tee and teal_tee (their picture is folded over itself).

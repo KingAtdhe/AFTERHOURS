@@ -144,6 +144,8 @@ func use_piece(index: int) -> String:
 				at = (i+1)%Furniture.TUNES.size()
 		tune = Furniture.TUNES[at][0]
 		message = "Now playing: "+Furniture.TUNES[at][1] if tune else "Music off"
+	elif use == "pet":
+		message = (Furniture.ITEMS[id].words as Array).pick_random()
 	elif use == "piano":
 		message = "You play a few bars"
 	else:

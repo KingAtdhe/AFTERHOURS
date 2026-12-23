@@ -46,6 +46,7 @@ var cover=preload("res://ui/cover.gd").new()
 var stage:=Camera3D.new()
 var room
 var home:=false
+var told_home:=false # the hint about using things, once each time the game runs
 var screen:=""
 var action:=""
 var wave_time:=0.0
@@ -159,6 +160,9 @@ func _travel(destination:String):
 	locals.enter(district,room)
 	previous_hint=""
 	_play()
+	if home and not told_home:
+		told_home=true
+		sheet.flash("Tap seats, lamps, screens and players to use them")
 
 func _play():
 	together.leave_screen()
@@ -274,7 +278,7 @@ func _leave_settings():
 
 func _track():
 	nearby=""
-	var hint:="Tap seats, lamps and players" if home and room.has_meta("visited") else "Tap seats, lamps and players   ·   Tap here to decorate"
+	var hint:="Tap things to use them" if home and room.has_meta("visited") else "Tap here to decorate"
 	if not home:
 		var best:=INF
 		for place in stops:
@@ -381,7 +385,8 @@ func _on_stick()->bool:
 func _use_piece(piece:int):
 	if screen=="sit" or screen=="game" and not _on_stick():
 		sheet.flash(room.use_piece(piece))
-		audio.play("piano" if room.use_at(piece)=="piano" else "tap")
+		var use:String=room.use_at(piece)
+		audio.play("piano" if use=="piano" else ("purr" if room.save_layout()[piece][0]=="cat_sleeping" else ("cloth" if use=="pet" else "tap")))
 
 func _sit(piece:=-1,seat:=0):
 	if link.seat_taken(room.global_transform*room.seat_transform(piece,seat).origin): return

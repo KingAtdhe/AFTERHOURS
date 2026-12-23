@@ -274,3 +274,34 @@ More recipe keys: `blocks` repaints a colour-blocked picture (pairs of old and n
 | fedora | `01a2a386-ddce-795b-bf85-f2e7a9fc95d3` | `01a2a389-2933-774e-bead-34177181c499` |
 | beret | `01a2a38c-3010-71f6-bcda-2a2ae038f5ea` | `01a2a38d-a12a-7598-9225-ec286017e869` |
 | moon_bag | `01a2a38b-9c04-7870-b1fb-9425bd5de805` | `01a2a38d-9365-7eed-8b50-c6d26c5c565b` |
+
+## Batch 12: homes
+
+Generated pieces go through `tools/prepare_props.py <folder> [names]` (PROPS: size; TURN; HIGH; PLAIN paints over invented lettering; FILL puts a sheet behind woven panels with holes; `finish_furniture` for single repairs such as the star of the festive tree). Nineteen pieces are modelled by `tools/model_home.py` on the shared atlas. Seat heights: measure the cushion, tests/home.gd compares. Then import, `tools/render_icons.gd`, `tools/export_catalogue.gd`. `tools/make_piano.py` synthesises the piano phrases and the purring; `world/screen.gdshader` holds the television channels, `world/peaks.gdshader` the mountains.
+
+| Model | Master | Low-poly model ID |
+|---|---|---|
+| chesterfield | `01a2a3b6-920e-70ec-992d-c70acdcdea08` | `01a2a3b8-9c0f-72f0-a0e3-0ee6930a740e` |
+| peacock_chair | `01a2a3b6-f2c0-7a8c-99ff-8d20b230d272` | `01a2a3b8-9eb4-75ab-a40b-203fc1cc6529` |
+| piano | `01a2a3bb-399a-735e-bf10-11cfdde41e1a` | `01a2a3bc-4095-714d-93ba-7f64e5b1ab29` |
+| bathtub | `01a2a3ba-d319-7074-ba5d-4be137797585` | `01a2a3bc-4b56-74a2-b2cd-8ea55d2d0cf6` |
+| gaming_desk | `01a2a3be-1a25-7e50-b84e-2f4c837559e1` | `01a2a3be-aded-7105-ab28-2982823ff981` |
+| gaming_chair | `01a2a3be-5d0e-77d1-ae9d-a069b13b22b5` | `01a2a3c0-aae5-77ca-ab8e-f0a40051ce46` |
+| fridge | `01a2a3bf-c5f3-7c53-a135-073233b86808` | `01a2a3c2-30df-7478-84c2-64db2e9a08a6` |
+| stove | `01a2a3c1-1fcf-72f8-a33e-d58535682bd8` | `01a2a3c2-285e-70f7-a70f-d00f63f97370` |
+| ladder_shelf | `01a2a3c3-ae87-7254-916b-1e7a553b91ad` | `01a2a3c6-0cc7-74d9-b84a-b2849f37157e` |
+| washstand | `01a2a3c5-9562-776d-9fb4-9ff3c682a3d2` | `01a2a3c6-bedc-765f-aec0-f697629a5783` |
+| fireplace | `01a2a3c8-4033-7442-8c64-04a03d5d6491` | `01a2a3cb-8a44-7f25-b38e-b542248c629b` |
+| shell_chair | `01a2a3cb-2d97-739a-bf5c-1c4b5c93cd4d` | `01a2a3cc-e5e6-790b-adc6-16a21df86e2a` |
+| glam_bed | `01a2a3cc-db9f-7ef2-a7e9-98efd6476dbc` | `01a2a3cf-62d1-71e3-a0da-adaf8dba86f6` |
+| snow_fir | `01a2a3cf-f89c-7aab-b343-58c81dc10e8e` | `01a2a3d1-17ed-71f9-b517-495d6cf04540` |
+| xmas_tree | `01a2a3d2-4fe4-7615-a25e-d5487ce0c269` | `01a2a3d3-d0cb-7e66-ab2c-ec6d81200ba2` |
+| drum_kit | `01a2a3d6-7c29-7c16-980f-1c05531f7959` | `01a2a3d8-31b4-72c9-9104-e0ba72226aad` |
+| orange_sofa | `01a2a3d4-3986-7a9c-aeb6-7f4ff30ef846` | `01a2a3d7-bf76-7929-837d-f930b5eb5c12` |
+| ball_chair | `01a2a3db-4cd4-7623-a84a-15649f2f715b` | `01a2a3dd-873c-75c9-bd69-739bef35a586` |
+| sleeping_dog | `01a2a3db-1dd3-747f-a31d-7248a6ed92c2` | `01a2a3dd-899a-72e7-8435-e7c686459ea3` |
+| sleeping_cat | `01a2a3df-52f0-73c1-b3a4-5ef03e8f4d0e` | `01a2a3e1-0d82-70ed-bfa7-bf52b17b7b32` |
+| egg_chair | `01a2a3df-9f9c-7be2-abeb-84e20858f82c` | `01a2a3e0-50d7-7319-a062-58590ca4c088` |
+| hammock | `01a2a3e4-da83-774b-93cc-edbb925c9fc8` | `01a2a3e7-681d-7527-b78c-a061830ff324` |
+| guitar | `01a2a3ea-3e5e-7455-95c7-b91480a7be4d` | `01a2a3eb-f552-7f3f-8043-773cba242359` |
+| monstera | `01a2a3eb-013d-7ada-9a46-de359795547b` | `01a2a3ec-9a56-71e0-bea5-a5a5febb384a` |

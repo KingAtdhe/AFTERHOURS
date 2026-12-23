@@ -16,6 +16,7 @@ const SOUNDS := {
 	"levelup": {"files":["levelup"], "duck":1.9}, "purchase": {"files":["purchase"], "duck":.6},
 	"camera": {"files":["camera"], "duck":.4}, "door": {"files":["door"]}, "cloth": {"files":["cloth"], "vary":.06},
 	"espresso": {"files":["espresso"]}, "cheer": {"files":["cheer"], "duck":1.6}, "clap": {"files":["clap_1","clap_2","clap_3"], "vary":.05},
+	"purr": {"files":["purr"], "vary":.05},
 	"piano": {"files":["piano_1","piano_2","piano_3"], "duck":5.5},
 	"step": {"files":[]},
 	"step_stone": {"files":["step_stone_1","step_stone_2","step_stone_3","step_stone_4"], "vary":.06},
