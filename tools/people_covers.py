@@ -27,6 +27,7 @@ def main(work, out):
             else:
                 if "hide" in r: hide |= r["hide"](from_him(v) if him else v)[f].all(1)
                 if "skirt" in r and name in FITTED: hide |= ((v[f][..., 1] < h(.60)) & (np.abs(v[f][..., 2]) < .17)).all(1)
+                if r.get("slot") == "bottom": hide &= (v[f][..., 1].max(1) < h(.585)) | (v[f][..., 0].mean(1) > -.01)  # bending bares the small of the back
                 if "bare" in r and r.get("slot") != "shoes": hide &= (v[f][..., 1] > h(r["bare"])).all(1)
                 hide &= (v[f][..., 1].mean(1) < h(.775)) | covered(body, q, .016)  # inside an open collar the neck stays
                 c = v[f].mean(1); near = nearest(trimesh.Trimesh(q["v"], q["f"], process=False), c)[1] < .008; hide |= near & (c[:, 1] >= h(.775)) & (c[:, 1] < h(.835)) & ((c[:, 0] < -.030) | (np.abs(c[:, 2]) > .055)) & (r.get("slot") == "top")  # shoulders and back must not come through

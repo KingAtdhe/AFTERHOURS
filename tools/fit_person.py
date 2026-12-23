@@ -260,6 +260,12 @@ def dye(q, to, keep=(.45, .8), depth=.8, frm=None):
     """A better colour for the main cloth; buttons and stitching keep theirs (as cloth.gdshader does)."""
     a = np.asarray(q["base"].convert("RGB")).astype(float); lum = a.mean(2); on = lum > 12; c = np.array(frm, float) if frm else np.median(a[on], 0); hue = np.linalg.norm(a / np.maximum(lum, 5)[..., None] - c / c.mean(), axis=2); m = 1 - np.clip((hue - keep[0]) / (keep[1] - keep[0]), 0, 1); k = (np.maximum(lum, 3) / c.mean()) ** depth; q["base"] = G.Image.fromarray(np.clip(a * (1 - m[..., None]) + np.array(to, float) * k[..., None] * m[..., None], 0, 255).astype(np.uint8))
 
+def repaint(q, pairs, depth=.6):
+    """Colour blocks: every point of the picture takes the new colour of the block it is nearest to, folds stay."""
+    a = np.asarray(q["base"].convert("RGB")).astype(float); lum = np.maximum(a.mean(2), 3); on = a / lum[..., None]; old, new = (np.array([p[i] for p in pairs], float) for i in (0, 1))
+    far = np.stack([np.linalg.norm(on - c / c.mean(), axis=2) for c in old]); w = np.exp(-14 * far); w /= w.sum(0); k = np.clip(lum[None] / old.mean(1)[:, None, None], .25, 1.25) ** depth
+    q["base"] = G.Image.fromarray(np.clip(np.einsum("nij,nij,nc->ijc", w, k, new), 0, 255).astype(np.uint8))
+
 def fit(name, source, who, P):
     r = dict(gap=.005, fine=2, rough=.8, unseen=.14) | RECIPES[name]; him = who == "male"
     if him: r |= r.get("him", {})
@@ -268,6 +274,9 @@ def fit(name, source, who, P):
     if "turn" in r:  # quarter turns, for a garment that does not arrive facing +X
         a = np.radians(90 * r["turn"]); R = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]); q["v"], q["n"] = q["v"] @ R.T, q["n"] @ R.T
     if "drop" in r: q["f"] = q["f"][~r["drop"](q["v"][q["f"]].mean(1))]
+    if "lining" in r:  # a dark lining that faces inwards would come through behind the neck
+        im = np.asarray(q["base"].convert("L")); t = (q["uv"] % 1)[q["f"]].mean(1); dark = im[(t[:, 1] * im.shape[0]).astype(int).clip(0, im.shape[0] - 1), (t[:, 0] * im.shape[1]).astype(int).clip(0, im.shape[1] - 1)] < r["lining"]
+        m = trimesh.Trimesh(q["v"], q["f"], process=False); c = m.triangles_center; q["f"] = q["f"][~(dark & ((m.face_normals * c * [1, 0, 1]).sum(1) < 0) & (np.abs(c[:, 2]) < .16))]
     q["v"][:, 2] -= (q["v"][:, 2].min() + q["v"][:, 2].max()) / 2
     if "arms" in r: raise_arms(q, *r["arms"])
     raw = dict(q)
@@ -310,9 +319,11 @@ def fit(name, source, who, P):
     if table: outside(q, table)
     if r["unseen"] and "skirt" not in r: one_skin(q, solid)
     G.push_faces(q, solid, .0025, h(r.get("clear", .56 if "skirt" in r else .05)))
+    if "pockets" in r: G.close_gaps(q, .30, tuple(h(y) for y in r["pockets"]))  # seams under pocket lids gape when the hip bends
     if "relief" in r:
         a = np.asarray(q["nm"]).astype(float); a[..., :2] = 127.5 + (a[..., :2] - 127.5) * r["relief"]; a[..., 2] = 127.5 + 127.5 * np.sqrt(np.clip(1 - ((a[..., :2] / 127.5 - 1) ** 2).sum(-1), 0, 1)); q["nm"] = G.Image.fromarray(a.astype(np.uint8))
     if "dye" in r: dye(q, *r["dye"])
+    if "blocks" in r: repaint(q, r["blocks"])
     if "flatten" in r: q["base"] = G.flatten(q["base"], r["flatten"], r.get("tint"))
     G.smooth_normals(q); out = trimesh.Trimesh(q["v"], q["f"], process=False)
     if "check" in r:  # laid straight on the finished fit; both bodies share the picture
