@@ -29,6 +29,8 @@ WIGS = {
  "long": dict(file="straight", s=.350, sx=.345, sy=.250, top=.982, front=.057, open=(.041, .048, .066, .070), line=.932),
  "braids": dict(file="braids", s=.255, sx=.275, sy=.285, top=.982, front=.052, open=(.014, .046, .066, .074), line=.938),
  "swept": dict(file="swept", s=.142, sx=.158, sy=.140, top=.985, front=.059, line=.935, clear=.020),
+ "bun": dict(file="bun", white=165, s=.158, sx=.156, sy=.156, top=.995, front=.051, line=.925),
+ "pixie": dict(file="pixie", s=.153, sx=.158, sy=.138, top=.981, front=.056, open=(.030, .046, .066, .069), line=.935, clear=.015, fringe=.66),
  "waves": dict(file="long", s=.272, sx=.315, sy=.285, top=.979, front=.052, open=(.026, .047, .066, .073)),
 }
 
@@ -40,7 +42,7 @@ def set_on(r, solid, head_v):
     if "turn" in r: a = np.radians(r["turn"]); v = v @ np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]).T
     used = np.unique(q["f"]); at = np.full(len(v), -1); at[used] = np.arange(len(used)); v = v[used]; q["f"] = at[q["f"]]; q["uv"] = q["uv"][used]; q["n"] = q["n"][used]; q["v"] = v; v = v.copy(); v[:, 2] -= r.get("side", (v[:, 2].min() + v[:, 2].max()) / 2); high = v[:, 1] > v[:, 1].max() - .35 * np.ptp(v[:, 1])
     v = v * [r["sx"], r["sy"], r["s"]]; v[:, 1] += r["top"] - v[:, 1].max(); v[:, 0] += r["front"] - v[high, 0].max()
-    if "bend" in r: v = r["bend"](v)
+    if "fringe" in r: k = ease((v[:, 0] - .005) / .02) * ease((.052 - np.abs(v[:, 2])) / .012); v[:, 1] = r["top"] - (r["top"] - v[:, 1]) * (1 - k * (1 - r["fringe"]))  # a shorter fringe
     a0, b0, a1, b1 = r.get("open", (0, 0, 1, 1)); z = np.abs(v[:, 2]); wide = np.interp(z, (0, a0, a1, a1 + 1), (0, b0, b1, b1 + 1)); t = ease((v[:, 0] + .012) / .030) * ease((r.get("line", .945) - v[:, 1]) / .025); v[:, 2] = np.sign(v[:, 2]) * (z * (1 - t) + wide * t)
     c = v[q["f"]].mean(1); q["f"] = q["f"][~((c[:, 0] > r.get("clear", .010)) & (c[:, 1] < r.get("line", .945) - .020) & (np.abs(c[:, 2]) < .046))]  # nothing hangs before the face
     w, inv, f = welded(dict(q, v=v)); near = r.get("near", .0045); first = w.copy()
