@@ -18,8 +18,10 @@ from scipy.ndimage import gaussian_filter
 sys.path.insert(0, str(Path(__file__).parent))
 from fit_garment import load, nearest, welded
 from people_paint import ease, vertex_normals
+from people_thin import thin
 
 WORK = Path(os.environ.get("PEOPLE_SOURCE", "/home/claude/src3d/people")) / "build"; HAIR = Path(os.environ.get("HAIR_SOURCE", "/home/claude/src3d/hair")); OUT = Path("client/assets/people")
+MOST = 4800  # triangles
 # file, s: width, sx: depth, sy: height, top and front: where crown and hairline end up,
 # open: (from, to, outer from, outer to) half widths of the opening beside the face
 WIGS = {
@@ -31,6 +33,7 @@ WIGS = {
  "swept": dict(file="swept", s=.142, sx=.158, sy=.140, top=.985, front=.059, line=.935, clear=.020),
  "bun": dict(file="bun", white=165, s=.158, sx=.156, sy=.156, top=.995, front=.051, line=.925),
  "pixie": dict(file="pixie", s=.153, sx=.158, sy=.138, top=.981, front=.056, open=(.030, .046, .066, .069), line=.935, clear=.015, fringe=.66),
+ "locs": dict(file="locs", s=.163, sx=.180, sy=.162, top=.987, front=.056, open=(.022, .046, .068, .073), line=.940),
  "waves": dict(file="long", s=.272, sx=.315, sy=.285, top=.979, front=.052, open=(.026, .047, .066, .073)),
 }
 
@@ -51,6 +54,7 @@ def set_on(r, solid, head_v):
         e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.vstack([e, e[:, ::-1]]); deg = np.maximum(np.bincount(e[:, 0], minlength=len(w)), 1); mean = np.column_stack([np.bincount(e[:, 0], w[e[:, 1], c], len(w)) for c in range(3)]) / deg[:, None]; soft = (push > 1e-5)[:, None] * .35 * (k < 6); w = w * (1 - soft) + mean * soft
     lost = np.linalg.norm(w - first, axis=1) > .06; w[lost] = first[lost]; v = w[inv]; n = vertex_normals(w, f)[inv]; piece = np.zeros(len(w)); rng = np.random.default_rng(4)
     for c in trimesh.graph.connected_components(np.vstack([f[:, [0, 1]], f[:, [1, 2]]]), nodes=np.arange(len(w))): piece[c] = .35 + .3 * rng.random()
+    if len(q["f"]) > MOST: q["f"] = thin(v, q["f"], MOST, None, .008)
     return q, v, n, piece[inv]
 
 def picture(q, name):
