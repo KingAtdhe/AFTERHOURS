@@ -738,6 +738,32 @@
         "price": 80,
         "slot": "bottom"
       },
+      "chunky_cardigan": {
+        "colors": [
+          "Oat",
+          "Forest",
+          "Berry",
+          "Grey"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 170,
+        "slot": "top"
+      },
+      "corduroy_skirt": {
+        "colors": [
+          "Bottle green",
+          "Plum",
+          "Navy"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 150,
+        "slot": "bottom"
+      },
       "court_sneakers": {
         "colors": [
           "Black",
@@ -788,6 +814,32 @@
         ],
         "price": 860,
         "slot": "top"
+      },
+      "flannel_shirt": {
+        "colors": [
+          "Forest",
+          "Navy",
+          "Ochre"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 130,
+        "slot": "top"
+      },
+      "flared_jeans": {
+        "colors": [
+          "Indigo",
+          "Washed black",
+          "Ecru"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 160,
+        "slot": "bottom"
       },
       "hoodie": {
         "colors": [
@@ -961,6 +1013,18 @@
           "female"
         ],
         "price": 620,
+        "slot": "top"
+      },
+      "shirt_dress": {
+        "colors": [
+          "Coral",
+          "Sage",
+          "Charcoal"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 270,
         "slot": "top"
       },
       "straight_jeans": {

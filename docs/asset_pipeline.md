@@ -176,3 +176,11 @@ Recipes are in `tools/person_recipes.py`; decoded models are read from `$CLOTHES
 | evening_gown | `01a2a1b8-a6f8-796d-824a-91f1bd67a3b1` | `01a2a1b9-dce9-7aa3-8865-63b8582689a0` |
 | tuxedo_trousers | `01a2a1bc-32e2-7194-bfbd-2453b4d60f11` | `01a2a1be-4d01-792f-868f-cf66a68e7435` |
 | waistcoat_shirt | `01a2a1bc-9e76-7b69-9647-a850f3e1ad11` | `01a2a1be-0654-7115-80d0-2846e1d7dbf7` |
+
+| Everyday set | Master | Low-poly model ID |
+|---|---|---|
+| flannel_shirt (its check is painted by the tool, the generated back was smeared) | `01a2a1c3-1a1b-718e-a186-919002a76f11` | `01a2a1c4-b894-75ef-987f-499c9fe6f8ee` |
+| chunky_cardigan | `01a2a1c3-0195-7518-bca4-369e17752284` | `01a2a1c4-f3b3-7b32-b584-c0979d59d57b` |
+| flared_jeans | `01a2a1c6-a022-7ac7-af60-674d678c9802` | `01a2a1c8-99e8-79cf-9cba-33d7ad79afd3` |
+| corduroy_skirt | `01a2a1c9-99cd-723e-8bfe-5d6053dc3e2b` | `01a2a1cb-306f-7101-87ae-64a5f8944af5` |
+| shirt_dress | `01a2a1ca-6454-7c5e-9491-c02ca28dc7f7` | `01a2a1cf-dbf2-7834-9137-31a1118afaa5` |

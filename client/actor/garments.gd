@@ -88,7 +88,17 @@ const ITEMS := {
 	"tuxedo_trousers": {"slot":"bottom", "title":"Pressed evening trousers", "price":240, "set":"party", "person":true, "for":BOTH, "cloth":"2b2c2c",
 		"colors":{"Midnight":"232c48","Burgundy":"4e1a28","Ivory":"d9d0bd","Slate":"5b6470"}},
 	"waistcoat_shirt": {"slot":"top", "title":"Waistcoat and shirt", "price":380, "set":"party", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.56,"male":.49}, "cloth":"043140", "keep":Vector2(.42,.7),
-		"colors":{"Charcoal":"35363b","Burgundy":"551a2a","Camel":"a07a4e"}}}
+		"colors":{"Charcoal":"35363b","Burgundy":"551a2a","Camel":"a07a4e"}},
+	"flannel_shirt": {"slot":"top", "title":"Checked flannel shirt", "price":130, "set":"everyday", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.555,"male":.485}, "cloth":"a82e2a", "keep":Vector2(.75,1.25),
+		"colors":{"Forest":"2f5a3c","Navy":"2f4576","Ochre":"b07a2c"}},
+	"chunky_cardigan": {"slot":"top", "title":"Chunky cardigan", "price":170, "set":"everyday", "person":true, "for":BOTH, "tuck":{"female":.555,"male":.485}, "cloth":"b86b22", "keep":Vector2(.5,.9),
+		"colors":{"Oat":"cdbda0","Forest":"40604a","Berry":"7d2b46","Grey":"7d8087"}},
+	"flared_jeans": {"slot":"bottom", "title":"Flared jeans", "price":160, "set":"everyday", "person":true, "for":BOTH, "cloth":"28445d", "keep":Vector2(.5,.9),
+		"colors":{"Indigo":"26365a","Washed black":"37383d","Ecru":"cfc5b0"}},
+	"corduroy_skirt": {"slot":"bottom", "title":"Button corduroy skirt", "price":150, "set":"everyday", "bare":true, "lined":true, "person":true, "for":["female"], "cloth":"7c3d14",
+		"colors":{"Bottle green":"2c4a38","Plum":"5a2b48","Navy":"2c3858"}},
+	"shirt_dress": {"slot":"top", "title":"Striped shirt dress", "price":270, "set":"everyday", "closed":true, "lined":true, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"6b94e6",
+		"colors":{"Coral":"d9705c","Sage":"7c9a78","Charcoal":"4c4e55"}}}
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}

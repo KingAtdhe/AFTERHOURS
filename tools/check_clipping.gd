@@ -2,7 +2,7 @@ extends SceneTree
 ## Draws characters in every clip and emote with one flat colour per layer, so
 ## tools/check_clipping.py can measure where a lower layer shows through cloth.
 ##   JOBS=jobs.json xvfb-run godot --path client --rendering-driver opengl3 --resolution 640x360 -s ../tools/check_clipping.gd
-## A job: {name, who, clothes, worn, dyes, out[, clips][, look, at, size]}. `look` draws the
+## A job: {name, who[, person], clothes, worn, dyes, out[, clips][, look, at, size]}. `look` draws the
 ## real materials of one pose instead: [clip, share of the clip, angle].
 ## Colours: red 1 = this triangle lies under a higher layer when standing in the
 ## modelled pose, 0.5 = a hand; green = layer/5 (body 0, shoes 1, trousers 2, top 3,
@@ -57,11 +57,12 @@ func _run() -> void:
 		var look: Array = job.get("look",[])
 		var used := actors if look.is_empty() else actors.slice(0,1)
 		for actor: Node3D in used:
-			var key := JSON.stringify([job.who,job.get("clothes",{}),job.get("worn",{}),job.get("dyes",{}),look.is_empty()])
+			var key := JSON.stringify([job.who,job.get("person",{}),job.get("clothes",{}),job.get("worn",{}),job.get("dyes",{}),look.is_empty()])
 			if dressed.get(actor,"") == key:
 				continue
 			dressed[actor] = key
 			actor.set_model(job.who)
+			actor.set_person(job.get("person",{}))
 			actor.wear(job.get("worn",{}))
 			actor.dress_studio(job.get("clothes",{}),job.get("dyes",{}))
 			if look.is_empty():

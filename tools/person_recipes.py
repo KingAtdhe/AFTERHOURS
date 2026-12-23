@@ -26,4 +26,13 @@ RECIPES |= {
     "tuxedo_trousers": dict(slot="bottom", set="party", ymap=((0, .045), (.71, .458), (1, .628)), s=.48, sx=.44, x=-.008, sy=1, y0=0, gap=.004, legs=.455, sit=.52, rough=.75, unseen=.04, hide=trunk(.068, .600)),
     "waistcoat_shirt": dict(slot="top", set="party", ymap=((0, .500), (.53, .742), (.655, .779), (.775, .817), (.889, .846)), s=.42, sx=.40, x=-.012, sy=1, y0=0,
                             reach=(.27, .112, .499, .376), sleeves=.80, over=True, neck=2, rough=.75, bare=.55, hide=sleeved(.60)),
+    "flannel_shirt": dict(slot="top", set="everyday", ymap=((0, .498), (.47, .742), (.605, .779), (.71, .817), (.791, .843)), s=.46, sx=.44, x=-.012, sy=1, y0=0,
+                          reach=(.26, .112, .499, .376), sleeves=.85, over=True, rough=.9, bare=.55, hide=sleeved(.60),
+                          check=(((.0, .42, (44, 42, 46), .42), (.5, .17, (232, 222, 203), .80), (.72, .035, (232, 222, 203), .6)), (168, 46, 42), .058)),
+    "chunky_cardigan": dict(slot="top", set="everyday", ymap=((0, .500), (.43, .740), (.555, .778), (.67, .817), (.717, .835)), s=.50, sx=.48, x=-.012, sy=1, y0=0,
+                            reach=(.25, .112, .499, .376), sleeves=.80, over=True, gap=.008, relief=.7, rough=.92, shirt=dict(tone=(236, 232, 224), neck=.785, low=.555, paint=True), bare=.55, hide=sleeved(.60)),
+    "flared_jeans": dict(slot="bottom", set="everyday", ymap=((0, .030), (.75, .458), (1, .632)), s=.60, sx=.60, x=-.012, sy=1, y0=0, gap=.004, legs=.455, sit=.52, rough=.82, hide=trunk(.09, .605)),
+    "corduroy_skirt": dict(slot="bottom", set="everyday", **{"for": ("female",)}, ymap=((0, .300), (1, .630)), s=.30, sx=.33, x=-.010, sy=1, y0=0, gap=.004, skirt=.545, sit=.575, rough=.9, fine=1, bare=.335, hide=trunk(.52, .615)),
+    "shirt_dress": dict(slot="top", set="everyday", **{"for": ("female",)}, ymap=((0, .315), (.46, .655), (.60, .742), (.70, .779), (.735, .815), (.771, .838)), s=.64, sx=.60, x=-.016, sy=1, y0=0,
+                        reach=(.16, .112, .499, .376), sleeves=.85, collar=1.55, even=True, cut=.650, skirt=.545, sit=.575, rough=.85, fine=1, bare=.355, hide=lambda v: trunk(.52, .775)(v) | sleeved(.60)(v)),
 }

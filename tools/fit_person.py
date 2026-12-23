@@ -202,13 +202,43 @@ def patch_of(q, colour, size=40):
             if s < best[0] and used[y:y + size, x:x + size].any(): best = (s, ((x + size / 2) / n, (y + size / 2) / n))
     return best[1], size * .8 / n
 
-def shirt(q, p, who, tone, neck, low=.58):
+def free_patch(q, colour, size=26):
+    """A small square of the picture that no triangle uses, painted in a plain colour."""
+    from PIL import ImageDraw
+    from scipy.ndimage import uniform_filter
+    n = q["base"].size[0]; u = G.Image.new("L", (n, n)); d = ImageDraw.Draw(u)
+    for t in (q["uv"][q["f"]] % 1.0001) * n: d.polygon([tuple(a) for a in t], fill=255)
+    full = uniform_filter(np.asarray(u).astype(float), size + 6, mode="constant", cval=255); y, x = np.unravel_index(np.argmin(full), full.shape)
+    if full[y, x] > 1: raise SystemExit("No free room in the picture")
+    box = (int(x - size // 2), int(y - size // 2), int(x + size // 2), int(y + size // 2))
+    for k, c in (("base", colour), ("nm", (128, 128, 255)), ("rm", (255, 225, 0))):
+        im = q[k].convert("RGB").copy(); f = im.size[0] / n; ImageDraw.Draw(im).rectangle([v * f for v in box], fill=tuple(c)); q[k] = im
+    return (x / n, y / n), size * .5 / n
+
+def weave(q, stripes, ground, period):
+    """A woven check over the whole garment, front and back alike, laid straight on the
+    held-out shape. stripes: (place in the repeat, width, colour, strength)."""
+    from people_paint import texels, spread
+    n = q["base"].size[0]; T, B = texels((q["uv"] % 1.0001 * [1, -1] + [0, 1])[q["f"]], q["f"], n); on = T >= 0; P = np.einsum("ij,ijk->ik", B[on], q["v"][q["f"][T[on]]]); C = np.tile(np.array(ground, float), (on.sum(), 1)); arm = np.abs(P[:, 2]) > .13
+    around = np.arctan2(P[:, 0] + .035, P[:, 1] - .779) * .035; one, two = np.where(arm, np.abs(P[:, 2]), P[:, 2]), np.where(arm, around, P[:, 1])
+    for a in (one, two):
+        t = (a / period) % 1
+        for at, wide, colour, k in stripes: d = np.abs((t - at + .5) % 1 - .5) * period; m = (np.clip((wide * period / 2 - d) / .0007 + .5, 0, 1) * k)[:, None]; C = C * (1 - m) + np.array(colour, float) * m
+    twill = 1 + .05 * np.sin((P[:, 1] + np.where(arm, P[:, 0], P[:, 2])) * 5200); im = np.zeros((n, n, 3)); im[on] = C * twill[:, None]; q["base"] = G.Image.fromarray(spread(im, on).clip(0, 255).astype(np.uint8))
+
+def even_sleeves(q):
+    """Sleeves that were generated darker than the rest take its brightness and hue."""
+    from people_paint import texels
+    n = q["base"].size[0]; T, B = texels((q["uv"] % 1.0001 * [1, -1] + [0, 1])[q["f"]], q["f"], n); on = T >= 0; z = np.abs(np.einsum("ij,ijk->ik", B[on], q["v"][q["f"][T[on]]])[:, 2]); a = np.asarray(q["base"].convert("RGB")).astype(float); c = a[on]; gain = np.median(c[z < .09], 0) / np.maximum(np.median(c[z > .22], 0), 1); t = ease((z - .10) / .09)[:, None]
+    a[on] = c * (1 + t * (gain - 1)); q["base"] = G.Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+def shirt(q, p, who, tone, neck, low=.58, paint=False):
     """What shows in the opening of a jacket: a plain front on the body itself, coloured
     by a calm patch of the garment's own picture near the colour `tone`."""
     from people_clothes import surface, top4
     from people_paint import vertex_normals
-    field = lambda v: np.minimum(np.minimum(neck + .030 * ease((-.02 - v[:, 0]) / .03) + .040 * np.clip(np.abs(v[:, 2]) / .046, 0, 1.5) ** 4 - v[:, 1], v[:, 1] - low), .092 - np.abs(v[:, 2]))
-    V, F, W, H, _ = surface(p, field, lambda v: np.full(len(v), .0028), 10); (cu, cv), span = patch_of(q, np.array(tone, float)); c = H[:, 1:] - H[:, 1:].mean(0); c = c / np.abs(c).max() * span * .4
+    field = lambda v: np.minimum(np.minimum(neck + .030 * ease((-.02 - v[:, 0]) / .03) + .040 * np.clip(np.abs(v[:, 2]) / .046, 0, 1.5) ** 4 - v[:, 1], v[:, 1] - low), .080 - np.abs(v[:, 2])); field = (lambda f: lambda v: np.minimum(f(v), v[:, 0] + (.045 if paint else 1)))(field)
+    V, F, W, H, _ = surface(p, field, lambda v: np.full(len(v), .0028), 10); (cu, cv), span = free_patch(q, tone) if paint else patch_of(q, np.array(tone, float)); c = H[:, 1:] - H[:, 1:].mean(0); c = c / np.abs(c).max() * span * .4
     j, w = top4(W); n = len(q["v"]); q["v"], q["n"], q["uv"], q["f"] = np.vstack([q["v"], V]), np.vstack([q["n"], vertex_normals(V, F)]), np.vstack([q["uv"], np.column_stack([cu + c[:, 1], cv + c[:, 0]])]), np.vstack([q["f"], F + n]); q["j"], q["w"] = np.vstack([q["j"], j]), np.vstack([q["w"], w])
     for k in ("sit", "ground"):
         if k in q: q[k] = np.vstack([q[k], np.zeros((len(V), 3))])
@@ -232,6 +262,10 @@ def fit(name, source, who, P):
     if r["unseen"] and ("skirt" not in r or "cut" in r): unseen(q, r["unseen"])
     G.place(q, r); G.onto_limbs(q, r, dict(v=her["v"]))
     if "shape" in r: r["shape"](q["v"])
+    if "collar" in r:  # a narrow collar would start inside the neck and be pushed out at the throat
+        v = q["v"]; t = ease((v[:, 1] - .792) / .02) * (np.abs(v[:, 2]) < .08); v[:, 0] = -.030 + (v[:, 0] + .030) * (1 + (r["collar"] - 1) * t); v[:, 2] *= 1 + .25 * t
+        m = trimesh.Trimesh(v, q["f"], process=False); c = m.triangles_center; inner = (m.face_normals * (c - [-.030, 0, 0]) * [1, 0, 1]).sum(1) < 0; q["f"] = q["f"][~(inner & (c[:, 1] > .800) & (np.abs(c[:, 2]) < .065))]
+    if r.get("even"): even_sleeves(q); raw["base"] = q["base"]
     around = lambda who: tube(P[who], who) if "skirt" in r else trimesh.Trimesh(P[who]["v"], P[who]["f"], process=False)
     solid_her = around("female")
     if "skirt" in r:
@@ -266,7 +300,12 @@ def fit(name, source, who, P):
         a = np.asarray(q["nm"]).astype(float); a[..., :2] = 127.5 + (a[..., :2] - 127.5) * r["relief"]; a[..., 2] = 127.5 + 127.5 * np.sqrt(np.clip(1 - ((a[..., :2] / 127.5 - 1) ** 2).sum(-1), 0, 1)); q["nm"] = G.Image.fromarray(a.astype(np.uint8))
     if "flatten" in r: q["base"] = G.flatten(q["base"], r["flatten"], r.get("tint"))
     G.smooth_normals(q); out = trimesh.Trimesh(q["v"], q["f"], process=False)
-    if whole: q["base"] = G.pad(q["base"], *whole)
+    if "check" in r:  # laid straight on the finished fit; both bodies share the picture
+        if him: q["base"] = G.Image.open(OUT / f"{name}_basecolor.jpg").convert("RGB")
+        else: weave(q, *r["check"])
+        # Mended gaps have one single point of the picture: it must not be a pale stripe.
+        t = (q["uv"] % 1)[q["f"]]; a, b = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; none = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) < 1e-8; q["uv"][np.unique(q["f"][none])] = patch_of(q, np.array(r["check"][1]) * .75, 6)[0]
+    elif whole: q["base"] = G.pad(q["base"], *whole)
     G.weights(q, body, np.ones(len(body["f"]), bool), 70, None, h, sleeves)
     if "skirt" in r:
         drape(q, p, who, h(r["skirt"]), r.get("split", .030))

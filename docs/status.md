@@ -1,3 +1,11 @@
+# 0.6.2 party and everyday clothes
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| Thirteen garments (8 party, 5 everyday) | tests/garments.gd, person.gd, wardrobe.gd; rendered in walk, run, sit, dance and on the ground with several figures; every colourway; tools/check_clipping on six outfits | A real phone; frame rate with many different outfits in one place |
+
+Known: the shoes show through the hem of the long gown while walking and sitting; the Studio characters cannot wear these.
+
 # 0.6.0 own people and being together
 
 | Area | Checked by | Not proven |
