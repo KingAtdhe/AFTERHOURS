@@ -11,10 +11,10 @@ const DEFAULT := {
 ## map: which painted skin; age and freckles belong to the face; brows: weight.
 const FACES := {
 	"female":{"f1":{"title":"Lucia","map":"lucia"}, "f2":{"title":"Ama","map":"afr"}, "f3":{"title":"Mei","map":"asi"},
-		"f4":{"title":"Farah","map":"afr","age":.85,"brows":1.25}, "f5":{"title":"Signe","map":"asi","freckles":.9,"brows":.8},
+		"f4":{"title":"Farah","map":"farah"}, "f5":{"title":"Signe","map":"signe","freckles":.5},
 		"f6":{"title":"Priya","map":"priya"}, "f7":{"title":"Nilda","map":"nilda"}},
 	"male":{"m1":{"title":"Marco","map":"marco"}, "m2":{"title":"Anton","map":"anton"}, "m3":{"title":"Kwame","map":"kwame"},
-		"m4":{"title":"Jun","map":"jun"}, "m5":{"title":"Rashid","map":"rashid","age":.35}}}
+		"m4":{"title":"Jun","map":"jun"}, "m5":{"title":"Rashid","map":"rashid","age":.35}, "m6":{"title":"Samuel","map":"samuel","age":.3}}}
 ## tone, lips, cheeks, palms (display colours).
 const SKIN := [
 	["f3d2bb","cf8c78","e8a48b","f4d3bf"], ["ecc3a8","c57f6c","dd9279","efc6af"], ["dfae8c","b8705c","cf8a72","e6b697"], ["cf9a74","a66350","bd785d","dba785"], ["bc825b","945543","a96649","cf9874"],
@@ -45,7 +45,7 @@ const KEYS := ["face","skin","eyes","hair","tint","makeup","beard","shape","heig
 const HAIR := {
 	"":{"title":"Shaved","scalp":.32,"for":["female","male"]}, "buzz":{"title":"Buzz cut","scalp":.94,"for":["female","male"]},
 	"crop":{"title":"Textured crop","scalp":.92,"for":["female","male"]}, "fade":{"title":"High fade","scalp":.80,"for":["female","male"]}, "swept":{"title":"Swept back","scalp":.92,"for":["female","male"]},
-	"bob":{"title":"Bob","scalp":.95,"for":["female","male"]}, "waves":{"title":"Long waves","scalp":.95,"low":true,"for":["female","male"]}, "long":{"title":"Long straight","scalp":.95,"low":true,"for":["female","male"]},
+	"bob":{"title":"Bob","scalp":.95,"for":["female","male"]}, "waves":{"title":"Long waves","wig":true,"scalp":.95,"low":true,"for":["female","male"]}, "long":{"title":"Long straight","scalp":.95,"low":true,"for":["female","male"]},
 	"curls":{"title":"Natural curls","scalp":.97,"for":["female","male"]}, "bun":{"title":"Bun","scalp":.95,"for":["female","male"]}, "braids":{"title":"Box braids","scalp":.62,"low":true,"for":["female","male"]}, "locs":{"title":"Short locs","scalp":.70,"for":["female","male"]}}
 const TINT_OF := {"f1":"Espresso","f2":"Jet","f3":"Jet","f4":"Espresso","f5":"Copper","f6":"Jet","f7":"Jet"}
 ## Height of the Studio characters in model units: people are scaled like them.
@@ -369,10 +369,11 @@ static func eye_material(eyes: String) -> ShaderMaterial:
 	return made[0]
 
 ## Builds or changes the parts of a person on an instance of people/<model>.glb.
-static func hair_material(tint: String, loose: float) -> ShaderMaterial:
-	var made := _made("hair:%s:%s"%[tint,loose],preload("res://actor/person_hair.gdshader"))
+static func hair_material(tint: String, loose: float, style := "") -> ShaderMaterial:
+	var wig: bool = style != "" and HAIR[style].has("wig")
+	var made := _made("hair:%s:%s:%s"%[tint,loose,style if wig else ""],preload("res://actor/person_wig.gdshader") if wig else preload("res://actor/person_hair.gdshader"))
 	if made[1]:
-		made[0].set_shader_parameter("strands",load("res://assets/people/hair_strands.png"))
+		made[0].set_shader_parameter("strands",load("res://assets/people/wig_%s.png"%style if wig else "res://assets/people/hair_strands.png"))
 		made[0].set_shader_parameter("tint",rgb(TINTS[tint]))
 		made[0].set_shader_parameter("loose",loose)
 	return made[0]
@@ -407,12 +408,21 @@ static func hair_mesh(model: String, style: String, skin: Skin, inside: bool) ->
 			if minf(fit.v[index[t]].y,minf(fit.v[index[t+1]].y,fit.v[index[t+2]].y)) > collar:
 				kept.append_array([index[t],index[t+1],index[t+2]])
 		index = kept
-	var arrays := _arrays(fit.v,fit.n,_along(fit.v,fit.n,own.uv,index),own.uv,bones,weights,index)
+	var arrays := _arrays(fit.v,fit.n,_down(fit.v,fit.n) if HAIR[style].has("wig") else _along(fit.v,fit.n,own.uv,index),own.uv,bones,weights,index)
 	arrays[Mesh.ARRAY_TEX_UV2] = own.uv2
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	_meshes[key] = mesh
 	return mesh
+
+## The same for generated hair, whose picture lies in patches: down and away from the crown.
+static func _down(v: PackedVector3Array, n: PackedVector3Array) -> PackedFloat32Array:
+	var result := PackedFloat32Array()
+	for i in v.size():
+		var way := Vector3(v[i].x*.6,-.05,v[i].z*.6)
+		var flat := (way-n[i]*n[i].dot(way)).normalized()
+		result.append_array([flat.x,flat.y,flat.z,1.0])
+	return result
 
 ## Tangents run from root to tip: the shine and the relief of hair follow them.
 static func _along(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, index: PackedInt32Array) -> PackedFloat32Array:
@@ -517,4 +527,4 @@ static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) 
 		old.skeleton = body.skeleton
 	old.skin = body.skin
 	old.mesh = mesh
-	old.material_override = hair_material(person.tint,1.0 if HAIR[person.hair].has("low") else .35)
+	old.material_override = hair_material(person.tint,1.0 if HAIR[person.hair].has("low") else .35,person.hair)

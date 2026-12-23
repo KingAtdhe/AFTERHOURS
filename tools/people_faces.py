@@ -21,8 +21,8 @@ from people_paint import vertex_normals
 SHAPES = ["blink", "smile", "nose_width", "nose_length", "lips", "jaw", "eyes", "brows"]
 FACES = {
  "female": {"f1": ({"lucia": 1}, {"smile": .35}), "f2": ({"afr": .9, "asi": .1}, {"jaw": .35, "nose_length": -.2, "smile": .3}), "f3": ({"asi": 1}, {"smile": .25}),
-            "f4": ({"female": .55, "afr": .45}, {"nose_width": -.25, "nose_length": .6, "jaw": .3, "eyes": -.5, "lips": -.4, "smile": .15}), "f5": ({"asi": .55, "female": .45}, {"nose_width": -.5, "nose_length": .15, "jaw": -.55, "lips": -.45, "brows": .1, "eyes": -.3, "smile": .3}), "f6": ({"priya": 1}, {"smile": .35}), "f7": ({"nilda": 1}, {"smile": .35})},
- "male": {"m1": ({"marco": 1}, {"smile": .5}), "m2": ({"anton": 1}, {"smile": .6}), "m3": ({"kwame": 1}, {"smile": .5}), "m4": ({"jun": 1}, {"smile": .5}), "m5": ({"rashid": 1}, {"smile": .6})}}
+            "f4": ({"farah": 1}, {"smile": .4}), "f5": ({"signe": 1}, {"smile": .4}), "f6": ({"priya": 1}, {"smile": .35}), "f7": ({"nilda": 1}, {"smile": .35})},
+ "male": {"m1": ({"marco": 1}, {"smile": .5}), "m2": ({"anton": 1}, {"smile": .6}), "m3": ({"kwame": 1}, {"smile": .5}), "m4": ({"jun": 1}, {"smile": .5}), "m5": ({"rashid": 1}, {"smile": .6}), "m6": ({"samuel": 1}, {"smile": .5})}}
 BOTH = [.85, .75]  # how much of a man's skull the third and fourth face take
 
 def bump(p, c, r): return np.exp(-(((p - c) / r) ** 2).sum(1))
