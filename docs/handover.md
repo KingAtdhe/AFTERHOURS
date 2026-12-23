@@ -1,15 +1,19 @@
 # Handover, 23 December 2026
 
 Read this first, then docs/agent_guide.md (rules for everybody), docs/status.md, docs/asset_pipeline.md.
-Newest build: 0.6.3 (version code 13). `main` has everything.
+Newest build: 0.6.4 (version code 14). `main` has everything.
 
 ## Round three, as it stands
 - Only one session works on this now. Fetch main and read this list before generating or pushing. Garment ids must be unique: the ids below are taken.
 - Clothes, set 1 "party" is finished and on main (session of 06:49): velvet_jacket, sequin_dress, satin_shirt, brocade_top, satin_skirt, evening_gown, tuxedo_trousers, waistcoat_shirt.
 - Clothes, set 2 "everyday" is finished: flannel_shirt, chunky_cardigan, flared_jeans, corduroy_skirt, shirt_dress, polo_shirt, denim_skirt, dungarees.
 - Clothes, set 3 "winter" is finished: parka, aviator_jacket, ski_suit, fur_coat, knit_dress, quilted_vest, corduroy_trousers.
-- Next sets: summer and beach; sport and street; work and special. Then block 2 (looks).
-- Tripo so far in this round, by estimate (30 for a generation, 35 for a low poly): 13 models, about 850, in the first session; 23 generations and 22 low polys, about 1,460, in the second, which made eleven pieces twice before the sessions noticed each other. About 2,300 of the 13,000.
+- Clothes, set 4 "summer" is finished: camp_shirt, sun_dress, swim_shorts, swimsuit, linen_trousers, linen_vest, wrap_skirt.
+- Clothes, set 5 "sport" is finished: track_jacket, track_trousers, big_tee, windbreaker, baggy_jeans; leggings and sports_top are cut from the body by tools/people_clothes.py, without Tripo.
+- Clothes, set 6 "work" and "special" is finished: suit_jacket, pencil_skirt, jumpsuit, chef_jacket, long_tunic, wedding_gown, pyjama_shirt, pyjama_trousers, dressing_gown.
+- **Block 1 (clothes) is complete. Next: block 2 (looks).**
+- Tripo so far in this round, by estimate (30 for a generation, 35 for a low poly): about 3,750 of the 13,000. Rejected: sequin bomber (twice), a basketball jersey that came as two blotchy shirts.
+- Trousers: map the crotch of the original (where the smallest |side| reaches 0) to .42 on her body, not higher, or the seat is torn open on a chair. Look at every pair seated from the front with a light shirt.
 - Prompts that work: "T-pose: both long sleeves stretched straight out horizontally to the sides". Longer wordings about sleeve length gave hanging or doubled sleeves.
 - Patterns: `tools/print_cloth.py` paints stripes, checks, flowers, dots and a nordic knit by the real shape of a garment; `"prints"` in garments.gd names them. It cannot be used on white_tee and teal_tee (their picture is folded over itself).
 - New clothes for people of one's own are fitted with `tools/fit_person.py` (docs/asset_pipeline.md, batch 09).

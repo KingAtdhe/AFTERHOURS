@@ -1,3 +1,12 @@
+# 0.6.4 summer, sport, work and special clothes
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| 23 garments, 13 prints | tests/garments.gd, person.gd, wardrobe.gd and the full tests/check.sh; rendered standing, walking, running, dancing and sitting with several figures; tools/check_clipping on fourteen outfits | A real phone; frame rate with many different outfits in one place |
+| Seats of the evening trousers, flared jeans, corduroys, dungarees and ski suit (open since 0.6.2 and 0.6.3 when somebody sat down) | Rendered seated, both bodies, before and after | Every combination with every top |
+
+Known: a small patch of a shirt or waistcoat can show through the swim shorts on a chair; knees reach through the hem of narrow skirts when running; the hem of the wedding gown lets the feet through in some dances; short sleeves of the oversized T-shirt have a slightly uneven edge.
+
 # 0.6.3 winter clothes and patterns
 
 | Area | Checked by | Not proven |

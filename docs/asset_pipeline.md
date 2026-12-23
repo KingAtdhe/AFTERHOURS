@@ -199,3 +199,29 @@ Recipes are in `tools/person_recipes.py`; decoded models are read from `$CLOTHES
 | fur_coat | `01a2a1fc-5e5c-7664-95e6-ca2a8333a5cb` | `01a2a1fd-8c18-7839-8298-3c72826e05c0` |
 | quilted_vest | `01a2a1fe-0889-779c-9a60-1373cf32d0a2` | `01a2a200-331f-7369-90d6-fbe9a5565eb6` |
 | corduroy_trousers | `01a2a202-a5ee-7aea-93ca-0d53b15f31ca` | `01a2a204-7b2c-7d54-8128-d2f5af99744e` |
+
+More recipe keys: `blocks` repaints a colour-blocked picture (pairs of old and new colour, `depth` for the folds), `lining` removes a dark lining that comes through behind the neck, `pockets` (low, high) mends seams that gape when the hip bends, `sit` on a long top gives it a seated shape. Armpits of sleeved tops are mended for all. `tools/people_covers.py` keeps the small of the back under trousers and skirts, because the waistband stands off when somebody sits.
+
+| Summer, sport, work, special | Master | Low-poly model ID |
+|---|---|---|
+| camp_shirt | `01a2a212-f286-7e71-80e1-336f21ed9c7e` | `01a2a288-9d4f-7432-8fe2-ac715a7150b6` |
+| sun_dress | `01a2a213-dd3d-71e1-82d9-3af6969d38f0` | `01a2a288-fb67-79dd-bc72-d13be9c8638b` |
+| swim_shorts | `01a2a28a-54ef-7c66-b56b-90bfcb11c6cb` | `01a2a28d-1044-7e12-96cd-108a1a51ea45` |
+| swimsuit | `01a2a28b-8791-7f2b-95ac-1c406cc5771a` | `01a2a28c-d633-78e5-b808-ad339a561e2d` |
+| linen_trousers | `01a2a28e-c7bc-7228-8904-0675472ea36a` | `01a2a290-3cbf-716d-93b2-e7378dc6cd5d` |
+| linen_vest | `01a2a28f-2e6c-7de7-8b1e-c888ea824420` | `01a2a28f-d4a4-7f0c-b4e6-5bb9634a80cd` |
+| wrap_skirt | `01a2a294-b027-7d23-9ea7-c4f39c52a878` | `01a2a296-9916-7c50-867d-c072bd26e0d6` |
+| track_jacket | `01a2a294-4cc7-7a5d-9553-9acbb1d75947` | `01a2a295-4fb2-7adb-856b-4917f51ec65b` |
+| track_trousers | `01a2a298-bce1-7551-b645-8aa54fa0d703` | `01a2a29b-4706-797b-8ffc-179af529a4b1` |
+| big_tee | `01a2a297-81cb-78b9-a613-2653ce498de4` | `01a2a299-5835-7bc8-8c27-d44221a2cded` |
+| windbreaker | `01a2a29b-0a79-7dce-a701-c2bdd650f612` | `01a2a29c-7c50-79c3-a3b1-4678ad297661` |
+| baggy_jeans | `01a2a29d-4e50-7e28-ad49-73871448f917` | `01a2a29e-6465-787a-9c94-17755d719b86` |
+| suit_jacket | `01a2a2a3-8361-7776-afe3-430c354f3f66` | `01a2a2a4-a73d-74b8-b6e5-0a7b1d54611c` |
+| pencil_skirt | `01a2a2a3-36da-77ca-8ce9-57b826da8990` | `01a2a2a4-92c3-788a-8463-e2402a27db5e` |
+| jumpsuit | `01a2a2a6-efd5-7c91-8302-dc480394b630` | `01a2a2a7-d773-75c4-bf86-4d2368275d75` |
+| chef_jacket | `01a2a2a8-925a-72a3-8db7-42a5adc217b1` | `01a2a2aa-5038-7ee6-83df-27b4c4bd6363` |
+| pyjama_shirt | `01a2a2ab-2e64-710f-a841-523759031563` | `01a2a2ac-75c4-71b1-bd12-3abab46a1409` |
+| pyjama_trousers | `01a2a2ad-e658-72c9-b418-96b0d4a90484` | `01a2a2af-db7b-7117-a63f-b4a46f050990` |
+| long_tunic | `01a2a2ac-5559-7ad5-b0ec-f2f05abd5ac3` | `01a2a2ae-0385-7eab-8f76-6cfefd474b7c` |
+| wedding_gown | `01a2a2b0-a6ad-7c1c-88fa-339b16d06907` | `01a2a2b2-1853-7e65-bf29-f086af9b41d2` |
+| dressing_gown | `01a2a2b2-a366-7f15-bca5-dc7987b9d9b3` | `01a2a2b4-cd4e-7d81-acbb-b574edbe4c21` |

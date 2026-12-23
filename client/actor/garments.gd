@@ -157,7 +157,7 @@ const ITEMS := {
 		"colors":{"Navy":"26345c","Cream":"d8cfbc","Black":"29292c","Coral":"c8584a"}},
 	"baggy_jeans": {"slot":"bottom", "title":"Baggy cargo jeans", "price":140, "set":"sport", "person":true, "for":BOTH, "cloth":"5f6d82",
 		"colors":{"Washed black":"35363b","Sand":"b49c78","Olive":"5a6044","Pale blue":"93a9c4"}},
-	"suit_jacket": {"slot":"top", "title":"Double-breasted suit jacket", "price":380, "level":4, "set":"work", "person":true, "for":BOTH, "tuck":{"female":.555,"male":.485}, "cloth":"848381", "keep":Vector2(.12,.18),
+	"suit_jacket": {"slot":"top", "title":"Formal suit jacket", "price":380, "level":4, "set":"work", "person":true, "for":BOTH, "tuck":{"female":.555,"male":.485}, "cloth":"848381", "keep":Vector2(.12,.18),
 		"colors":{"Navy":"26304a","Charcoal":"3a3b40","Camel":"a98456","Forest":"2c4538"}},
 	"pencil_skirt": {"slot":"bottom", "title":"Pencil skirt", "price":130, "set":"work", "bare":true, "lined":true, "person":true, "for":["female"], "cloth":"73777d",
 		"colors":{"Navy":"26304a","Charcoal":"3a3b40","Camel":"a98456","Burgundy":"5e2230"}},
