@@ -124,6 +124,15 @@ def lift_dark(obj, floor):
     px = np.array(node.image.pixels[:], np.float32).reshape(-1, 4); light = px[:, :3].mean(1); on = light > .02; mid = np.median(px[on, :3], 0); share = light / mid.mean(); low = share < floor + .15
     soft = floor + .15 * np.clip(share / (floor + .15), 0, 1); px[low, :3] = mid * soft[low, None]; node.image.pixels[:] = px.ravel(); node.image.update(); node.image.pack()
 
+def level_beret(obj):
+    """A second band had arrived below the beret; it goes, and the opening comes nearly level."""
+    me = obj.data; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if max(v.co.z for v in f.verts) < .195], context="FACES"); bm.to_mesh(me); bm.free()
+    node = next(n for n in me.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name == "sRGB"); w, h = node.image.size; px = np.array(node.image.pixels[:], np.float32).reshape(h, w, 4); uv = me.uv_layers.active.data; rim = []
+    for p in me.polygons:
+        t = np.mean([uv[l].uv for l in p.loop_indices], 0) % 1; c = px[min(int(t[1] * h), h - 1), min(int(t[0] * w), w - 1)]
+        if c[0] < .30 and abs(c[0] - c[2]) < .10: rim.append(tuple(p.center))
+    rim = np.array(rim); n = np.linalg.svd(rim - rim.mean(0))[2][2]; n = n * np.sign(n[2]); turn = Vector(n).rotation_difference(Vector((0, 0, 1))); me.transform(turn.to_matrix().to_4x4()); print("rim", len(rim), "leaned", round(float(np.degrees(turn.angle)), 1))
+
 def turn_hat(obj):
     """The straw hat arrived with its crown hanging below the brim and the ribbon on
     top: the crown goes up, the ribbon to its foot, the open collar away."""
@@ -157,6 +166,7 @@ for name, (axis, metres, metal, rough) in PROPS.items():
     obj.data.transform(obj.matrix_world); obj.parent = None; obj.matrix_world = Matrix()
     for other in [o for o in bpy.context.scene.objects if o is not obj]: bpy.data.objects.remove(other)
     if name == "sun_hat": turn_hat(obj)
+    if name == "beret": level_beret(obj)
     removed = clean(obj)
     obj.data.transform(Matrix.Rotation(-np.pi / 2 + np.radians(TURN.get(name, 0)), 4, "Z"))
     if name in LEAN: obj.data.transform(Matrix.Rotation(np.radians(LEAN[name]), 4, "X"))

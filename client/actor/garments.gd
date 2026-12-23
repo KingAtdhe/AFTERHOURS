@@ -69,13 +69,15 @@ const ITEMS := {
 		"colors":{"Black":"26242a","Oxblood":"5a1c22","Navy":"26304a"}},
 	"runners": {"slot":"shoes", "title":"Running shoes", "price":130, "person":true, "for":BOTH, "cloth":"7c798b", "keep":Vector2(.3,.5),
 		"colors":{"Black":"2a2b30","Sage":"8fa58a","Sand":"c9b79a"}},
-	"high_tops": {"slot":"shoes", "title":"Canvas high-tops", "price":110, "person":true, "for":BOTH, "cloth":"c68a47", "keep":Vector2(.5,.8),
+	"oxfords": {"slot":"shoes", "title":"Laced dress shoes", "price":180, "level":2, "person":true, "for":BOTH, "cloth":"202329",
+		"colors":{"Cognac":"8a4a26","Oxblood":"561a22","Ivory":"d8cdb8"}},
+	"high_tops": {"slot":"shoes", "title":"Canvas high-tops", "price":110, "person":true, "for":BOTH, "cloth":"c68a47", "keep":Vector2(.25,.45),
 		"colors":{"Black":"2a2a2e","Brick":"9c3f33","Navy":"28365e","Mint":"8fbfae"}},
 	"hiking_boots": {"slot":"shoes", "title":"Hiking boots", "price":170, "person":true, "for":BOTH, "cloth":"99794f", "keep":Vector2(.35,.6),
 		"colors":{"Black":"2c2b2e","Grey":"7c7f84","Moss":"5d6444"}},
 	"ballet_flats": {"slot":"shoes", "title":"Strap flats", "price":80, "person":true, "for":["female"], "cloth":"a76f69",
 		"colors":{"Black":"2b282c","Red":"a02c34","Cream":"e2d5bf","Emerald":"1d6a50"}},
-	"knee_boots": {"slot":"shoes", "title":"Riding boots", "price":290, "level":2, "person":true, "for":BOTH, "cloth":"824727",
+	"knee_boots": {"slot":"shoes", "title":"Riding boots", "tall":{"female":.236,"male":.196}, "price":290, "level":2, "person":true, "for":BOTH, "cloth":"824727",
 		"colors":{"Black":"262327","Chestnut":"5a2f20","Burgundy":"5a2028"}},
 	"ribbed_top": {"slot":"top", "title":"Ribbed sleeveless top", "price":70, "person":true, "for":BOTH, "tuck":{"female":.561,"male":.484}, "cloth":"cfbfae",
 		"colors":{"White":"e9e6e1","Black":"29292c","Terracotta":"b0593d","Sage":"94a487"}},
@@ -192,7 +194,7 @@ const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}
 ## Boots go inside separate trousers: above this height they are left out.
 const SHAFT := {"female":.078, "male":.070}
-## tight: legs so close that boots go over them.
+## tight: legs so close that boots go over them; tall: up to here they then end inside.
 const EMPTY := {"top":"", "bottom":"", "shoes":""}
 ## Under a top everything lies this much deeper, so a thigh or a bent waist does
 ## not come through it. Coats, which fall over moving legs, need more.
@@ -308,6 +310,8 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 			cloth.mesh = _wider(cloth.mesh,"%s:%s"%[model,id],FLARE.get(body.get_node(body.skeleton).get_meta("shape",""),0.0))
 		if over < 9.0 and ITEMS[id].slot == "bottom":
 			cloth.mesh = _slimmer("%s:%s<%s"%[model,id,worn[0]],cloth.mesh,over,model)
+		if ITEMS[id].has("tight") and ITEMS.get(wanted.get("shoes",""),{}).has("tall"):
+			cloth.mesh = _booted(cloth.mesh,id,ITEMS[wanted.shoes].tall[model],model)
 		if ITEMS[id].slot != "shoes":
 			meshes.append(cloth.mesh)
 		cloth.skin = body.skin if person else source.skin # the body's own carries the figure
@@ -398,6 +402,20 @@ static func _tucked(whole: Mesh, id: String, height: float, model: String, cross
 		for i in kept:
 			points[i].y = minf(points[i].y,height)
 		arrays[Mesh.ARRAY_VERTEX] = points
+	return _rebuilt(key,whole,arrays,kept)
+
+## Close-fitting legs end inside a tall boot.
+static func _booted(whole: Mesh, id: String, height: float, model: String) -> Mesh:
+	var key := "boot:%s:%s@%.3f:%d"%[model,id,height,whole.get_instance_id()]
+	if _bodies.has(key):
+		return _bodies[key]
+	var arrays := whole.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var old: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var kept := PackedInt32Array()
+	for i in range(0,old.size(),3):
+		if maxf(points[old[i]].y,maxf(points[old[i+1]].y,points[old[i+2]].y)) > height:
+			kept.append_array([old[i],old[i+1],old[i+2]])
 	return _rebuilt(key,whole,arrays,kept)
 
 static func _rebuilt(key: String, whole: Mesh, arrays: Array, kept: PackedInt32Array) -> Mesh:

@@ -95,7 +95,7 @@ func _dress() -> void:
 		if items.bottom == "" and not Avatar.Garments.ITEMS[items.top].has("whole"):
 			items.bottom = first.bottom
 		var shoes: Array = Avatar.Garments.choices("shoes",person.model,true).slice(1)
-		items.shoes = shoes[posmod(hash(person.id+"shoes"),shoes.size())]
+		items.shoes = wears.shoes if wears.get("shoes","-") in shoes+[""] else shoes[posmod(hash(person.id+"shoes"),shoes.size())]
 	# Colourways, once garments offer them; the same person always picks the same.
 	var dyes := {}
 	for id: String in items.values():
@@ -106,7 +106,7 @@ func _dress() -> void:
 		avatar.callv("dress_studio",[items,dyes])
 	else:
 		avatar.dress_studio(items)
-	avatar.wear(person.worn)
+	avatar.wear(avatar.person.get("worn",person.worn))
 	var rooms := avatar.find_children("ArmRoom","SkeletonModifier3D",true,false)
 	_room = rooms[0] if rooms else null
 	if own:

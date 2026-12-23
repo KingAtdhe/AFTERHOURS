@@ -1,3 +1,13 @@
+# 0.6.6 shoes, accessories, tattoos and the residents
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| 7 shoes, 15 accessories, 6 tattoos, skin marks, nail polish, 4 kinds of make-up | tests/garments.gd, props.gd, person.gd and the full tests/check.sh; rendered on a woman and a man from several sides; the new creator pages in the game | A real phone; hats with every hairstyle; shoes with every pair of trousers |
+| Room between fuller figures in close duets | Two plus-size people photographed hugging, slow dancing, back to back and side by side; tests/duets.gd | Every mix of figures and heights |
+| New outfits of the 19 residents | All of them photographed standing; tests/person.gd | Each of them in every pose |
+
+Known: some dyes also colour the sole; round glasses and earrings can disappear in full hair; tattoos are not drawn on the older Studio characters.
+
 # 0.6.5 faces and hair
 
 | Area | Checked by | Not proven |

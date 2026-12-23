@@ -252,3 +252,25 @@ More recipe keys: `blocks` repaints a colour-blocked picture (pairs of old and n
 | swept | `01a2a2f6-7433-78dd-95a0-25694cb3eaf1` | bun | `01a2a2f8-e1ba-79b4-ac69-3f952cc1fbe5` |
 | pixie | `01a2a2f9-8b30-7775-8395-39ac8ee001e0` | locs | `01a2a2fc-4f5e-72e0-a2f9-cc162745c534` |
 | taper (gent) | `01a2a2ff-4a2d-76b4-bbf7-562479ba7257` | curls (afro) | `01a2a312-fc89-788a-ac46-ed62bcf6a8c6` |
+
+## Batch 11: shoes, small things, skin
+
+`tools/fit_shoes.py <name>` makes a pair out of one generated shoe on the bare feet of both bodies (SHOES in tools/person_recipes.py: size, height, `heel` flattens a heel, `plain` paints over an invented emblem, `half` takes one shoe of a pair that arrived together). Then people_covers.py, optimise_assets.py, import, build_covers.gd. `tight` in garments.gd: legs that go into tall boots, `tall`: where those legs end.
+
+`tools/model_accessories.py` also models the square, cat-eye and pilot glasses, earrings, bead necklace, bold chain, bracelets and the sport watch. `tools/prepare_props.py` turns the straw hat the right way up with a new ribbon, and levels the beret.
+
+`tools/people_skin.py` draws tattoos, nails, freckles and the field of vitiligo as masks (body_marks, head_marks, ink_a, ink_b). MARKS, INK and NAILS in person.gd name them; three new keys of a person (`marks`, `ink`, `nails`), empty in older saves.
+
+| Model | Master | Low-poly model ID |
+|---|---|---|
+| loafers | `01a2a377-2acb-7016-8dd8-114ea4228b52` | `01a2a378-fef4-7967-a7d0-1e4da0dacdab` |
+| runners | `01a2a377-6d12-7aaf-a380-626e4af9092c` | `01a2a379-0b56-77ae-87e2-9d4a1ef3b646` |
+| high_tops | `01a2a37b-954d-78a6-800a-f95102efe374` | `01a2a37d-3245-7032-bcad-83dd408149e2` |
+| hiking_boots | `01a2a37b-a848-7d0a-b725-ecb6426225a2` | `01a2a37d-7909-7bd6-be0e-bf74a705b43f` |
+| ballet_flats | `01a2a380-b03b-7149-b41d-377e387636e2` | `01a2a382-074c-7a36-b325-e41d3dbb56f0` |
+| knee_boots | `01a2a387-9c1c-71cd-be67-d3f634299d8a` | `01a2a389-3e7f-7c99-9f62-6985da638e35` |
+| oxfords | `01a2a390-070e-7a6a-941d-1f796947bf06` | `01a2a391-9df0-7056-adc0-e6a33350df29` |
+| sun_hat | `01a2a386-d373-7084-bf96-09abdb8eda89` | `01a2a388-1501-727a-bb92-fb1f7a0ac93b` |
+| fedora | `01a2a386-ddce-795b-bf85-f2e7a9fc95d3` | `01a2a389-2933-774e-bead-34177181c499` |
+| beret | `01a2a38c-3010-71f6-bcda-2a2ae038f5ea` | `01a2a38d-a12a-7598-9225-ec286017e869` |
+| moon_bag | `01a2a38b-9c04-7870-b1fb-9425bd5de805` | `01a2a38d-9365-7eed-8b50-c6d26c5c565b` |

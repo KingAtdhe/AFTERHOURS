@@ -322,7 +322,7 @@ static func _made(key: String, shader: Shader) -> Array:
 
 static func body_material(model: String, person: Dictionary, lined := false, shorts := false) -> ShaderMaterial:
 	var skin: int = person.skin
-	var made := _made("body:%s:%d:%s:%s:%s:%s:%s"%[model,skin,lined,shorts,person.marks,person.ink,person.nails],preload("res://actor/person_body.gdshader"))
+	var made := _made("body:%s:%d:%s:%s:%s:%s:%s"%[model,skin,lined,shorts,person.get("marks",""),person.get("ink",""),person.get("nails","")],preload("res://actor/person_body.gdshader"))
 	var material: ShaderMaterial = made[0]
 	if made[1]:
 		material.set_shader_parameter("detail",load("res://assets/people/body_%s.png"%model))
@@ -330,16 +330,16 @@ static func body_material(model: String, person: Dictionary, lined := false, sho
 		material.set_shader_parameter("regions",load("res://assets/people/body_regions.png"))
 		material.set_shader_parameter("tone",rgb(SKIN[skin][0]))
 		material.set_shader_parameter("palm",rgb(SKIN[skin][3]))
-		var marks: Dictionary = MARKS[person.marks]
-		if marks.size() > 1 or person.nails != "":
+		var marks: Dictionary = MARKS[person.get("marks","")]
+		if marks.size() > 1 or person.get("nails","") != "":
 			material.set_shader_parameter("marks",load("res://assets/people/body_marks.png"))
 			material.set_shader_parameter("patches",marks.get("patches",0.0))
 			material.set_shader_parameter("spots",marks.get("spots",0.0))
-		if person.nails != "":
-			material.set_shader_parameter("nails",_paint([NAILS[person.nails],1.0]))
-		if person.ink != "":
-			material.set_shader_parameter("ink",load("res://assets/people/ink_%s.png"%INK[person.ink].map))
-			var channel: Array = INK[person.ink].channel
+		if person.get("nails","") != "":
+			material.set_shader_parameter("nails",_paint([NAILS[person.get("nails","")],1.0]))
+		if person.get("ink","") != "":
+			material.set_shader_parameter("ink",load("res://assets/people/ink_%s.png"%INK[person.get("ink","")].map))
+			var channel: Array = INK[person.get("ink","")].channel
 			material.set_shader_parameter("ink_part",Vector3(channel[0],channel[1],channel[2]))
 		if lined:
 			material.set_shader_parameter("layer",rgb("2c2d33"))
@@ -348,7 +348,7 @@ static func body_material(model: String, person: Dictionary, lined := false, sho
 	return material
 
 static func face_material(model: String, person: Dictionary) -> ShaderMaterial:
-	var made := _made("face:%s"%str([person.face,person.skin,person.hair == "",HAIR[person.hair].scalp,person.tint,person.makeup,person.beard,person.marks]),preload("res://actor/person_face.gdshader"))
+	var made := _made("face:%s"%str([person.face,person.skin,person.hair == "",HAIR[person.hair].scalp,person.tint,person.makeup,person.beard,person.get("marks","")]),preload("res://actor/person_face.gdshader"))
 	var material: ShaderMaterial = made[0]
 	if not made[1]:
 		return material
@@ -361,7 +361,7 @@ static func face_material(model: String, person: Dictionary) -> ShaderMaterial:
 	material.set_shader_parameter("tone",rgb(skin[0]))
 	material.set_shader_parameter("lip",rgb(skin[1]).lerp(rgb(skin[0]),(.12 if BEARDS[person.beard].get("density",0.0) > .5 else .42) if model == "male" else .0)*(.86 if BEARDS[person.beard].get("density",0.0) > .5 else 1.0))
 	material.set_shader_parameter("blush",rgb(skin[2]))
-	var marks: Dictionary = MARKS[person.marks]
+	var marks: Dictionary = MARKS[person.get("marks","")]
 	material.set_shader_parameter("freckles",maxf(face.get("freckles",0.0),marks.get("freckles",0.0)))
 	if marks.has("patches") or marks.has("moles"):
 		material.set_shader_parameter("marks",load("res://assets/people/head_marks.png"))

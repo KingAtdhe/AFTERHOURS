@@ -98,4 +98,5 @@ SHOES = {
     "hiking_boots": dict(long=1.14, wide=1.18, tall=.135, top=.135, inside=.090, rough=.8, room=.009, most=4400, unseen=0),
     "ballet_flats": dict(**{"for": ("female",)}, gap=.005, plain=((-.51, -.40, .10, .20),), heel=(.205, .06), long=1.07, wide=1.10, tall=.050, top=.050, inside=.022, sole=.008, rough=.55, unseen=0),
     "knee_boots": dict(long=1.12, wide=1.14, tall=.262, top=.262, inside=.235, rough=.42, room=.009, gap=.0085, unseen=0, most=4200, rough_by=.02),
+    "oxfords": dict(long=1.13, wide=1.17, gap=.0065, tall=.066, top=.066, inside=.044, rough=.28, unseen=0, most=4400),
 }

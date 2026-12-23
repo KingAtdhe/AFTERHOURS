@@ -16,7 +16,7 @@ var _stand := Node3D.new()
 var _suns: Array[DirectionalLight3D] = []
 
 ## Where a tattoo is seen from.
-const TURNED := {"ink_vines":1.35,"ink_bands":1.4,"ink_moons":1.4,"ink_waves":-1.4,"ink_fern":2.2,"ink_sun":-1.4}
+const TURNED := {"ink_vines":-1.6,"ink_bands":-1.65,"ink_moons":-1.65,"ink_waves":1.6,"ink_fern":3.75,"ink_sun":1.6}
 func _ready() -> void:
 	_view.size = Vector2i(SIZE,SIZE)
 	_view.own_world_3d = true
