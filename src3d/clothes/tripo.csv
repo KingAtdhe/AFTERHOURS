@@ -1,0 +1,13 @@
+name,generations,lowpoly,master_model,lowpoly_model,used
+satin_shirt,1,1,01a2a1c4-53c1-7e53-a4de-bad9543c2ee2,01a2a1c5-c6cb-7c1f-a5b0-bd76987c36e0,yes
+slip_dress,1,1,01a2a1c4-7d1e-7ccd-be67-6ede64f94bdc,01a2a1c6-22c9-79c5-b39a-40ddf8dec798,yes
+sequin_bomber,2,2,01a2a1da-bfc0-7cb4-a136-01b3bf8f876f,01a2a1df-475e-7b58-9a81-92cfbc7332da,rejected (sleeves)
+corset_top,1,1,01a2a1c8-fd74-7913-85f2-bb8ad586f33e,01a2a1d3-fe95-7d39-b1df-08dc59e88572,yes
+tux_trousers,1,1,01a2a1d6-97ca-7d62-900f-6b6e9306ad84,01a2a1d8-3aa4-7342-b8af-d557eaf55a1d,yes
+velvet_jacket,1,1,01a2a1d6-c1a2-7bb6-866c-58e5331a9fcf,01a2a1d7-c139-782c-9418-413d7009b12e,yes
+sequin_dress (party_mini),1,1,01a2a1da-b70e-73cf-922f-36c8b46a9a10,01a2a1df-3809-7ab1-8a3b-f324ce4718b4,yes
+satin_skirt,1,1,01a2a1e0-dc3b-7810-a362-48ce0942f289,01a2a1e2-cfc0-7744-8ce5-9a2cbb905270,yes
+overshirt,1,1,01a2a1e0-e195-7324-b6b2-ccfbb87dc78c,01a2a1e2-abd7-7ca1-a8fb-2d3bd0e87556,yes
+polo_shirt,1,1,01a2a1e4-609b-741f-9545-0318da6aaebd,01a2a1e6-b324-7269-a108-e810bf61ec24,yes
+flared_jeans,1,1,01a2a1e6-17f6-77f0-a884-de7ba9e21c39,01a2a1e9-b272-774e-9911-0dd0e915b8fd,yes
+cardigan,1,1,01a2a1e7-1176-7ab8-a966-f3fc4334107d,01a2a1e9-74db-7a6a-8097-b5698dcf53c3,yes
