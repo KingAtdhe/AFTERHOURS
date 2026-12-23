@@ -47,8 +47,8 @@ const KEYS := ["face","skin","eyes","hair","tint","makeup","beard","shape","heig
 const MARKS := {"":{"title":"Plain"}, "freckles":{"title":"Freckles","freckles":.75,"spots":.6}, "sunny":{"title":"Many freckles","freckles":1.0,"spots":1.0}, "mole":{"title":"Beauty spots","moles":1.0},
 	"vitiligo":{"title":"Vitiligo","patches":.645}, "vitiligo_wide":{"title":"Vitiligo, wide","patches":.56}}
 ## file and channel of the tattoo; view: where the creator looks from.
-const INK := {"":{"title":"None"}, "vines":{"title":"Vines, arm","map":"a","channel":[1,0,0]}, "bands":{"title":"Bands, forearm","map":"a","channel":[0,1,0]}, "moons":{"title":"Moons, forearm","map":"a","channel":[0,0,1]},
-	"waves":{"title":"Hills, upper arm","map":"b","channel":[1,0,0]}, "fern":{"title":"Fern, calf","map":"b","channel":[0,1,0]}, "sun":{"title":"Sun, forearm","map":"b","channel":[0,0,1]}}
+const INK := {"":{"title":"None"}, "vines":{"title":"Vines","map":"a","channel":[1,0,0]}, "bands":{"title":"Bands","map":"a","channel":[0,1,0]}, "moons":{"title":"Moons","map":"a","channel":[0,0,1]},
+	"waves":{"title":"Hills","map":"b","channel":[1,0,0]}, "fern":{"title":"Fern","map":"b","channel":[0,1,0]}, "sun":{"title":"Sun","map":"b","channel":[0,0,1]}}
 const NAILS := {"":"", "Rose":"d98a94", "Red":"b01226", "Berry":"6d1636", "Nude":"c99a86", "Coral":"ee6a50", "Gold":"c79a48", "Mint":"8fd0b6", "Sky":"6fa3d8", "Violet":"7a55b8", "White":"f1eee8", "Black":"1b1a1f"}
 ## Hair is a mesh of its own on the head bone; scalp: how much of it is painted
 ## on the head below. low: parts hang on neck and chest. for: whose list it is in.

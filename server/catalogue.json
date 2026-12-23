@@ -319,6 +319,10 @@
         "price": 40,
         "slot": "head"
       },
+      "beret": {
+        "price": 45,
+        "slot": "head"
+      },
       "bold_chain": {
         "price": 170,
         "slot": "neck"
@@ -358,6 +362,10 @@
       "hoops": {
         "price": 45,
         "slot": "ears"
+      },
+      "moon_bag": {
+        "price": 160,
+        "slot": "back"
       },
       "necklace": {
         "price": 90,
@@ -1274,6 +1282,19 @@
         ],
         "price": 110,
         "slot": "top"
+      },
+      "oxfords": {
+        "colors": [
+          "Cognac",
+          "Oxblood",
+          "Ivory"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 180,
+        "slot": "shoes"
       },
       "parka": {
         "colors": [

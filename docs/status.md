@@ -6,7 +6,9 @@
 | Room between fuller figures in close duets | Two plus-size people photographed hugging, slow dancing, back to back and side by side; tests/duets.gd | Every mix of figures and heights |
 | New outfits of the 19 residents | All of them photographed standing; tests/person.gd | Each of them in every pose |
 
-Known: some dyes also colour the sole; round glasses and earrings can disappear in full hair; tattoos are not drawn on the older Studio characters.
+The new glasses, hats and earrings were also photographed on Street 01 and the Custom character; Street 01 has no earrings tab because hoops are part of her model.
+
+Known: a ponytail can touch the straw hat; some dyes also colour the sole; round glasses and earrings can disappear in full hair; tattoos are not drawn on the older Studio characters.
 
 # 0.6.5 faces and hair
 

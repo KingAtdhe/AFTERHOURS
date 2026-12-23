@@ -13,7 +13,7 @@ func _run() -> void:
 	game.command("wardrobe")
 	var closet: CanvasLayer = game.closet
 	profile.life.credits = 600
-	if not closet or closet._model != "female" or closet.tabs().size() != 10:
+	if not closet or closet._model != "female" or closet.tabs().size() != 11 or not closet.tabs().has("ears"):
 		return _fail("The wardrobe did not open for the woman")
 	for tab: String in closet.tabs():
 		closet.open_tab(tab)
@@ -81,7 +81,7 @@ func _run() -> void:
 		return _fail("The editable avatar lost its editor")
 	game._change("style",1)
 	game._open_closet()
-	if game.closet.tabs().size() != 5:
+	if game.closet.tabs().size() != 6:
 		return _fail("The editable avatar should be offered accessories only")
 	game.closet._choose_model("")
 	if game.closet or not game.sheet.root.visible:

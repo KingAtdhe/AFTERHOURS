@@ -17,7 +17,7 @@ const ITEMS := {
 	"bucket_hat": {"slot":"head", "title":"Bucket hat", "price":55, "bone":"head", "covers":.048},
 	"beanie": {"slot":"head", "title":"Ribbed beanie", "price":40, "bone":"head", "covers":.074},
 	"cap": {"slot":"head", "title":"Washed cap", "price":50, "bone":"head", "covers":.046, "opening":[.064,.056]},
-	"sun_hat": {"slot":"head", "title":"Straw sun hat", "price":65, "bone":"head", "covers":.020},
+	"sun_hat": {"slot":"head", "title":"Straw sun hat", "price":65, "bone":"head", "covers":.020, "older":.046},
 	"beret": {"slot":"head", "title":"Wool beret", "price":45, "bone":"head", "covers":.030},
 	"fedora": {"slot":"head", "title":"Felt fedora", "price":120, "bone":"head", "covers":.022},
 	"headphones": {"slot":"head", "title":"Studio headphones", "price":180, "level":2, "bone":"head"},
@@ -89,10 +89,10 @@ const FIT := {
 		"street":[Vector3(0,1.585,.008),1.0,4.0], "":[Vector3(0,1.655,.0),1.16,4.0]},
 	"sun_hat": {
 		"female":[Vector3(0,1.690,.030),1.20,7.0], "male":[Vector3(0,1.690,.028),1.28,8.0],
-		"street":[Vector3(0,1.615,.020),1.15,6.0], "":[Vector3(0,1.695,.0),1.35,6.0]},
+		"street":[Vector3(0,1.578,.020),1.17,6.0], "":[Vector3(0,1.645,.0),1.38,6.0]},
 	"beret": {
 		"female":[Vector3(0,1.690,.030),1.0,12.0], "male":[Vector3(0,1.690,.014),1.03,12.0],
-		"street":[Vector3(0,1.620,.018),1.0,12.0], "":[Vector3(0,1.690,.0),1.16,12.0]},
+		"street":[Vector3(0,1.606,.018),1.04,12.0], "":[Vector3(0,1.690,.0),1.16,12.0]},
 	"moon_bag": {
 		"female":[Vector3(-.115,1.045,0),.86,16.0], "male":[Vector3(-.135,1.03,0),.92,20.0],
 		"street":[Vector3(-.105,1.02,0),.86,0.0], "":[Vector3(-.10,1.05,0),.86,0.0]},
@@ -189,7 +189,7 @@ static func apply(character: Node3D, rig: Skeleton3D, model: String, worn: Dicti
 			fit = [CUFF[model],fit[1],fit[2]] # just outside the sleeve
 		var place := _on_wrist(rig,bone,to_rig,fit) if slot == "wrist" else Transform3D(Basis(Vector3.RIGHT,deg_to_rad(fit[2]))*Basis(Vector3.UP,0.0 if item == "backpack" else PI).scaled(Vector3(1,1,ITEMS[item].get("deep",1.0))*float(fit[1])),fit[0])
 		if ITEMS[item].has("covers"):
-			_tuck_hair(rig,to_rig,item,place,ITEMS[item].covers-(.024 if model == "street" else 0.0),ITEMS[item].get("opening",[0.0,0.0]))
+			_tuck_hair(rig,to_rig,item,place,(ITEMS[item].get("older",ITEMS[item].covers) if model in ["street",""] else ITEMS[item].covers)-(.024 if model == "street" else 0.0),ITEMS[item].get("opening",[0.0,0.0]))
 		if item == "backpack" and not top.is_empty():
 			place = _roomier(rig,to_rig,place)
 		if item == "backpack":

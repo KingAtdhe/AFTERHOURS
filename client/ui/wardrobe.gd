@@ -65,8 +65,9 @@ func _take_from_profile() -> void:
 	_picked = _current()
 	_look = -1
 
+## Street 01 has earrings of her own; others would stay hidden in her hair.
 func tabs() -> Array:
-	return TABS.keys().filter(func(id): return id in Accessories.SLOTS or _model in ["female","male"] and not (_me and id == "hair"))
+	return TABS.keys().filter(func(id): return not (_model == "street" and id == "ears") and (id in Accessories.SLOTS or _model in ["female","male"] and not (_me and id == "hair")))
 
 func _ready() -> void:
 	layer = 9 # messages of the sheet stay on top
