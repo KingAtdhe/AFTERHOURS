@@ -59,7 +59,7 @@ func _check_catalog() -> void:
 			if entry.kind != "wallart":
 				_check(absf(box.position.y) < .02, "%s floats at %.2f"%[id,box.position.y])
 			var slack := .3 if entry.kind == "plant" else .14
-			_check(box.size.x < entry.footprint.x+slack and box.size.z < entry.footprint.y+slack, "%s is larger than its footprint: %s"%[id,box.size])
+			_check(entry.has("wide") or box.size.x < entry.footprint.x+slack and box.size.z < entry.footprint.y+slack, "%s is larger than its footprint: %s"%[id,box.size])
 		piece.free()
 	_check(Furniture.ITEMS.size() >= 40 and kinds.wall >= 6 and kinds.floor >= 5 and kinds.home >= 2, "Catalogue is too small")
 

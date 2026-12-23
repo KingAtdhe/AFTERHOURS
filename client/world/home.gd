@@ -9,6 +9,7 @@ extends Node3D
 signal edited                       ## selection, layout or inventory changed
 signal refused(reason: String)      ## a placement was turned down
 signal seat_tapped(piece: int, seat: int)
+signal piece_tapped(piece: int)     ## anything else: a lamp, a screen, a record player...
 
 const Furniture := preload("res://world/furniture.gd")
 const City := preload("res://world/city.gd")
@@ -21,7 +22,9 @@ const DEFAULT = [["sofa_cloud",-2,-5,0],["table_coffee",-2,-1,0],["bed_platform"
 const EXTRAS = [["rug_loom",-2,-2,0],["art_cafe",12,-7,3],["art_luma",12,-4,3],["art_club",12,-1,3],["books_stack",-2,-1,0]]
 const HOMES := {
 	"atelier": {"title":"Atelier 06","x":[-6.0,6.0],"z":[-5.0,8.5],"height":4.0,"safe":SAFE_AREA,"kitchen":KITCHEN,"kitchen_z":1.5,"walls":[1,2,3],"wall":"wall_sand","floor":"floor_oak"},
-	"beach": {"title":"Tide House","x":[-7.0,7.0],"z":[-5.0,7.0],"height":3.5,"safe":Rect2(-6.9,-4.9,13.8,11.8),"kitchen":Rect2(-7,-1.7,1.05,5.4),"kitchen_z":1.0,"walls":[1,2],"wall":"wall_chalk","floor":"floor_stone"}}
+	"beach": {"title":"Tide House","x":[-7.0,7.0],"z":[-5.0,7.0],"height":3.5,"safe":Rect2(-6.9,-4.9,13.8,11.8),"kitchen":Rect2(-7,-1.7,1.05,5.4),"kitchen_z":1.0,"walls":[1,2],"wall":"wall_chalk","floor":"floor_stone"},
+	"lodge": {"title":"Pine Lodge","x":[-6.5,6.5],"z":[-5.0,7.5],"height":3.7,"safe":Rect2(-6.4,-4.9,12.8,12.3),"kitchen":Rect2(-6.5,-1.2,1.05,5.4),"kitchen_z":1.5,"walls":[1,2,3],"wall":"wall_log","floor":"floor_walnut","ceiling":"wall_log","beams":["6b4a30",5,.26],"view":"_mountains"},
+	"foundry": {"title":"Foundry Loft","x":[-8.0,8.0],"z":[-6.0,9.0],"height":5.0,"safe":Rect2(-7.9,-5.9,15.8,14.8),"kitchen":Rect2(-8,-.7,1.05,5.4),"kitchen_z":2.0,"walls":[1,2,3],"wall":"wall_brick","floor":"floor_concrete","beams":["2c2d33",6,.34],"view":"_canal"}}
 const MAX_PIECES := 60
 const TALL := 1.05                  ## furniture above this hides a picture behind it
 const IVORY := "f9e1c4"
@@ -32,6 +35,8 @@ var life: RefCounted                ## profile.life; null gives the starter set
 var elsewhere := {}                 ## id -> pieces standing in other homes
 var wall_finish := ""
 var floor_finish := ""
+var tune := "home"                 ## the record that is on; "" is silence
+var switched := {}                 ## place of a piece -> state, see Furniture.show_state
 var hour := 17.5
 var cycling := true
 var low := false
@@ -91,14 +96,67 @@ func open(profile: RefCounted) -> void:
 			wall_finish = mine.wall
 		if _owns_finish(mine.get("floor"),"floor"):
 			floor_finish = mine.floor
+		_restore_states(mine)
 	elif home_id == "atelier" and (profile.layout.is_empty() or not load_layout(profile.layout)):
 		restore_layout(starter_layout())
 	elif home_id != "atelier":
 		_layout = []
 
 func store(profile: RefCounted) -> void:
-	profile.homes[home_id] = {"items":save_layout(),"wall":wall_finish if _owns_finish(wall_finish,"wall") else _spec.wall,"floor":floor_finish if _owns_finish(floor_finish,"floor") else _spec.floor}
+	profile.homes[home_id] = {"items":save_layout(),"wall":wall_finish if _owns_finish(wall_finish,"wall") else _spec.wall,"floor":floor_finish if _owns_finish(floor_finish,"floor") else _spec.floor,"tune":tune,"switched":_states()}
 	profile.homes["now"] = home_id
+
+# Lamps, screens and fires keep their state as long as the piece stays where it is.
+func _place_of(row: Array) -> String:
+	return "%s %d %d"%[row[0],row[1],row[2]]
+
+func _states() -> Dictionary:
+	var result := {}
+	for row: Array in _layout:
+		if int(switched.get(_place_of(row),0)) > 0:
+			result[_place_of(row)] = int(switched[_place_of(row)])
+	return result
+
+func _restore_states(saved: Dictionary) -> void:
+	if saved.get("tune") is String and Furniture.TUNES.any(func(entry: Array) -> bool: return entry[0] == saved.tune):
+		tune = saved.tune
+	switched = {}
+	if saved.get("switched") is Dictionary:
+		for row: Array in _layout:
+			var state: Variant = saved.switched.get(_place_of(row))
+			if state is float or state is int:
+				switched[_place_of(row)] = clampi(int(state),0,Furniture.states(Furniture.use_of(row[0]))-1)
+
+func use_at(index: int) -> String:
+	return Furniture.use_of(_layout[index][0])
+
+## The next state of a lamp, screen, fire or record player. Returns the words for the player.
+func use_piece(index: int) -> String:
+	var id: String = _layout[index][0]
+	var use := Furniture.use_of(id)
+	if use == "":
+		return ""
+	var message := ""
+	if use == "tune":
+		var at := 0
+		for i in Furniture.TUNES.size():
+			if Furniture.TUNES[i][0] == tune:
+				at = (i+1)%Furniture.TUNES.size()
+		tune = Furniture.TUNES[at][0]
+		message = "Now playing: "+Furniture.TUNES[at][1] if tune else "Music off"
+	elif use == "piano":
+		message = "You play a few bars"
+	else:
+		var place := _place_of(_layout[index])
+		var state := (int(switched.get(place,0))+1)%Furniture.states(use)
+		switched[place] = state
+		Furniture.show_state(_pieces[index],use,state)
+		match use:
+			"screen": message = Furniture.CHANNELS[state]
+			"water": message = "Warm water in the bath" if state == 1 else "The bath is empty again"
+			"fire": message = "The fire is out" if state == 1 else "The fire is burning"
+			_: message = "Light off" if state == 1 else "Light on"
+	return message
 
 func _owns_finish(id: Variant, kind: String) -> bool:
 	return id is String and Furniture.item(id).get("kind","") == kind and Furniture.stock(life,id) > 0
@@ -124,10 +182,7 @@ func _ready() -> void:
 	add_child(_outside)
 	_lighting()
 	_envelope()
-	if home_id == "beach":
-		_shore()
-	else:
-		_skyline()
+	call(_spec.get("view","_shore" if home_id == "beach" else "_skyline"))
 	_flush()
 	_fixtures()
 	set_finish(wall_finish)
@@ -176,6 +231,11 @@ func set_hour(value: float) -> void:
 			shader.set_shader_parameter("daylight",daylight)
 			shader.set_shader_parameter("night",night)
 			shader.set_shader_parameter("solar",direction)
+	if _peaks:
+		_peaks.set_shader_parameter("light",Color("e9b49c").lerp(Color("ffffff"),daylight).lerp(Color("39487a"),night))
+		_peaks.set_shader_parameter("haze",Color("d8988c").lerp(Color("bcd3e6"),daylight).lerp(Color("1c2446"),night))
+		_peaks.set_shader_parameter("solar",direction)
+		_peaks.set_shader_parameter("night",night)
 	if _towers:
 		_towers.set_shader_parameter("light",Color("d99a80").lerp(Color("e8ecf0"),daylight).lerp(Color("232a48"),night))
 		_towers.set_shader_parameter("haze",Color("d98c86").lerp(Color("b9d2e4"),daylight).lerp(Color("1c2140"),night))
@@ -283,7 +343,8 @@ static func _rect(row: Array) -> Rect2:
 
 func _feet(row: Array, seat: int) -> Rect2:
 	var spot: Array = Furniture.ITEMS[row[0]].seats[seat]
-	return Rect2(_spot(row)+_turned(Vector2(spot[0],spot[2]+.568),row[3])-Vector2(.23,.23),Vector2(.46,.46))
+	var ahead := Vector2(0,.568).rotated(-deg_to_rad(spot[3])) if spot.size() > 3 else Vector2(0,.568)
+	return Rect2(_spot(row)+_turned(Vector2(spot[0],spot[2])+ahead,row[3])-Vector2(.23,.23),Vector2(.46,.46))
 
 static func _loose(kind: String) -> bool:
 	return kind in ["rug","wallart","small"]
@@ -785,7 +846,11 @@ func tap(point: Vector2) -> void:
 	if not camera or camera == _camera:
 		return
 	var index := pick(point,camera)
-	if index < 0 or not Furniture.ITEMS[_layout[index][0]].has("seats"):
+	if index < 0:
+		return
+	if not Furniture.ITEMS[_layout[index][0]].has("seats"):
+		if Furniture.use_of(_layout[index][0]):
+			piece_tapped.emit(index)
 		return
 	# The cushion nearest to the finger that has room for the legs.
 	var best := -1
@@ -836,7 +901,7 @@ func seat_transform(piece := -1, seat := 0) -> Transform3D:
 	if piece < 0:
 		piece = maxi(_first_seat(),0)
 	var spot: Array = Furniture.ITEMS[_layout[piece][0]].seats[seat]
-	return _placed(_layout[piece])*Transform3D(Basis(Vector3.UP,PI),Vector3(spot[0],spot[1]-.409,spot[2]))
+	return _placed(_layout[piece])*Transform3D(Basis(Vector3.UP,PI+(deg_to_rad(spot[3]) if spot.size() > 3 else 0.0)),Vector3(spot[0],spot[1]-.409,spot[2]))
 
 func seat_camera(piece := -1, seat := 0) -> Transform3D:
 	if piece < 0:
@@ -892,6 +957,7 @@ func _sync() -> void:
 		set_hour(hour)
 	for i in rows.size():
 		_pieces[i].transform = _placed(rows[i])
+		Furniture.show_state(_pieces[i],Furniture.use_of(ids[i]),int(switched.get(_place_of(rows[i]),0)))
 		_pieces[i].visible = Furniture.ITEMS[ids[i]].kind != "wallart" or _sides[rows[i][3]].visible
 	_marker.visible = editing and _index >= 0 and _index < rows.size()
 	if _marker.visible:
@@ -1023,8 +1089,19 @@ func _envelope() -> void:
 	var span := Vector2(x1-x0,z1-z0)
 	_floors.append(_slab(self,Vector3(mid.x,-.1,mid.y),Vector3(span.x+.4,.2,span.y+.4)))
 	_collision(_solid,Vector3(mid.x,-.1,mid.y),Vector3(span.x,.2,span.y))
-	var lid := _slab(_ceiling,Vector3(mid.x,h+.1,mid.y),Vector3(span.x+.4,.2,span.y+.4),"wall_chalk")
+	var lid := _slab(_ceiling,Vector3(mid.x,h+.1,mid.y),Vector3(span.x+.4,.2,span.y+.4),_spec.get("ceiling","wall_chalk"))
 	(lid.material_override as ShaderMaterial).set_shader_parameter("depth",.15)
+	if _spec.has("beams"):
+		var count: int = _spec.beams[1]
+		var deep: float = _spec.beams[2]
+		for i in count:
+			var x := lerpf(x0,x1,(i+.5)/count)
+			_box(_ceiling,Vector3(x,h-deep*.5,mid.y),Vector3(.16,deep,span.y),_spec.beams[0])
+			if _spec.view == "_canal":  # steel: a flange below, cross beams
+				_box(_ceiling,Vector3(x,h-deep,mid.y),Vector3(.30,.03,span.y),_spec.beams[0])
+		if _spec.view == "_canal":
+			for z in [lerpf(z0,z1,.33),lerpf(z0,z1,.67)]:
+				_box(_ceiling,Vector3(mid.x,h-deep*.4,z),Vector3(span.x,.18,.12),_spec.beams[0])
 	for side: int in 4:
 		var node: Node3D = _sides[side]
 		var along := span.x if side in [0,2] else span.y
@@ -1113,6 +1190,137 @@ func _shore() -> void:
 			spots.append([Transform3D(Basis(Vector3.UP,i*1.9).scaled(Vector3.ONE*(.88+.07*(i%4))),asset[1][i]),Color.WHITE])
 		_outside.add_child(_instances(source.mesh,spots))
 		source.free()
+
+var _peaks: ShaderMaterial
+
+## Pine Lodge looks over a snowy valley: a terrace, firs and three ridges.
+func _mountains() -> void:
+	_peaks = ShaderMaterial.new()
+	_peaks.shader = preload("res://world/peaks.gdshader")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 812
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shape := FastNoiseLite.new()
+	shape.seed = 4
+	shape.frequency = .021
+	shape.fractal_octaves = 5
+	# Ground from the terrace down into the valley and up the far side, one height field.
+	var height := func(x: float, z: float) -> float:
+		var far := -z
+		if far < 12.0:
+			return -.55
+		var valley := -11.0*smoothstep(12.0,46.0,far)
+		var ridge := smoothstep(52.0,150.0,far)*(17.0+19.0*absf(shape.get_noise_2d(x*.8,far*.8)*2.2)+6.0*sin(x*.021+1.0))
+		return -.55+valley+ridge+shape.get_noise_2d(x*2.0,far*2.0)*(1.0+6.0*smoothstep(40.0,120.0,far))
+	var rows := [6.0,0.0,-8.0,-12.0,-17.0,-24.0,-32.0,-40.0,-48.0,-56.0,-64.0,-72.0,-80.0,-88.0,-96.0,-104.0,-112.0,-120.0,-128.0,-137.0,-147.0,-160.0]
+	for r in rows.size()-1:
+		for c in 44:
+			var spread := func(z: float, k: int) -> Vector3:
+				var x := (k-22)*(2.6+maxf(-z,0)*.062)
+				return Vector3(x,height.call(x,z),z)
+			var q := [spread.call(rows[r],c),spread.call(rows[r],c+1),spread.call(rows[r+1],c+1),spread.call(rows[r+1],c)]
+			for k in [0,2,1,0,3,2]:
+				tool.add_vertex(q[k])
+	tool.index()
+	tool.generate_normals()
+	tool.set_material(_peaks)
+	var land := MeshInstance3D.new()
+	land.mesh = tool.commit()
+	land.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_outside.add_child(land)
+	var deck := _slab(_outside,Vector3(0,-.14,-6.6),Vector3(13.4,.2,3.0),"floor_oak")
+	deck.name = "Deck"
+	var fir := Furniture._mesh_of("props/snow_fir")
+	var near := []
+	for spot: Vector3 in [Vector3(-9.5,0,-12),Vector3(-5.6,0,-16.5),Vector3(6.8,0,-13.2),Vector3(10.6,0,-10.4),Vector3(2.4,0,-23),Vector3(-13,0,-19),Vector3(13.8,0,-19.5),Vector3(-1.6,0,-28),Vector3(8.2,0,-26),Vector3(-8.6,0,-29)]:
+		near.append([Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(.8,1.35)),Vector3(spot.x,height.call(spot.x,spot.z)-.1,spot.z)),Color.WHITE])
+	_outside.add_child(_instances(fir.mesh,near))
+	fir.free()
+	# Far woods are plain cones: at that distance nothing more can be seen.
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 1.5
+	cone.height = 6.0
+	cone.radial_segments = 6
+	cone.rings = 1
+	cone.material = _peaks
+	var woods := []
+	for i in 420:
+		var z := -rng.randf_range(34,112)
+		var x := rng.randf_range(-1,1)*(26.0-z*.95)
+		var y: float = height.call(x,z)
+		if shape.get_noise_2d(x*3.0,z*3.0) > -.12:
+			woods.append([Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(1,rng.randf_range(.9,1.6),1)*rng.randf_range(.55,.95)),Vector3(x,y+1.8,z)),Color(.2,.3,.3)])
+	var forest := _instances(cone,woods)
+	forest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_outside.add_child(forest)
+	if not low:
+		var snow := CPUParticles3D.new()
+		snow.amount = 260
+		snow.lifetime = 9.0
+		snow.preprocess = 9.0
+		snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		snow.emission_box_extents = Vector3(14,.5,7)
+		snow.position = Vector3(0,7,-13)
+		snow.direction = Vector3(.2,-1,0)
+		snow.spread = 14
+		snow.gravity = Vector3.ZERO
+		snow.initial_velocity_min = .7
+		snow.initial_velocity_max = 1.2
+		var flake := QuadMesh.new()
+		flake.size = Vector2(.035,.035)
+		var white := StandardMaterial3D.new()
+		white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		white.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		white.albedo_color = Color("e8eefa")
+		flake.material = white
+		snow.mesh = flake
+		_outside.add_child(snow)
+
+## Foundry Loft stands on a canal: water, a quay with lamps and brick warehouses.
+func _canal() -> void:
+	var water := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(160,20)
+	_sea = ShaderMaterial.new()
+	_sea.shader = preload("res://world/bay.gdshader")
+	plane.material = _sea
+	water.mesh = plane
+	water.position = Vector3(0,-5.0,-19)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_outside.add_child(water)
+	_towers = ShaderMaterial.new()
+	_towers.shader = preload("res://world/facade.gdshader")
+	_towers.set_shader_parameter("surface",load("res://assets/surfaces/facade.jpg"))
+	_towers.set_shader_parameter("haze_amount",.12)
+	_towers.set_shader_parameter("metres",Vector2(11.0,11.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var blocks := []
+	for row in 3:
+		var x := -70.0-row*18.0
+		while x < 70.0+row*18.0:
+			var width := rng.randf_range(9.0,15.0)
+			var top: float = rng.randf_range([1.5,6.0,12.0][row],[6.0,13.0,24.0][row])
+			var tone := Color(["c9a595","d6b8a6","b7a198","dcc8b4","a89c98"][rng.randi()%5]) if row < 2 else Color("d8d8e2")
+			var z := -36.0-row*19.0
+			blocks.append([Transform3D(Basis.from_scale(Vector3(width,30+top,12)),Vector3(x+width*.5,(top-30)*.5,z)),tone])
+			blocks.append([Transform3D(Basis.from_scale(Vector3(width+.4,.5,12.4)),Vector3(x+width*.5,top+.2,z)),tone.darkened(.3)])
+			if rng.randf() < .45:
+				blocks.append([Transform3D(Basis.from_scale(Vector3(1.3,5.0,1.3)),Vector3(x+width*rng.randf_range(.2,.8),top+2.5,z)),tone.darkened(.15)])
+			x += width+(0.4 if rng.randf() < .8 else 4.5)
+	var mesh := BoxMesh.new()
+	mesh.material = _towers
+	var node := _instances(mesh,blocks)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_outside.add_child(node)
+	_slab(_outside,Vector3(0,-4.75,-29.6),Vector3(160,1.5,1.4),"floor_concrete")
+	_slab(_outside,Vector3(0,-4.75,-9.0),Vector3(160,1.5,1.6),"floor_concrete")
+	for i in 9:
+		var x := -36.0+i*9.0
+		_box(_outside,Vector3(x,-2.3,-29.4),Vector3(.12,3.6,.12),DARK)
+		_box(_outside,Vector3(x,-.4,-29.4),Vector3(.42,.42,.42),"ffdcae",true)
 
 func _soft_shadow() -> PlaneMesh:
 	# Baked radial opacity avoids per-object shadow maps on low-end devices.

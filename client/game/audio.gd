@@ -16,6 +16,7 @@ const SOUNDS := {
 	"levelup": {"files":["levelup"], "duck":1.9}, "purchase": {"files":["purchase"], "duck":.6},
 	"camera": {"files":["camera"], "duck":.4}, "door": {"files":["door"]}, "cloth": {"files":["cloth"], "vary":.06},
 	"espresso": {"files":["espresso"]}, "cheer": {"files":["cheer"], "duck":1.6}, "clap": {"files":["clap_1","clap_2","clap_3"], "vary":.05},
+	"piano": {"files":["piano_1","piano_2","piano_3"], "duck":5.5},
 	"step": {"files":[]},
 	"step_stone": {"files":["step_stone_1","step_stone_2","step_stone_3","step_stone_4"], "vary":.06},
 	"step_wood": {"files":["step_wood_1","step_wood_2","step_wood_3","step_wood_4"], "vary":.06},
@@ -258,6 +259,11 @@ func follow(game: Node, delta: float) -> void:
 	var p: Vector3 = game.player.position
 	var hour: float = game.room.hour if "hour" in game.room else game.hour
 	var want := mix(game.district,game.screen,p,hour)
+	if game.district == "home" and game.screen != "menu" and "tune" in game.room and want.music:
+		want.tune = game.room.tune   # the record the player put on
+		want.music = {game.room.tune:1.0} if game.room.tune else {}
+		if want.tune == "club":
+			want.cutoff = 20000.0
 	var party: Dictionary = game.link.party()
 	if party and game.screen != "rhythm":
 		want.tune = party.music

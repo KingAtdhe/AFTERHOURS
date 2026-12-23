@@ -7,11 +7,15 @@ extends RefCounted
 ## Finishes ("wall", "floor") and homes ("home") are bought once.
 ##
 ## footprint: metres, width by depth, front towards +Z. height: metres, collision.
-## seats: [x, cushion height, z] of each sitter. top: free table top, [height, width, depth].
+## seats: [x, cushion height, z, turned by degrees] of each sitter. top: free table top, [height, width, depth].
+## use: what a tap does. "tune" changes the record, "screen" the channel, "fire" and
+## "water" and every "light" go on and off, "piano" plays a phrase.
+## screen: [width, height, centre of the picture, curve] in metres; flame: [width, height, base].
+## wide: the top reaches beyond the footprint, high above everybody.
 ## mount: centre height of a wall piece. tint: colour variant of the same model.
 
 const KINDS := {"seat":"Seats","bed":"Beds","table":"Tables","storage":"Storage","light":"Lights","plant":"Plants",
-	"fun":"Fun","rug":"Rugs","wallart":"Walls","small":"Small things","wall":"Wall finish","floor":"Floor finish","home":"Homes"}
+	"kitchen":"Kitchen","bath":"Bathroom","fun":"Fun","rug":"Rugs","wallart":"Walls","small":"Small things","wall":"Wall finish","floor":"Floor finish","home":"Homes"}
 
 const ITEMS := {
 	# Seats
@@ -24,37 +28,84 @@ const ITEMS := {
 	"chair_bistro": {"title":"Bistro chair","price":90,"kind":"seat","stack":true,"footprint":Vector2(.56,.58),"height":.84,"model":"props/cafe_chair","seats":[[0,.47,-.07]],"tuck":true},
 	"pouf_sage": {"title":"Sage pouf","price":80,"kind":"seat","stack":true,"footprint":Vector2(.6,.6),"height":.42,"model":"home/pouf","seats":[[0,.425,-.04]],"tuck":true},
 	"daybed_oak": {"title":"Oak daybed","price":460,"level":2,"kind":"seat","stack":true,"footprint":Vector2(2,.9),"height":.8,"model":"home/daybed","seats":[[0,.46,.12],[-.6,.46,.12],[.6,.46,.12]]},
+	"sofa_cognac": {"title":"Cognac leather sofa","price":680,"level":4,"kind":"seat","set":"industrial","stack":true,"footprint":Vector2(2.35,.9),"height":.76,"model":"props/chesterfield","seats":[[0,.42,.08],[-.66,.42,.08],[.66,.42,.08]]},
+	"chair_peacock": {"title":"Peacock chair","price":390,"level":3,"kind":"seat","set":"boho","stack":true,"footprint":Vector2(1.19,.88),"height":1.42,"model":"props/peacock_chair","seats":[[0,.42,.10]]},
+	"chair_gaming": {"title":"Lilac gaming chair","price":310,"level":3,"kind":"seat","set":"studio","stack":true,"footprint":Vector2(.68,.68),"height":1.3,"model":"props/gaming_chair","seats":[[0,.47,.04]],"tuck":true},
+	"chair_shell": {"title":"Velvet shell chair","price":420,"level":4,"kind":"seat","set":"glam","stack":true,"footprint":Vector2(.94,.84),"height":.88,"model":"props/shell_chair","seats":[[0,.385,.12]]},
+	"stool_bar": {"title":"Leather bar stool","price":130,"kind":"seat","set":"industrial","stack":true,"footprint":Vector2(.42,.42),"height":.72,"model":"home/stool_bar","seats":[[0,.725,-.02]],"tuck":true},
+	"bench_oak": {"title":"Oak bench","price":160,"kind":"seat","set":"japandi","stack":true,"footprint":Vector2(1.2,.36),"height":.45,"model":"home/bench_oak","seats":[[-.28,.452,-.04],[.28,.452,-.04]],"tuck":true},
+	"sofa_orange": {"title":"Corduroy lounge sofa","price":590,"level":3,"kind":"seat","set":"seventies","stack":true,"footprint":Vector2(2.4,1.17),"height":.95,"model":"props/orange_sofa","seats":[[0,.39,.22],[-.78,.39,.22],[.78,.39,.22]]},
+	"sofa_terrace": {"title":"Terrace sofa","price":420,"level":2,"kind":"seat","set":"terrace","stack":true,"footprint":Vector2(1.9,.92),"height":.95,"model":"props/terrace_sofa","seats":[[-.4,.44,.06],[.4,.44,.06]]},
+	"lounger_teak": {"title":"Sun lounger","price":240,"kind":"seat","set":"terrace","stack":true,"footprint":Vector2(.85,2),"height":.8,"model":"props/sun_lounger","seats":[[.17,.455,-.30,90],[-.17,.455,-.30,-90]]},
 	# Beds
 	"bed_platform": {"title":"Platform bed, forest","price":780,"kind":"bed","stack":true,"starter":true,"footprint":Vector2(2.1,2.4),"height":.6,"model":"props/bed_platform","seats":[[0,.54,.74]]},
 	"bed_platform_dusk": {"title":"Platform bed, plum","price":880,"level":4,"kind":"bed","stack":true,"footprint":Vector2(2.1,2.4),"height":.6,"model":"props/bed_platform","shift":"plum","seats":[[0,.54,.74]]},
+	"bed_velvet": {"title":"Rose velvet bed","price":980,"level":5,"kind":"bed","set":"glam","stack":true,"footprint":Vector2(1.9,2.0),"height":.6,"model":"props/glam_bed","seats":[[0,.585,.66]]},
+	"bed_slat": {"title":"Low oak bed","price":720,"level":3,"kind":"bed","set":"japandi","stack":true,"footprint":Vector2(2.06,2.26),"height":.5,"model":"home/bed_slat","seats":[[0,.485,.74]]},
 	# Tables
 	"table_coffee": {"title":"Travertine table","price":240,"kind":"table","stack":true,"starter":true,"footprint":Vector2(1.6,.9),"height":.4,"model":"home/table_coffee","top":[.40,1.5,.8]},
 	"table_side": {"title":"Marble side table","price":130,"kind":"table","stack":true,"footprint":Vector2(.48,.48),"height":.51,"model":"home/table_side","top":[.512,.46,.46]},
 	"table_dining": {"title":"Oak dining table","price":420,"kind":"table","stack":true,"footprint":Vector2(1.8,.88),"height":.74,"model":"home/table_dining","top":[.74,1.7,.84],"knees":true},
 	"table_bistro": {"title":"Bistro table","price":150,"kind":"table","stack":true,"footprint":Vector2(.84,.84),"height":.75,"model":"props/cafe_table","top":[.75,.6,.6],"knees":true},
 	"nightstand": {"title":"Walnut nightstand","price":140,"kind":"table","stack":true,"footprint":Vector2(.5,.46),"height":.48,"model":"home/nightstand","top":[.481,.46,.42]},
+	"desk_gaming": {"title":"Gaming desk","price":740,"level":4,"kind":"table","set":"studio","stack":true,"footprint":Vector2(1.6,.8),"height":1.2,"model":"props/gaming_desk","knees":true,"use":"screen","screen":[.83,.38,Vector3(-.13,1.1175,-.147),.055]},
 	"vanity": {"title":"Dressing table","price":480,"level":3,"kind":"table","stack":true,"footprint":Vector2(1.06,.52),"height":1.4,"model":"props/vanity","knees":true},
 	"kitchen_island": {"title":"Marble kitchen island","price":720,"level":4,"kind":"table","stack":true,"footprint":Vector2(1.8,.8),"height":.905,"model":"home/kitchen_island","top":[.905,1.7,.7]},
+	"table_trolley": {"title":"Factory trolley table","price":280,"level":2,"kind":"table","set":"industrial","stack":true,"footprint":Vector2(1.2,.76),"height":.36,"model":"home/table_trolley","top":[.366,.8,.6]},
+	"bar_cart": {"title":"Brass bar cart","price":340,"level":3,"kind":"table","set":"glam","stack":true,"footprint":Vector2(.88,.44),"height":1.02,"model":"home/bar_cart"},
+	"table_lounge": {"title":"Round lounge table","price":170,"kind":"table","set":"terrace","stack":true,"footprint":Vector2(.84,.84),"height":.52,"model":"props/lounge_table"},
 	# Storage
-	"console_record": {"title":"Record console","price":440,"kind":"storage","stack":true,"starter":true,"footprint":Vector2(2,.6),"height":.85,"model":"props/record_console"},
-	"media_tv": {"title":"Media console and TV","price":690,"level":2,"kind":"storage","stack":true,"footprint":Vector2(2,.5),"height":1.3,"model":"home/media_tv","screen":true},
+	"console_record": {"title":"Record console","price":440,"kind":"storage","stack":true,"starter":true,"footprint":Vector2(2,.6),"height":.85,"model":"props/record_console","use":"tune"},
+	"media_tv": {"title":"Media console and TV","price":690,"level":2,"kind":"storage","stack":true,"footprint":Vector2(2,.5),"height":1.3,"model":"home/media_tv","use":"screen","screen":[1.27,.712,Vector3(0,.927,-.0175)]},
 	"bookshelf": {"title":"Library shelf","price":380,"kind":"storage","stack":true,"footprint":Vector2(1.22,.48),"height":2,"model":"props/bookshelf"},
 	"wardrobe_oak": {"title":"Sliding wardrobe","price":520,"level":2,"kind":"storage","stack":true,"footprint":Vector2(1.5,.6),"height":2.1,"model":"home/wardrobe"},
+	"shelf_pipe": {"title":"Pipe shelf","price":460,"level":3,"kind":"storage","set":"industrial","stack":true,"footprint":Vector2(1.55,.55),"height":2,"model":"props/ladder_shelf"},
+	"sideboard_cane": {"title":"Cane sideboard","price":410,"level":2,"kind":"storage","set":"boho","stack":true,"footprint":Vector2(1.6,.46),"height":.76,"model":"home/sideboard_cane","top":[.762,1.5,.38]},
+	"rack_vinyl": {"title":"Vinyl rack","price":300,"level":2,"kind":"storage","set":"studio","stack":true,"footprint":Vector2(.86,.38),"height":1.0,"model":"home/rack_vinyl"},
+	"clothes_rail": {"title":"Clothes rail","price":250,"level":2,"kind":"storage","set":"glam","stack":true,"footprint":Vector2(1.6,.74),"height":2.1,"model":"props/clothes_rail"},
+	"screen_paper": {"title":"Folding screen","price":220,"level":2,"kind":"storage","set":"japandi","stack":true,"footprint":Vector2(1.66,.3),"height":1.72,"model":"home/screen_paper"},
 	# Lights
 	"lamp_reading": {"title":"Reading lamp","price":160,"kind":"light","stack":true,"starter":true,"footprint":Vector2(.5,.6),"height":1.56,"model":"home/lamp_reading","light":[0,1.36,.16]},
 	"lamp_arc": {"title":"Brass arc lamp","price":330,"level":2,"kind":"light","stack":true,"footprint":Vector2(1.2,.45),"height":1.85,"model":"home/lamp_arc","light":[.39,1.35,0]},
 	"lamp_table": {"title":"Ceramic table lamp","price":90,"kind":"small","stack":true,"footprint":Vector2(.28,.28),"height":.4,"model":"home/lamp_table","light":[0,.33,0]},
 	"neon_moon": {"title":"Moon neon","price":260,"level":3,"kind":"wallart","stack":true,"footprint":Vector2(.75,.08),"height":.74,"mount":2.05,"model":"home/neon_moon","light":[0,0,.3],"glow":"e6ffa8"},
+	"lamp_paper": {"title":"Paper lantern lamp","price":190,"level":2,"kind":"light","set":"japandi","stack":true,"footprint":Vector2(.38,.38),"height":1.24,"model":"home/lamp_paper","light":[0,.7,.25]},
+	"lamp_mushroom": {"title":"Mushroom lamp","price":110,"kind":"small","set":"seventies","stack":true,"footprint":Vector2(.32,.32),"height":.35,"model":"home/lamp_mushroom","light":[0,.16,.2]},
+	"candles": {"title":"Three candles","price":40,"kind":"small","set":"boho","stack":true,"footprint":Vector2(.3,.3),"height":.24,"model":"home/candles","light":[0,.32,.0],"glow":"ffb066"},
+	"fireplace": {"title":"Open fireplace","price":890,"level":5,"kind":"light","set":"lodge","stack":true,"footprint":Vector2(1.5,.75),"height":1.6,"model":"props/fireplace","use":"fire","flame":[.62,.58,Vector3(0,.22,.06)],"light":[0,.5,.6]},
+	"fire_bowl": {"title":"Fire bowl","price":350,"level":3,"kind":"light","set":"terrace","stack":true,"footprint":Vector2(.8,.8),"height":.42,"model":"home/fire_bowl","use":"fire","flame":[.62,.62,Vector3(0,.32,0),0],"light":[0,.75,0]},
+	"lantern": {"title":"Storm lantern","price":70,"kind":"light","set":"terrace","stack":true,"footprint":Vector2(.28,.28),"height":.72,"model":"props/lantern","light":[0,.34,.2]},
 	# Plants
 	"plant_paradise": {"title":"Bird of paradise","price":180,"kind":"plant","stack":true,"starter":true,"footprint":Vector2(.76,.76),"height":1.5,"model":"props/paradise"},
 	"plant_shrub": {"title":"Potted camellia","price":150,"kind":"plant","stack":true,"footprint":Vector2(.8,.8),"height":.8,"model":"props/shrub","scale":.48,"base":"home/planter","lift":.24},
 	"plant_palm": {"title":"Indoor palm","price":290,"level":3,"kind":"plant","stack":true,"footprint":Vector2(.8,.8),"height":2.2,"model":"home/palm_pot"},
 	"plant_pot": {"title":"Little paradise","price":60,"kind":"small","stack":true,"footprint":Vector2(.3,.3),"height":.6,"model":"props/paradise","scale":.4},
+	"plant_grass": {"title":"Grass planter","price":160,"kind":"plant","set":"terrace","stack":true,"footprint":Vector2(1.9,.86),"height":1.35,"model":"props/grass_planter"},
 	# Fun
 	"arcade_machine": {"title":"Arcade machine","price":900,"level":5,"kind":"fun","stack":true,"footprint":Vector2(.8,.95),"height":1.82,"model":"props/arcade_machine"},
-	"dj_console": {"title":"DJ booth","price":1100,"level":6,"kind":"fun","stack":true,"footprint":Vector2(1.65,.8),"height":1.0,"model":"props/dj_console","base":"home/dj_stand","lift":.765},
+	"dj_console": {"title":"DJ booth","price":1100,"level":6,"kind":"fun","stack":true,"footprint":Vector2(1.65,.8),"height":1.0,"model":"props/dj_console","base":"home/dj_stand","lift":.765,"use":"tune"},
 	"bar_counter": {"title":"Café bar","price":980,"level":5,"kind":"fun","stack":true,"footprint":Vector2(4.1,1),"height":1.3,"model":"props/bar_counter"},
 	"mannequin": {"title":"Dress form","price":210,"level":2,"kind":"fun","stack":true,"footprint":Vector2(.6,.5),"height":1.78,"model":"props/mannequin"},
+	"drum_kit": {"title":"Red drum kit","price":820,"level":5,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(1.6,1.4),"height":1.25,"model":"props/drum_kit"},
+	"club_speaker": {"title":"Club speaker","price":480,"level":4,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(.66,.58),"height":1.91,"model":"props/club_speaker","use":"tune"},
+	"piano": {"title":"Walnut piano","price":1250,"level":6,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(1.42,.73),"height":1.39,"model":"props/piano","use":"piano"},
+	"football_table": {"title":"Table football","price":620,"level":4,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(1.4,1.14),"height":.97,"model":"home/table_football"},
+	"telescope": {"title":"Brass telescope","price":330,"level":3,"kind":"fun","set":"lodge","stack":true,"footprint":Vector2(.68,.9),"height":1.46,"model":"home/telescope"},
+	"cat_tree": {"title":"Cat tree","price":180,"kind":"fun","set":"pets","stack":true,"footprint":Vector2(.75,.58),"height":1.45,"model":"home/cat_tree"},
+	"dog_bed": {"title":"Dog bed","price":70,"kind":"fun","set":"pets","stack":true,"footprint":Vector2(.92,.74),"height":.2,"model":"home/dog_bed"},
+	"tree_festive": {"title":"Festive tree","price":380,"level":2,"kind":"fun","set":"festive","stack":true,"footprint":Vector2(1.15,1.15),"height":2.1,"model":"props/xmas_tree","light":[0,1.2,.75]},
+	"gifts": {"title":"Wrapped gifts","price":60,"kind":"fun","set":"festive","stack":true,"footprint":Vector2(.88,.64),"height":.42,"model":"home/gifts"},
+	"parasol": {"title":"Parasol","price":190,"level":2,"kind":"fun","set":"terrace","stack":true,"footprint":Vector2(.7,.7),"height":2.77,"model":"props/parasol","wide":true},
+	"surfboard": {"title":"Surfboard","price":210,"level":2,"kind":"fun","set":"lodge","stack":true,"footprint":Vector2(.56,.3),"height":2.1,"model":"props/surfboard"},
+	"cocktail_bar": {"title":"Cocktail bar","price":1150,"level":7,"kind":"fun","set":"glam","stack":true,"footprint":Vector2(3,.82),"height":1.35,"model":"props/cocktail_bar"},
+	"scooter": {"title":"City scooter","price":1400,"level":8,"kind":"fun","set":"industrial","stack":true,"footprint":Vector2(.92,1.86),"height":1.31,"model":"props/scooter"},
+	# Kitchen and bathroom
+	"fridge_mint": {"title":"Mint fridge","price":560,"level":3,"kind":"kitchen","set":"kitchen","stack":true,"footprint":Vector2(.8,.8),"height":1.82,"model":"props/fridge"},
+	"stove_cream": {"title":"Country range cooker","price":640,"level":4,"kind":"kitchen","set":"kitchen","stack":true,"footprint":Vector2(1.0,.65),"height":.95,"model":"props/stove"},
+	"bathtub": {"title":"Stone bathtub","price":760,"level":4,"kind":"bath","set":"bathroom","stack":true,"footprint":Vector2(1.72,.89),"height":.66,"model":"props/bathtub","use":"water","water":[1.42,.60,.50]},
+	"sink_unit": {"title":"Marble sink unit","price":430,"level":3,"kind":"kitchen","set":"kitchen","stack":true,"footprint":Vector2(1.24,.64),"height":.9,"model":"home/sink_unit"},
+	"washstand": {"title":"Oak washstand","price":390,"level":3,"kind":"bath","set":"bathroom","stack":true,"footprint":Vector2(1.1,.56),"height":1.48,"model":"props/washstand"},
+	"towel_rack": {"title":"Towel ladder","price":90,"kind":"bath","set":"bathroom","stack":true,"footprint":Vector2(.58,.3),"height":1.75,"model":"home/towel_rack"},
 	# Rugs
 	"rug_loom": {"title":"Loom rug","price":190,"kind":"rug","stack":true,"starter":true,"footprint":Vector2(4.7,3.8),"height":.015,"rug":"rug_loom"},
 	"rug_berber": {"title":"Berber rug","price":260,"kind":"rug","stack":true,"footprint":Vector2(2.6,2.9),"height":.015,"rug":"rug_berber"},
@@ -80,6 +131,8 @@ const ITEMS := {
 	"wall_brick": {"title":"Loft brick","price":240,"level":2,"kind":"wall","finish":["brick",Vector2(1.9,1.0),.92,"ffffff"]},
 	"wall_panel": {"title":"Oak panelling","price":320,"level":3,"kind":"wall","finish":["panel",Vector2(1.2,2.4),.6,"f2dcc8"]},
 	"wall_botanic": {"title":"Olive grove paper","price":360,"level":4,"kind":"wall","finish":["paper",Vector2(2.4,1.35),.9,"ffffff"]},
+	"wall_log": {"title":"Honey pine boards","price":300,"level":3,"kind":"wall","finish":["wood",Vector2(1.6,2.4),.7,"fdf3ea"]},
+	"floor_concrete": {"title":"Polished concrete","price":260,"level":3,"kind":"floor","finish":["plaster",Vector2(4,4),.42,"a9a7a4"]},
 	"floor_oak": {"title":"Oak boards","price":0,"kind":"floor","finish":["wood",Vector2(1.6,2.4),.55,"ebe2da"]},
 	"floor_walnut": {"title":"Dark walnut boards","price":180,"kind":"floor","finish":["wood",Vector2(1.6,2.4),.5,"bdaea0"]},
 	"floor_herringbone": {"title":"Oak herringbone","price":320,"level":2,"kind":"floor","finish":["herringbone",Vector2(1.6,1.6),.5,"ffeedd"]},
@@ -89,11 +142,15 @@ const ITEMS := {
 	# Homes
 	"home_atelier": {"title":"Atelier 06","price":0,"kind":"home","home":"atelier"},
 	"home_beach": {"title":"Tide House","price":4500,"level":6,"kind":"home","home":"beach"},
+	"home_lodge": {"title":"Pine Lodge","price":6500,"level":8,"kind":"home","home":"lodge"},
+	"home_foundry": {"title":"Foundry Loft","price":9500,"level":10,"kind":"home","home":"foundry"},
 }
 
 ## Catalog order of the first six pieces, as stored by builds up to 0.4.
 const LEGACY := ["sofa_cloud","table_coffee","bed_platform","plant_paradise","lamp_reading","console_record"]
 const MAX_COPIES := 12
+## Finishes that come with a home, so its first look can always be put back.
+const GIFTS := {"wall_log":"home_lodge","floor_walnut":"home_lodge","wall_brick":"home_foundry","floor_concrete":"home_foundry"}
 const PICTURE := Vector2(.93,1.57)
 const SofaVisual := preload("res://world/sofa_visual.gd")
 const SOFA_ASSET := "res://assets/furniture/cloud-sofa-mobile.glb"
@@ -109,7 +166,7 @@ static func stock(life: RefCounted, id: String) -> int:
 		return 0
 	var entry: Dictionary = ITEMS[id]
 	if not entry.has("stack"):
-		return 1 if (life.owns(id) if life else int(entry.price) == 0) else 0
+		return 1 if (life.owns(id) or GIFTS.has(id) and life.owns(GIFTS[id]) if life else int(entry.price) == 0) else 0
 	var count := 1 if entry.has("starter") else 0
 	if life:
 		count += maxi(int(life.stats.get("have_"+id,0)),1 if life.owned.has(id) else 0)
@@ -230,6 +287,93 @@ static func _rug(entry: Dictionary) -> MeshInstance3D:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
 
+## A picture area; a curved monitor comes forward by `curve` at both ends.
+static func _screen(size: Vector2, curve: float) -> Mesh:
+	var flat := PlaneMesh.new()
+	flat.orientation = PlaneMesh.FACE_Z
+	flat.size = size
+	if curve == 0.0:
+		return flat
+	flat.subdivide_width = 9
+	var parts := flat.get_mesh_arrays()
+	for i in parts[Mesh.ARRAY_VERTEX].size():
+		parts[Mesh.ARRAY_VERTEX][i].z += curve*pow(parts[Mesh.ARRAY_VERTEX][i].x*2.0/size.x,2.0)
+	var bent := ArrayMesh.new()
+	bent.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts)
+	return bent
+
+## Three crossed sheets of fire on the logs.
+static func _flames(data: Array) -> Node3D:
+	var fire := Node3D.new()
+	fire.name = "Fire"
+	for i in 3:
+		var quad := QuadMesh.new()
+		quad.size = Vector2(data[0],data[1])
+		var sheet := MeshInstance3D.new()
+		sheet.mesh = quad
+		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://world/flame.gdshader")
+		sheet.material_override = mat
+		# In a fireplace the sheets stand one behind the other, in a bowl they cross.
+		sheet.rotation.y = i*PI/3 if data.size() > 3 else 0.0
+		sheet.position = data[2]+Vector3(0,data[1]*.5,0 if data.size() > 3 else (i-1)*.05)
+		fire.add_child(sheet)
+	return fire
+
+## The surface of a filled bath: [width, depth, height].
+static func _water(data: Array) -> MeshInstance3D:
+	var disc := CylinderMesh.new()
+	disc.top_radius = .5
+	disc.bottom_radius = .5
+	disc.height = .004
+	disc.rings = 1
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color("9fd3d6d8")
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.roughness = .06
+	paint.metallic_specular = .8
+	disc.material = paint
+	var node := MeshInstance3D.new()
+	node.name = "Water"
+	node.mesh = disc
+	node.scale = Vector3(data[0],1,data[1])
+	node.position.y = data[2]
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+## Records and channels to choose from, in order; the first is what a home starts with.
+const TUNES := [["home","Home"],["coast","Coastline"],["night","City night"],["downtown","Downtown"],["club","After Dark"],["","Music off"]]
+const CHANNELS := ["Bay at dusk","Fireplace","Coral reef","Sound waves","Screen off"]
+
+## What a tap on this piece does, or "".
+static func use_of(id: String) -> String:
+	var entry := item(id)
+	return entry.get("use","light" if entry.has("light") else "")
+
+## How many states a piece has.
+static func states(use: String) -> int:
+	return CHANNELS.size() if use == "screen" else 1 if use in ["","tune","piano"] else 2
+
+## Shows a piece in the given state. 0 is on.
+static func show_state(piece: Node3D, use: String, state: int) -> void:
+	match use:
+		"screen":
+			var show := piece.find_child("Screen",true,false) as MeshInstance3D
+			if show:
+				(show.material_override as ShaderMaterial).set_shader_parameter("channel",state)
+		"fire":
+			var fire := piece.find_child("Fire",true,false) as Node3D
+			if fire:
+				fire.visible = state == 0
+		"water":
+			var water := piece.find_child("Water",true,false) as Node3D
+			if water:
+				water.visible = state == 1
+	var bulb := piece.find_child("Bulb",true,false) as OmniLight3D
+	if bulb:
+		bulb.visible = state == 0
+
 ## A standalone visual, pivot on the floor (wall pieces: centre of the back).
 ## Use it for shop previews; the home adds collision and placement.
 static func build(id: String) -> Node3D:
@@ -278,13 +422,21 @@ static func build(id: String) -> Node3D:
 		art.position.z = .014
 		root.add_child(art)
 	if entry.has("screen"):
-		var show := _quad(Vector2(1.27,.712),load("res://assets/home/art_bay.jpg"),false)
-		var mat := (show.mesh as QuadMesh).material as StandardMaterial3D
-		mat.uv1_scale = Vector3(1,.332,1)
-		mat.uv1_offset = Vector3(0,.12,0)
-		mat.albedo_color = Color(.86,.86,.9)
-		show.position = Vector3(0,.927,-.0175)
+		var show := MeshInstance3D.new()
+		show.name = "Screen"
+		show.mesh = _screen(Vector2(entry.screen[0],entry.screen[1]),entry.screen[3] if entry.screen.size() > 3 else 0.0)
+		show.position = entry.screen[2]
+		show.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://world/screen.gdshader")
+		mat.set_shader_parameter("picture",load("res://assets/home/art_bay.jpg"))
+		mat.set_shader_parameter("shape",entry.screen[0]/entry.screen[1])
+		show.material_override = mat
 		root.add_child(show)
+	if entry.has("flame"):
+		root.add_child(_flames(entry.flame))
+	if entry.has("water"):
+		root.add_child(_water(entry.water))
 	if entry.has("light"):
 		var bulb := OmniLight3D.new()
 		bulb.name = "Bulb"

@@ -149,6 +149,7 @@ func _travel(destination:String):
 			else: room.open(profile)
 			room.seat_tapped.connect(_tap_seat)
 			room.refused.connect(sheet.flash)
+			room.piece_tapped.connect(_use_piece)
 		"coast": room=load("res://world/coast.gd").new()
 		"roof": room=load("res://world/roof.gd").new()
 		_: room=City.new()
@@ -273,7 +274,7 @@ func _leave_settings():
 
 func _track():
 	nearby=""
-	var hint:="Tap a seat to sit" if home and room.has_meta("visited") else "Tap a seat to sit   ·   Tap here to decorate"
+	var hint:="Tap seats, lamps and players" if home and room.has_meta("visited") else "Tap seats, lamps and players   ·   Tap here to decorate"
 	if not home:
 		var best:=INF
 		for place in stops:
@@ -370,10 +371,17 @@ func _delete_photo(filename:String):
 	sheet.flash("Photo deleted")
 
 func _tap_seat(piece:int,seat:int):
+	if screen=="game" and not _on_stick(): _sit(piece,seat)
+
+func _on_stick()->bool:
 	# A tap on the walking stick is not a tap on the furniture behind it.
 	var stick=player._stick
-	if screen=="game" and stick.offset(room.last_tap).length()>stick.RADIUS*1.48:
-		_sit(piece,seat)
+	return stick.offset(room.last_tap).length()<=stick.RADIUS*1.48
+
+func _use_piece(piece:int):
+	if screen=="sit" or screen=="game" and not _on_stick():
+		sheet.flash(room.use_piece(piece))
+		audio.play("piano" if room.use_at(piece)=="piano" else "tap")
 
 func _sit(piece:=-1,seat:=0):
 	if link.seat_taken(room.global_transform*room.seat_transform(piece,seat).origin): return

@@ -1,7 +1,8 @@
 extends RefCounted
 ## The list of homes: move in, or buy with Credits. Each keeps its own layout.
 const Furniture := preload("res://world/furniture.gd")
-const ABOUT := {"atelier":"City loft, sunset over Downtown","beach":"Beach house with two glass walls"}
+const ABOUT := {"atelier":"City loft, sunset over Downtown","beach":"Beach house with two glass walls",
+	"lodge":"Warm wood above a snowy valley","foundry":"The biggest home, brick walls by the canal"}
 
 static func list(game: Node, sheet: CanvasLayer, profile: RefCounted) -> void:
 	sheet.open("My homes")

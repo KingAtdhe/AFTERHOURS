@@ -42,7 +42,7 @@ DEPTH = {"bar_counter": .62, "back_bar": .5, "clothes_rail": .7}
 # height is lengthened, so people and the camera fit underneath.
 TRUNK = {"palm": (.20, 4.6)}
 # Extra turn in degrees for models that did not arrive facing +X.
-TURN = {"record_console": -90}
+TURN = {"record_console": -90, "bathtub": 90, "gaming_chair": 90}
 
 def clean(obj):
     bm = bmesh.new(); bm.from_mesh(obj.data)
@@ -156,34 +156,146 @@ def turn_hat(obj):
             for l in f.loops: l[layer].uv = at
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); me.update(); print("old ribbon and collar", len(drop))
 
-source, out = Path(sys.argv[1]), Path("client/assets/props")
-out.mkdir(parents=True, exist_ok=True)
-for name, (axis, metres, metal, rough) in PROPS.items():
-    if not (source / f"dec_{name}.glb").exists(): continue
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=str(source / f"dec_{name}.glb"))
-    obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
-    obj.data.transform(obj.matrix_world); obj.parent = None; obj.matrix_world = Matrix()
-    for other in [o for o in bpy.context.scene.objects if o is not obj]: bpy.data.objects.remove(other)
-    if name == "sun_hat": turn_hat(obj)
-    if name == "beret": level_beret(obj)
-    removed = clean(obj)
-    obj.data.transform(Matrix.Rotation(-np.pi / 2 + np.radians(TURN.get(name, 0)), 4, "Z"))
-    if name in LEAN: obj.data.transform(Matrix.Rotation(np.radians(LEAN[name]), 4, "X"))
-    co = np.array([v.co for v in obj.data.vertices]); lo, hi = co.min(0), co.max(0)
-    k = metres / (hi - lo)["xyz".index(axis)]
-    pivot = Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]))
-    obj.data.transform(Matrix.Scale(k, 4) @ Matrix.Translation(-pivot))
-    if name in DEPTH: obj.data.transform(Matrix.Diagonal((1, DEPTH[name], 1, 1)))
-    if name in TRUNK:
-        share, longer = TRUNK[name]
-        neck = share * max(v.co.z for v in obj.data.vertices)
-        for v in obj.data.vertices:
-            v.co.z = v.co.z * longer if v.co.z < neck else v.co.z + neck * (longer - 1)
-    if name in LIFT: lift_dark(obj, LIFT[name])
-    fix_material(obj, metal, rough)
-    if name == "arcade_machine": play_screen(obj)
-    if name == "dining_chair": repair_rails(obj)
-    obj.name = obj.data.name = name
-    bpy.ops.export_scene.gltf(filepath=str(out / f"{name}.glb"), export_format="GLB", export_image_format="JPEG", export_jpeg_quality=90)
-    print(name, "doubled faces removed", removed, "size", np.round((hi - lo) * k, 3))
+# ---- furniture for homes (block 3) ------------------------------------------
+PROPS |= {
+    "chesterfield": ("x", 2.35, None, .45), "peacock_chair": ("z", 1.42, 0, .7), "piano": ("x", 1.42, None, .3), "bathtub": ("x", 1.72, None, .28),
+    "gaming_desk": ("x", 1.6, None, .4), "gaming_chair": ("z", 1.3, None, .5), "fridge": ("z", 1.82, None, .25), "stove": ("x", 1.0, None, .3),
+    "ladder_shelf": ("z", 2.0, None, .5), "washstand": ("x", 1.1, None, .3), "shell_chair": ("x", .94, 0, .6), "fireplace": ("x", 1.5, 0, .6), "glam_bed": ("x", 1.9, 0, .6),
+    "snow_fir": ("z", 6.5, 0, .7), "xmas_tree": ("z", 2.1, None, .35), "orange_sofa": ("x", 2.4, 0, .75), "drum_kit": ("x", 1.6, None, .3), "ball_chair": ("x", 1.0, 0, .3), "sleeping_dog": ("x", .62, 0, .8), "sleeping_cat": ("x", .42, 0, .8), "egg_chair": ("z", 1.95, 0, .6), "hammock": ("x", 2.6, 0, .7), "jukebox": ("z", 1.55, None, .3), "guitar": ("z", 1.12, None, .3), "monstera": ("z", 1.35, 0, .5), "bonsai": ("z", .46, 0, .6)}
+# Invented lettering and emblems go: boxes (x0, x1, y0, y1, z0, z1) in finished metres, y < 0 is the front.
+PLAIN = {"piano": ((-.30, .30, -1, .30, .02, .14),)}
+# Woven panels with holes get a sheet between their two faces, seen from these sides.
+FILL = {"peacock_chair": ("front", "side")}
+
+def picture_of(obj, socket="Base Color"):
+    node = next(n for n in obj.data.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs[socket].links[0].from_node
+    while node.type != "TEX_IMAGE": node = next(l.from_node for i in node.inputs for l in i.links)
+    return node.image
+
+def plain(obj, boxes):
+    """Every face inside a box takes the usual colour of that area; the relief goes flat with it."""
+    from PIL import Image, ImageDraw
+    me = obj.data; me.calc_loop_triangles(); uv = np.array([d.uv for d in me.uv_layers.active.data]); co = np.array([v.co for v in me.vertices]); f = np.array([t.vertices for t in me.loop_triangles]); lp = np.array([t.loops for t in me.loop_triangles]); mid = co[f].mean(1)
+    for x0, x1, y0, y1, z0, z1, *hue in boxes:
+        on = (mid > (x0, y0, z0)).all(1) & (mid < (x1, y1, z1)).all(1); image = picture_of(obj); w, h = image.size; px = np.array(image.pixels[:], np.float32).reshape(h, w, 4); m = Image.new("L", (w, h)); d = ImageDraw.Draw(m)
+        for t in uv[lp[on]] % 1: d.polygon([tuple(p) for p in t * (w, h)], fill=255, outline=255)
+        m = np.asarray(m) > 0; main = np.array(hue[0]) if hue else np.median(px[m, :3], 0); near = np.linalg.norm(px[..., :3] - main, axis=-1) < .10; k = 23
+        # A calm copy of the area's own shades, not a flat patch.
+        soft = np.array(Image.fromarray((np.where((m & near)[..., None], px[..., :3], main) * 255).astype(np.uint8)).resize((w // k, h // k), Image.BOX).resize((w, h), Image.BICUBIC)) / 255
+        px[m, :3] = soft[m]; image.pixels[:] = px.ravel(); image.update(); image.pack(); print("  plain", int(on.sum()), "faces", main.round(2))
+
+def fill_panels(obj, sides):
+    """A closed sheet halfway between the two faces of every woven panel."""
+    from scipy import ndimage
+    import trimesh
+    me = obj.data; me.calc_loop_triangles(); uv = np.array([d.uv for d in me.uv_layers.active.data]); co = np.array([v.co for v in me.vertices]); f = np.array([t.vertices for t in me.loop_triangles]); lp = np.array([t.loops for t in me.loop_triangles]); m = trimesh.Trimesh(co, f, process=False)
+    bm = bmesh.new(); bm.from_mesh(me); layer = bm.loops.layers.uv.active; step = .036
+    for side in sides:
+        a, b = (0, 1) if side == "front" else (1, 0); lo, hi = co.min(0) - .03, co.max(0) + .03; A, Z = np.arange(lo[a], hi[a], step), np.arange(lo[2], hi[2], step); g = np.stack(np.meshgrid(A, Z, indexing="ij"), -1).reshape(-1, 2)
+        for half in ((0,) if side == "front" else (-1, 1)):  # the two arms are looked at one by one
+            o = np.zeros((len(g), 3)); o[:, a], o[:, 2], o[:, b] = g[:, 0], g[:, 1], (hi[b] + 1 if half >= 0 else lo[b] - 1); ray = np.zeros(3); ray[b] = -1 if half >= 0 else 1
+            hit, k, tri = m.ray.intersects_location(o, np.tile(ray, (len(o), 1)), multiple_hits=True); depth = np.full(len(g), np.nan); face = np.zeros(len(g), int); order = np.argsort(np.abs(hit[:, b] - o[k, b])); first = {}
+            for i in order: first.setdefault(k[i], []).append(i)
+            for r, i in first.items():
+                d = hit[i, b]
+                if half and abs(d[0]) < .12: continue
+                back = d[1] if len(d) > 1 and abs(d[1] - d[0]) < .10 else d[0] + ray[b] * .012; depth[r] = (d[0] + back) / 2; face[r] = tri[i[0]]
+            D = depth.reshape(len(A), len(Z)); have = ~np.isnan(D); closed = ndimage.binary_erosion(ndimage.binary_closing(have, np.ones((3, 3)), iterations=5), np.ones((3, 3)), iterations=1); near = ndimage.distance_transform_edt(~have, return_indices=True)[1]; D = ndimage.median_filter(D[tuple(near)], 5); F = face.reshape(D.shape)[tuple(near)]; made = {}; n = 0
+            def corner(i, j):
+                if (i, j) not in made: c = [0, 0, 0]; c[a], c[2], c[b] = A[i], Z[j], D[i, j]; made[i, j] = bm.verts.new(c)
+                return made[i, j]
+            for i in range(len(A) - 1):
+                for j in range(len(Z) - 1):
+                    q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; d = [D[c] for c in q]
+                    if not all(closed[c] for c in q) or max(d) - min(d) > .05 or Z[j] < .5: continue
+                    for turn in (1, -1):
+                        face_ = bm.faces.new([corner(*c) if turn > 0 else bm.verts.new(corner(*c).co) for c in q[::turn]]); t = uv[lp[F[i, j]]]
+                        for l, w in zip(face_.loops, t[[0, 1, 2, 2]]): l[layer].uv = w
+                        face_.smooth = True; n += 1
+            print("  sheet", side, half, n)
+    bm.to_mesh(me); bm.free(); me.update()
+    if me.attributes.get("custom_normal"): me.attributes.remove(me.attributes["custom_normal"])
+
+def tube(obj, points, radius, like, n=8):
+    """A round pipe through these points, coloured like the model at the place `like`."""
+    me = obj.data; uv = me.uv_layers.active.data; spot = min(me.polygons, key=lambda p: (Vector(p.center) - Vector(like)).length); t = np.mean([uv[l].uv for l in spot.loop_indices], 0)
+    bm = bmesh.new(); bm.from_mesh(me); layer = bm.loops.layers.uv.active; P = [Vector(p) for p in points]; rings = []
+    for i, p in enumerate(P):
+        d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); s = d.orthogonal().normalized(); u = d.cross(s); rings.append([bm.verts.new(p + radius * (s * np.cos(a) + u * np.sin(a))) for a in np.arange(n) * 2 * np.pi / n])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(n):
+            f = bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k])); f.smooth = True
+            for l in f.loops: l[layer].uv = t
+    bm.to_mesh(me); bm.free(); me.update()
+
+def star(obj):
+    """The generated star was a bent plate: a real five-pointed one takes its place."""
+    me = obj.data; bm = bmesh.new(); bm.from_mesh(me); layer = bm.loops.layers.uv.active; top = max(v.co.z for v in bm.verts); image = picture_of(obj); w, h = image.size; px = np.array(image.pixels[:], np.float32).reshape(h, w, 4)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > top * .925], context="FACES"); z = top * .955
+    # One quiet corner of the picture becomes gold for it.
+    cells = [(px[y:y + 16, x:x + 16, 3].min(), -px[y:y + 16, x:x + 16, :3].sum(), x, y) for y in range(0, h - 16, 16) for x in range(0, w - 16, 16)]; used = {(int(l[layer].uv[0] % 1 * w) // 16, int(l[layer].uv[1] % 1 * h) // 16) for f in bm.faces for l in f.loops}; free = [c for c in cells if (c[2] // 16, c[3] // 16) not in used]; x, y = max(free)[2:] if free else (0, 0); px[y:y + 16, x:x + 16, :3] = (.98, .72, .26); image.pixels[:] = px.ravel(); image.update(); image.pack(); t = ((x + 8) / w, (y + 8) / h)
+    ring = [bm.verts.new((r * np.sin(a), 0, z + r * np.cos(a))) for a, r in ((k * np.pi / 5, .105 if k % 2 == 0 else .045) for k in range(10))]
+    for s in (-1, 1):
+        c = bm.verts.new((0, s * .028, z))
+        for k in range(10):
+            f = bm.faces.new((c, ring[k], ring[(k + 1) % 10])[::-s])
+            for l in f.loops: l[layer].uv = t
+    bm.to_mesh(me); bm.free(); me.update()
+    if me.attributes.get("custom_normal"): me.attributes.remove(me.attributes["custom_normal"])
+
+# Lowered or raised without changing the width.
+HIGH = {"orange_sofa": .66}
+
+def round_rug(obj, radius):
+    """The generated rug was torn at the edge: a clean round one takes its place."""
+    me = obj.data; bm = bmesh.new(); bm.from_mesh(me); layer = bm.loops.layers.uv.active; flat = [f for f in bm.faces if max(v.co.z for v in f.verts) < .055 and abs(f.normal.z) > .8]; big = max(flat, key=lambda f: f.calc_area()); t = big.loops[0][layer].uv.copy(); c = sum((f.calc_center_median() * f.calc_area() for f in flat), Vector()) / sum(f.calc_area() for f in flat); bmesh.ops.delete(bm, geom=flat, context="FACES"); rings = []
+    for r, z in ((radius, 0), (radius, .010), (radius - .012, .014)): rings.append([bm.verts.new((r * np.cos(a), r * np.sin(a), z)) for a in np.arange(40) * np.pi / 20])
+    new = [bm.faces.new((a[k], a[(k + 1) % 40], b[(k + 1) % 40], b[k])) for a, b in zip(rings, rings[1:]) for k in range(40)] + [bm.faces.new(rings[-1])]
+    for f in new:
+        for l in f.loops: l[layer].uv = t
+    bmesh.ops.triangulate(bm, faces=[new[-1]]); bm.to_mesh(me); bm.free(); me.update(); print("  rug", len(flat))
+    if me.attributes.get("custom_normal"): me.attributes.remove(me.attributes["custom_normal"])
+
+def finish_furniture(name, obj):
+    if name in HIGH: obj.data.transform(Matrix.Diagonal((1, 1, HIGH[name], 1)))
+    if name == "drum_kit": round_rug(obj, .74)
+    if name == "xmas_tree": star(obj)
+    if name in PLAIN: plain(obj, PLAIN[name])
+    if name in FILL: fill_panels(obj, FILL[name])
+    if name == "bathtub":  # the tap arrived without its foot
+        co = np.array([v.co for v in obj.data.vertices]); pole = co[(co[:, 2] < co[:, 2].max() - .06) & (co[:, 2] > .72 * co[:, 2].max())]; x, y = np.median(pole[:, 0]), np.median(pole[:, 1]); tube(obj, [(x, y, .0), (x, y, .72 * co[:, 2].max())], .016, (x, y, .85 * co[:, 2].max())); print("  tap at", x.round(3), y.round(3))
+
+def main(source, out, only):
+    out.mkdir(parents=True, exist_ok=True)
+    for name, (axis, metres, metal, rough) in PROPS.items():
+        if not (source / f"dec_{name}.glb").exists() or only and name not in only: continue
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.gltf(filepath=str(source / f"dec_{name}.glb"))
+        obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+        obj.data.transform(obj.matrix_world); obj.parent = None; obj.matrix_world = Matrix()
+        for other in [o for o in bpy.context.scene.objects if o is not obj]: bpy.data.objects.remove(other)
+        if name == "sun_hat": turn_hat(obj)
+        if name == "beret": level_beret(obj)
+        removed = clean(obj)
+        obj.data.transform(Matrix.Rotation(-np.pi / 2 + np.radians(TURN.get(name, 0)), 4, "Z"))
+        if name in LEAN: obj.data.transform(Matrix.Rotation(np.radians(LEAN[name]), 4, "X"))
+        co = np.array([v.co for v in obj.data.vertices]); lo, hi = co.min(0), co.max(0)
+        k = metres / (hi - lo)["xyz".index(axis)]
+        pivot = Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]))
+        obj.data.transform(Matrix.Scale(k, 4) @ Matrix.Translation(-pivot))
+        if name in DEPTH: obj.data.transform(Matrix.Diagonal((1, DEPTH[name], 1, 1)))
+        if name in TRUNK:
+            share, longer = TRUNK[name]
+            neck = share * max(v.co.z for v in obj.data.vertices)
+            for v in obj.data.vertices:
+                v.co.z = v.co.z * longer if v.co.z < neck else v.co.z + neck * (longer - 1)
+        if name in LIFT: lift_dark(obj, LIFT[name])
+        fix_material(obj, metal, rough)
+        if name == "arcade_machine": play_screen(obj)
+        if name == "dining_chair": repair_rails(obj)
+        finish_furniture(name, obj)
+        obj.name = obj.data.name = name
+        bpy.ops.export_scene.gltf(filepath=str(out / f"{name}.glb"), export_format="GLB", export_image_format="JPEG", export_jpeg_quality=90)
+        print(name, "doubled faces removed", removed, "size", np.round((hi - lo) * k, 3))
+
+if __name__ == "__main__": main(Path(sys.argv[1]), Path("client/assets/props"), sys.argv[2:])
