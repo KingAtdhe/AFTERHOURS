@@ -22,7 +22,7 @@ SHAPES = ["blink", "smile", "nose_width", "nose_length", "lips", "jaw", "eyes", 
 FACES = {
  "female": {"f1": ({"female": 1}, {"smile": .2, "eyes": -.55, "lips": .15}), "f2": ({"afr": .9, "asi": .1}, {"jaw": .35, "nose_length": -.2, "smile": .3}), "f3": ({"asi": 1}, {"smile": .25}),
             "f4": ({"female": .55, "afr": .45}, {"nose_width": -.25, "nose_length": .6, "jaw": .3, "eyes": -.5, "lips": -.4, "smile": .15}), "f5": ({"asi": .55, "female": .45}, {"nose_width": -.5, "nose_length": .15, "jaw": -.55, "lips": -.45, "brows": .1, "eyes": -.3, "smile": .3})},
- "male": {"m1": ({"male": 1}, {"smile": .45}), "m2": ({"base": 1}, {"eyes": .1, "smile": .9, "lips": .2}), "m3": ({"afr": 1}, {"jaw": .55, "lips": -.35, "smile": .35, "eyes": -.25}), "m4": ({"asi": 1}, {"nose_length": .3, "lips": -.6, "smile": .3, "jaw": .25, "eyes": -.2}), "m5": ({"base": .5, "male": .5}, {"nose_length": .7, "nose_width": .4, "jaw": .5, "lips": -.3, "eyes": -.2, "smile": 1.0})}}
+ "male": {"m1": ({"male": 1}, {"smile": .45}), "m2": ({"base": 1}, {"eyes": .1, "smile": .9, "lips": .2}), "m3": ({"kwame": 1}, {"smile": .5}), "m4": ({"jun": 1}, {"smile": .5}), "m5": ({"base": .5, "male": .5}, {"nose_length": .7, "nose_width": .4, "jaw": .5, "lips": -.3, "eyes": -.2, "smile": 1.0})}}
 BOTH = [.85, .75]  # how much of a man's skull the third and fourth face take
 
 def bump(p, c, r): return np.exp(-(((p - c) / r) ** 2).sum(1))
@@ -66,13 +66,13 @@ def cap(v, reg, ball, e, rows=5, grow=1.06):
     V = np.column_stack([x, P]); F = np.array(F); nn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); F = F[:, ::-1] if nn[:, 0].sum() < 0 else F; dark = np.concatenate([[0], np.repeat(np.arange(1, rows + 1) / rows, n)]); return V, F, np.column_stack([-d[:, 1], d[:, 0]]) / r, dark
 
 def main(work, out):
-    work = Path(work); h = dict(np.load(work / "heads_uv.npz")); sk = np.load(work / "skin.npz"); reg = {k[2:]: h[k] for k in h if k.startswith("r_")}; f, uv = h["f"], h["uv"]; B = {n: {e: h[f"ball_{n}_{e}"] for e in "RL"} for n in ("asi", "afr", "female", "base", "male")}; blob, head = bytearray(), {"faces": {}}
+    work = Path(work); h = dict(np.load(work / "heads_uv.npz")); sk = np.load(work / "skin.npz"); reg = {k[2:]: h[k] for k in h if k.startswith("r_")}; f, uv = h["f"], h["uv"]; B = {n: {e: h[f"ball_{n}_{e}"] for e in "RL"} for n in [k[5:-2] for k in h if k.startswith("ball_") and k.endswith("_R")]}; blob, head = bytearray(), {"faces": {}}
     def put(a, t): a = np.ascontiguousarray(a, t); o = len(blob); blob.extend(a.tobytes()); blob.extend(b"\0" * (-len(blob) % 4)); return [o, a.size, t]
     face_pts = h["v_asi"][:, 0] > .0; to_him = similar(h["v_asi"][face_pts], h["v_base"][face_pts]); size = np.linalg.norm(to_him(h["v_asi"][:1]) - to_him(h["v_asi"][1:2])) / np.linalg.norm(h["v_asi"][0] - h["v_asi"][1])
     for who, faces in FACES.items():
         for name, (shares, push) in faces.items():
             v = sum(w * h["v_" + k] for k, w in shares.items()); ball = {e: sum(w * B[k][e] for k, w in shares.items()) for e in "RL"}
-            if name in ("m3", "m4"):  # her features on his skull: what separates his head from hers is added, softly
+            if who == "male" and next(iter(shares)) in ("asi", "afr"):  # her features on his skull: what separates his head from hers is added, softly
                 k = next(iter(shares)); take = BOTH[name == "m4"]; delta = h["v_base"] - to_him(h["v_asi"]); eyes_ = np.concatenate([reg["eyeR"].ravel(), reg["eyeL"].ravel()]); free = np.ones(len(v)); m = to_him(v)
                 for e in "RL": c = m[reg["eye" + e][1]].mean(0); free *= 1 - np.exp(-((np.linalg.norm((m - c)[:, 1:], axis=1) / .017) ** 4))
                 sheet = np.clip((m[:, 0] - .012) / .02, 0, 1); share = take + (1 - take) * (1 - sheet); shift = np.stack([(delta[reg["eye" + e]].reshape(-1, 3)).mean(0) for e in "RL"]).mean(0) * take; v = m + delta * (share * free)[:, None] + shift * (1 - free)[:, None]; low = m[:, 1] < h["v_base"][reg["neck"]][:, 1].mean() + .03; keep = np.clip((m[:, 1] - h["v_base"][reg["neck"]][:, 1].mean() - .012) / .03, 0, 1)[:, None]; v = v * keep + h["v_base"] * (1 - keep)

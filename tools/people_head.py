@@ -69,6 +69,8 @@ class Face:
         yz = lambda pts: np.array([[(y0 - q * k - oy) * sc + ty * (sc != 1), (z0 - p * k - oz) * sc] for p, q in pts])
         if r["src"] == "heads":
             b = load(raw / "dec_people_heads_f1.glb"); keep = (b["v"][b["f"]][..., 2] * r["side"] > 0).all(1); v = np.column_stack([(b["v"][:, 0] - ox) * sc + tx, (b["v"][:, 1] - oy) * sc + ty, (b["v"][:, 2] - oz) * sc])
+        elif r["src"] == "head":  # a head of its own, see people_more.py
+            b = load(raw / f"dec_head_{name}.glb"); keep = np.ones(len(b["f"]), bool); v = (b["v"] - [ox, oy, oz]) * sc + [tx, ty, 0]
         elif r["src"] == "studio":
             b = load(AVATARS / f"{name}-avatar-mobile.glb"); v = b["v"]; col = np.asarray(b["base"]).astype(float); t = (b["uv"] % 1 * col.shape[0]).astype(int); lum = col[t[:, 1], t[:, 0]].mean(1); c = v[b["f"]].mean(1); lo = CUT[name] - .02
             keep = (c[:, 1] > lo) & (c[:, 0] > (-.002 if name == "female" else -.01)) & (np.abs(c[:, 2]) < np.interp(c[:, 1], *(((.80, .845, .86, .885, .915, .932), (.028, .028, .034, .036, .029, .022)) if name == "female" else ((.76, .80, .82, .86, .885), (.034, .034, .036, .036, .030))))) & (c[:, 1] < (.938 if name == "female" else .886)) & (trimesh.Trimesh(v, b["f"], process=False).face_normals[:, 0] > -.75)
@@ -225,7 +227,7 @@ def lay(T, t, face, ring, neck_solid, cut, only_front=False):
     brow = np.zeros(len(x), bool)  # sculpted brows would double the painted ones: these points follow the forehead
     for e in "RL":
         lid = x[reg["eye" + e][4]]; brow |= (x[:, 1] > lid[:, 1].max() + .0005) & (x[:, 1] < lid[:, 1].max() + .013) & (np.abs(x[:, 2] - lid[:, 2].mean()) < .026) & (x[:, 0] > .012)
-    x = wrap(x, f, solid, (ids, at), stiff=(40, 15, 6, 4) if only_front else (40, 15, 6, 2, .9) if face.name in ("asi", "afr") else (40, 15, 6, 3), reach=.012, skip=low | far, loose=brow * .85)
+    x = wrap(x, f, solid, (ids, at), stiff=(40, 15, 6, 4) if only_front else (40, 15, 6, 2, .9) if face.name in ("asi", "afr") or LANDMARKS[face.name]["src"] == "head" else (40, 15, 6, 3), reach=.012, skip=low | far, loose=brow * .85)
     # Calm the plain skin: cheeks, brows, forehead and sockets, never lids, lips, nose or ears.
     L = laplacian(len(x), f); w = np.clip((face.lips[1][:, 0].mean() + .075 - x[:, 1]) / .01, 0, 1) * np.clip((x[:, 0] - .0) / .01, 0, 1); n = face.nose; tip = np.array([[np.nan_to_num(face.cast(n[1:2])[0]), *n[1]]]); w *= np.clip((np.linalg.norm(x - tip, axis=1) - .014) / .006, 0, 1); hold = np.concatenate([reg["eyeR"][:3].ravel(), reg["eyeL"][:3].ravel(), reg["lips"].ravel(), reg["neck"]]); w[hold] = 0
     for _ in range(5 if only_front or face.name == "base" else 2):
