@@ -11,6 +11,8 @@ signal seated(title: String)
 
 const Cast := preload("res://world/resident_cast.gd")
 const Residents := preload("res://world/residents.gd")
+const Talk := preload("res://world/talk.gd")
+const Mind := preload("res://world/mind.gd")
 const INK := Color("10131d")
 const IVORY := Color("fff9eb")
 const LIME := Color("d5ff61")
@@ -31,6 +33,8 @@ var _cool := {}           # id -> seconds until friendship can grow again
 var _press := Vector2.INF
 var _press_time := 0
 var _partner: Node3D
+var _field: LineEdit      # where the player types
+var _wish := ""           # what the partner does when the talk is over
 
 
 func _ready() -> void:
@@ -171,6 +175,8 @@ func _process(delta: float) -> void:
 		residents.taken.erase(seat)
 		seat = -1
 	residents.limit = game.quality.people()
+	residents.doing = game.action
+	_raise()
 	if residents.tags != (game.screen == "game"):
 		residents.tags = game.screen == "game"
 		residents._rank = 0.0
@@ -289,6 +295,17 @@ func start(id: String) -> bool:
 		line = person.doing.dance
 	elif level(id) >= 2 and randf() < .5:
 		line = person.friend
+	_wish = ""
+	var mind: Mind = _partner.mind
+	var kept := mind.know()
+	# Who has met the player before greets them as somebody they know.
+	if kept.talks > 0 and mind.chance(.6):
+		line = Talk.remark(mind,residents.world(_partner))
+	kept.talks += 1
+	mind.asked = "name" if kept.name == "" and kept.talks <= 2 else ""
+	if mind.asked and _partner.state != "sitting" and not line.contains("?"):
+		line += " I don't think I know your name yet?"
+	Mind.save()
 	_menu(line)
 	return true
 
@@ -330,10 +347,79 @@ func _menu(line: String) -> void:
 	var open := _topics()
 	for topic: Dictionary in open:
 		game.sheet.button(row,"Ask: "+topic.title,_topic.bind(topic),topic == open[0])
+	_ask_row()
 	if level(talking.id) >= 1:
 		game.sheet.button(row,"Together",game.company.open_resident.bind(talking.id))
 	game.sheet.button(row,"Just saying hi",_finish.bind(1,talking.bye))
 
+
+## The line to type in: they answer whatever is said, as well as they can.
+func _ask_row() -> void:
+	var row = game.sheet.row()
+	_field = game.sheet.field(row,"","Say anything to %s..."%talking.name,120)
+	_field.name = "Say"
+	_field.text_submitted.connect(func(_text): _send())
+	game.sheet.button(row,"Say it",_send,true).size_flags_horizontal = Control.SIZE_SHRINK_END
+
+func _send() -> void:
+	if is_instance_valid(_field) and _field.text.strip_edges():
+		say(_field.text)
+
+## The player's own words, and the answer of the person in front of them.
+func say(text: String) -> void:
+	if talking.is_empty() or not is_instance_valid(_partner):
+		return
+	text = text.strip_edges().left(120)
+	var id: String = talking.id
+	var mind: Mind = _partner.mind
+	var typed := is_instance_valid(_field) and _field.has_focus()
+	var reply := Talk.answer(mind,text,residents.world(_partner))
+	Mind.save()
+	if reply.act:
+		_partner.gesture(reply.act)
+	if reply.do in ["follow","stay","sit","dance"]:
+		_wish = reply.do
+	var before := level(id)
+	if reply.worth > 0 and _cool.get(id,0.0) <= 0.0:
+		_cool[id] = COOLDOWN
+		game.profile.life.count("friend_"+id,reply.worth)
+	_panel(reply.say)
+	var mine: Label = game.sheet.label("You: "+text,16,Color("bcbec9"))
+	mine.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mine.custom_minimum_size.x = 780
+	game.sheet.column.move_child(mine,1)
+	_gifts(id,before)
+	if level(id) != before or reply.worth > 0:
+		friendship_changed.emit(id,points(id),level(id))
+	if reply.do != "bye":
+		_ask_row()
+	var row = game.sheet.row()
+	if reply.do != "bye":
+		for topic: Dictionary in _topics().slice(0,1):
+			game.sheet.button(row,"Ask: "+topic.title,_topic.bind(topic))
+	var way: String = {"follow":"Come on, then","dance":"Let's dance","sit":"Let's sit","stay":"Okay"}.get(_wish,"See you around")
+	game.sheet.button(row,way,_leave_talk,reply.do != "")
+	if typed and reply.do != "bye":
+		_field.grab_focus()
+
+func _leave_talk() -> void:
+	var id: String = talking.get("id","")
+	game.profile.life.count("talks")
+	game._save()
+	game._play()
+	if id:
+		talked.emit(id)
+
+## The panel rises above the on-screen keyboard while somebody types.
+func _raise() -> void:
+	if talking.is_empty() or not is_instance_valid(_field):
+		return
+	var up := 0.0
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		up = DisplayServer.virtual_keyboard_get_height()/float(maxi(DisplayServer.window_get_size().y,1))*game.sheet.root.size.y
+	var panel := _field.get_parent().get_parent().get_parent() as PanelContainer
+	if panel:
+		panel.offset_bottom = -12.0-up
 
 func _topics() -> Array:
 	var now := level(talking.id)
@@ -366,13 +452,7 @@ func _finish(worth: int, line: String) -> void:
 	life.count("talks")
 	var now := level(id)
 	_panel(line)
-	for step in range(before+1,now+1):
-		var gift := "gift_%s_%d"%[id,step]
-		if not life.done.has(gift):
-			life.done[gift] = true
-			life.reward(Cast.GIFTS[step-1],15)
-			var note: Label = game.sheet.label("%s is glad to know you   ·   gift of %d Credits"%[talking.name,Cast.GIFTS[step-1]],18,LIME)
-			note.name = "Gift"
+	_gifts(id,before)
 	game._save()
 	var row = game.sheet.row()
 	if line != talking.bye:
@@ -382,10 +462,25 @@ func _finish(worth: int, line: String) -> void:
 	talked.emit(id)
 
 
+func _gifts(id: String, before: int) -> void:
+	var life = game.profile.life
+	for step in range(before+1,level(id)+1):
+		var gift := "gift_%s_%d"%[id,step]
+		if not life.done.has(gift):
+			life.done[gift] = true
+			life.reward(Cast.GIFTS[step-1],15)
+			var note: Label = game.sheet.label("%s is glad to know you   ·   gift of %d Credits"%[talking.name,Cast.GIFTS[step-1]],18,LIME)
+			note.name = "Gift"
+
 func _end() -> void:
 	talking = {}
+	_field = null
 	if is_instance_valid(_partner):
 		_partner.busy = false
 		_partner.greeted = 40.0
 		_partner.left = maxf(_partner.left,3.0)
+		_partner.mind.spoke = 40.0
+		if _wish and is_instance_valid(residents):
+			residents.wish(_partner,_wish)
+	_wish = ""
 	_partner = null

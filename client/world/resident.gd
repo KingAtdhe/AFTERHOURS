@@ -32,6 +32,15 @@ var look_at_player := false
 const Stage := preload("res://game/stage.gd")
 var shown := true
 var every := 1
+const Mind := preload("res://world/mind.gd")
+var mind := Mind.new()
+var pace := PACE           # faster while keeping up with the player
+var follows := 0.0         # seconds they still come along with the player
+var look_to := Vector3.INF # somebody they are talking to
+var words := Label3D.new()
+var _speaks := 0.0
+var _gesture := ""
+var _gesture_left := 0.0
 var _slide := 0.0
 var _from := Transform3D.IDENTITY
 var _seat := Transform3D.IDENTITY
@@ -71,6 +80,18 @@ func setup(data: Dictionary) -> void:
 	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_tag.hide()
 	add_child(_tag)
+	words.font_size = 42
+	words.pixel_size = .0021
+	words.outline_size = 14
+	words.outline_modulate = Color("10131dee")
+	words.modulate = Color("d5ff61")
+	words.width = 620
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	words.position.y = 2.0
+	words.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	words.hide()
+	add_child(words)
 	_shadow()
 	_player.advance(randf()*3.0)
 
@@ -203,6 +224,8 @@ func settle_back() -> void:
 ## Moves and turns. Returns true when a walk has just ended.
 func step(delta: float, blocked: bool, player: Vector3) -> bool:
 	greet = maxf(0.0,greet-delta)
+	_speaks = maxf(0.0,_speaks-delta)
+	_gesture_left = maxf(0.0,_gesture_left-delta)
 	greeted = maxf(0.0,greeted-delta)
 	if held:
 		facing = rotation.y
@@ -240,9 +263,12 @@ func step(delta: float, blocked: bool, player: Vector3) -> bool:
 					want = atan2(-to.x,-to.z) if gap > .02 else facing
 					var off := absf(angle_difference(facing,want))
 					if not blocked and off < 1.0:
-						goal = PACE*(1.0-.6*off)
+						goal = pace*(1.0-.6*off)
 						if path.size() == 1:
 							goal = minf(goal,.35+gap*1.6)
+			elif state == "stay" and look_to.is_finite():
+				var to := look_to-global_position
+				want = atan2(-to.x,-to.z)
 			elif state == "stay" and spot.has("yaw"):
 				want = spot.yaw
 			facing = lerp_angle(facing,want,1.0-exp(-6.0*delta))
@@ -263,6 +289,7 @@ func animate(delta: float) -> void:
 		visible = not Stage.blocks(global_position)
 		return
 	visible = shown and not Stage.blocks(global_position)
+	words.visible = _speaks > 0.0 and not busy
 	if is_instance_valid(_room): # nobody sees from afar whether a hand touches a coat
 		_room.active = shown and every < 4
 	if not shown:
@@ -273,7 +300,7 @@ func animate(delta: float) -> void:
 		return
 	var doing := action
 	if busy and state != "sitting":
-		doing = ""
+		doing = _gesture if _gesture_left > 0.0 else ""
 	elif greet > 0.0 and state != "sitting" and action != "dance":
 		doing = "wave"
 	var tune := [Emotes.beat,Emotes.tempo]
@@ -294,7 +321,27 @@ func animate(delta: float) -> void:
 
 
 func set_near(near: bool) -> void:
-	_tag.visible = near and not busy
+	_tag.visible = near and not busy and _speaks <= 0.0
+	if near:
+		_tag.text = "%s · City resident"%person.name+("\n( %s )"%mind.thought if mind.thought else "")
+
+## Words over their head, for somebody nearby to read.
+func say(line: String) -> void:
+	words.text = line
+	_speaks = 2.2+line.length()*.055
+	_tag.hide()
+
+## One gesture while they talk.
+func gesture(id: String) -> void:
+	_gesture = id
+	_gesture_left = Emotes.ITEMS.get(id,{}).get("length",0.0)
+
+func hush() -> void:
+	_speaks = 0.0
+	words.hide()
+
+func speaking() -> bool:
+	return _speaks > 0.0
 
 
 func set_shadow(real: bool) -> void:
