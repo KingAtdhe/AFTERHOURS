@@ -184,3 +184,18 @@ Recipes are in `tools/person_recipes.py`; decoded models are read from `$CLOTHES
 | flared_jeans | `01a2a1c6-a022-7ac7-af60-674d678c9802` | `01a2a1c8-99e8-79cf-9cba-33d7ad79afd3` |
 | corduroy_skirt | `01a2a1c9-99cd-723e-8bfe-5d6053dc3e2b` | `01a2a1cb-306f-7101-87ae-64a5f8944af5` |
 | shirt_dress | `01a2a1ca-6454-7c5e-9491-c02ca28dc7f7` | `01a2a1cf-dbf2-7834-9137-31a1118afaa5` |
+
+`legs` in garments.gd: a whole garment with trouser legs, so boot shafts go inside. `dye` in a recipe changes the main colour once, `him` holds keys for the man only, `hood` hides the nape under a hood, `drop` leaves out parts of the original (glove tips, a second hem). `tools/print_cloth.py [garment]` paints patterns; run it again after the garment was fitted anew. `tools/seat_boots.py` moved the shafts of the Chelsea boots over the ankles.
+
+| Everyday and winter | Master | Low-poly model ID |
+|---|---|---|
+| polo_shirt | `01a2a1e4-609b-741f-9545-0318da6aaebd` | `01a2a1e6-b324-7269-a108-e810bf61ec24` |
+| denim_skirt | `01a2a1ed-0171-7825-ba20-5704618b16fd` | `01a2a1f1-fe3c-7a3e-abd9-5e02f2b433fc` |
+| dungarees | `01a2a1f2-040b-789f-aab0-4beadfaa34f2` | `01a2a1f3-bcac-7078-8bd6-e69426938355` |
+| parka | `01a2a1f4-b90d-7c12-b834-49317bc50c73` | `01a2a1f5-e304-7b13-9d78-009f461938dc` |
+| aviator_jacket | `01a2a1f6-e754-7df6-b825-8c266d2b8984` | `01a2a1f8-478d-75c1-ae5b-d6f0f658ec8c` |
+| ski_suit | `01a2a1f7-923e-736e-91f9-ab4ecebe39f9` | `01a2a1f9-285b-723d-8378-96fcbb3afbe6` |
+| knit_dress | `01a2a1fa-091d-77e2-b152-a6f1eb3ba62b` | `01a2a1fb-e1fc-77b6-a4b0-9b6fdb115386` |
+| fur_coat | `01a2a1fc-5e5c-7664-95e6-ca2a8333a5cb` | `01a2a1fd-8c18-7839-8298-3c72826e05c0` |
+| quilted_vest | `01a2a1fe-0889-779c-9a60-1373cf32d0a2` | `01a2a200-331f-7369-90d6-fbe9a5565eb6` |
+| corduroy_trousers | `01a2a202-a5ee-7aea-93ca-0d53b15f31ca` | `01a2a204-7b2c-7d54-8128-d2f5af99744e` |

@@ -107,15 +107,23 @@ const ITEMS := {
 		"colors":{"Washed black":"37383d","Ecru":"cfc5b0","Forest":"3a5546"}},
 	"dungarees": {"slot":"top", "title":"Dungarees and shirt", "price":250, "set":"everyday", "legs":true, "closed":true, "person":true, "whole":true, "for":BOTH, "tuck":{"female":9.0,"male":9.0}, "cloth":"23405f", "keep":Vector2(.4,.75),
 		"colors":{"Washed black":"303136","Olive":"545a38","Rust":"8a4527","Ecru":"b9ad92"}},
-	"polo_shirt": {"slot":"top", "title":"Knitted polo", "price":120, "set":"everyday", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.565,"male":.495}, "cloth":"d2c4a6",
+	"polo_shirt": {"slot":"top", "title":"Knitted polo", "price":120, "set":"everyday", "closed":true, "skin":true, "person":true, "for":BOTH, "tuck":{"female":.545,"male":.475}, "cloth":"d2c4a6",
 		"colors":{"Navy stripe":"5a6580","Retro stripe":"a8805a","Bottle green":"24473a","Black":"29292c","Terracotta":"b0603f"},
 		"prints":{"Navy stripe":"stripe_navy","Retro stripe":"retro"}},
 	"parka": {"slot":"top", "title":"Winter parka", "price":420, "level":4, "set":"winter", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.50,"male":.43}, "cloth":"4e5a28", "keep":Vector2(.35,.6),
 		"colors":{"Black":"26272a","Navy":"26314e","Sand":"b79f74","Burgundy":"5a1f2c"}},
-	"aviator_jacket": {"slot":"top", "title":"Shearling aviator jacket", "price":480, "set":"winter", "person":true, "for":BOTH, "tuck":{"female":.575,"male":.505}, "cloth":"4a3630", "keep":Vector2(.35,.6),
+	"aviator_jacket": {"slot":"top", "title":"Shearling aviator jacket", "price":480, "set":"winter", "person":true, "for":BOTH, "tuck":{"female":.553,"male":.485}, "cloth":"4a3630", "keep":Vector2(.35,.6),
 		"colors":{"Black":"27272a","Cognac":"8a4f2a","Forest":"33463a"}},
 	"ski_suit": {"slot":"top", "title":"Retro ski suit", "price":540, "set":"winter", "legs":true, "closed":true, "person":true, "whole":true, "for":BOTH, "tuck":{"female":9.0,"male":9.0}, "cloth":"be3e34", "keep":Vector2(.5,.9),
-		"colors":{"Turquoise":"2a8f92","Sun yellow":"d8a02c","Violet":"6a4a9a","Forest":"2f6248"}}}
+		"colors":{"Turquoise":"2a8f92","Sun yellow":"d8a02c","Violet":"6a4a9a","Forest":"2f6248"}},
+	"fur_coat": {"slot":"top", "title":"Fake fur coat", "price":740, "set":"winter", "person":true, "for":BOTH, "tuck":{"female":.545,"male":.475}, "cloth":"9e7048",
+		"colors":{"Snow":"e4ddd2","Black":"2a282a","Silver":"9a9ba2","Rose":"c08088"}},
+	"knit_dress": {"slot":"top", "title":"Roll neck knit dress", "price":290, "set":"winter", "closed":true, "lined":true, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"c9ab86",
+		"colors":{"Charcoal":"46474c","Forest":"3f5a47","Berry":"7d2b46","Ivory":"e4dccb"}},
+	"quilted_vest": {"slot":"top", "title":"Quilted vest and sweater", "price":280, "set":"winter", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.55,"male":.48}, "cloth":"b8822c", "keep":Vector2(.6,.95),
+		"colors":{"Moss":"5a6240","Navy":"2a3654","Brick":"8c4030","Black":"2a2b2e"}},
+	"corduroy_trousers": {"slot":"bottom", "title":"Corduroy trousers", "price":150, "set":"winter", "person":true, "for":BOTH, "cloth":"7a4426",
+		"colors":{"Bottle green":"2f4a3a","Sand":"b39a72","Navy":"2c3858","Plum":"57304a"}}}
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}

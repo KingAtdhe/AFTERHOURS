@@ -1,3 +1,11 @@
+# 0.6.3 winter clothes and patterns
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| Ten garments (3 everyday, 7 winter), five patterns | tests/garments.gd, person.gd, wardrobe.gd; rendered standing, walking, running, dancing and sitting with several figures; tools/check_clipping on nine outfits with six of the ten; the wardrobe screen in the game | A real phone; frame rate with many different outfits in one place |
+
+Known: the nordic pattern is a little distorted on the man's chest; a small patch of the denim skirt can show through a top while sitting on the ground.
+
 # 0.6.2 party and everyday clothes
 
 | Area | Checked by | Not proven |

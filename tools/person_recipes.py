@@ -46,4 +46,11 @@ RECIPES |= {
                            reach=(.195, .114, .499, .376), sleeves=.90, over=True, gap=.009, rough=.88, scraps=60, hood=.835, shirt=dict(tone=(50, 66, 98), neck=.795, low=.555, paint=True), bare=.565, hide=sleeved(.60)),
     "ski_suit": dict(slot="top", set="winter", ymap=((0, .045), (.40, .452), (.645, .635), (.79, .742), (.868, .779), (.918, .817), (.967, .846)), s=.66, sx=.62, x=-.012, sy=1, y0=0, drop=lambda c: np.abs(c[:, 2]) > .408,
                      reach=(.155, .112, .408, .376), sleeves=.90, legs=.455, sit=.52, level=False, rough=.75, most=4600, bare=.07, dye=((190, 62, 52), (.5, .9), .8, (214, 24, 30)), hide=lambda v: trunk(.068)(v) | sleeved(.60)(v)),
+    "fur_coat": dict(slot="top", set="winter", ymap=((0, .455), (.50, .735), (.59, .779), (.70, .822), (.771, .850)), s=.47, sx=.43, x=-.014, sy=1, y0=0,
+                     reach=(.27, .122, .497, .372), sleeves=.60, over=True, gap=.011, sit=.54, him=dict(collar=1.4), dye=((158, 112, 72), (5, 6), .85), rough=.95, most=4300, shirt=dict(tone=(60, 42, 30), neck=.795, low=.545, paint=True), bare=.545, hide=sleeved(.60)),
+    "knit_dress": dict(slot="top", set="winter", **{"for": ("female",)}, drop=lambda c: np.abs(c[:, 2]) > .452, ymap=((0, .285), (.34, .500), (.50, .645), (.625, .742), (.705, .779), (.75, .817), (.807, .850)), s=.82, sx=.76, x=-.014, sy=1, y0=0,
+                       reach=(.145, .112, .452, .376), sleeves=.90, neck=2, cut=.655, skirt=.545, sit=.575, rough=.95, fine=1, bare=.320, hide=lambda v: trunk(.52, .775)(v) | sleeved(.60)(v)),
+    "quilted_vest": dict(slot="top", set="winter", drop=lambda c: (c[:, 1] < .062) & (np.abs(c[:, 2]) < .30), ymap=((.055, .500), (.50, .735), (.67, .779), (.80, .818), (.873, .850)), s=.43, sx=.38, x=-.012, sy=1, y0=0,
+                         reach=(.278, .114, .499, .376), sleeves=.55, over=True, gap=.008, rough=.8, dye=((184, 130, 44), (.6, .95), .8), bare=.55, hide=sleeved(.60)),
+    "corduroy_trousers": dict(slot="bottom", set="winter", ymap=((0, .045), (.66, .455), (1, .630)), s=.56, sx=.52, x=-.010, sy=1, y0=0, gap=.004, legs=.455, sit=.52, rough=.92, hide=trunk(.068, .600)),
 }

@@ -661,6 +661,19 @@
         "price": 220,
         "slot": "shoes"
       },
+      "aviator_jacket": {
+        "colors": [
+          "Black",
+          "Cognac",
+          "Forest"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 480,
+        "slot": "top"
+      },
       "biker_jacket": {
         "colors": [
           "Oxblood",
@@ -764,6 +777,20 @@
         "price": 150,
         "slot": "bottom"
       },
+      "corduroy_trousers": {
+        "colors": [
+          "Bottle green",
+          "Sand",
+          "Navy",
+          "Plum"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 150,
+        "slot": "bottom"
+      },
       "court_sneakers": {
         "colors": [
           "Black",
@@ -801,6 +828,32 @@
         ],
         "price": 80,
         "slot": "bottom"
+      },
+      "denim_skirt": {
+        "colors": [
+          "Washed black",
+          "Ecru",
+          "Forest"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 120,
+        "slot": "bottom"
+      },
+      "dungarees": {
+        "colors": [
+          "Washed black",
+          "Olive",
+          "Rust",
+          "Ecru"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 250,
+        "slot": "top"
       },
       "evening_gown": {
         "colors": [
@@ -840,6 +893,20 @@
         ],
         "price": 160,
         "slot": "bottom"
+      },
+      "fur_coat": {
+        "colors": [
+          "Snow",
+          "Black",
+          "Silver",
+          "Rose"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 740,
+        "slot": "top"
       },
       "hoodie": {
         "colors": [
@@ -881,12 +948,26 @@
         "price": 90,
         "slot": "bottom"
       },
+      "knit_dress": {
+        "colors": [
+          "Charcoal",
+          "Forest",
+          "Berry",
+          "Ivory"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 290,
+        "slot": "top"
+      },
       "knit_sweater": {
         "colors": [
           "Forest",
           "Cherry",
           "Charcoal",
-          "Powder blue"
+          "Powder blue",
+          "Nordic"
         ],
         "for": [
           "female",
@@ -935,17 +1016,48 @@
         "price": 110,
         "slot": "top"
       },
+      "parka": {
+        "colors": [
+          "Black",
+          "Navy",
+          "Sand",
+          "Burgundy"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 420,
+        "slot": "top"
+      },
       "pleated_skirt": {
         "colors": [
           "Black",
           "Camel",
-          "Bordeaux"
+          "Bordeaux",
+          "Red tartan",
+          "Grey tartan"
         ],
         "for": [
           "female"
         ],
         "price": 130,
         "slot": "bottom"
+      },
+      "polo_shirt": {
+        "colors": [
+          "Navy stripe",
+          "Retro stripe",
+          "Bottle green",
+          "Black",
+          "Terracotta"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 120,
+        "slot": "top"
       },
       "puffer_jacket": {
         "colors": [
@@ -959,6 +1071,20 @@
           "male"
         ],
         "price": 300,
+        "slot": "top"
+      },
+      "quilted_vest": {
+        "colors": [
+          "Moss",
+          "Navy",
+          "Brick",
+          "Black"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 280,
         "slot": "top"
       },
       "ribbed_top": {
@@ -1025,6 +1151,20 @@
           "female"
         ],
         "price": 270,
+        "slot": "top"
+      },
+      "ski_suit": {
+        "colors": [
+          "Turquoise",
+          "Sun yellow",
+          "Violet",
+          "Forest"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 540,
         "slot": "top"
       },
       "straight_jeans": {

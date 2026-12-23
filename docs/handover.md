@@ -1,12 +1,17 @@
 # Handover, 23 December 2026
 
 Read this first, then docs/agent_guide.md (rules for everybody), docs/status.md, docs/asset_pipeline.md.
-Newest build: 0.6.2 (version code 12). `main` has everything.
+Newest build: 0.6.3 (version code 13). `main` has everything.
 
 ## Round three, as it stands
-- **Two sessions of this task were started on 23 December (06:49 by hand, 07:10 by schedule).** Before generating or pushing anything, fetch main and read this list, so nothing is made or paid for twice. Garment ids must be unique: the ids below are taken.
+- Only one session works on this now. Fetch main and read this list before generating or pushing. Garment ids must be unique: the ids below are taken.
 - Clothes, set 1 "party" is finished and on main (session of 06:49): velvet_jacket, sequin_dress, satin_shirt, brocade_top, satin_skirt, evening_gown, tuxedo_trousers, waistcoat_shirt.
-- Clothes, set 2 "everyday", five of eight finished and on main: flannel_shirt, chunky_cardigan, flared_jeans, corduroy_skirt, shirt_dress. Tripo so far in this session: 13 models, about 850 credits by the estimate of 65 each. The second session generated at least four more.
+- Clothes, set 2 "everyday" is finished: flannel_shirt, chunky_cardigan, flared_jeans, corduroy_skirt, shirt_dress, polo_shirt, denim_skirt, dungarees.
+- Clothes, set 3 "winter" is finished: parka, aviator_jacket, ski_suit, fur_coat, knit_dress, quilted_vest, corduroy_trousers.
+- Next sets: summer and beach; sport and street; work and special. Then block 2 (looks).
+- Tripo so far in this round, by estimate (30 for a generation, 35 for a low poly): 13 models, about 850, in the first session; 23 generations and 22 low polys, about 1,460, in the second, which made eleven pieces twice before the sessions noticed each other. About 2,300 of the 13,000.
+- Prompts that work: "T-pose: both long sleeves stretched straight out horizontally to the sides". Longer wordings about sleeve length gave hanging or doubled sleeves.
+- Patterns: `tools/print_cloth.py` paints stripes, checks, flowers, dots and a nordic knit by the real shape of a garment; `"prints"` in garments.gd names them. It cannot be used on white_tee and teal_tee (their picture is folded over itself).
 - New clothes for people of one's own are fitted with `tools/fit_person.py` (docs/asset_pipeline.md, batch 09).
 
 ## Set up a fresh workspace
