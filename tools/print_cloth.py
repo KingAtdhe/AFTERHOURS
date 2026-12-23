@@ -90,6 +90,16 @@ TARTAN = lambda a, b, line, rep=11.0: (rep, ((a, 0, rep * .36, .62), (b, rep * .
 PRINTS = {
     "knit_sweater": ("cab799", {}, {"nordic": lambda c: nordic(c, "2f3f58", "e9e2d2", "b2413a")}),
     "pleated_skirt": ("3a4a5c", {}, {"tartan_red": lambda c: check(c, "9a2a2c", TARTAN("2a2430", "23402f", "e6cf8a", 9.0)), "tartan_grey": lambda c: check(c, "8f9094", TARTAN("55575e", "3c3e45", "d9b35a", 9.0))}),
+    "camp_shirt": ("d9cfbd", {}, {
+        "hibiscus": lambda c: flowers(c, "1f5a66", ("e8694a", "f0b04a", "f2e4cf"), "f6d873", "3f9a78", 3.0, 7.2, 5),
+        "daisies": lambda c: flowers(c, "d9785a", ("f7f0e0",), "e8b13c", "8c3f36", 1.5, 4.6, 8, 8),
+        "resort": lambda c: stripes(c, ("e9dcc0", "2f7f8c", "e9dcc0", "d98a4a"), (3.2, 1.4, 3.2, 1.4), np.where(c.arm, c.around, np.where(np.abs(c.n[:, 0]) > .5, c.p[:, 2], c.p[:, 0] + 40)))}),
+    "swim_shorts": ("1c9cc8", {}, {
+        "palms": lambda c: flowers(c, "163c4c", ("4fa588", "8cc07a"), "e8d27a", "2f7a68", 3.2, 6.4, 21, 9),
+        "surf": lambda c: stripes(c, ("f0e6d0", "e07a4a", "f0c25a", "2f7f8c"), (6.0, 1.6, 1.6, 1.6))}),
+    "sun_dress": ("ddd3c2", {}, {
+        "poppies": lambda c: flowers(c, "f1e8d8", ("cf4a36", "d9694a"), "3a2a28", "7d9a5e", 1.7, 5.4, 11),
+        "meadow": lambda c: flowers(c, "35507c", ("f3ecdc", "f0c25a", "e59aa0"), "d98a3a", "86a878", 1.3, 4.2, 12, 6)}),
     "polo_shirt": ("e6d9bd", {}, {
         "stripe_navy": lambda c: stripes(c, ("28375c", "ece4d2"), (1.6, 2.6)),
         "retro": lambda c: stripes(c, ("2f6d66", "ecdcb8", "c8743c", "ecdcb8", "5c3a2c", "ecdcb8"), (3.0, 1.0, 3.0, 1.0, 3.0, 6.0))}),

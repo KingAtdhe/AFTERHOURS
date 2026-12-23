@@ -123,7 +123,22 @@ const ITEMS := {
 	"quilted_vest": {"slot":"top", "title":"Quilted vest and sweater", "price":280, "set":"winter", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.55,"male":.48}, "cloth":"b8822c", "keep":Vector2(.6,.95),
 		"colors":{"Moss":"5a6240","Navy":"2a3654","Brick":"8c4030","Black":"2a2b2e"}},
 	"corduroy_trousers": {"slot":"bottom", "title":"Corduroy trousers", "price":150, "set":"winter", "person":true, "for":BOTH, "cloth":"7a4426",
-		"colors":{"Bottle green":"2f4a3a","Sand":"b39a72","Navy":"2c3858","Plum":"57304a"}}}
+		"colors":{"Bottle green":"2f4a3a","Sand":"b39a72","Navy":"2c3858","Plum":"57304a"}},
+	"camp_shirt": {"slot":"top", "title":"Holiday shirt", "price":110, "set":"summer", "skin":true, "person":true, "for":BOTH, "tuck":{"female":.55,"male":.48}, "cloth":"d9cfbd",
+		"colors":{"Hibiscus":"2f6a72","Daisies":"d9785a","Resort stripe":"a8b8a8","Sage":"94a487","Black":"2a2a2d"},
+		"prints":{"Hibiscus":"hibiscus","Daisies":"daisies","Resort stripe":"resort"}},
+	"sun_dress": {"slot":"top", "title":"Tiered summer dress", "price":260, "set":"summer", "lined":true, "skin":true, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"e5d9c5",
+		"colors":{"Poppies":"e0b9a6","Meadow":"4a6288","Terracotta":"b86a4a","Black":"2a2a2e"},
+		"prints":{"Poppies":"poppies","Meadow":"meadow"}},
+	"swim_shorts": {"slot":"bottom", "title":"Swim shorts", "price":70, "set":"summer", "bare":true, "person":true, "for":BOTH, "cloth":"018ab9", "keep":Vector2(.4,.7),
+		"colors":{"Palm leaves":"2f6a68","Surf stripe":"e0b080","Coral":"d9705c","Black":"2a2a2d"},
+		"prints":{"Palm leaves":"palms","Surf stripe":"surf"}},
+	"swimsuit": {"slot":"top", "title":"Sport swimsuit", "price":100, "set":"summer", "lined":true, "skin":true, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"112871",
+		"colors":{"Black":"26262a","Cherry":"a3233a","Emerald":"16705a","Tangerine":"d9692a"}},
+	"linen_trousers": {"slot":"bottom", "title":"Linen trousers", "price":130, "set":"summer", "person":true, "for":BOTH, "cloth":"ae9a80",
+		"colors":{"White":"e6e0d4","Sage":"94a487","Terracotta":"b0694a","Indigo":"34466a"}},
+	"linen_vest": {"slot":"top", "title":"Linen waistcoat", "price":150, "set":"summer", "skin":true, "person":true, "for":BOTH, "tuck":{"female":.565,"male":.495}, "cloth":"a58860", "keep":Vector2(.4,.7),
+		"colors":{"White":"e6e0d4","Sage":"94a487","Terracotta":"b0694a","Indigo":"34466a"}}}
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}

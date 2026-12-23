@@ -53,4 +53,13 @@ RECIPES |= {
     "quilted_vest": dict(slot="top", set="winter", drop=lambda c: (c[:, 1] < .062) & (np.abs(c[:, 2]) < .30), ymap=((.055, .500), (.50, .735), (.67, .779), (.80, .818), (.873, .850)), s=.43, sx=.38, x=-.012, sy=1, y0=0,
                          reach=(.278, .114, .499, .376), sleeves=.55, over=True, gap=.008, rough=.8, dye=((184, 130, 44), (.6, .95), .8), bare=.55, hide=sleeved(.60)),
     "corduroy_trousers": dict(slot="bottom", set="winter", ymap=((0, .045), (.66, .455), (1, .630)), s=.56, sx=.52, x=-.010, sy=1, y0=0, gap=.004, legs=.455, sit=.52, rough=.92, hide=trunk(.068, .600)),
+    "camp_shirt": dict(slot="top", set="summer", arms=((.235, .690), (.225, .575), (.25, .81), (.425, .575)), ymap=((0, .505), (.575, .735), (.690, .779), (.81, .818), (.908, .846)), s=.47, sx=.43, x=-.012, sy=1, y0=0,
+                       reach=(.225, .114, .465, .228), sleeves=.62, over=True, rough=.85, bare=.555, hide=lambda v: trunk(.60)(v) | sleeved(.60, .185)(v)),
+    "sun_dress": dict(slot="top", set="summer", **{"for": ("female",)}, ymap=((0, .100), (.715, .648), (.865, .760), (.998, .828)), s=.56, sx=.54, x=-.016, sy=1, y0=0,
+                      skirt=.545, cut=.655, sit=.575, rough=.9, fine=1, sleeveless=True, bare=.17, hide=trunk(.52, .70)),
+    "swim_shorts": dict(slot="bottom", set="summer", ymap=((0, .345), (.14, .412), (.756, .618)), s=.265, sx=.38, x=-.008, sy=1, y0=0, gap=.008, sit=.54, cuff=.34, rough=.75, unseen=.02, bare=.364, hide=trunk(.366, .600)),
+    "swimsuit": dict(slot="top", set="summer", **{"for": ("female",)}, ymap=((0, .455), (.20, .545), (.46, .650), (.68, .725), (.80, .765), (.998, .828)), s=.38, sx=.36, x=-.012, sy=1, y0=0, drop=lambda c: c[:, 1] < .05,
+                     sleeveless=True, level=False, gap=.0035, rough=.6, bare=.56, hide=trunk(.585, .70)),
+    "linen_trousers": dict(slot="bottom", set="summer", ymap=((0, .062), (.52, .418), (1, .628)), s=.52, sx=.52, x=-.010, sy=1, y0=0, gap=.004, unseen=.02, legs=.455, sit=.52, rough=.95, bare=.085, hide=trunk(.09, .600)),
+    "linen_vest": dict(slot="top", set="summer", ymap=((0, .505), (.14, .548), (.42, .648), (.58, .738), (.90, .812), (.998, .834)), s=.30, sx=.28, x=-.010, sy=1, y0=0, over=True, sleeveless=True, gap=.006, level=False, rough=.92, bare=.57, hide=trunk(.60, .70)),
 }

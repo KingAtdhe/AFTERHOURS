@@ -129,7 +129,7 @@ def one_skin(q, solid, reach=.035):
     a single layer that faces inwards is turned round."""
     m = trimesh.Trimesh(q["v"], q["f"], process=False); c, n = m.triangles_center, m.face_normals; _, _, t = nearest(solid, c); out = solid.face_normals[t]; T = m.triangles; top = c[:, 1] > solid.bounds[1][1] - .03; behind = np.ones(len(c), bool)
     for b in ([1/3, 1/3, 1/3], [.8, .1, .1], [.1, .8, .1], [.1, .1, .8]):
-        o = np.einsum("j,ijk->ik", np.array(b), T); hit = np.zeros(len(c), bool); loc, ray, _ = m.ray.intersects_location(o + out * .0004, out, multiple_hits=False); hit[ray] = np.linalg.norm(loc - o[ray], axis=1) < reach; behind &= hit
+        o = np.einsum("j,ijk->ik", np.array(b), T); hit = np.zeros(len(c), bool); loc, ray, _ = m.ray.intersects_location(o + out * .0004, out, multiple_hits=False); hit[ray] = (np.linalg.norm(loc - o[ray], axis=1) < reach) & ((loc[:, 2] * o[ray][:, 2] > 0) | (o[ray][:, 1] > .50)); behind &= hit  # the other trouser leg is not a layer of this one
     drop = behind & ~top; turn = ((n * out).sum(1) < -.2) & ~drop & ~top; q["f"][turn] = q["f"][turn][:, ::-1]; q["f"] = q["f"][~drop]; print("  inner faces: %d gone, %d turned" % (drop.sum(), turn.sum()))
 
 def tube(p, who, top=.585):
@@ -249,6 +249,13 @@ def below_knee(q, p, who, share):
     for S in ("Left", "Right"): a, b = names.index(f"mixamorig:{S}UpLeg"), names.index(f"mixamorig:{S}Leg"); W[:, b] += W[:, a] * t; W[:, a] *= 1 - t
     j = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, j, 1); q["j"], q["w"] = j, w / w.sum(1, keepdims=True)
 
+def raise_arms(q, shoulder, pit, top, end):
+    """Sleeves that arrive hanging are turned up to the sides. All four are (side, height) in the garment:
+    the middle of the sleeve at the shoulder, the armpit, the shoulder's upper edge, the middle of the cuff."""
+    v = q["v"]; P, A, T, E = (np.array(a, float) for a in (shoulder, pit, top, end)); d = E - P; d /= np.linalg.norm(d); b = d + [0, -1]; b /= np.linalg.norm(b); z, y = np.abs(v[:, 2]), v[:, 1]; up = T - A; up /= np.linalg.norm(up)
+    far = np.where(y < A[1], b[0] * (y - A[1]) - b[1] * (z - A[0]), up[1] * (z - A[0]) - up[0] * (y - A[1])); t = ease(far / .06 + .35); a = -np.arctan2(d[1], d[0]) * t; r = np.column_stack([z, y]) - P
+    v[:, 2] = np.where(v[:, 2] < 0, -1, 1) * (P[0] + r[:, 0] * np.cos(a) - r[:, 1] * np.sin(a)); v[:, 1] = P[1] + r[:, 0] * np.sin(a) + r[:, 1] * np.cos(a); print("  arms raised by %.0f degrees, span now %.3f" % (np.degrees(-np.arctan2(d[1], d[0])), np.abs(v[:, 2]).max()))
+
 def dye(q, to, keep=(.45, .8), depth=.8, frm=None):
     """A better colour for the main cloth; buttons and stitching keep theirs (as cloth.gdshader does)."""
     a = np.asarray(q["base"].convert("RGB")).astype(float); lum = a.mean(2); on = lum > 12; c = np.array(frm, float) if frm else np.median(a[on], 0); hue = np.linalg.norm(a / np.maximum(lum, 5)[..., None] - c / c.mean(), axis=2); m = 1 - np.clip((hue - keep[0]) / (keep[1] - keep[0]), 0, 1); k = (np.maximum(lum, 3) / c.mean()) ** depth; q["base"] = G.Image.fromarray(np.clip(a * (1 - m[..., None]) + np.array(to, float) * k[..., None] * m[..., None], 0, 255).astype(np.uint8))
@@ -262,6 +269,7 @@ def fit(name, source, who, P):
         a = np.radians(90 * r["turn"]); R = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]); q["v"], q["n"] = q["v"] @ R.T, q["n"] @ R.T
     if "drop" in r: q["f"] = q["f"][~r["drop"](q["v"][q["f"]].mean(1))]
     q["v"][:, 2] -= (q["v"][:, 2].min() + q["v"][:, 2].max()) / 2
+    if "arms" in r: raise_arms(q, *r["arms"])
     raw = dict(q)
     if r["unseen"] and ("skirt" not in r or "cut" in r): unseen(q, r["unseen"])
     G.place(q, r); G.onto_limbs(q, r, dict(v=her["v"]))
