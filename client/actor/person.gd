@@ -11,9 +11,10 @@ const DEFAULT := {
 ## map: which painted skin; age and freckles belong to the face; brows: weight.
 const FACES := {
 	"female":{"f1":{"title":"Lucia","map":"female"}, "f2":{"title":"Ama","map":"afr"}, "f3":{"title":"Mei","map":"asi"},
-		"f4":{"title":"Farah","map":"afr","age":.85,"brows":1.25}, "f5":{"title":"Signe","map":"asi","freckles":.9,"brows":.8}},
+		"f4":{"title":"Farah","map":"afr","age":.85,"brows":1.25}, "f5":{"title":"Signe","map":"asi","freckles":.9,"brows":.8},
+		"f6":{"title":"Priya","map":"priya"}, "f7":{"title":"Nilda","map":"nilda"}},
 	"male":{"m1":{"title":"Marco","map":"male"}, "m2":{"title":"Anton","map":"base","brows":1.15}, "m3":{"title":"Kwame","map":"kwame"},
-		"m4":{"title":"Jun","map":"jun"}, "m5":{"title":"Rashid","map":"base","age":1.0,"brows":1.2}}}
+		"m4":{"title":"Jun","map":"jun"}, "m5":{"title":"Rashid","map":"rashid","age":.35}}}
 ## tone, lips, cheeks, palms (display colours).
 const SKIN := [
 	["f3d2bb","cf8c78","e8a48b","f4d3bf"], ["ecc3a8","c57f6c","dd9279","efc6af"], ["dfae8c","b8705c","cf8a72","e6b697"], ["cf9a74","a66350","bd785d","dba785"], ["bc825b","945543","a96649","cf9874"],
@@ -46,7 +47,7 @@ const HAIR := {
 	"crop":{"title":"Textured crop","scalp":.92,"for":["female","male"]}, "fade":{"title":"High fade","scalp":.80,"for":["female","male"]}, "swept":{"title":"Swept back","scalp":.92,"for":["female","male"]},
 	"bob":{"title":"Bob","scalp":.95,"for":["female","male"]}, "waves":{"title":"Long waves","scalp":.95,"low":true,"for":["female","male"]}, "long":{"title":"Long straight","scalp":.95,"low":true,"for":["female","male"]},
 	"curls":{"title":"Natural curls","scalp":.97,"for":["female","male"]}, "bun":{"title":"Bun","scalp":.95,"for":["female","male"]}, "braids":{"title":"Box braids","scalp":.62,"low":true,"for":["female","male"]}, "locs":{"title":"Short locs","scalp":.70,"for":["female","male"]}}
-const TINT_OF := {"f1":"Espresso","f2":"Jet","f3":"Jet","f4":"Espresso","f5":"Copper"}
+const TINT_OF := {"f1":"Espresso","f2":"Jet","f3":"Jet","f4":"Espresso","f5":"Copper","f6":"Jet","f7":"Jet"}
 ## Height of the Studio characters in model units: people are scaled like them.
 const TALL := {"female":.97869873, "male":.92938232}
 ## Hair below this height goes inside a closed collar or a hood.

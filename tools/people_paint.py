@@ -18,6 +18,7 @@ from people_fit import folders, bend
 from people_head import Face, LANDMARKS
 
 KEEP = {}
+OLD = ("rashid", "samuel", "ingrid")  # their lines stay; younger skin is calmed
 REF = np.array([196, 148, 122.])
 OUT = Path("client/assets/people")
 
@@ -144,12 +145,12 @@ def main(raw, work, quick=False, only=None):
         if name in ("male", "female"):  # mouth and jaw of the Studio pictures are low and stained: take those of the clean heads
             w = ease((eyes[0][1][:, 1].mean() - (eyes[0][1][:, 1].mean() - my) * (.60 if name == "male" else 1.30) - p[..., 1]) / .006); w = np.where(on, w, 0)[..., None]; d = d * (1 - w) + KEEP["base" if name == "male" else "asi"] * w / {"female": .50, "male": .55}[name]; good = np.maximum(good, w[..., 0] * ease((p[..., 1] - CUT[who] - .006) / .020))
         if name == "female": good *= 1 - ease((np.abs(p[..., 2]) - .020) / .007) * ease((my + .007 - p[..., 1]) / .006)  # a line her hair left along the jaw
-        calm = {"afr": .75, "female": .50, "male": .55, "asi": 1.0, "base": 1.0}.get(name, .68); scale = .0 + good[..., None];
+        calm = {"afr": .75, "female": .50, "male": .55, "asi": 1.0, "base": 1.0}.get(name, .68 if name in OLD else .55); fine = 1 if not only else .8 if name in OLD else .5; scale = .0 + good[..., None];
         for r in eyes:  # the lid edge is lashes and lid, never the white of the painted eye
             near = on & (np.abs(p[..., 2] - r[1][:, 2].mean()) < .016) & (np.abs(p[..., 1] - r[1][:, 1].mean()) < .012) & (p[..., 0] > .008); m, _ = poly_mask(p[near][:, 1:], r[1][:, 1:], .0012); d[near] = np.minimum(d[near], .03 * (1 - m[:, None]) + 9 * (m[:, None] <= 0)); lash = np.clip(m * 1.5 - .5, 0, 1)[:, None] * .85; d[near] = d[near] * (1 - lash) - .95 * lash
         d = np.clip(d * calm, -1.6, .45) * scale; d = spread(d, on); rgb = np.clip(REF * np.exp(d), 0, 255); alpha = spread(brow * ((good > .3) | (name in BROWS)), on) * 255
         out = np.dstack([rgb, alpha]).astype(np.uint8); Image.fromarray(out, "RGBA").save(OUT / f"face_{name}.png")
-        crown = 1 if name == "afr" or only else ease((eyes[0][4][:, 1].max() + .022 - p[..., 1]) / .012); nm[..., :2] *= (good * crown * (1 - .6 * hole[..., 0]))[..., None]; nm = np.dstack([gaussian_filter(nm[..., c], .7) for c in range(3)]); nm /= np.linalg.norm(nm, axis=2, keepdims=True) + 1e-9; Image.fromarray(((spread(nm, on) * [1, 1, 1] * .5 + .5) * 255).astype(np.uint8)).save(OUT / f"face_{name}_n.png")
+        crown = 1 if name == "afr" or only else ease((eyes[0][4][:, 1].max() + .022 - p[..., 1]) / .012); nm[..., :2] *= fine * (good * crown * (1 - .6 * hole[..., 0]))[..., None]; nm = np.dstack([gaussian_filter(nm[..., c], .7) for c in range(3)]); nm /= np.linalg.norm(nm, axis=2, keepdims=True) + 1e-9; Image.fromarray(((spread(nm, on) * [1, 1, 1] * .5 + .5) * 255).astype(np.uint8)).save(OUT / f"face_{name}_n.png")
     if only: return
     b = dict(np.load(work / "body_uv.npz")); f, uv = b["f"], b["uv"]; T, B = texels(uv, f, size); on = T >= 0; p = np.zeros((*T.shape, 3)); p[on] = np.einsum("ij,ijk->ik", B[on], b["female"][f[T[on]]]); inside = np.full(T.shape, -.05); inside[on] = base_layer(p[on]); n = np.zeros_like(p); vn = vertex_normals(b["female"], f); n[on] = np.einsum("ij,ijk->ik", B[on], vn[f[T[on]]])
     palm = np.zeros(T.shape); z = np.abs(p[..., 2]); palm[on] = np.maximum(ease((z - .372) / .02) * ease((-n[..., 1] - .05) / .55), ease((.030 - p[..., 1]) / .012) * ease((-n[..., 1] - .1) / .5))[on]; R = np.dstack([np.clip(.5 + inside * 12, 0, 1), palm, np.clip(.5 + (.578 - p[..., 1]) * 12, 0, 1)]); Image.fromarray((spread(R, on) * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(OUT / "body_regions.png")
