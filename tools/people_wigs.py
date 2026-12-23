@@ -24,11 +24,18 @@ WORK = Path(os.environ.get("PEOPLE_SOURCE", "/home/claude/src3d/people")) / "bui
 # open: (from, to, outer from, outer to) half widths of the opening beside the face
 WIGS = {
  "bob": dict(file="bob", s=.172, sx=.172, sy=.160, top=.980, front=.054, open=(.034, .047, .064, .070)),
+ "crop": dict(file="crop", turn=180, s=.134, sx=.136, sy=.126, top=.982, front=.056, drop=lambda c: (c[:, 1] < .42) & (np.abs(c[:, 2]) > .30), clear=.020, line=.930),
+ "ponytail": dict(file="ponytail", turn=-24, white=165, s=.215, sx=.215, sy=.215, top=1.003, front=.050, line=.925),
  "waves": dict(file="long", s=.272, sx=.315, sy=.285, top=.979, front=.052, open=(.026, .047, .066, .073)),
 }
 
 def set_on(r, solid, head_v):
-    q = load(HAIR / f"dec_hair_{r['file']}.glb"); v = q["v"].copy(); v[:, 2] -= (v[:, 2].min() + v[:, 2].max()) / 2; high = v[:, 1] > v[:, 1].max() - .35 * np.ptp(v[:, 1])
+    q = load(HAIR / f"dec_hair_{r['file']}.glb"); v = q["v"].copy()
+    if "drop" in r: q["f"] = q["f"][~r["drop"](v[q["f"]].mean(1))]
+    if "white" in r:  # it came with a pale bust
+        a = np.asarray(q["base"].convert("RGB")).astype(float); t = (q["uv"] % 1)[q["f"]].mean(1); c = a[(t[:, 1] * a.shape[0]).astype(int).clip(0, a.shape[0] - 1), (t[:, 0] * a.shape[1]).astype(int).clip(0, a.shape[1] - 1)]; q["f"] = q["f"][c.min(1) < r["white"]]
+    if "turn" in r: a = np.radians(r["turn"]); v = v @ np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]).T
+    used = np.unique(q["f"]); at = np.full(len(v), -1); at[used] = np.arange(len(used)); v = v[used]; q["f"] = at[q["f"]]; q["uv"] = q["uv"][used]; q["n"] = q["n"][used]; q["v"] = v; v = v.copy(); v[:, 2] -= r.get("side", (v[:, 2].min() + v[:, 2].max()) / 2); high = v[:, 1] > v[:, 1].max() - .35 * np.ptp(v[:, 1])
     v = v * [r["sx"], r["sy"], r["s"]]; v[:, 1] += r["top"] - v[:, 1].max(); v[:, 0] += r["front"] - v[high, 0].max()
     if "bend" in r: v = r["bend"](v)
     a0, b0, a1, b1 = r.get("open", (0, 0, 1, 1)); z = np.abs(v[:, 2]); wide = np.interp(z, (0, a0, a1, a1 + 1), (0, b0, b1, b1 + 1)); t = ease((v[:, 0] + .012) / .030) * ease((r.get("line", .945) - v[:, 1]) / .025); v[:, 2] = np.sign(v[:, 2]) * (z * (1 - t) + wide * t)
