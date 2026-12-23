@@ -319,7 +319,8 @@ def fit(name, source, who, P):
     if table: outside(q, table)
     if r["unseen"] and "skirt" not in r: one_skin(q, solid)
     G.push_faces(q, solid, .0025, h(r.get("clear", .56 if "skirt" in r else .05)))
-    if "pockets" in r: G.close_gaps(q, .30, tuple(h(y) for y in r["pockets"]))  # seams under pocket lids gape when the hip bends
+    if "pockets" in r: G.close_gaps(q, .36, tuple(h(y) for y in r["pockets"]))  # seams under pocket lids gape when the hip bends
+    if sleeves: G.close_gaps(q, .16, (h(.69), h(.795)), (.095, .175))  # an armpit torn open shows when the arms go up
     if "relief" in r:
         a = np.asarray(q["nm"]).astype(float); a[..., :2] = 127.5 + (a[..., :2] - 127.5) * r["relief"]; a[..., 2] = 127.5 + 127.5 * np.sqrt(np.clip(1 - ((a[..., :2] / 127.5 - 1) ** 2).sum(-1), 0, 1)); q["nm"] = G.Image.fromarray(a.astype(np.uint8))
     if "dye" in r: dye(q, *r["dye"])

@@ -289,14 +289,14 @@ def welded(q):
     w, inv = np.unique(q["v"].round(5), axis=0, return_inverse=True); inv = inv.ravel(); f = inv[q["f"]]
     return w, inv, f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
 
-def close_gaps(q, longest=.35, within=(0, 1)):
+def close_gaps(q, longest=.35, within=(0, 1), side=(0, .33)):
     """Fill small holes the low-poly step or the lining left, never the neck, cuffs or hem."""
     w, inv, f = welded(q); e = np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, n = np.unique(e, axis=0, return_counts=True); rim = u[n == 1]
     first = np.full(len(w), -1); first[inv[::-1]] = np.arange(len(inv))[::-1]; made = 0; low, top = w[:, 1].min() + .04, w[:, 1].max() - .07
     for loop in trimesh.graph.connected_components(rim, min_len=3):
         own = rim[np.isin(rim, loop).all(1)]; size = np.linalg.norm(w[own[:, 0]] - w[own[:, 1]], axis=1).sum()
         z, y = abs(w[loop].mean(0)[2]), w[loop].mean(0)[1]
-        if size > longest or z > .33 or z < .06 and size > .16 and (y > top or y < low) or not within[0] < y < within[1]: continue
+        if size > longest or not side[0] <= z <= side[1] or z < .06 and size > .16 and (y > top or y < low) or not within[0] < y < within[1]: continue
         mid = len(q["v"]); a = first[own[0, 0]]; at = np.arange(len(loop)) + mid + 1; where = dict(zip(loop, at)); src = first[loop]
         q["v"] = np.vstack([q["v"], w[loop].mean(0), w[loop]]); q["n"] = np.vstack([q["n"], q["n"][src].mean(0), q["n"][src]]); q["uv"] = np.vstack([q["uv"], np.tile(q["uv"][a], (len(loop) + 1, 1))])
         tri = np.array([[mid, where[i], where[j]] for i, j in own]); m = np.cross(q["v"][tri[:, 1]] - q["v"][tri[:, 0]], q["v"][tri[:, 2]] - q["v"][tri[:, 0]])
