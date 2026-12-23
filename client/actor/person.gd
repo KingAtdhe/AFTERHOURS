@@ -304,13 +304,14 @@ static func _made(key: String, shader: Shader) -> Array:
 	_materials[key] = material
 	return [material,true]
 
-static func body_material(model: String, skin: int, lined := false) -> ShaderMaterial:
-	var made := _made("body:%s:%d:%s"%[model,skin,lined],preload("res://actor/person_body.gdshader"))
+## open: the painted layer has no straps (tools/people_open.py).
+static func body_material(model: String, skin: int, lined := false, open := false) -> ShaderMaterial:
+	var made := _made("body:%s:%d:%s:%s"%[model,skin,lined,open],preload("res://actor/person_body.gdshader"))
 	var material: ShaderMaterial = made[0]
 	if made[1]:
 		material.set_shader_parameter("detail",load("res://assets/people/body_%s.png"%model))
 		material.set_shader_parameter("relief",load("res://assets/people/body_%s_n.png"%model))
-		material.set_shader_parameter("regions",load("res://assets/people/body_regions.png"))
+		material.set_shader_parameter("regions",load("res://assets/people/%s.png"%("body_open" if open else "body_regions")))
 		material.set_shader_parameter("tone",rgb(SKIN[skin][0]))
 		material.set_shader_parameter("palm",rgb(SKIN[skin][3]))
 		if lined:
@@ -490,7 +491,7 @@ static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) 
 	rig.set_meta("shape",person.shape)
 	root.scale = Vector3.ONE*(1.0+person.height*STEP)
 	body.mesh = body_mesh(model,worn)
-	body.material_override = body_material(model,person.skin,worn.any(func(id): return preload("res://actor/garments.gd").ITEMS[id].has("lined")))
+	body.material_override = body_material(model,person.skin,worn.any(func(id): return preload("res://actor/garments.gd").ITEMS[id].has("lined")),worn.any(func(id): return preload("res://actor/garments.gd").ITEMS[id].has("open")))
 	head.mesh = head_mesh(model,person.face,person.tune)
 	head.set_surface_override_material(0,face_material(model,person))
 	head.set_surface_override_material(1,eye_material(person.eyes))

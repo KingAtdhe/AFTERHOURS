@@ -70,7 +70,20 @@ const ITEMS := {
 	"pleated_skirt": {"slot":"bottom", "title":"Pleated skirt", "price":130, "bare":true, "lined":true, "person":true, "for":["female"], "cloth":"3a4a5c",
 		"colors":{"Black":"27272a","Camel":"b08a5c","Bordeaux":"64242f"}},
 	"summer_dress": {"slot":"top", "title":"Summer dress", "price":240, "lined":true, "level":2, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"c45448", "keep":Vector2(.45,.8),
-		"colors":{"Cornflower":"5673b4","Marigold":"d39a35","Forest":"33593f","Black":"2a2a2e"}}}
+		"colors":{"Cornflower":"5673b4","Marigold":"d39a35","Forest":"33593f","Black":"2a2a2e"}},
+	# Party (fitted by tools/fit_wear.py, like everything below)
+	"slip_dress": {"slot":"top", "title":"Satin slip dress", "price":390, "level":4, "set":"party", "person":true, "open":true, "lined":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"deb880",
+		"colors":{"Midnight":"27345c","Emerald":"1f6048","Rosewood":"8c3a44","Black":"29292d"}},
+	"corset_top": {"slot":"top", "title":"Brocade corset top", "price":260, "level":3, "set":"party", "person":true, "open":true, "for":["female"], "tuck":{"female":.612}, "cloth":"6a0a2b",
+		"colors":{"Ivory":"e2d8c8","Black":"28272b","Sapphire":"24407c","Forest":"23503c"}},
+	"tux_trousers": {"slot":"bottom", "title":"Evening trousers", "price":210, "level":3, "set":"party", "person":true, "for":BOTH, "cloth":"2a2a2c",
+		"colors":{"Ivory":"ddd5c5","Midnight":"232c48","Bordeaux":"54202c","Dove grey":"8d8e94"}},
+	"velvet_jacket": {"slot":"top", "title":"Velvet dinner jacket", "price":520, "level":5, "set":"party", "closed":true, "for":BOTH, "tuck":{"female":.585,"male":.515}, "cloth":"11163f", "keep":Vector2(.5,.95),
+		"colors":{"Bottle green":"143a2c","Burgundy":"571a2a","Plum":"43204f"}},
+	"sequin_bomber": {"slot":"top", "title":"Sequin bomber", "price":420, "level":4, "set":"party", "person":true, "closed":true, "for":BOTH, "tuck":{"female":.60,"male":.525}, "cloth":"2a2468", "keep":Vector2(.5,.9),
+		"colors":{"Champagne":"b89a68","Silver":"9a9ea8","Emerald":"125c46","Ruby":"7c1a30"}},
+	"satin_shirt": {"slot":"top", "title":"Satin party shirt", "price":180, "set":"party", "person":true, "for":BOTH, "tuck":{"female":.575,"male":.505}, "cloth":"14684e",
+		"colors":{"Ivory":"e5dccb","Midnight":"28335a","Plum":"5b2748","Copper":"a45b34"}}}
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}

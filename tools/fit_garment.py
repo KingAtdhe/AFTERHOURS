@@ -27,7 +27,7 @@ AVATARS, OUT = Path("client/assets/avatars"), Path("client/assets/garments")
 # skirt: height where cloth stops following one leg and hangs from both.
 # reach: (garment armpit, body armpit, garment cuff, body cuff) along the arm.
 OUTSIDE = ["wide_trousers", "cargo_trousers", "leather_trousers"]  # the thickest trousers; fit them before any top
-SHIRTLESS = ["oxford_shirt", "hoodie", "knit_sweater", "varsity_jacket", "puffer_jacket", "turtleneck", "trench_coat", "blazer"]  # closed, or with a shirt of their own
+SHIRTLESS = ["oxford_shirt", "hoodie", "knit_sweater", "varsity_jacket", "puffer_jacket", "turtleneck", "trench_coat", "blazer", "velvet_jacket", "sequin_bomber"]  # closed, or with a shirt of their own
 trouser_area = lambda v: (v[:, 1] > .068) & (v[:, 1] < .615) & (abs(v[:, 2]) < .17)
 pullover_area = lambda v: (v[:, 1] > .52) & (v[:, 1] < .815) & (abs(v[:, 2]) < .370)
 # Under a closed jacket: sleeves, waist, chest and back. The neckline stays, with whatever shows there.
@@ -54,11 +54,13 @@ RECIPES = {
                            reach=(.185, .125, .499, .376), sleeves=.95, rough=.7, under_hair=True, hide=jacket_area),
     "blazer": dict(slot="top", inner=175, unseen=.14, y0=.500, sy=.42, s=.50, sx=.48, x=-.012, gap=.007, over=OUTSIDE, fine=3, bare=.545,
                    reach=(.275, .130, .499, .376), sleeves=.80, rough=.85, under_hair=True, hide=jacket_area),
+    "velvet_jacket": dict(slot="top", metal=0, unseen=.10, y0=.510, sy=.66, s=.72, sx=.64, x=-.012, gap=.007, over=OUTSIDE, fine=3, bare=.55,
+                          reach=(.185, .125, .499, .376), sleeves=.85, rough=.80, under_hair=True, hide=jacket_area),
     "oxford_shirt": dict(slot="top", unseen=.14, y0=.508, sy=.585, s=.72, sx=.67, x=-.012, gap=.006, over=OUTSIDE, fine=3, bare=.55,
                          reach=(.175, .118, .499, .376), sleeves=.80, rough=.8, flatten=.5, tint=(243, 242, 239), under_hair=True, hide=jacket_area),
     "joggers": dict(slot="bottom", sit=.52, unseen=.04, y0=.045, sy=.6, s=.60, sx=.62, x=-.006, gap=.004, legs=.455, fine=2,
                     ymap=((0, .67, .998), (.050, .452, .637)), rough=.9, hide=trouser_area),
-    "ankle_boots": dict(slot="shoes", length=.166, wide=1.0, tall=.92, top=.112, bare=.088, rough=.45),
+    "ankle_boots": dict(slot="shoes", shaft=.045, inside=.092, length=.166, wide=1.0, tall=.92, top=.112, bare=.088, rough=.45),
     "suede_sneakers": dict(slot="shoes", length=.166, wide=1.0, tall=1.0, top=.112, bare=.088, rough=.7),
     "puffer_jacket": dict(slot="top", unseen=.06, y0=.535, sy=.485, s=.64, sx=.62, x=-.012, gap=.012, over=OUTSIDE, fine=1, bare=.57,
                           reach=(.190, .128, .499, .376), sleeves=.95, rough=.66, flatten=.85, tint=(46, 78, 158), under_hair=True, hide=jacket_area),
@@ -81,7 +83,7 @@ HIS_Z = ((0, .080, .108, .252, .392, .49), (0, .096, .119, .247, .384, .49))
 low_waist = lambda v: (v[:, 1] > .068) & (v[:, 1] < .562) & (abs(v[:, 2]) < .17)
 WAIST = ((0, .42, .575, 1), (0, .42, .527, 1))
 closed_top = lambda v: jacket_area(v) | (v[:, 1] > .60) & (v[:, 1] < .823) & (abs(v[:, 2]) < .17)  # his T-shirt reaches the neck
-MALE = {"varsity_jacket": dict(hide=closed_top), "puffer_jacket": dict(hide=closed_top), "turtleneck": dict(hide=closed_top), "leather_trousers": dict(lift=WAIST, hide=low_waist), "oxford_shirt": dict(hide=closed_top), "joggers": dict(lift=WAIST, hide=low_waist), "straight_jeans": dict(lift=WAIST, hide=low_waist), "wide_trousers": dict(lift=WAIST, hide=low_waist), "cargo_trousers": dict(lift=WAIST, hide=low_waist),
+MALE = {"velvet_jacket": dict(hide=closed_top, neck_room=True), "sequin_bomber": dict(hide=closed_top, neck_room=True), "varsity_jacket": dict(hide=closed_top), "puffer_jacket": dict(hide=closed_top), "turtleneck": dict(hide=closed_top), "leather_trousers": dict(lift=WAIST, hide=low_waist), "oxford_shirt": dict(hide=closed_top), "joggers": dict(lift=WAIST, hide=low_waist), "straight_jeans": dict(lift=WAIST, hide=low_waist), "wide_trousers": dict(lift=WAIST, hide=low_waist), "cargo_trousers": dict(lift=WAIST, hide=low_waist),
         "biker_jacket": dict(panel_top=(.015, .025), bare=.612),
         "hoodie": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1))), "knit_sweater": dict(lift=((0, .38, .60, 1), (.05, .43, .60, 1)))}
 
@@ -93,6 +95,21 @@ def to_him(v, r):
     X = v[:, 0] - .012 * trunk; Y += arm * (y - .777) * (r.get("arm", 1.2) - 1); X += arm * (v[:, 0] + .035) * (r.get("arm", 1.2) - 1)
     X = X + trunk * (X + .015) * (r.get("deep", 1.08) - 1); Z = Z * (1 + trunk * (r.get("wide", 1.0) - 1))
     return np.column_stack([X, Y, np.sign(v[:, 2]) * Z])
+
+def neck_room(q, body, low, gap=.007):
+    """A collar made for her throat goes round his thicker one as a whole, instead of being torn open by it."""
+    v = q["v"]; b = body["v"]; ys = np.arange(low, v[np.abs(v[:, 2]) < .10][:, 1].max() + .008, .006); sect = np.linspace(-np.pi, np.pi, 24, endpoint=False); mid, k = [], []
+    for y in ys:
+        p = b[(np.abs(b[:, 1] - y) < .008) & (np.abs(b[:, 2]) < .10)][:, [0, 2]]; near = np.abs(v[:, 1] - y) < .010; c = np.array([(p[:, 0].min() + p[:, 0].max()) / 2 if len(p) else -.02, 0]); mid.append(c[0]); d = v[near & (np.abs(v[:, 2]) < .10)][:, [0, 2]] - c
+        if len(p) < 6 or len(d) < 12: k.append([np.nan] * 2); continue
+        o = p - c; a, r = np.arctan2(o[:, 1], o[:, 0]), np.hypot(*o.T); e, s = np.arctan2(d[:, 1], d[:, 0]), np.hypot(*d.T); need = []
+        for t in sect:
+            on, at = np.abs((a - t + np.pi) % (2 * np.pi) - np.pi) < .35, np.abs((e - t + np.pi) % (2 * np.pi) - np.pi) < .2
+            if on.any() and at.any(): need.append((r[on].max() + gap) / max(s[at].min(), .012))
+        k.append([np.clip(np.percentile(need, 85), 1, 1.6), np.clip(np.percentile(need, 50), 1, 1.28)] if need else [np.nan] * 2)
+    from scipy.ndimage import gaussian_filter1d
+    k = np.array(k); ok = ~np.isnan(k[:, 0]); deep, wide = (np.interp(v[:, 1], ys, gaussian_filter1d(np.interp(ys, ys[ok], k[ok, i]), 2, mode="nearest")) for i in (0, 1)); c = np.interp(v[:, 1], ys, mid); r = np.hypot(v[:, 0] - c, v[:, 2]); t = np.clip((v[:, 1] - low) / .02, 0, 1) * np.clip((.115 - r) / .045, 0, 1)
+    v[:, 0] += t * (deep - 1) * (v[:, 0] - c); v[:, 2] *= 1 + t * (wide - 1); print("  neck deeper, wider by up to %.2f %.2f" % (deep.max(), wide.max()))
 
 def from_him(v):
     """The man's points in the woman's space, for the areas written there."""
@@ -585,7 +602,14 @@ def shoes(name, r, q, body, who):
     for right in (True, False):
         s = 1 if right else -1; foot = v[(v[:, 1] < .035) & (v[:, 2] * s > 0)]; toe = foot[foot[:, 0] > np.percentile(foot[:, 0], 85)]; heel = foot[foot[:, 0] < np.percentile(foot[:, 0], 15)]
         d = (toe.mean(0) - heel.mean(0))[[0, 2]]; d /= np.linalg.norm(d); mid = (foot.min(0) + foot.max(0))[[0, 2]] / 2; x, z = ahead * k, side * k * r["wide"] * (1 if right else -1)
-        p = np.column_stack([mid[0] + x * d[0] - z * d[1], a[:, 1] * k * r["tall"], mid[1] + x * d[1] + z * d[0]]); p[:, 0] += r.get("x", 0); keep = p[:, 1] < r["top"]
+        p = np.column_stack([mid[0] + x * d[0] - z * d[1], a[:, 1] * k * r["tall"], mid[1] + x * d[1] + z * d[0]]); p[:, 0] += r.get("x", 0)
+        # A shaft stands over the foot it was made for; carry it over to where this leg is.
+        for lo in (r.get("shaft", 9),):
+            on = p[:, 1] > lo; shin = v[(np.abs(v[:, 2]) < .17) & (v[:, 2] * s > 0)]
+            if on.any():
+                ys = np.arange(lo, p[on, 1].max() + .01, .01); mids = lambda a: np.array([(a[np.abs(a[:, 1] - y) < .009][:, [0, 2]].min(0) + a[np.abs(a[:, 1] - y) < .009][:, [0, 2]].max(0)) / 2 if (np.abs(a[:, 1] - y) < .009).any() else [np.nan] * 2 for y in ys]); have, want = mids(p), mids(shin); ok = ~np.isnan(have[:, 0]) & ~np.isnan(want[:, 0]); t = np.clip((p[:, 1] - lo) / .03, 0, 1); t = t * t * (3 - 2 * t)
+                for k, c in ((0, 0), (1, 2)): p[:, c] += t * np.interp(p[:, 1], ys[ok], (want - have)[ok, k])
+        keep = p[:, 1] < r["top"]
         m = np.column_stack([q["n"][:, long] * sign, q["n"][:, 1], q["n"][:, 2 - long] * (sign if long == 0 else -sign) * (1 if right else -1)]); n = np.column_stack([m[:, 0] * d[0] - m[:, 2] * d[1], m[:, 1], m[:, 0] * d[1] + m[:, 2] * d[0]])
         parts.append((p, n, q["uv"], q["f"][keep[q["f"]].all(1)] if right else q["f"][keep[q["f"]].all(1)][:, ::-1]))
     n0 = len(a); q["v"] = np.vstack([parts[0][0], parts[1][0]]); q["n"] = np.vstack([parts[0][1], parts[1][1]]); q["uv"] = np.vstack([q["uv"], q["uv"]]); q["f"] = np.vstack([parts[0][3], parts[1][3] + n0]); used, at = np.unique(q["f"], return_inverse=True)
@@ -621,6 +645,7 @@ def main(name, source, who="female"):
         x, t = q["v"][:, 0], np.clip((q["v"][:, 1] - .795) / .025, 0, 1) * (np.abs(q["v"][:, 2]) < .07); q["v"][:, 0] = np.where(x < -.012, -.012 + (x + .012) * (1 + .75 * t), x)
     if "unseen" in r: drop_lining(q, trimesh.Trimesh(her["v"], her["f"], process=True), .77, 20)  # what is left of it, seen through the hem
     if him: q["v"] = to_him(q["v"], r)
+    if him and r.get("neck_room"): neck_room(q, body, h(.79))
     if him and "lift" in r: q["v"][:, 1] = np.where(np.abs(q["v"][:, 2]) < .5, np.interp(q["v"][:, 1], *r["lift"]), q["v"][:, 1])
     col = sample(body["base"], body["uv"]); v = body["v"]
     hair = (col.sum(1) < 200) & (v[:, 1] > (.80 if him else .655)) & (np.abs(v[:, 2]) < .2)  # not the shadows between the fingers
@@ -696,7 +721,9 @@ def main(name, source, who="female"):
 
 def finish(name, r, q, body, who, hide):
     """Write the garment and the mask of the body it covers."""
-    rm = np.asarray(q["rm"]).copy(); lo = int(255 * r.get("rough", .7)); rm[..., 1] = np.maximum(rm[..., 1], lo); q["rm"] = Image.fromarray(rm)
+    rm = np.asarray(q["rm"]).copy(); lo = int(255 * r.get("rough", .7)); rm[..., 1] = np.maximum(rm[..., 1], lo)
+    if "metal" in r: rm[..., 2] = np.minimum(rm[..., 2], int(255 * r["metal"]))
+    q["rm"] = Image.fromarray(rm)
     OUT.mkdir(parents=True, exist_ok=True); save(q, body, OUT / f"{who}_{name}.glb")
     # The game drops a body triangle when its centre falls on a white pixel here.
     from PIL import ImageDraw
