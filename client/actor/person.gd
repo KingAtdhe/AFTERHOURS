@@ -14,7 +14,8 @@ const FACES := {
 		"f4":{"title":"Farah","map":"farah"}, "f5":{"title":"Signe","map":"signe","freckles":.5},
 		"f6":{"title":"Priya","map":"priya"}, "f7":{"title":"Nilda","map":"nilda"}, "f8":{"title":"Ingrid","map":"ingrid","age":.3}},
 	"male":{"m1":{"title":"Marco","map":"marco"}, "m2":{"title":"Anton","map":"anton"}, "m3":{"title":"Kwame","map":"kwame"},
-		"m4":{"title":"Jun","map":"jun"}, "m5":{"title":"Rashid","map":"rashid","age":.35}, "m6":{"title":"Samuel","map":"samuel","age":.3}, "m7":{"title":"Arjun","map":"arjun"}}}
+		"m4":{"title":"Jun","map":"jun"}, "m5":{"title":"Rashid","map":"rashid","age":.35}, "m6":{"title":"Samuel","map":"samuel","age":.3}, "m7":{"title":"Arjun","map":"arjun"}, "m8":{"title":"Mateo","map":"mateo"},
+		"m9":{"title":"Elias","map":"elias","freckles":.6}}}
 ## tone, lips, cheeks, palms (display colours).
 const SKIN := [
 	["f3d2bb","cf8c78","e8a48b","f4d3bf"], ["ecc3a8","c57f6c","dd9279","efc6af"], ["dfae8c","b8705c","cf8a72","e6b697"], ["cf9a74","a66350","bd785d","dba785"], ["bc825b","945543","a96649","cf9874"],
