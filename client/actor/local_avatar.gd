@@ -95,6 +95,9 @@ func _apply_worn() -> void:
 		var custom := Person.sanitize(person,id) if _imported_person else {}
 		if not custom.is_empty():
 			Person.apply(_imported,id,custom,Garments.worn_ids(id,clothes,true))
+			if Person.is_whole(custom,id):
+				_bag = null
+				return
 		_drapes = Garments.apply(_imported,id,clothes,dyes)
 	Accessories.apply(self,rig,id,worn)
 	if rig.has_meta("shape"):
@@ -115,7 +118,7 @@ func _live(delta: float, action: String) -> void:
 		_face_mesh = null
 		for item: MeshInstance3D in _imported.find_children("Head","MeshInstance3D",true,false):
 			_face_mesh = item
-	if not _face_mesh or _face_mesh.mesh.get_blend_shape_count() < 2:
+	if not _face_mesh or not _face_mesh.visible or not _face_mesh.mesh or _face_mesh.mesh.get_blend_shape_count() < 2:
 		return
 	_lids -= delta
 	var closed := smoothstep(0.0,.07,-_lids)*(1.0-smoothstep(.09,.20,-_lids))

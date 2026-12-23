@@ -1,0 +1,60 @@
+extends SceneTree
+## Packs the data of tools/whole_people.py into client/assets/people/whole/<name>.res:
+## one mesh with coarser levels for the distance, and the places of the joints.
+## godot --headless --path client -s ../tools/pack_whole.gd [-- name ...]
+func _initialize() -> void:
+	var folder := (OS.get_environment("PEOPLE_SOURCE") if OS.has_environment("PEOPLE_SOURCE") else "/home/claude/src3d/people").path_join("build")
+	var only := OS.get_cmdline_user_args()
+	for file in DirAccess.get_files_at(folder):
+		if not file.begins_with("whole_") or not file.ends_with(".bin"):
+			continue
+		var id := file.trim_prefix("whole_").trim_suffix(".bin")
+		if only and not id in only:
+			continue
+		var data := FileAccess.open(folder.path_join(file),FileAccess.READ)
+		var head: Dictionary = JSON.parse_string(data.get_buffer(data.get_32()).get_string_from_utf8())
+		var n := int(head.points)
+		var v := data.get_buffer(n*12).to_vector3_array()
+		var normal := data.get_buffer(n*12).to_vector3_array()
+		var uv := data.get_buffer(n*8).to_vector2_array()
+		var bones := data.get_buffer(n*16).to_int32_array()
+		var weights := data.get_buffer(n*16).to_float32_array()
+		var index := data.get_buffer(int(head.faces)*12).to_int32_array()
+		# The mesh counts bones in the order of the shared binding.
+		var scene := (load("res://assets/people/%s.glb"%head.who) as PackedScene).instantiate()
+		var skin := (scene.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D).skin
+		var rig: Skeleton3D = scene.find_children("*","Skeleton3D",true,false)[0]
+		var place := {}
+		for i in skin.get_bind_count():
+			var name := String(skin.get_bind_name(i)) if skin.get_bind_bone(i) < 0 else String(rig.get_bone_name(skin.get_bind_bone(i)))
+			place[_plain(name)] = i
+		scene.free()
+		for i in bones.size():
+			assert(place.has(head.names[bones[i]]),head.names[bones[i]])
+			bones[i] = place[head.names[bones[i]]]
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = v
+		arrays[Mesh.ARRAY_NORMAL] = normal
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		arrays[Mesh.ARRAY_BONES] = bones
+		arrays[Mesh.ARRAY_WEIGHTS] = weights
+		arrays[Mesh.ARRAY_INDEX] = index
+		var tool := SurfaceTool.new()
+		tool.create_from_arrays(arrays)
+		tool.generate_tangents()
+		var made := ImporterMesh.new()
+		made.add_surface(Mesh.PRIMITIVE_TRIANGLES,tool.commit_to_arrays())
+		made.generate_lods(60.0,25.0,[])
+		var mesh := made.get_mesh()
+		var joints := {}
+		for bone: String in head.joints:
+			joints[bone] = Vector3(head.joints[bone][0],head.joints[bone][1],head.joints[bone][2])
+		mesh.set_meta("joints",joints)
+		var out := "res://assets/people/whole/%s.res"%id
+		assert(ResourceSaver.save(mesh,out,ResourceSaver.FLAG_COMPRESS) == OK)
+		print(out," ",FileAccess.get_file_as_bytes(out).size()/1024," KB, levels ",made.get_surface_lod_count(0))
+	quit()
+
+func _plain(name: String) -> String:
+	return name.replace("mixamorig","").trim_prefix(":").trim_prefix("_")
