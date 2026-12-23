@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dia3jrgslo7md"
-path.s3tc="res://.godot/imported/face_female.png-dd26ce238284bdda26a7f2a3b045bff6.s3tc.ctex"
-path.etc2="res://.godot/imported/face_female.png-dd26ce238284bdda26a7f2a3b045bff6.etc2.ctex"
+uid="uid://b6m4jedu285gk"
+path.s3tc="res://.godot/imported/wig_curls.png-724349422dd052eb49a0dcdd07b6e907.s3tc.ctex"
+path.etc2="res://.godot/imported/wig_curls.png-724349422dd052eb49a0dcdd07b6e907.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/people/face_female.png"
-dest_files=["res://.godot/imported/face_female.png-dd26ce238284bdda26a7f2a3b045bff6.s3tc.ctex", "res://.godot/imported/face_female.png-dd26ce238284bdda26a7f2a3b045bff6.etc2.ctex"]
+source_file="res://assets/people/wig_curls.png"
+dest_files=["res://.godot/imported/wig_curls.png-724349422dd052eb49a0dcdd07b6e907.s3tc.ctex", "res://.godot/imported/wig_curls.png-724349422dd052eb49a0dcdd07b6e907.etc2.ctex"]
 
 [params]
 

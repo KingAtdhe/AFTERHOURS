@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bketicm17cmuf"
-path.s3tc="res://.godot/imported/face_male.png-d1a3d029203eff46877013112a720c73.s3tc.ctex"
-path.etc2="res://.godot/imported/face_male.png-d1a3d029203eff46877013112a720c73.etc2.ctex"
+uid="uid://d2wvgu5rwvc6s"
+path.s3tc="res://.godot/imported/wig_coils.png-0ada4318d275ea63e6591906e3cb34a1.s3tc.ctex"
+path.etc2="res://.godot/imported/wig_coils.png-0ada4318d275ea63e6591906e3cb34a1.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/people/face_male.png"
-dest_files=["res://.godot/imported/face_male.png-d1a3d029203eff46877013112a720c73.s3tc.ctex", "res://.godot/imported/face_male.png-d1a3d029203eff46877013112a720c73.etc2.ctex"]
+source_file="res://assets/people/wig_coils.png"
+dest_files=["res://.godot/imported/wig_coils.png-0ada4318d275ea63e6591906e3cb34a1.s3tc.ctex", "res://.godot/imported/wig_coils.png-0ada4318d275ea63e6591906e3cb34a1.etc2.ctex"]
 
 [params]
 

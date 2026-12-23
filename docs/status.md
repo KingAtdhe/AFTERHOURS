@@ -1,3 +1,11 @@
+# 0.6.5 faces and hair
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| 17 new heads (9 women, 10 men to choose from), 13 generated hairstyles | tests/person.gd (every face and hairstyle, hats, hoods, backpack, triangles) and the full tests/check.sh; rendered portraits of every face from three sides; hair with beanie, cap, bucket hat, headphones, hood and long over clothes in motion; the creator screen in the game | A real phone; every pairing of face, hair and skin tone |
+
+Known: a few long strands lie inside thick collars; the high fade is still the older drawn kind; very light skin tones look bleached in strong light.
+
 # 0.6.4 summer, sport, work and special clothes
 
 | Area | Checked by | Not proven |

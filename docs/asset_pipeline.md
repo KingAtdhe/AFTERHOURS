@@ -225,3 +225,30 @@ More recipe keys: `blocks` repaints a colour-blocked picture (pairs of old and n
 | long_tunic | `01a2a2ac-5559-7ad5-b0ec-f2f05abd5ac3` | `01a2a2ae-0385-7eab-8f76-6cfefd474b7c` |
 | wedding_gown | `01a2a2b0-a6ad-7c1c-88fa-339b16d06907` | `01a2a2b2-1853-7e65-bf29-f086af9b41d2` |
 | dressing_gown | `01a2a2b2-a366-7f15-bca5-dc7987b9d9b3` | `01a2a2b4-cd4e-7d81-acbb-b574edbe4c21` |
+
+## Batch 10: heads and hair
+
+`tools/people_marks.py draw <name>` photographs a generated head from the front; `find <name>` (Python 3.12 with mediapipe 0.10.x, which carries its model: `uv pip install "mediapipe<0.10.30"`) finds eyes, lips and nose and writes tools/people_marks.json. `tools/people_more.py <name>:<female|male> ...` lays the shared head topology on it and paints its skin, without touching the faces already made. Add the face to FACES in people_faces.py and person.gd, run people_faces.py and build_people.gd. All men share one skull and all women another, so hair and hats fit everybody.
+
+`tools/people_wigs.py [name ...]` sets a generated wig on the head (WIGS: size, place, opening for the face), pushes it out of head and shoulders, turns pieces that are inside out, closes small holes, thins it to 4800 triangles, adds it to hair.bin and keeps its picture without colour (`client/assets/people/wig_<name>.png`, drawn by person_wig.gdshader). Run people_hair.py first when hair.bin is missing. THICK in person.gd lists the tops under which long hair stays inside; accessories.gd presses hair to the head under a brim.
+
+| Head | Tripo model | Head | Tripo model |
+|---|---|---|---|
+| kwame | `01a2a2d5-add5-751c-ab5c-85532724942e` | jun | `01a2a2d5-c709-750e-bdf6-7443aafa01ed` |
+| rashid | `01a2a2d8-c1ec-77ef-8441-7a44fab4cc7b` | priya | `01a2a2da-619e-7625-b33d-191367c9f259` |
+| nilda | `01a2a2db-c1d1-71ad-81d7-13b8f6ac61c8` | marco | `01a2a2dc-83c4-787e-9cd3-7fd743ea465b` |
+| anton | `01a2a2dd-fc66-7038-948e-6a56f5d9ecc1` | lucia | `01a2a2df-3f25-7776-b827-f17cd19e29bf` |
+| signe | `01a2a2e1-130d-7d00-b590-79ee8a0c13f4` | farah | `01a2a2e2-f966-7dbe-8ab6-347501b71a6d` |
+| samuel | `01a2a2e6-90cb-78d2-9885-1079af1e1283` | ingrid | `01a2a2ea-59fb-7bf1-8987-6ba6cbfff99c` |
+| arjun | `01a2a2fe-fd03-7511-823e-67d3baa15879` | mateo | `01a2a302-289a-736d-970b-2c395f954a12` |
+| elias | `01a2a302-4816-70c8-9fc1-edc4face58f1` | zola | `01a2a304-9039-77aa-9505-e6641711db44` |
+| tomas (shown as Manu) | `01a2a304-3de3-7667-a75a-2883b744bc88` | | |
+
+| Wig | Low-poly model | Wig | Low-poly model |
+|---|---|---|---|
+| waves (long) | `01a2a2e4-c7be-79a2-b076-21edafacf6c2` | bob | `01a2a2eb-2f88-7512-91d9-ecb91019ebe3` |
+| crop | `01a2a2ee-ec76-752a-b7aa-e78706013ed0` | ponytail | `01a2a2ee-c575-7683-a109-32b9a053b1da` |
+| long (straight) | `01a2a2f3-008b-7d5d-95bd-68ea7b39f166` | braids | `01a2a2f6-1710-7a62-a445-ff800057685e` |
+| swept | `01a2a2f6-7433-78dd-95a0-25694cb3eaf1` | bun | `01a2a2f8-e1ba-79b4-ac69-3f952cc1fbe5` |
+| pixie | `01a2a2f9-8b30-7775-8395-39ac8ee001e0` | locs | `01a2a2fc-4f5e-72e0-a2f9-cc162745c534` |
+| taper (gent) | `01a2a2ff-4a2d-76b4-bbf7-562479ba7257` | curls (afro) | `01a2a312-fc89-788a-ac46-ed62bcf6a8c6` |
