@@ -4,11 +4,11 @@ Read this first, then docs/agent_guide.md (rules for everybody), docs/status.md,
 Newest build: 0.6.1 (version code 11). `main` has everything; the round-three agents were stopped before they made anything (no commits, no Tripo models logged).
 
 ## Set up a fresh workspace
-1. Clone this repository in full (never with --depth) to /home/claude/afterhours.
+1. Clone this repository with full history (`git clone --single-branch -b main`, never --depth) to /home/claude/afterhours.
 2. Godot 4.8-stable: https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip, unzip, install as /home/claude/godot/godot. Needs xvfb and Mesa for pictures.
 3. `pip install --break-system-packages bpy==5.3.1 numpy scipy trimesh Pillow` (Python that matches bpy).
 4. `mkdir -p /tmp/gt && cd /tmp/gt && npm i @gltf-transform/cli`.
-5. 3D originals: release `3d-originals-1`, file afterhours_3d_originals.tar.gz, unpack in /home/claude so that /home/claude/src3d exists (tools/build_people.gd, people_fit.py, build_covers.gd and build_hair.gd read it). It also holds `_helper_scripts/`: the render and fitting helpers which the guide mentions under /tmp (copy map, ward, cl, sofa .gd back to /tmp; style/ and people/ to /tmp/style and /tmp/people).
+5. 3D originals: branch `source/3d-originals` of this repository. `git clone --single-branch -b source/3d-originals <repo> /tmp/orig && cp -r /tmp/orig/src3d /home/claude/`, so that /home/claude/src3d exists (tools/build_people.gd, people_fit.py, build_covers.gd and build_hair.gd read it). It also holds `_helper_scripts/`: the render and fitting helpers which the guide mentions under /tmp (copy map, ward, cl, sofa .gd back to /tmp; style/ and people/ to /tmp/style and /tmp/people).
 6. `export PATH=/home/claude/godot:$PATH; godot --headless --path client --import`, then `bash tests/check.sh` must end with exit 0 before any change.
 7. One git worktree per agent: `git worktree add /home/claude/wt/<name> -b agent/<name> main`, and copy client/.godot into it.
 
