@@ -138,7 +138,21 @@ const ITEMS := {
 	"linen_trousers": {"slot":"bottom", "title":"Linen trousers", "price":130, "set":"summer", "person":true, "for":BOTH, "cloth":"ae9a80",
 		"colors":{"White":"e6e0d4","Sage":"94a487","Terracotta":"b0694a","Indigo":"34466a"}},
 	"linen_vest": {"slot":"top", "title":"Linen waistcoat", "price":150, "set":"summer", "skin":true, "person":true, "for":BOTH, "tuck":{"female":.565,"male":.495}, "cloth":"a58860", "keep":Vector2(.4,.7),
-		"colors":{"White":"e6e0d4","Sage":"94a487","Terracotta":"b0694a","Indigo":"34466a"}}}
+		"colors":{"White":"e6e0d4","Sage":"94a487","Terracotta":"b0694a","Indigo":"34466a"}},
+	"wrap_skirt": {"slot":"bottom", "title":"Wrap skirt", "price":100, "set":"summer", "bare":true, "lined":true, "person":true, "for":["female"], "cloth":"e2504e",
+		"colors":{"Lagoon flowers":"b8c0b4","Navy dots":"4a5674","White":"e6e0d4","Black":"2a2a2d"},
+		"prints":{"Lagoon flowers":"lagoon","Navy dots":"dots"}},
+	"big_tee": {"slot":"top", "title":"Oversized T-shirt", "price":60, "set":"sport", "person":true, "closed":true, "for":BOTH, "tuck":{"female":.54,"male":.47}, "cloth":"dcd2c0",
+		"colors":{"Sunset":"4a3a58","Orbit":"d4d0c8","Tie-dye":"c08aa0","Breton":"a0a4ac","Black":"29292c","Moss":"5c6343"},
+		"prints":{"Sunset":"sunset","Orbit":"orbit","Tie-dye":"tiedye","Breton":"breton"}},
+	"leggings": {"slot":"bottom", "title":"Sports leggings", "price":80, "set":"sport", "person":true, "for":BOTH, "cloth":"2c2e36", "keep":Vector2(9,10),
+		"colors":{"Plum":"57304a","Forest":"2c4a3c","Cobalt":"2a4a9a","Clay":"9c5a44"}},
+	"sports_top": {"slot":"top", "title":"Training top", "price":60, "set":"sport", "skin":true, "person":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"2c2e36", "keep":Vector2(9,10),
+		"colors":{"Plum":"57304a","Forest":"2c4a3c","Cobalt":"2a4a9a","Clay":"9c5a44"}},
+	"track_trousers": {"slot":"bottom", "title":"Retro track trousers", "price":110, "set":"sport", "person":true, "for":BOTH, "cloth":"a44214", "keep":Vector2(.4,.75),
+		"colors":{"Bottle green":"1f5240","Cobalt":"2a4a9a","Burgundy":"6a2034","Black":"29292c"}},
+	"track_jacket": {"slot":"top", "title":"Retro track jacket", "price":170, "set":"sport", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.56,"male":.49}, "cloth":"ae4e14", "keep":Vector2(.4,.75),
+		"colors":{"Bottle green":"1f5240","Cobalt":"2a4a9a","Burgundy":"6a2034","Black":"29292c"}}}
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}

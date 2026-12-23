@@ -71,6 +71,28 @@ def flowers(c, ground, petals, heart, leaf, size=1.5, gap=4.2, seed=3, number=5)
 def dots(c, ground, colour, size=.45, gap=2.2, seed=4):
     r, a, k, n, rng = scatter(c, gap, seed); m = soft(size - r)[:, None]; return rgb(ground) * (1 - m) + rgb(colour) * m
 
+def chest(c, ground, draw, height=121.0):
+    """A picture on the chest. draw(x, y, out) paints on points given in centimetres from its middle (x to the wearer's left)."""
+    out = np.tile(rgb(ground), (len(c.p), 1)); on = (c.n[:, 0] > .05) & ~c.arm & (c.p[:, 0] > 0); out[on] = draw(-c.p[on][:, 2], c.p[on][:, 1] - height, out[on]); return out
+
+def lay(out, mask, colour): m = np.clip(mask, 0, 1)[:, None]; return out * (1 - m) + (rgb(colour) if isinstance(colour, str) else colour) * m
+
+def sunset(x, y, out):
+    """A low sun behind five bars of sea."""
+    d = np.hypot(x, y); t = np.clip((y + 9) / 18, 0, 1)[:, None]; sun = rgb("d8436a") * (1 - t) + rgb("f6b64a") * t; bars = sum(soft(.35 + .22 * k - np.abs(y + 1.6 + 1.9 * k), .1) for k in range(5)); return lay(out, soft(9 - d, .15) * (1 - np.clip(bars, 0, 1)), sun)
+
+def orbit(x, y, out):
+    """A ringed planet with three moons."""
+    a = np.radians(24); u, w = x * np.cos(a) + y * np.sin(a), -x * np.sin(a) + y * np.cos(a); d = np.hypot(x, y); e = np.hypot(u / 10.5, w / 3.0); ring = soft(.13 - np.abs(e - 1), .04); planet = soft(5.4 - d, .12)
+    out = lay(out, ring * (w > 0), "e8b24a"); out = lay(out, planet, "3a5a9a"); out = lay(out, planet * soft(.9 - np.abs(w - 1.6 - .1 * u), .2), "6f9ad0"); out = lay(out, planet * soft(.6 - np.abs(w + 2.2), .2), "27407a"); out = lay(out, ring * (w <= 0), "e8b24a")
+    for px, py, r in ((-8.5, 6.5, .9), (8.0, 7.2, .6), (6.8, -7.4, 1.1)): out = lay(out, soft(r - np.hypot(x - px, y - py), .12), "d9694a")
+    return out
+
+def swirl(c, colours, turns=2.4, height=118.0):
+    """Tie-dye: arms of colour winding out from the chest, all round the shirt."""
+    x, y = np.where(c.p[:, 0] > 0, c.p[:, 2], 40 - np.abs(c.p[:, 2])), c.p[:, 1] - height; r = np.hypot(x, y); a = np.arctan2(y, x) / (2 * np.pi) + r / 26 * turns * .5 + .02 * np.sin(r * 1.7) + .015 * np.sin(np.arctan2(y, x) * 9); n = len(colours); t = (a * 2 % 1) * n; k = t.astype(int) % n; f = ease((t % 1 - .55) / .45)[:, None]
+    p = np.array([rgb(h) for h in colours]); return (p[k] * (1 - f) + p[(k + 1) % n] * f) * (.94 + .06 * np.sin(r * 2.1 + a * 40))[:, None]
+
 def blocks(c, colours, heights):
     """Broad fields of colour from the hem up; heights in centimetres above the floor."""
     out = np.tile(rgb(colours[0]), (len(c.along), 1))
@@ -97,6 +119,14 @@ PRINTS = {
     "swim_shorts": ("1c9cc8", {}, {
         "palms": lambda c: flowers(c, "163c4c", ("4fa588", "8cc07a"), "e8d27a", "2f7a68", 3.2, 6.4, 21, 9),
         "surf": lambda c: stripes(c, ("f0e6d0", "e07a4a", "f0c25a", "2f7f8c"), (6.0, 1.6, 1.6, 1.6))}),
+    "big_tee": ("dcd2c0", {}, {
+        "sunset": lambda c: chest(c, "25304c", sunset),
+        "orbit": lambda c: chest(c, "ece4d4", orbit),
+        "tiedye": lambda c: swirl(c, ("e9e2d4", "e2789a", "f0b45a", "5fb0b8", "7a6ac0")),
+        "breton": lambda c: stripes(c, ("2b3a5c", "ece6da"), (1.2, 2.6))}),
+    "wrap_skirt": ("e2504e", {}, {
+        "lagoon": lambda c: flowers(c, "f0e6d4", ("2f7f8c", "e07a4a"), "f0c25a", "5f9a80", 2.6, 6.2, 31),
+        "dots": lambda c: dots(c, "2c3a5c", "f0e8d8", .55, 2.6)}),
     "sun_dress": ("ddd3c2", {}, {
         "poppies": lambda c: flowers(c, "f1e8d8", ("cf4a36", "d9694a"), "3a2a28", "7d9a5e", 1.7, 5.4, 11),
         "meadow": lambda c: flowers(c, "35507c", ("f3ecdc", "f0c25a", "e59aa0"), "d98a3a", "86a878", 1.3, 4.2, 12, 6)}),

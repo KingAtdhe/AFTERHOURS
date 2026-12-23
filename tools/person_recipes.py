@@ -62,4 +62,10 @@ RECIPES |= {
                      sleeveless=True, level=False, gap=.0035, rough=.6, bare=.56, hide=trunk(.585, .70)),
     "linen_trousers": dict(slot="bottom", set="summer", ymap=((0, .062), (.52, .418), (1, .628)), s=.52, sx=.52, x=-.010, sy=1, y0=0, gap=.004, unseen=.02, legs=.455, sit=.52, rough=.95, bare=.085, hide=trunk(.09, .600)),
     "linen_vest": dict(slot="top", set="summer", ymap=((0, .505), (.14, .548), (.42, .648), (.58, .738), (.90, .812), (.998, .834)), s=.30, sx=.28, x=-.010, sy=1, y0=0, over=True, sleeveless=True, gap=.006, level=False, rough=.92, bare=.57, hide=trunk(.60, .70)),
+    "track_jacket": dict(slot="top", set="sport", ymap=((0, .512), (.42, .735), (.51, .779), (.585, .818), (.654, .852)), s=.62, sx=.56, x=-.012, sy=1, y0=0,
+                         reach=(.205, .114, .499, .376), sleeves=.75, over=True, gap=.007, rough=.82, bare=.56, hide=sleeved(.60)),
+    "wrap_skirt": dict(slot="bottom", set="summer", **{"for": ("female",)}, ymap=((0, .315), (.80, .592), (1, .630)), s=.32, sx=.32, x=-.010, sy=1, y0=0, gap=.004, skirt=.545, sit=.575, rough=.9, fine=1, bare=.350, hide=trunk(.52, .615)),
+    "big_tee": dict(slot="top", set="sport", arms=((.250, .640), (.265, .460), (.265, .80), (.415, .470)), ymap=((0, .492), (.46, .728), (.640, .779), (.80, .818), (.877, .836)), s=.43, sx=.38, x=-.012, sy=1, y0=0,
+                    reach=(.262, .120, .485, .232), sleeves=.62, over=True, gap=.007, rough=.92, bare=.55, hide=lambda v: trunk(.60)(v) | sleeved(.60, .185)(v)),
+    "track_trousers": dict(slot="bottom", set="sport", ymap=((0, .040), (.58, .420), (1, .628)), s=.52, sx=.52, x=-.010, sy=1, y0=0, gap=.004, unseen=.02, legs=.445, sit=.52, rough=.82, hide=trunk(.068, .600)),
 }

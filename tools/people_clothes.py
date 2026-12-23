@@ -28,6 +28,7 @@ RECIPES = {n: dict(slot=s, **k) for n, s, k in (
     ("black_jeans", "bottom", dict(hide=lambda v: (y_(v) > .072) & (y_(v) < .600) & (abs(v[:, 2]) < .17))), ("indigo_jeans", "bottom", dict(hide=lambda v: (y_(v) > .072) & (y_(v) < .565) & (abs(v[:, 2]) < .17))),
     ("white_sneakers", "shoes", dict(top=.10)), ("court_sneakers", "shoes", dict(top=.10)),
     ("ribbed_top", "top", dict(hide=lambda v: (y_(v) > .600) & (base_layer(v) > .006))), ("denim_shorts", "bottom", dict(hide=lambda v: (y_(v) > .470) & (y_(v) < .600) & (abs(v[:, 2]) < .17))), ("chino_shorts", "bottom", dict(hide=lambda v: (y_(v) > .445) & (y_(v) < .600) & (abs(v[:, 2]) < .17))),
+    ("leggings", "bottom", dict(hide=lambda v: (y_(v) > .092) & (y_(v) < .612) & (abs(v[:, 2]) < .17))), ("sports_top", "top", dict(hide=lambda v: (y_(v) > .668) & (base_layer(v) > .006))),
     ("pleated_skirt", "bottom", dict(hide=lambda v: (y_(v) > .515) & (y_(v) < .612) & (abs(v[:, 2]) < .17))), ("summer_dress", "top", dict(hide=lambda v: (y_(v) > .515) & (base_layer(v) > .008))))}
 
 def finish(who, name, m, colour, relief, rough, body, sit=None, metal=0):
@@ -128,6 +129,12 @@ def cotton(size=512, colour=(196, 178, 142)):
     for s in (-1, 1): d = np.where((y > .115) & (y < .36), np.abs((x - .5 - s * .20) - s * (y - .115) * .16), 1); m = np.exp(-(d / .002) ** 2); c = c * (1 - .28 * m)[..., None]; height = height - .8 * m
     return c, relief_of(gaussian_filter(height, .6), 1.0), .9
 
+def stretch(size=1024, colour=(44, 46, 54), panel=(122, 126, 136), top=.05, side=.035):
+    """Sports fabric: a waistband, flat seams and a lighter panel down each side."""
+    y, x = np.mgrid[0:size, 0:size] / size; knit = np.sin(x * 2 * np.pi * 260) * .5 + np.sin(y * 2 * np.pi * 300) * .5; c = np.ones((size, size, 3)) * np.array(colour, float); d = np.minimum(np.abs(x - .25), np.abs(x - .75)); m = (ease((side - d) / .003) * ease((y - top) / .003))[..., None]; c = c * (1 - m) + np.array(panel, float) * m; c = c * (1 + .025 * knit + .02 * noise(size, 30, 31))[..., None]; height = .05 * knit
+    for e in (np.abs(d - side), np.abs(y - top), np.abs(y - .985)): k = np.exp(-(e / .0016) ** 2); c = c * (1 - .22 * k)[..., None]; height = height - .6 * k
+    return c, relief_of(gaussian_filter(height, .6), .9), .72
+
 def pleats(size=1024, count=26):
     y, x = np.mgrid[0:size, 0:size] / size; t = (x * count) % 1; fold = np.where(t < .82, t / .82, (1 - t) / .18); band = ease((.075 - y) / .003); c = np.array([58, 74, 92.]) * ((.72 + .30 * fold) * (1 - band) + band * .92 + .02 * noise(size, 1.0, 7))[..., None]; height = fold * 5 * (1 - band); m = np.exp(-(np.abs(y - .078) / .0022) ** 2); c = c * (1 - .35 * m)[..., None]; m = np.exp(-(np.abs(y - .978) / .0015) ** 2); c = c * (1 - .25 * m)[..., None]; return c, relief_of(gaussian_filter(height, 1.0), .6), .82
 
@@ -188,6 +195,10 @@ def make(work, name, who):
     if name in ("denim_shorts", "chino_shorts"):
         low = .432 if her and name == "denim_shorts" else .395; hi = .618; leg = lambda v: ease((.50 - v[:, 1]) / (.50 - low)); x = lambda v: np.where(np.abs(v[:, 2]) < .17, np.minimum(v[:, 1] - low, hi - v[:, 1]), -1); V, F, W, H, edge = surface(p, x, lambda v: .0042 + (.009 if name == "denim_shorts" else .0075) * leg(v) + .002 * ease((v[:, 1] - .57) / .03), 16, .0026); u = wrap_uv(H, F); uv = np.stack([u, ((hi - H[:, 1]) / (hi - low))[F]], -1); pic = denim() if name == "denim_shorts" else cotton(1024)
         m = corners(V, vertex_normals(V, F), F, uv, W); return finish(who, name, m, *pic, p["body"], (h(.56), h(low - .02), .006))
+    if name == "leggings":
+        low, hi = .076, .630; x = lambda v: np.where(np.abs(v[:, 2]) < .17, np.minimum(v[:, 1] - low, hi - v[:, 1]), -1); V, F, W, H, edge = surface(p, x, lambda v: .0026 + .0010 * ease((v[:, 1] - .60) / .01), 10, .0016); u = wrap_uv(H, F); uv = np.stack([u, ((hi - H[:, 1]) / (hi - low))[F]], -1); m = corners(V, vertex_normals(V, F), F, uv, W); return finish(who, name, m, *stretch(side=-1), p["body"], (h(.52), h(.30), .004))
+    if name == "sports_top":
+        x = lambda v: np.minimum(base_layer(v) + .002, v[:, 1] - .652); V, F, W, H, edge = surface(p, x, lambda v: .0030 + .0012 * ease((.668 - v[:, 1]) / .008), 10); lo, hi = .652, .84; u = wrap_uv(H, F); uv = np.stack([u, ((hi - H[:, 1]) / (hi - lo))[F]], -1); m = corners(V, vertex_normals(V, F), F, uv, W); return finish(who, name, m, *stretch(top=.90, side=-1), p["body"])
     if name == "pleated_skirt":
         V, F, uv, ys = loft(p, who, .625, .335, .040, 13, 78, .0026, 26, .0045); W = skirt_weights(p, who, V, .545); m = corners(V, vertex_normals(V, F), F, uv, W); return finish(who, name, lap(m, p, who, .575), *pleats(), p["body"])
     if name == "summer_dress":
@@ -195,7 +206,7 @@ def make(work, name, who):
         S, G, suv, ys = loft(p, who, .631, .340, .056, 13, 64, .0030, 11, .0050, start); sw = skirt_weights(p, who, S, .545); u = wrap_uv(H, F); uv = np.stack([u * 2.0, ((.84 - H[:, 1]) * 4.0)[F]], -1); suv = np.stack([suv[..., 0] * 2.0, (.84 - .631) * 4.0 + suv[..., 1] * .291 * 4.0], -1); V2, F2, W2 = np.vstack([V, S]), np.vstack([F, G + len(V)]), np.vstack([W, sw]); n = np.vstack([vertex_normals(V, F), vertex_normals(S, G)])
         m = corners(V2, n, F2, np.vstack([uv, suv]), W2); return finish(who, name, lap(m, p, who, .575), *floral(), p["body"])
 
-OWN = {"white_tee": ("female",), "teal_tee": ("male",), "ribbed_top": ("female", "male"), "denim_shorts": ("female", "male"), "chino_shorts": ("male", "female"), "pleated_skirt": ("female",), "summer_dress": ("female",)}
+OWN = {"white_tee": ("female",), "teal_tee": ("male",), "ribbed_top": ("female", "male"), "denim_shorts": ("female", "male"), "chino_shorts": ("male", "female"), "pleated_skirt": ("female",), "summer_dress": ("female",), "leggings": ("female", "male"), "sports_top": ("female",)}
 CAME = {"black_jeans": ("female", "bottom"), "white_sneakers": ("female", "shoes"), "indigo_jeans": ("male", "bottom"), "court_sneakers": ("male", "shoes")}
 
 if __name__ == "__main__":
