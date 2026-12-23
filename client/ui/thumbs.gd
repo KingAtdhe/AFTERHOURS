@@ -15,6 +15,8 @@ var _camera := Camera3D.new()
 var _stand := Node3D.new()
 var _suns: Array[DirectionalLight3D] = []
 
+## Where a tattoo is seen from.
+const TURNED := {"ink_vines":1.35,"ink_bands":1.4,"ink_moons":1.4,"ink_waves":-1.4,"ink_fern":2.2,"ink_sun":-1.4}
 func _ready() -> void:
 	_view.size = Vector2i(SIZE,SIZE)
 	_view.own_world_3d = true
@@ -114,7 +116,7 @@ func _show(job: Dictionary) -> void:
 			# Somebody made in the creator, or the plain body under the clothes.
 			var actor: Node3D = load("res://actor/local_avatar.gd").new()
 			_stand.add_child(actor)
-			_stand.rotation = Vector3(0,PI-(.35 if job.frame in ["face","hair"] else .25),0)
+			_stand.rotation = Vector3(0,PI-(TURNED.get(job.frame,.35 if job.frame in ["face","hair"] else .25)),0)
 			actor.person = job.person
 			actor.clothes = job.get("clothes",{})
 			actor.set_model(job.model)
@@ -123,7 +125,8 @@ func _show(job: Dictionary) -> void:
 			if actor._imported:
 				actor._imported._player.advance(1.0)
 			var tall: float = actor._imported.scale.y if actor._imported else 1.0
-			var view: Array = {"face":[1.60,.37],"hair":[1.555,.58],"body":[.92,1.96],"top":[1.22,.95],"bottom":[.55,1.15],"shoes":[.12,.60]}[job.frame]
+			var view: Array = {"face":[1.60,.37],"hair":[1.555,.58],"body":[.92,1.96],"top":[1.22,.95],"bottom":[.55,1.15],"shoes":[.12,.60],
+				"ink_vines":[1.20,.85],"ink_bands":[1.05,.50],"ink_moons":[1.05,.50],"ink_waves":[1.28,.50],"ink_fern":[.36,.62],"ink_sun":[1.05,.50]}[job.frame]
 			_aim(view[0]*tall,view[1])
 		"look":
 			var actor: Node3D = load("res://actor/local_avatar.gd").new()

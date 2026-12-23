@@ -22,6 +22,9 @@ uniform float freckles = 0.0;
 uniform float age = 0.0;
 uniform float gloss = 0.0;
 uniform vec2 mouth = vec2(.5, .54);
+uniform sampler2D marks : hint_default_black, filter_linear_mipmap; // field of the patches, beauty spots
+uniform float patches = 0.0;
+uniform float moles = 0.0;
 
 const vec3 REF = vec3(.76863, .58039, .47843);
 vec3 to_srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(.41667)) - .055, step(.0031308, c)); }
@@ -40,6 +43,8 @@ void fragment() {
 	way = pow(way, vec3(mix(1.0, .82, dark)));
 	way = mix(way, vec3(dot(way, vec3(.3333))), clamp(dark * .55 - .1, 0.0, .5));
 	vec3 base = mix(tone, blush, part.g * flush);
+	vec3 mark = texture(marks, UV).rgb;
+	if (patches > 0.0) base = mix(base, mix(tone, vec3(.965, .845, .770), .88), smoothstep(patches - .018, patches + .018, mark.r));
 	base = mix(base, lip, part.r);
 	base = mix(base, lipstick.rgb, smoothstep(.25, .7, part.r) * lipstick.a);
 	base = mix(base, shadow.rgb, smoothstep(0.0, .9, part.b) * shadow.a);
@@ -58,6 +63,7 @@ void fragment() {
 		float spot = smoothstep(.10 + .22 * size, .02, length(fract(q) - off)) * step(.45, size);
 		c *= 1.0 - spot * freckles * smoothstep(.02, .5, part.g + .5 * exp(-dot((UV - vec2(.5, .455)) * vec2(9, 13), (UV - vec2(.5, .455)) * vec2(9, 13)))) * vec3(.16, .26, .32);
 	}
+	c = mix(c, c * vec3(.34, .25, .22), mark.g * moles);
 	c *= 1.0 - age * line.r * vec3(.30, .36, .38);
 	float hair = noise(UV * vec2(900.0, 420.0));
 	c = mix(c, brow * (.75 + .5 * hair), clamp(raw.a * brow_weight, 0.0, 1.0));

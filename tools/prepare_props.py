@@ -30,6 +30,7 @@ PROPS = {
     "terrace_sofa": ("x", 1.9, None, .5), "back_bar": ("x", 3.0, None, .25),
     "clothes_rail": ("x", 1.6, None, .5)}
 PROPS |= {"beanie": ("y", .262, 0, .8), "crossbody_bag": ("x", .205, None, .34), "bucket_hat": ("x", .330, 0, .8), "shield_sunglasses": ("x", .150, None, .12)}
+PROPS |= {"sun_hat": ("x", .400, 0, .8), "fedora": ("x", .300, 0, .85), "beret": ("x", .265, 0, .85), "moon_bag": ("x", .27, None, .4)}
 # Degrees to bring a model that arrived leaning back upright.
 LEAN = {"bucket_hat": 29}
 # One-colour knits whose generated texture has baked black streaks: nothing
@@ -123,6 +124,29 @@ def lift_dark(obj, floor):
     px = np.array(node.image.pixels[:], np.float32).reshape(-1, 4); light = px[:, :3].mean(1); on = light > .02; mid = np.median(px[on, :3], 0); share = light / mid.mean(); low = share < floor + .15
     soft = floor + .15 * np.clip(share / (floor + .15), 0, 1); px[low, :3] = mid * soft[low, None]; node.image.pixels[:] = px.ravel(); node.image.update(); node.image.pack()
 
+def turn_hat(obj):
+    """The straw hat arrived with its crown hanging below the brim and the ribbon on
+    top: the crown goes up, the ribbon to its foot, the open collar away."""
+    me = obj.data; co = np.array([v.co for v in me.vertices]); co[:, 2] = co[:, 2].max() + co[:, 2].min() - co[:, 2]; r = np.hypot(co[:, 0], co[:, 1]); brim = np.median(co[r > .85 * r.max(), 2])
+    node = next(n for n in me.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name == "sRGB"); w, h = node.image.size; px = np.array(node.image.pixels[:], np.float32).reshape(h, w, 4); uv = me.uv_layers.active.data; bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); drop = []; navy = []
+    for p in me.polygons:
+        t = np.mean([uv[l].uv for l in p.loop_indices], 0) % 1; c = px[min(int(t[1] * h), h - 1), min(int(t[0] * w), w - 1)]; z = co[list(p.vertices), 2].mean()
+        if c[2] > c[0] + .02: navy.append(t); drop.append(bm.faces[p.index])
+        elif z < brim - .012 and np.hypot(*co[list(p.vertices), :2].mean(0)) < .30: drop.append(bm.faces[p.index])
+    co[(r < .30) & (co[:, 2] < brim), 2] = brim
+    for v in bm.verts: v.co = co[v.index]
+    bmesh.ops.delete(bm, geom=drop, context="FACES"); layer = bm.loops.layers.uv.active; n = 48; at = np.median(navy, 0); rows = []
+    for up, out in ((-.006, .010), (.012, .014), (.050, .012), (.066, .004), (.066, -.02)):  # a new ribbon round the foot of the crown
+        ring = []
+        for k in range(n):
+            a = 2 * np.pi * k / n; near = np.abs(co[:, 2] - brim - max(up, .02)) < .02; near &= (r < .30) & (np.abs(np.angle(np.exp(1j * (np.arctan2(co[:, 1], co[:, 0]) - a)))) < .35); d = (np.percentile(r[near], 80) if near.any() else .22) + out; ring.append(bm.verts.new((d * np.cos(a), d * np.sin(a), brim + up)))
+        rows.append(ring)
+    for a, b in zip(rows, rows[1:]):
+        for k in range(n):
+            f = bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k])); f.smooth = True
+            for l in f.loops: l[layer].uv = at
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); me.update(); print("old ribbon and collar", len(drop))
+
 source, out = Path(sys.argv[1]), Path("client/assets/props")
 out.mkdir(parents=True, exist_ok=True)
 for name, (axis, metres, metal, rough) in PROPS.items():
@@ -132,6 +156,7 @@ for name, (axis, metres, metal, rough) in PROPS.items():
     obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
     obj.data.transform(obj.matrix_world); obj.parent = None; obj.matrix_world = Matrix()
     for other in [o for o in bpy.context.scene.objects if o is not obj]: bpy.data.objects.remove(other)
+    if name == "sun_hat": turn_hat(obj)
     removed = clean(obj)
     obj.data.transform(Matrix.Rotation(-np.pi / 2 + np.radians(TURN.get(name, 0)), 4, "Z"))
     if name in LEAN: obj.data.transform(Matrix.Rotation(np.radians(LEAN[name]), 4, "X"))

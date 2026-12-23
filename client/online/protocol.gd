@@ -66,6 +66,7 @@ static func person_rules() -> Dictionary:
 		by_model[model] = faces[model].keys() if faces[model] is Dictionary else faces[model]
 	return {"face": {"ids": by_model}, "skin": {"range": [0, known.get("SKIN", range(10)).size() - 1]}, "eyes": {"ids": ids.call("EYES")}, "hair": {"ids": ids.call("HAIR")},
 		"tint": {"ids": ids.call("TINTS")}, "makeup": {"ids": ids.call("MAKEUP")}, "beard": {"ids": ids.call("BEARDS")},
+		"marks": {"ids": ids.call("MARKS")}, "ink": {"ids": ids.call("INK")}, "nails": {"ids": ids.call("NAILS")},
 		"shape": {"ids": ids.call("SHAPES")},
 		"height": {"range": [-3, 3]}, "tune": {"range": [-5, 5], "count": known.get("TUNES", range(6)).size()}}
 

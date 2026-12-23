@@ -71,8 +71,12 @@ const ITEMS := {
 		"colors":{"Black":"2a2b30","Sage":"8fa58a","Sand":"c9b79a"}},
 	"high_tops": {"slot":"shoes", "title":"Canvas high-tops", "price":110, "person":true, "for":BOTH, "cloth":"c68a47", "keep":Vector2(.5,.8),
 		"colors":{"Black":"2a2a2e","Brick":"9c3f33","Navy":"28365e","Mint":"8fbfae"}},
-	"hiking_boots": {"slot":"shoes", "title":"Hiking boots", "price":190, "person":true, "for":BOTH, "cloth":"b08a52", "keep":Vector2(.35,.6),
+	"hiking_boots": {"slot":"shoes", "title":"Hiking boots", "price":170, "person":true, "for":BOTH, "cloth":"99794f", "keep":Vector2(.35,.6),
 		"colors":{"Black":"2c2b2e","Grey":"7c7f84","Moss":"5d6444"}},
+	"ballet_flats": {"slot":"shoes", "title":"Strap flats", "price":80, "person":true, "for":["female"], "cloth":"a76f69",
+		"colors":{"Black":"2b282c","Red":"a02c34","Cream":"e2d5bf","Emerald":"1d6a50"}},
+	"knee_boots": {"slot":"shoes", "title":"Riding boots", "price":290, "level":2, "person":true, "for":BOTH, "cloth":"824727",
+		"colors":{"Black":"262327","Chestnut":"5a2f20","Burgundy":"5a2028"}},
 	"ribbed_top": {"slot":"top", "title":"Ribbed sleeveless top", "price":70, "person":true, "for":BOTH, "tuck":{"female":.561,"male":.484}, "cloth":"cfbfae",
 		"colors":{"White":"e9e6e1","Black":"29292c","Terracotta":"b0593d","Sage":"94a487"}},
 	"denim_shorts": {"slot":"bottom", "title":"Denim shorts", "price":80, "bare":true, "person":true, "for":BOTH, "cloth":"5f82a8", "keep":Vector2(.5,.9),
@@ -153,7 +157,7 @@ const ITEMS := {
 	"big_tee": {"slot":"top", "title":"Oversized T-shirt", "price":60, "set":"sport", "person":true, "closed":true, "for":BOTH, "tuck":{"female":.54,"male":.47}, "cloth":"dcd2c0",
 		"colors":{"Sunset":"4a3a58","Orbit":"d4d0c8","Tie-dye":"c08aa0","Breton":"a0a4ac","Black":"29292c","Moss":"5c6343"},
 		"prints":{"Sunset":"sunset","Orbit":"orbit","Tie-dye":"tiedye","Breton":"breton"}},
-	"leggings": {"slot":"bottom", "title":"Sports leggings", "price":80, "set":"sport", "person":true, "for":BOTH, "cloth":"2c2e36", "keep":Vector2(9,10),
+	"leggings": {"slot":"bottom", "tight":true, "title":"Sports leggings", "price":80, "set":"sport", "person":true, "for":BOTH, "cloth":"2c2e36", "keep":Vector2(9,10),
 		"colors":{"Plum":"57304a","Forest":"2c4a3c","Cobalt":"2a4a9a","Clay":"9c5a44"}},
 	"sports_top": {"slot":"top", "title":"Training top", "price":60, "set":"sport", "skin":true, "person":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"2c2e36", "keep":Vector2(9,10),
 		"colors":{"Plum":"57304a","Forest":"2c4a3c","Cobalt":"2a4a9a","Clay":"9c5a44"}},
@@ -188,6 +192,7 @@ const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}
 ## Boots go inside separate trousers: above this height they are left out.
 const SHAFT := {"female":.078, "male":.070}
+## tight: legs so close that boots go over them.
 const EMPTY := {"top":"", "bottom":"", "shoes":""}
 ## Under a top everything lies this much deeper, so a thigh or a bent waist does
 ## not come through it. Coats, which fall over moving legs, need more.
@@ -297,7 +302,7 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 		cloth.name = "Garment_"+id
 		cloth.set_meta("garment",id)
 		cloth.mesh = _tucked(source.mesh,id,ITEMS[worn[0]].tuck[model],model) if ITEMS[id].slot == "bottom" and ITEMS[worn[0]].slot == "top" else source.mesh
-		if ITEMS[id].slot == "shoes" and (wanted.get("bottom","") in worn and not ITEMS[wanted.bottom].has("bare") or ITEMS[worn[0]].has("legs")):
+		if ITEMS[id].slot == "shoes" and (wanted.get("bottom","") in worn and not (ITEMS[wanted.bottom].has("bare") or ITEMS[wanted.bottom].has("tight")) or ITEMS[worn[0]].has("legs")):
 			cloth.mesh = _tucked(source.mesh,id,SHAFT[model],model,false)
 		if person and ITEMS[id].has("lined"):
 			cloth.mesh = _wider(cloth.mesh,"%s:%s"%[model,id],FLARE.get(body.get_node(body.skeleton).get_meta("shape",""),0.0))

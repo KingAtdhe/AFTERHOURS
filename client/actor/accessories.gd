@@ -17,6 +17,8 @@ const ITEMS := {
 	"bucket_hat": {"slot":"head", "title":"Bucket hat", "price":55, "bone":"head", "covers":.048},
 	"beanie": {"slot":"head", "title":"Ribbed beanie", "price":40, "bone":"head", "covers":.074},
 	"cap": {"slot":"head", "title":"Washed cap", "price":50, "bone":"head", "covers":.046, "opening":[.064,.056]},
+	"sun_hat": {"slot":"head", "title":"Straw sun hat", "price":65, "bone":"head", "covers":.020},
+	"fedora": {"slot":"head", "title":"Felt fedora", "price":120, "bone":"head", "covers":.022},
 	"headphones": {"slot":"head", "title":"Studio headphones", "price":180, "level":2, "bone":"head"},
 	"necklace": {"slot":"neck", "title":"Pearl pendant", "price":90, "bone":"chest"},
 	"bead_necklace": {"slot":"neck", "title":"Bead necklace", "price":40, "bone":"chest"},
@@ -27,7 +29,7 @@ const ITEMS := {
 	"watch": {"slot":"wrist", "title":"Dress watch", "price":240, "level":2, "bone":"wrist"},
 	"backpack": {"slot":"back", "title":"Canvas backpack", "price":130, "bone":"chest", "deep":1.17},
 	"crossbody_bag": {"slot":"back", "title":"Crossbody bag", "price":210, "level":2, "bone":"waist", "strap":true}}
-const SLOTS := {"eyes":["","round_glasses","square_glasses","cat_eye","sunglasses","aviators","shield_sunglasses"], "ears":["","hoops","pearl_studs","drop_earrings"], "head":["","beanie","cap","bucket_hat","headphones"], "neck":["","bead_necklace","necklace","bold_chain"], "wrist":["","braided_band","bangles","sport_watch","watch"], "back":["","backpack","crossbody_bag"]}
+const SLOTS := {"eyes":["","round_glasses","square_glasses","cat_eye","sunglasses","aviators","shield_sunglasses"], "ears":["","hoops","pearl_studs","drop_earrings"], "head":["","beanie","cap","bucket_hat","sun_hat","fedora","headphones"], "neck":["","bead_necklace","necklace","bold_chain"], "wrist":["","braided_band","bangles","sport_watch","watch"], "back":["","backpack","crossbody_bag"]}
 const EMPTY := {"eyes":"", "ears":"", "head":"", "neck":"", "wrist":"", "back":""}
 const BONES := {"head":["mixamorigHead","Head"], "chest":["mixamorigSpine2","Chest","Spine"], "waist":["mixamorigSpine","Spine"], "wrist":["mixamorigLeftForeArm","Forearm.L","Elbow-1"]}
 ## Half the width and depth of the hair under a brim, and how far back its middle lies.
@@ -83,6 +85,12 @@ const FIT := {
 	"bucket_hat": {
 		"female":[Vector3(0,1.660,.012),1.02,4.0], "male":[Vector3(0,1.655,-.006),1.04,4.0],
 		"street":[Vector3(0,1.585,.008),1.0,4.0], "":[Vector3(0,1.655,.0),1.16,4.0]},
+	"sun_hat": {
+		"female":[Vector3(0,1.690,.030),1.20,7.0], "male":[Vector3(0,1.690,.028),1.28,8.0],
+		"street":[Vector3(0,1.615,.020),1.15,6.0], "":[Vector3(0,1.695,.0),1.35,6.0]},
+	"fedora": {
+		"female":[Vector3(0,1.672,.028),1.13,7.0], "male":[Vector3(0,1.668,.012),1.15,7.0],
+		"street":[Vector3(0,1.600,.018),1.1,5.0], "":[Vector3(0,1.685,.0),1.30,5.0]},
 	"beanie": {
 		"female":[Vector3(0,1.612,.012),1.03,14.0], "male":[Vector3(0,1.612,-.008),1.05,14.0],
 		"street":[Vector3(0,1.545,.012),1.0,14.0], "":[Vector3(0,1.600,-.010),1.17,12.0]},

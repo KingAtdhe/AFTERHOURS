@@ -14,11 +14,11 @@ const LIME := Color("d5ff61")
 const MUTED := Color("bcbec9")
 const CARD := Color("272c3d")
 const PANEL := 716.0
-const TABS := {"body":"Body", "face":"Face", "skin":"Skin", "eyes":"Eyes", "hair":"Hair", "makeup":"Make-up", "beard":"Beard", "name":"Name"}
+const TABS := {"body":"Body", "face":"Face", "skin":"Skin", "eyes":"Eyes", "hair":"Hair", "makeup":"Make-up", "beard":"Beard", "ink":"Tattoos", "name":"Name"}
 ## What a first person wears: the clothes the Studio characters came with.
 const FIRST := {"female":{"top":"white_tee","bottom":"black_jeans","shoes":"white_sneakers"}, "male":{"top":"teal_tee","bottom":"indigo_jeans","shoes":"court_sneakers"}}
 ## tab -> [height the camera looks at, visible height] for somebody 1.78 m tall.
-const FRAMING := {"body":[.90,2.05], "skin":[1.38,.98], "name":[1.30,1.15], "hair":[1.55,.66], "face":[1.62,.42], "eyes":[1.645,.26], "makeup":[1.61,.38], "beard":[1.58,.38]}
+const FRAMING := {"body":[.90,2.05], "skin":[1.38,.98], "name":[1.30,1.15], "hair":[1.55,.66], "face":[1.62,.42], "eyes":[1.645,.26], "makeup":[1.61,.38], "beard":[1.58,.38], "ink":[1.05,1.75]}
 
 var tab := "body"
 var model := "female"
@@ -249,7 +249,19 @@ func _show_page() -> void:
 			var grid := _grid(5)
 			for i in Person.SKIN.size():
 				_swatch(grid,Color(Person.SKIN[i][0]),Person.SKIN_NAMES[i],person.skin == i,choose.bind("skin",i))
-			_note(Person.SKIN_NAMES[person.skin],"Lips, cheeks and palms change along")
+			var kinds := _grid(4)
+			for id: String in Person.MARKS:
+				_card(kinds,Person.MARKS[id].title,person.marks == id,choose.bind("marks",id),{"marks":id},"face")
+			_note(Person.SKIN_NAMES[person.skin],Person.MARKS[person.marks].title)
+		"ink":
+			var grid := _grid(4)
+			for id: String in Person.INK:
+				_card(grid,Person.INK[id].title,person.ink == id,choose.bind("ink",id),{"ink":id},"ink_"+id if id != "" else "body")
+			_label(_page,"Nail polish",18)
+			var colors := _grid(6)
+			for id: String in Person.NAILS:
+				_swatch(colors,Color(Person.NAILS[id]) if id != "" else Color(Person.SKIN[person.skin][3]),id if id != "" else "None",person.nails == id,choose.bind("nails",id))
+			_note(Person.INK[person.ink].title,"Free, change it whenever you like")
 		"eyes":
 			var grid := _grid(5)
 			for id: String in Person.EYES:
@@ -305,7 +317,7 @@ func _card(grid: Control, text: String, chosen: bool, handler: Callable, change:
 	var card := _tile(grid,Vector2(124,146),text,chosen,handler)
 	var shown := person.duplicate(true)
 	shown.merge(change,true)
-	if frame == "body":
+	if frame == "body" or frame.begins_with("ink"):
 		shown.hair = "bun" if model == "female" else "buzz"
 	var image := TextureRect.new()
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

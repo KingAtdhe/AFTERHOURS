@@ -8,6 +8,13 @@ uniform vec3 tone = vec3(.75, .56, .45);
 uniform vec3 palm = vec3(.80, .60, .50);
 uniform vec3 layer = vec3(.80, .80, .79);
 uniform float shorts_only = 0.0; // 1 under a dress or top with its own, lower neckline
+// See tools/people_skin.py. marks: field of the patches, nails, freckles.
+uniform sampler2D marks : hint_default_black, filter_linear_mipmap_anisotropic;
+uniform sampler2D ink : hint_default_black, filter_linear_mipmap_anisotropic;
+uniform vec3 ink_part = vec3(0.0);
+uniform float patches = 0.0; // 0 none, else where in the field the pale skin begins
+uniform float spots = 0.0;
+uniform vec4 nails = vec4(0.0);
 
 const vec3 REF = vec3(.76863, .58039, .47843);
 vec3 to_srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(.41667)) - .055, step(.0031308, c)); }
@@ -21,7 +28,16 @@ void fragment() {
 	vec3 way = raw / REF;
 	way = pow(way, vec3(mix(1.0, .82, dark)));
 	way = mix(way, vec3(dot(way, vec3(.3333))), clamp(dark * .55 - .1, 0.0, .5));
-	vec3 c = mix(tone, palm, part.g * .85) * way;
+	vec3 mark = texture(marks, UV).rgb;
+	vec3 under = mix(tone, palm, part.g * .85);
+	if (patches > 0.0) under = mix(under, mix(tone, vec3(.965, .845, .770), .88), smoothstep(patches - .018, patches + .018, mark.r));
+	vec3 c = under * way;
+	c *= 1.0 - mark.b * spots * vec3(.18, .30, .36);
+	// Ink lies in the skin: dark skin keeps more of its own colour over it.
+	float drawn = dot(texture(ink, UV).rgb, ink_part);
+	c = mix(c, mix(vec3(.085, .105, .125), tone * .30, .35), drawn * .86);
+	float polish = mark.g * nails.a;
+	c = mix(c, nails.rgb * (.86 + .14 * way.g), polish);
 	float soft = max(fwidth(part.r), .002);
 	float cloth = smoothstep(.5 - soft, .5 + soft, part.r);
 	float hem = smoothstep(.565, .550, part.r) * .12 + smoothstep(.016, .006, abs(part.r - .575)) * .16;
@@ -32,7 +48,7 @@ void fragment() {
 	vec3 fabric = mix(layer, shorts, smoothstep(.5 - soft_w, .5 + soft_w, waist)) * (1.0 - .16 * smoothstep(.030, .012, abs(waist - .47)));
 	c = mix(c, fabric * (1.0 - hem), cloth);
 	ALBEDO = OUTPUT_IS_SRGB ? clamp(c, 0.0, 1.0) : to_linear(clamp(c, 0.0, 1.0));
-	ROUGHNESS = mix(.58, .88, cloth);
+	ROUGHNESS = mix(mix(.58, .16, polish), .88, cloth);
 	SPECULAR = mix(.32, .22, cloth);
 	NORMAL_MAP = texture(relief, UV).rgb;
 }

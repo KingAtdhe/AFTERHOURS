@@ -299,13 +299,33 @@
   },
   "kinds": {
     "accessories": {
+      "aviators": {
+        "price": 95,
+        "slot": "eyes"
+      },
       "backpack": {
         "price": 130,
         "slot": "back"
       },
+      "bangles": {
+        "price": 70,
+        "slot": "wrist"
+      },
+      "bead_necklace": {
+        "price": 40,
+        "slot": "neck"
+      },
       "beanie": {
         "price": 40,
         "slot": "head"
+      },
+      "bold_chain": {
+        "price": 170,
+        "slot": "neck"
+      },
+      "braided_band": {
+        "price": 35,
+        "slot": "wrist"
       },
       "bucket_hat": {
         "price": 55,
@@ -315,17 +335,37 @@
         "price": 50,
         "slot": "head"
       },
+      "cat_eye": {
+        "price": 75,
+        "slot": "eyes"
+      },
       "crossbody_bag": {
         "price": 210,
         "slot": "back"
+      },
+      "drop_earrings": {
+        "price": 85,
+        "slot": "ears"
+      },
+      "fedora": {
+        "price": 120,
+        "slot": "head"
       },
       "headphones": {
         "price": 180,
         "slot": "head"
       },
+      "hoops": {
+        "price": 45,
+        "slot": "ears"
+      },
       "necklace": {
         "price": 90,
         "slot": "neck"
+      },
+      "pearl_studs": {
+        "price": 60,
+        "slot": "ears"
       },
       "round_glasses": {
         "price": 45,
@@ -334,6 +374,18 @@
       "shield_sunglasses": {
         "price": 120,
         "slot": "eyes"
+      },
+      "sport_watch": {
+        "price": 150,
+        "slot": "wrist"
+      },
+      "square_glasses": {
+        "price": 55,
+        "slot": "eyes"
+      },
+      "sun_hat": {
+        "price": 65,
+        "slot": "head"
       },
       "sunglasses": {
         "price": 60,
@@ -688,6 +740,19 @@
         "price": 140,
         "slot": "bottom"
       },
+      "ballet_flats": {
+        "colors": [
+          "Black",
+          "Red",
+          "Cream",
+          "Emerald"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 80,
+        "slot": "shoes"
+      },
       "big_tee": {
         "colors": [
           "Sunset",
@@ -980,6 +1045,33 @@
         "price": 740,
         "slot": "top"
       },
+      "high_tops": {
+        "colors": [
+          "Black",
+          "Brick",
+          "Navy",
+          "Mint"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 110,
+        "slot": "shoes"
+      },
+      "hiking_boots": {
+        "colors": [
+          "Black",
+          "Grey",
+          "Moss"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 190,
+        "slot": "shoes"
+      },
       "hoodie": {
         "colors": [
           "Oat",
@@ -1032,6 +1124,19 @@
         ],
         "price": 280,
         "slot": "top"
+      },
+      "knee_boots": {
+        "colors": [
+          "Black",
+          "Chestnut",
+          "Burgundy"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 290,
+        "slot": "shoes"
       },
       "knit_dress": {
         "colors": [
@@ -1115,6 +1220,19 @@
         ],
         "price": 150,
         "slot": "top"
+      },
+      "loafers": {
+        "colors": [
+          "Black",
+          "Oxblood",
+          "Navy"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 140,
+        "slot": "shoes"
       },
       "long_coat": {
         "colors": [
@@ -1282,6 +1400,19 @@
         ],
         "price": 70,
         "slot": "top"
+      },
+      "runners": {
+        "colors": [
+          "Black",
+          "Sage",
+          "Sand"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 130,
+        "slot": "shoes"
       },
       "satin_shirt": {
         "colors": [
@@ -1763,6 +1894,17 @@
         3
       ]
     },
+    "ink": {
+      "ids": [
+        "",
+        "vines",
+        "bands",
+        "moons",
+        "waves",
+        "fern",
+        "sun"
+      ]
+    },
     "makeup": {
       "ids": [
         "",
@@ -1771,8 +1913,38 @@
         "red",
         "berry",
         "smoky",
+        "plum",
+        "gold",
+        "peach",
+        "bronze",
         "coral",
         "neon"
+      ]
+    },
+    "marks": {
+      "ids": [
+        "",
+        "freckles",
+        "sunny",
+        "mole",
+        "vitiligo",
+        "vitiligo_wide"
+      ]
+    },
+    "nails": {
+      "ids": [
+        "",
+        "Rose",
+        "Red",
+        "Berry",
+        "Nude",
+        "Coral",
+        "Gold",
+        "Mint",
+        "Sky",
+        "Violet",
+        "White",
+        "Black"
       ]
     },
     "shape": {

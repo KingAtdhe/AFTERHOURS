@@ -22,12 +22,17 @@ ease = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
 
 def one(q, r):
     """ahead, up and side (to the wearer's right) of the single shoe, length 1."""
+    if "half" in r:  # a pair arrived: one of the two is enough
+        axis, keep = r["half"]; c = q["v"][:, axis]; m = (c.min() + c.max()) / 2; q["f"] = q["f"][((q["v"][q["f"]][..., axis] - m) * keep).mean(1) > 0]; used, at = np.unique(q["f"], return_inverse=True); q["f"] = at.reshape(-1, 3); [q.__setitem__(k, q[k][used]) for k in ("v", "n", "uv")]
     a, n = q["v"], q["n"]; k = int(np.ptp(a[:, 2]) > np.ptp(a[:, 0])) * 2; end = lambda s: a[(a[:, k] - (a[:, k].min() + a[:, k].max()) / 2) * s > .35 * np.ptp(a[:, k]), 1].max()
     sign = (1 if end(1) < end(-1) else -1) * (-1 if r.get("turn") else 1); other = 2 - k; flip = sign if k == 0 else -sign
     v = np.column_stack([a[:, k] * sign, a[:, 1] - a[:, 1].min(), a[:, other] * flip]); m = np.column_stack([n[:, k] * sign, n[:, 1], n[:, other] * flip]); size = np.ptp(v[:, 0])
     v[:, 0] -= (v[:, 0].min() + v[:, 0].max()) / 2; v[:, 2] -= (v[:, 2].min() + v[:, 2].max()) / 2
     if r.get("left"): v[:, 2] *= -1; m[:, 2] *= -1; q["f"] = q["f"][:, ::-1]
-    return v / size, m
+    v = v / size
+    if "heel" in r:  # feet stay flat: the post of a heel goes and the arch comes down
+        high, end = r["heel"]; lift = high * ease((end - v[:, 0]) / (end + .5)); c = v[q["f"]].mean(1); q["f"] = q["f"][c[:, 1] > high * ease((end - c[:, 0]) / (end + .5)) - .012]; v[:, 1] = np.maximum(v[:, 1] - lift, 0); used = np.unique(q["f"]); v[:, 1] -= v[used, 1].min()
+    return v, m
 
 def plain(q, a, boxes):
     """Invented emblems go: inside each box (ahead from, to, height from, to) the picture takes one calm colour."""
@@ -42,6 +47,8 @@ def plain(q, a, boxes):
 def fit(name, who, P):
     r = dict(long=1.10, wide=1.12, tall=.10, shaft=.045, gap=.003, inside=.03, rough=.6, most=3000) | SHOES[name]; him = who == "male"; h = (lambda y: float(np.interp(y, *HIS_Y))) if him else (lambda y: y); p = P[who]; b = p["v"]; q = load(SOURCES / f"dec_{name}.glb"); whole = q["uv"], q["f"].copy()
     if r.get("unseen", .05): G.drop_unseen(q, r.get("unseen", .05))
+    if r["tall"] > .2:  # a tall shaft needs points between its ends to follow the calf
+        e, q["f"] = trimesh.remesh.subdivide(np.hstack([q["v"], q["n"], q["uv"]]), q["f"]); q["v"], q["n"], q["uv"] = e[:, :3], e[:, 3:6], e[:, 6:]
     a, n = one(q, r); plain(q, a, r.get("plain", ())); parts = []; feet = trimesh.Trimesh(b, p["f"][(b[p["f"]][..., 1] < h(r["tall"]) + .08).all(1) & (np.abs(b[p["f"]][..., 2]) < .2).all(1)], process=False)
     for s in (1, -1):
         foot = b[(b[:, 1] < h(.035)) & (b[:, 2] * s > 0) & (np.abs(b[:, 2]) < .2)]; toe = foot[foot[:, 0] > np.percentile(foot[:, 0], 85)]; heel = foot[foot[:, 0] < np.percentile(foot[:, 0], 15)]; d = (toe.mean(0) - heel.mean(0))[[0, 2]]; d /= np.linalg.norm(d); side = np.array([-d[1], d[0]])
@@ -49,7 +56,7 @@ def fit(name, who, P):
         x, z = a[:, 0] * L + r.get("x", 0), a[:, 2] / np.ptp(a[:, 2][a[:, 1] < .35 * a[:, 1].max() + .02]) * wide * s; y = a[:, 1] / a[:, 1].max() * h(r["tall"]); v = np.column_stack([mid[0] + x * d[0] + z * side[0], y, mid[1] + x * d[1] + z * side[1]])
         m = np.column_stack([n[:, 0] * d[0] + n[:, 2] * s * side[0], n[:, 1], n[:, 0] * d[1] + n[:, 2] * s * side[1]])
         if r["tall"] > .085:  # the shaft goes round the shin
-            low = h(r["shaft"]); leg = b[(b[:, 2] * s > 0) & (np.abs(b[:, 2]) < .17)]; ys = np.arange(low, v[:, 1].max() + .008, .006); box = lambda c, t: np.array([f(c[np.abs(c[:, 1] - t) < .009][:, [0, 2]], 0) for f in (np.min, np.max)]); have = np.array([box(v, min(t, v[:, 1].max() - .004)) for t in ys]); want = np.array([box(leg, t) for t in ys]); t = ease((v[:, 1] - low) / .025)
+            low = h(r["shaft"]); leg = b[(b[:, 2] * s > 0) & (np.abs(b[:, 2]) < .17)]; ys = np.arange(low, v[:, 1].max() + .008, .006); box = lambda c, t: np.array([f(c[np.abs(c[:, 1] - t) < .009][:, [0, 2]], 0) for f in (np.min, np.max)]); dense = trimesh.Trimesh(v, q["f"], process=False).sample(20000, seed=1); have = np.array([box(dense, min(t, v[:, 1].max() - .012)) for t in ys]); want = np.array([box(leg, t) for t in ys]); t = ease((v[:, 1] - low) / .025)
             for i, c in enumerate((0, 2)): m0, m1 = have[..., i].mean(1), want[..., i].mean(1); grow = np.maximum(r.get("slim", .0), (np.ptp(want[..., i], axis=1) / 2 + r.get("room", .006)) / (np.ptp(have[..., i], axis=1) / 2)); at = lambda k: np.interp(v[:, 1], ys, k); v[:, c] += t * (at(m1) + (v[:, c] - at(m0)) * at(grow) - v[:, c])
         parts.append((v, m, q["uv"], q["f"] if s > 0 else q["f"][:, ::-1]))
     k = len(a); q["v"], q["n"], q["uv"], q["f"] = np.vstack([parts[0][0], parts[1][0]]), np.vstack([parts[0][1], parts[1][1]]), np.vstack([q["uv"]] * 2), np.vstack([parts[0][3], parts[1][3] + k])
@@ -68,7 +75,7 @@ def fit(name, who, P):
     for S, s in (("Right", 1), ("Left", -1)):
         leg, foot, toe = (names.index(f"mixamorig:{S}{x}") for x in ("Leg", "Foot", "ToeBase")); on = q["v"][:, 2] * s > 0; up = ease((y - J[foot, 1] + .012) / .035); fore = ease((q["v"][:, 0] - J[toe, 0] + .012) / .024) * (1 - up); X = np.zeros_like(W); X[:, leg], X[:, toe], X[:, foot] = up, fore, 1 - up - fore; hi = ease((y - J[foot, 1] - .06) / .05)[:, None]; W[on] = (X * (1 - hi) + leg_w * hi)[on]
     j = np.argsort(-W, 1)[:, :4]; g = np.take_along_axis(W, j, 1); q["j"], q["w"] = j, g / g.sum(1, keepdims=True)
-    if len(q["f"]) > r["most"]: from people_thin import thin; q["f"] = thin(q["v"], q["f"], r["most"], None, .003); used, at = np.unique(q["f"], return_inverse=True); q["f"] = at.reshape(-1, 3); [q.__setitem__(k, q[k][used]) for k in ("v", "n", "uv", "j", "w")]
+    if len(q["f"]) > r["most"]: from people_thin import thin; q["f"] = thin(q["v"], q["f"], r["most"], None, r.get("rough_by", .003)); used, at = np.unique(q["f"], return_inverse=True); q["f"] = at.reshape(-1, 3); [q.__setitem__(k, q[k][used]) for k in ("v", "n", "uv", "j", "w")]
     rm = np.asarray(q["rm"]).copy(); rm[..., 1] = np.maximum(rm[..., 1], int(255 * r["rough"])); rm[..., 2] = np.minimum(rm[..., 2], int(255 * r.get("metal", .3))); q["rm"] = G.Image.fromarray(rm)
     G.save(q, p["body"], OUT / f"{who}_{name}.glb"); print(name, who, len(q["f"]), "triangles, top %.3f" % q["v"][:, 1].max())
 
