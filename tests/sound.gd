@@ -51,7 +51,7 @@ func _run() -> void:
 			var beats: float = stream.get_length()*Audio.MUSIC[file.trim_prefix("music_")]/60.0
 			check(absf(beats-roundf(beats/8.0)*8.0) < .02,file+" is not a whole number of bars")
 		elif not files[file]:
-			check(stream.get_length() < 5,file+" is too long for an effect")
+			check(stream.get_length() < (12 if file.begins_with("piano_") else 5),file+" is too long for an effect") # the piano plays a whole phrase
 		total += FileAccess.get_file_as_bytes(ProjectSettings.globalize_path(path)).size()
 	print("Audio: %d files, %.1f MB"%[files.size(),total/1048576.0])
 	check(total < 14*1048576,"Audio is over its budget")
