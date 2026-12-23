@@ -323,7 +323,7 @@ def fit(name, source, who, P):
     if "relief" in r:
         a = np.asarray(q["nm"]).astype(float); a[..., :2] = 127.5 + (a[..., :2] - 127.5) * r["relief"]; a[..., 2] = 127.5 + 127.5 * np.sqrt(np.clip(1 - ((a[..., :2] / 127.5 - 1) ** 2).sum(-1), 0, 1)); q["nm"] = G.Image.fromarray(a.astype(np.uint8))
     if "dye" in r: dye(q, *r["dye"])
-    if "blocks" in r: repaint(q, r["blocks"])
+    if "blocks" in r: repaint(q, r["blocks"], r.get("depth", .6))
     if "flatten" in r: q["base"] = G.flatten(q["base"], r["flatten"], r.get("tint"))
     G.smooth_normals(q); out = trimesh.Trimesh(q["v"], q["f"], process=False)
     if "check" in r:  # laid straight on the finished fit; both bodies share the picture

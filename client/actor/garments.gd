@@ -162,7 +162,15 @@ const ITEMS := {
 	"pencil_skirt": {"slot":"bottom", "title":"Pencil skirt", "price":130, "set":"work", "bare":true, "lined":true, "person":true, "for":["female"], "cloth":"73777d",
 		"colors":{"Navy":"26304a","Charcoal":"3a3b40","Camel":"a98456","Burgundy":"5e2230"}},
 	"jumpsuit": {"slot":"top", "title":"Crossover jumpsuit", "price":280, "set":"work", "legs":true, "skin":true, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"3a5296",
-		"colors":{"Black":"26262a","Emerald":"14563f","Berry":"7c2348","Ivory":"ded5c4"}}}
+		"colors":{"Black":"26262a","Emerald":"14563f","Berry":"7c2348","Ivory":"ded5c4"}},
+	"chef_jacket": {"slot":"top", "title":"Chef jacket", "price":150, "set":"work", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.54,"male":.47}, "cloth":"cdccc7",
+		"colors":{"Black":"2a2a2d","Slate":"56636f","Brick":"8e4234"}},
+	"pyjama_trousers": {"slot":"bottom", "title":"Pyjama trousers", "price":60, "set":"work", "person":true, "for":BOTH, "cloth":"4a648e", "keep":Vector2(.5,.85),
+		"colors":{"Burgundy":"6e2a3a","Bottle green":"23503f","Lilac":"9a86b8","Charcoal":"3b3c42"}},
+	"pyjama_shirt": {"slot":"top", "title":"Pyjama shirt", "price":70, "set":"work", "skin":true, "person":true, "for":BOTH, "tuck":{"female":.54,"male":.47}, "cloth":"4a648e", "keep":Vector2(.5,.85),
+		"colors":{"Burgundy":"6e2a3a","Bottle green":"23503f","Lilac":"9a86b8","Charcoal":"3b3c42"}},
+	"long_tunic": {"slot":"top", "title":"Festive long tunic", "price":560, "set":"work", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.31,"male":.27}, "cloth":"1a5232", "keep":Vector2(.55,.9),
+		"colors":{"Midnight":"1b2450","Wine":"5c1c30","Ivory":"d8cdb6","Black":"222226"}}}
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}
