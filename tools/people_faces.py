@@ -21,8 +21,8 @@ from people_paint import vertex_normals
 SHAPES = ["blink", "smile", "nose_width", "nose_length", "lips", "jaw", "eyes", "brows"]
 FACES = {
  "female": {"f1": ({"lucia": 1}, {"smile": .35}), "f2": ({"afr": .9, "asi": .1}, {"jaw": .35, "nose_length": -.2, "smile": .3}), "f3": ({"asi": 1}, {"smile": .25}),
-            "f4": ({"farah": 1}, {"smile": .4}), "f5": ({"signe": 1}, {"smile": .4}), "f6": ({"priya": 1}, {"smile": .35}), "f7": ({"nilda": 1}, {"smile": .35}), "f8": ({"ingrid": 1}, {"smile": .5}), "f9": ({"zola": 1}, {"smile": .4})},
- "male": {"m1": ({"marco": 1}, {"smile": .5}), "m2": ({"anton": 1}, {"smile": .6}), "m3": ({"kwame": 1}, {"smile": .5}), "m4": ({"jun": 1}, {"smile": .5}), "m5": ({"rashid": 1}, {"smile": .6}), "m6": ({"samuel": 1}, {"smile": .5}), "m7": ({"arjun": 1}, {"smile": .5}), "m8": ({"mateo": 1}, {"smile": .5}), "m9": ({"elias": 1}, {"smile": .5}), "m10": ({"tomas": 1}, {"smile": .5})}}
+            "f4": ({"farah": 1}, {"smile": .4}), "f5": ({"signe": 1}, {"smile": .4}), "f6": ({"priya": 1}, {"smile": .35}), "f7": ({"nilda": 1}, {"smile": .35}), "f8": ({"ingrid": 1}, {"smile": .5}), "f9": ({"zola": 1}, {"smile": .4}), "f10": ({"vega": 1}, {})},
+ "male": {"m1": ({"marco": 1}, {"smile": .5}), "m2": ({"anton": 1}, {"smile": .6}), "m3": ({"kwame": 1}, {"smile": .5}), "m4": ({"jun": 1}, {"smile": .5}), "m5": ({"rashid": 1}, {"smile": .6}), "m6": ({"samuel": 1}, {"smile": .5}), "m7": ({"arjun": 1}, {"smile": .5}), "m8": ({"mateo": 1}, {"smile": .5}), "m9": ({"elias": 1}, {"smile": .5}), "m10": ({"tomas": 1}, {"smile": .5}), "m11": ({"dario": 1}, {})}}
 BOTH = [.85, .75]  # how much of a man's skull the third and fourth face take
 
 def bump(p, c, r): return np.exp(-(((p - c) / r) ** 2).sum(1))

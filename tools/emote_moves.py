@@ -138,3 +138,10 @@ def high(side):
 circle = lambda t, ph: S(2 * PI * t / 1.0 + ph)
 move("dance_hands_up", sink=1, length=4.0, loop=True, py=lambda t: -.045 - .045 * hit(t - .02), pz=lambda t: .075 * circle(t, 0), px=lambda t: -.02 + .035 * circle(t, PI / 2), hiproll=lambda t: 7 * circle(t, 0), hipyaw=lambda t: 6 * circle(t, 1.2), tilt=lambda t: 4 * circle(t, PI / 2), side=lambda t: -10 * circle(t, -.15), twist=lambda t: 8 * bar(t), bend=lambda t: 2 + 4 * hit(t - .04), nod=lambda t: 7 * hit(t - .05) - 7, look=lambda t: 12 * bar(t, .4), cock=lambda t: 5 * circle(t, .3), shrug=lambda t: 11 + 3 * hit(t),
      knees=11, Lheel=lambda t: 11 * np.maximum(0, circle(t, .1)) ** 1.5, Rheel=lambda t: 11 * np.maximum(0, -circle(t, .1)) ** 1.5, Right=high(1), Left=high(-1))
+
+# --- standing with attitude: weight on one leg, a hand on the hip, slow breath
+HIP = ("sh", (.03, -.66, -.02), (.62, -.55, -.55), (-.25, -.05, -1), dict(hand="soft", pole=(-.45, .05, 1)))
+LOOSE = ("sh", (.06, -.95, .10), (.12, -1, .02), (-.1, 0, -1), dict(hand="relax", pole=(-1, 0, .25)))
+breath = lambda t, L=8.0: S(4 * PI * t / L)
+move("stance", length=8.0, loop=True, Right=[(0,) + HIP, (8.0,) + HIP], Left=[(0,) + LOOSE, (8.0,) + LOOSE], pz=lambda t: .085 + .006 * S(2 * PI * t / 8), hiproll=lambda t: 8 + .6 * S(2 * PI * t / 8), side=lambda t: -8 - .7 * S(2 * PI * t / 8), hipyaw=-7, twist=9, bend=lambda t: -3 + .8 * breath(t),
+     nod=lambda t: 2 + 1.2 * S(4 * PI * t / 8 + 1), cock=lambda t: 5 + 1.5 * S(2 * PI * t / 8), look=lambda t: -4 + 5 * S(2 * PI * t / 8 + .6), shrug=lambda t: .8 * breath(t), Lheel=16, Rheel=0, knees=2)

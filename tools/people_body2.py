@@ -28,8 +28,8 @@ CHAIN = {"Spine": "Spine1", "Spine1": "Spine2", "Spine2": "Neck", "Hips": "Spine
 SLIM = {"female": dict(UpLeg=.86, Leg=.72, Foot=.80, Arm=.88, ForeArm=.86, Hand=.90, Spine2=.92, Spine1=.95, Hips=1.0), "male": dict(UpLeg=.92, Leg=.82, Foot=.90, Arm=1.0, ForeArm=.92, Hand=1.0, Spine2=1.0, Spine1=1.0, Hips=1.0)}
 
 # A little flattery: (along the bone, across it). Shoulders carry the arms closer to the trunk.
-STYLE = {"female": dict(UpLeg=(1.09, .94), Leg=(1.09, .95), Foot=(.94, .92), Hips=(1.0, .93), Spine=(.95, .96), Spine1=(.95, .97), Spine2=(.96, .98), Shoulder=(.93, .95), Arm=(.96, .82), ForeArm=(.96, .88), Hand=(.92, .92), head=.955),
-         "male": dict(UpLeg=(1.09, .93), Leg=(1.09, .92), Foot=(.95, .92), Hips=(1.0, .90), Spine=(.95, .90), Spine1=(.95, .92), Spine2=(.95, .97), Shoulder=(.93, .92), Arm=(.95, .82), ForeArm=(.95, .90), Hand=(.92, .92), head=.955)}
+STYLE = {"female": dict(UpLeg=(1.19, .95), Leg=(1.21, .93), Foot=(.94, .90), Hips=(1.0, 1.0), Spine=(.93, .83), Spine1=(.93, .84), Spine2=(.95, .98), Shoulder=(.95, .95), Arm=(.98, .80), ForeArm=(.98, .85), Hand=(.92, .90), head=.950),
+         "male": dict(UpLeg=(1.15, .96), Leg=(1.16, .93), Foot=(.96, .93), Hips=(1.0, .88), Spine=(.94, .84), Spine1=(.94, .90), Spine2=(.96, .97), Shoulder=(.94, .92), Arm=(.98, .88), ForeArm=(.98, .92), Hand=(.95, .93), head=.930)}
 DROP = {"female": .007, "male": .013}  # relaxed shoulders
 
 def turn(a, b):
@@ -86,19 +86,19 @@ def main():
         keep = ease((w[:, 1] - w[ring_b][:, 1].mean() + .02) / .02) * (np.abs(w[:, 2]) < .07); w[ring_b] = H[ring_h] * s + off
         np.savez(work / f"body2_{who}.npz", old=old, v=w, f=b["f"], j_old=J, j=Jp, names=names, head=np.r_[s, off], w=W, flat=z); trimesh.Trimesh(np.vstack([w, H * s + off]), f_all, process=False).export(f"/tmp/bodies/view_new_{who}.glb"); print("  joints", {n: Jp[id[n]].round(3).tolist() for n in ("Hips", "RightUpLeg", "RightLeg", "RightFoot", "RightArm", "RightHand", "Head")})
 
-def drape(d, p):
+def drape(d, p, full=False):
     """Long hair: goes with the head, then lies on shoulders and arms as they hang."""
     from scipy.spatial import cKDTree
     names = d["names"].tolist(); s, off = d["head"][0], d["head"][1:]; q = p * s + off; body = d["v"].copy()
     for side, sign in (("Left", -1), ("Right", 1)):
         w = d["w"][:, [i for i, n in enumerate(names) if n.startswith(side) and ("Arm" in n or "Hand" in n)]].sum(1)[:, None]; c = d["j"][names.index(side + "Arm")]; a = np.radians(74) * w[:, 0] * sign; r = body - c
         body = np.column_stack([r[:, 0], r[:, 1] * np.cos(a) - r[:, 2] * np.sin(a), r[:, 1] * np.sin(a) + r[:, 2] * np.cos(a)]) + c
-    low = ease((d["j"][names.index("Neck")][1] + .012 - q[:, 1]) / .03); skin = trimesh.Trimesh(body, d["f"], process=False); tree = cKDTree(q); r, near = tree.query(q, 24); w = np.exp(-(r / .009) ** 2); w /= w.sum(1, keepdims=True); start = q.copy()
-    wide = np.abs(q[:, 2]); limit = d["j"][names.index("RightArm")][2] - .028; q[:, 2] = np.sign(q[:, 2]) * np.where(wide > limit, limit + (wide - limit) * (1 - .65 * low), wide)
+    low = ease((d["j"][names.index("Neck")][1] + .012 - q[:, 1]) / .03); skin = trimesh.Trimesh(body, d["f"], process=False); tree = cKDTree(q); r, near = tree.query(q, 90 if full else 24); w = np.exp(-(r / (.024 if full else .009)) ** 2); w /= w.sum(1, keepdims=True); start = q.copy()
+    wide = np.abs(q[:, 2]); limit = d["j"][names.index("RightArm")][2] - .028; q[:, 2] = np.sign(q[:, 2]) * np.where(wide > limit, limit + (wide - limit) * (1 - (.25 if full else .65) * low), wide)
     normals = trimesh.Trimesh(body, d["f"], process=False).vertex_normals
     for step in range(14):
         on, far, tri = nearest(skin, q, 12); m = skin.face_normals[tri]; side = np.einsum("ij,ij->i", q - on, m); need = np.clip(.012 - side, 0, None) * (far < .06) * low
-        push = m * need[:, None]; soft = (push[near] * w[..., None]).sum(1); q = q + (.5 * push + .5 * soft if step > 8 else soft)
+        push = m * need[:, None]; soft = (push[near] * w[..., None]).sum(1); q = q + (.5 * push + .5 * soft if step > 8 and not full else soft * (1.6 if full else 1))
     print("   hair: moved at most %.3f, still inside %d of %d" % (np.linalg.norm(q - start, axis=1).max(), ((np.einsum("ij,ij->i", q - on, m) < .002) & (low > .5)).sum(), len(q))); return q - p
 
 def clothes():
@@ -110,7 +110,7 @@ def clothes():
         d = np.load(work / f"body2_{who}.npz"); old, new = d["old"], d["v"]; way = new - old; meta = json.loads((work / f"points_{who}.json").read_text()); P = np.fromfile(work / f"points_{who}.bin", np.float32).reshape(-1, 3).astype(float); tree = cKDTree(old); out, at = [], 0; skin_ = trimesh.Trimesh(old, d["f"], process=False); names_ = d["names"].tolist()
         for name, n in zip(meta["names"], meta["sizes"]):
             p = P[at:at + n]; at += n
-            if name.startswith("hair:"): out.append(drape(d, p).astype(np.float16)); continue
+            if name.startswith("hair:"): out.append(drape(d, p, name == "hair:glam").astype(np.float16)); continue
             if name == "body": q = way[tree.query(p)[1]]
             else: r, k = tree.query(p, 40); w = 1 / (r + .004) ** 2 * ease((r[:, -1:] * 1.05 - r) / (r[:, -1:] * .5)); q = (way[k] * w[..., None]).sum(1) / w.sum(1, keepdims=True)
             if name in meta["tops"]:

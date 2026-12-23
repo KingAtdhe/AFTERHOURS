@@ -112,6 +112,14 @@
       "length": 5.0,
       "loop": true
     },
+    "stance": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 8.0,
+      "loop": true
+    },
     "stretch": {
       "for": [
         "female",
@@ -1725,6 +1733,18 @@
         "price": 0,
         "slot": "top"
       },
+      "ripped_jeans": {
+        "colors": [
+          "Washed black",
+          "Indigo",
+          "Stone"
+        ],
+        "for": [
+          "male"
+        ],
+        "price": 150,
+        "slot": "bottom"
+      },
       "runners": {
         "colors": [
           "Black",
@@ -1765,6 +1785,19 @@
         "price": 260,
         "slot": "bottom"
       },
+      "sculpt_top": {
+        "colors": [
+          "Cream",
+          "Wine",
+          "Sage",
+          "Cocoa"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 120,
+        "slot": "top"
+      },
       "sequin_dress": {
         "colors": [
           "Ruby",
@@ -1802,6 +1835,31 @@
           "male"
         ],
         "price": 540,
+        "slot": "top"
+      },
+      "skinny_jeans": {
+        "colors": [
+          "Washed black",
+          "Ecru",
+          "Indigo"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 140,
+        "slot": "bottom"
+      },
+      "sleeveless_hoodie": {
+        "colors": [
+          "Black",
+          "Sand",
+          "Wine",
+          "Olive"
+        ],
+        "for": [
+          "male"
+        ],
+        "price": 160,
         "slot": "top"
       },
       "sports_top": {
@@ -2176,7 +2234,8 @@
           "f6",
           "f7",
           "f8",
-          "f9"
+          "f9",
+          "f10"
         ],
         "male": [
           "m1",
@@ -2188,7 +2247,8 @@
           "m7",
           "m8",
           "m9",
-          "m10"
+          "m10",
+          "m11"
         ]
       }
     },
@@ -2209,6 +2269,7 @@
         "curls",
         "bun",
         "braids",
+        "glam",
         "locs"
       ]
     },

@@ -21,6 +21,7 @@ const ITEMS := {
 	"bow": {"title":"Bow", "loop":false, "length":3.3},
 	"selfie": {"title":"Selfie", "loop":false, "length":4.4, "prop":"phone", "sounds":[[2.05,"camera"],[3.1,"camera"]]},
 	"stretch": {"title":"Stretch", "loop":false, "length":4.4},
+	"stance": {"title":"Pose", "loop":true, "length":8.0},
 	"sit_ground": {"title":"Sit down", "loop":true, "length":5.0, "sounds":[[1.2,"cloth"]]},
 	"dance": {"title":"Dance", "loop":true, "length":23.2, "steps":true},
 	"dance_two_step": {"title":"Two-step", "loop":true, "length":4.0, "bpm":120.0, "steps":true},

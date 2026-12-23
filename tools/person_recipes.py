@@ -100,3 +100,12 @@ SHOES = {
     "knee_boots": dict(long=1.12, wide=1.14, tall=.262, top=.262, inside=.235, rough=.42, room=.009, gap=.0085, unseen=0, most=4200, rough_by=.02),
     "oxfords": dict(long=1.13, wide=1.17, gap=.0065, tall=.066, top=.066, inside=.044, rough=.28, unseen=0, most=4400),
 }
+# The glamour set (0.8): drawn first, then generated from the picture; cut close to the body.
+RECIPES |= {
+    "sculpt_top": dict(slot="top", set="glamour", **{"for": ("female",)}, drop=lambda c: c[:, 1] < .185, ymap=((.185, .606), (.222, .630), (.325, .742), (.365, .779), (.43, .812), (.479, .836)), s=.66, sx=.66, x=-.008, sy=1, y0=0,
+                       reach=(.135, .112, .499, .376), sleeves=.80, gap=.0035, level=False, rough=.8, bare=.61, most=4600, hide=sleeved(.64)),
+    "skinny_jeans": dict(slot="bottom", set="glamour", **{"for": ("female",)}, ymap=((0, .078), (.36, .250), (.690, .422), (1, .642)), s=.53, sx=.56, x=-.010, sy=1, y0=0, gap=.0035, legs=.445, unseen=.02, sit=.52, rough=.82, most=4600, hide=trunk(.075, .605)),
+    "sleeveless_hoodie": dict(slot="top", set="glamour", **{"for": ("male",)}, turn=0, ymap=((0, .505), (.13, .545), (.50, .700), (.60, .740), (.86, .818), (.998, .862)), s=.40, sx=.36, x=-.012, sy=1, y0=0,
+                              sit=.54, over=True, sleeveless=True, gap=.006, level=False, rough=.88, bare=.56, most=4600, hide=trunk(.60, .72)),
+    "ripped_jeans": dict(slot="bottom", set="glamour", **{"for": ("male",)}, ymap=((0, .074), (.36, .245), (.700, .420), (1, .630)), s=.52, sx=.54, x=-.012, sy=1, y0=0, gap=.004, legs=.445, unseen=.02, pockets=(.10, .50), sit=.52, rough=.86, most=4600, hide=trunk(.075, .600)),
+}
