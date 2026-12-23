@@ -7,6 +7,7 @@ uniform sampler2D regions : hint_default_black, filter_linear_mipmap; // layer, 
 uniform vec3 tone = vec3(.75, .56, .45);
 uniform vec3 palm = vec3(.80, .60, .50);
 uniform vec3 layer = vec3(.80, .80, .79);
+uniform float shorts_only = 0.0; // 1 under a dress or top with its own, lower neckline
 
 const vec3 REF = vec3(.76863, .58039, .47843);
 vec3 to_srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(.41667)) - .055, step(.0031308, c)); }
@@ -26,6 +27,7 @@ void fragment() {
 	float hem = smoothstep(.565, .550, part.r) * .12 + smoothstep(.016, .006, abs(part.r - .575)) * .16;
 	float waist = texture(regions, UV).b; // 0 top, 1 shorts
 	float soft_w = max(fwidth(waist), .002);
+	cloth *= 1.0 - shorts_only * smoothstep(.5 + soft_w, .5 - soft_w, waist);
 	vec3 shorts = layer * .62;
 	vec3 fabric = mix(layer, shorts, smoothstep(.5 - soft_w, .5 + soft_w, waist)) * (1.0 - .16 * smoothstep(.030, .012, abs(waist - .47)));
 	c = mix(c, fabric * (1.0 - hem), cloth);

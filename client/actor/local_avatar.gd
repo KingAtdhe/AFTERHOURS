@@ -47,6 +47,7 @@ var dyes := {}
 ## Garments with a seated shape, and how far that shape is blended in.
 var _drapes: Array = []
 var _lap := 0.0
+var _low := 0.0
 var _bag: Node3D
 
 ## Call before set_model(), or at any time later.
@@ -199,8 +200,11 @@ func animate(speed: float, action: String, delta: float) -> void:
 	super.animate(speed,action,delta)
 	if _bag or not _drapes.is_empty():
 		_lap = move_toward(_lap,float(action == "sit" and speed <= 0.15),delta/0.35)
+		_low = move_toward(_low,float(action == "sit_ground" and speed <= 0.15),delta/1.1)
 		for cloth: MeshInstance3D in _drapes:
 			cloth.set_blend_shape_value(0,smoothstep(0.0,1.0,_lap))
+			if cloth.mesh.get_blend_shape_count() > 1: # skirts lie differently on the ground
+				cloth.set_blend_shape_value(1,smoothstep(0.0,1.0,_low))
 		if _bag:
 			Accessories.lift_bag(_bag,smoothstep(0.0,1.0,_lap))
 	if _imported_person:

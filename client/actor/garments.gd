@@ -60,7 +60,8 @@ const ITEMS := {
 	"court_sneakers": {"slot":"shoes", "title":"Court trainers", "price":0, "person":true, "for":["male"], "cloth":"d4d2d0",
 		"colors":{"Black":"2b2b2e","Forest":"33523f","Navy":"2a3a5e"}},
 	# The first clothes for bare arms and legs. bare: the legs show, so boots keep their shaft.
-	# lined: a dark lining instead of the light base layer. whole: worn without anything in the bottom slot.
+	# lined: a dark lining instead of the light base layer.
+	# skin: a lower neckline of its own, so the top half of the base layer is not drawn. whole: worn without anything in the bottom slot.
 	"ribbed_top": {"slot":"top", "title":"Ribbed sleeveless top", "price":70, "person":true, "for":BOTH, "tuck":{"female":.561,"male":.484}, "cloth":"cfbfae",
 		"colors":{"White":"e9e6e1","Black":"29292c","Terracotta":"b0593d","Sage":"94a487"}},
 	"denim_shorts": {"slot":"bottom", "title":"Denim shorts", "price":80, "bare":true, "person":true, "for":BOTH, "cloth":"5f82a8", "keep":Vector2(.5,.9),
@@ -70,7 +71,24 @@ const ITEMS := {
 	"pleated_skirt": {"slot":"bottom", "title":"Pleated skirt", "price":130, "bare":true, "lined":true, "person":true, "for":["female"], "cloth":"3a4a5c",
 		"colors":{"Black":"27272a","Camel":"b08a5c","Bordeaux":"64242f"}},
 	"summer_dress": {"slot":"top", "title":"Summer dress", "price":240, "lined":true, "level":2, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"c45448", "keep":Vector2(.45,.8),
-		"colors":{"Cornflower":"5673b4","Marigold":"d39a35","Forest":"33593f","Black":"2a2a2e"}}}
+		"colors":{"Cornflower":"5673b4","Marigold":"d39a35","Forest":"33593f","Black":"2a2a2e"}},
+	# Fitted by tools/fit_person.py for people of one's own. set: the collection it belongs to.
+	"velvet_jacket": {"slot":"top", "title":"Velvet dinner jacket", "price":540, "set":"party", "person":true, "for":BOTH, "tuck":{"female":.56,"male":.50}, "cloth":"560830", "keep":Vector2(.55,.9),
+		"colors":{"Midnight":"1b2450","Emerald":"0f4a36","Black":"202024"}},
+	"sequin_dress": {"slot":"top", "title":"Sequin cocktail dress", "price":620, "set":"party", "lined":true, "skin":true, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"08796f",
+		"colors":{"Ruby":"7c1026","Midnight":"1c2560","Gold":"b08a3a","Silver":"9aa0aa"}},
+	"satin_shirt": {"slot":"top", "title":"Satin evening shirt", "price":280, "set":"party", "skin":true, "person":true, "for":BOTH, "tuck":{"female":.56,"male":.49}, "cloth":"c4a189",
+		"colors":{"Black":"232326","Emerald":"14594a","Burgundy":"6a1c30","Ice blue":"a8c0d6"}},
+	"brocade_top": {"slot":"top", "title":"Brocade evening top", "price":300, "set":"party", "skin":true, "person":true, "for":["female"], "tuck":{"female":.565}, "cloth":"142c98", "keep":Vector2(.5,.8),
+		"colors":{"Wine":"5a1530","Forest":"12402e","Black":"202026"}},
+	"satin_skirt": {"slot":"bottom", "title":"Satin midi skirt", "price":260, "set":"party", "bare":true, "lined":true, "person":true, "for":["female"], "cloth":"a24027",
+		"colors":{"Champagne":"cdb08c","Emerald":"15604c","Black":"242428","Plum":"5a2348"}},
+	"evening_gown": {"slot":"top", "title":"Draped evening gown", "price":860, "set":"party", "lined":true, "skin":true, "person":true, "whole":true, "for":["female"], "tuck":{"female":9.0}, "cloth":"630a21",
+		"colors":{"Midnight":"1d2752","Emerald":"135543","Black":"26262a","Silver blue":"8ea3bb"}},
+	"tuxedo_trousers": {"slot":"bottom", "title":"Pressed evening trousers", "price":240, "set":"party", "person":true, "for":BOTH, "cloth":"2b2c2c",
+		"colors":{"Midnight":"232c48","Burgundy":"4e1a28","Ivory":"d9d0bd","Slate":"5b6470"}},
+	"waistcoat_shirt": {"slot":"top", "title":"Waistcoat and shirt", "price":380, "set":"party", "closed":true, "person":true, "for":BOTH, "tuck":{"female":.56,"male":.49}, "cloth":"043140", "keep":Vector2(.42,.7),
+		"colors":{"Charcoal":"35363b","Burgundy":"551a2a","Camel":"a07a4e"}}}
 ## Tints for the Studio characters' own hair (key "hair" in the dyes).
 const HAIR := {"Jet":"17161a","Chestnut":"6b3d22","Copper":"a5512a","Honey":"b98a4e","Platinum":"ddd2bd","Silver":"a7abb3","Rose":"cf6f8d","Teal":"1f8688","Violet":"6d47a8"}
 const HAIR_CLOTH := {"female":"322218","male":"2a241e"}

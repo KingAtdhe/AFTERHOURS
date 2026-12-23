@@ -700,6 +700,18 @@
         "price": 420,
         "slot": "top"
       },
+      "brocade_top": {
+        "colors": [
+          "Wine",
+          "Forest",
+          "Black"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 300,
+        "slot": "top"
+      },
       "cargo_trousers": {
         "colors": [
           "Black",
@@ -763,6 +775,19 @@
         ],
         "price": 80,
         "slot": "bottom"
+      },
+      "evening_gown": {
+        "colors": [
+          "Midnight",
+          "Emerald",
+          "Black",
+          "Silver blue"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 860,
+        "slot": "top"
       },
       "hoodie": {
         "colors": [
@@ -898,6 +923,46 @@
         "price": 70,
         "slot": "top"
       },
+      "satin_shirt": {
+        "colors": [
+          "Black",
+          "Emerald",
+          "Burgundy",
+          "Ice blue"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 280,
+        "slot": "top"
+      },
+      "satin_skirt": {
+        "colors": [
+          "Champagne",
+          "Emerald",
+          "Black",
+          "Plum"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 260,
+        "slot": "bottom"
+      },
+      "sequin_dress": {
+        "colors": [
+          "Ruby",
+          "Midnight",
+          "Gold",
+          "Silver"
+        ],
+        "for": [
+          "female"
+        ],
+        "price": 620,
+        "slot": "top"
+      },
       "straight_jeans": {
         "colors": [
           "Indigo",
@@ -978,6 +1043,20 @@
         "price": 130,
         "slot": "top"
       },
+      "tuxedo_trousers": {
+        "colors": [
+          "Midnight",
+          "Burgundy",
+          "Ivory",
+          "Slate"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 240,
+        "slot": "bottom"
+      },
       "varsity_jacket": {
         "colors": [
           "Navy",
@@ -990,6 +1069,32 @@
           "male"
         ],
         "price": 340,
+        "slot": "top"
+      },
+      "velvet_jacket": {
+        "colors": [
+          "Midnight",
+          "Emerald",
+          "Black"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 540,
+        "slot": "top"
+      },
+      "waistcoat_shirt": {
+        "colors": [
+          "Charcoal",
+          "Burgundy",
+          "Camel"
+        ],
+        "for": [
+          "female",
+          "male"
+        ],
+        "price": 380,
         "slot": "top"
       },
       "white_sneakers": {

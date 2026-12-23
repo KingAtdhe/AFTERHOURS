@@ -156,3 +156,23 @@ The tools read and write `$PEOPLE_SOURCE/raw` and `/build` (default `/home/claud
 Figures (slim, athletic, curvy, plus size) are factors per bone worked into the bind poses of the skin that body, clothes, hair and straps share. Garments with `"person": true` need the new body and are not offered to the Studio characters.
 
 `people_thin.py` folds points together where a surface is flat, without moving the ones that stay; body, scalp and own clothes go through it while they are made, and running it alone treats the heavier bought garments once. After fitting one of those anew, run it again, then `people_covers.py` and `build_covers.gd`.
+
+## Batch 09: clothes for people of one's own (`tools/fit_person.py`)
+
+Recipes are in `tools/person_recipes.py`; decoded models are read from `$CLOTHES_SOURCE` (default `/home/claude/src3d/clothes`). `python tools/fit_person.py <name>` fits both bodies in a few seconds, `... <name> profile` prints the outline a recipe is written from. The man's fit follows the shared points of the two bodies. These garments are not offered to the Studio characters.
+
+- Generated skirts are torn double layers, so everything with `skirt` in its recipe is woven anew: rays from all round pick up the shape, colour and relief, and one clean surface with even rows replaces the original. A dress keeps its bodice above `cut`.
+- Skirts have two seated shapes, for a chair and for the ground (`tools/dump_pose.gd` writes the pose for the second one); `local_avatar.gd` blends them in.
+- Tops with `over` stay outside the widest waistbands. `shirt` puts a plain front under an open jacket. In `garments.gd`, `skin` leaves out the top half of the base layer under a lower neckline.
+- Afterwards: `people_covers.py`, import, `optimise_assets.py`, import, `build_covers.gd`.
+
+| Party set | Master | Low-poly model ID |
+|---|---|---|
+| sequin_dress | `01a2a1b0-a965-7ce4-83ed-73f8e85c826e` | `01a2a1b1-ce8a-7a34-9691-687c009f4e4c` |
+| velvet_jacket | `01a2a1b0-e123-7b0f-9c40-c183a2d521d5` | `01a2a1b2-1353-7edd-90fb-68bde06b70e8` |
+| satin_shirt | `01a2a1b3-bea5-728f-a67f-2ef51c5b73a8` | `01a2a1b4-db47-77f1-8557-6ee2096bb3af` |
+| brocade_top | `01a2a1b4-4602-7495-9e4b-354c46f14f54` | `01a2a1b5-3233-70ec-9b1b-70941f0d024c` |
+| satin_skirt | `01a2a1b7-3725-7c87-bab3-acb9100deac6` | `01a2a1b9-5827-7214-a1a8-c25da027a18b` |
+| evening_gown | `01a2a1b8-a6f8-796d-824a-91f1bd67a3b1` | `01a2a1b9-dce9-7aa3-8865-63b8582689a0` |
+| tuxedo_trousers | `01a2a1bc-32e2-7194-bfbd-2453b4d60f11` | `01a2a1be-4d01-792f-868f-cf66a68e7435` |
+| waistcoat_shirt | `01a2a1bc-9e76-7b69-9647-a850f3e1ad11` | `01a2a1be-0654-7115-80d0-2846e1d7dbf7` |

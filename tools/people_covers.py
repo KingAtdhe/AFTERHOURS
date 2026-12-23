@@ -14,7 +14,8 @@ from people_fit import folders
 from fit_garment import OUT, RECIPES as BOUGHT, MALE, HIS_Y, from_him, load, covered, nearest
 
 from people_clothes import RECIPES as OWN
-RECIPES = BOUGHT | OWN
+from person_recipes import RECIPES as FITTED
+RECIPES = BOUGHT | OWN | FITTED
 
 def main(work, out):
     result = {}
@@ -25,10 +26,14 @@ def main(work, out):
             if r.get("slot") == "shoes": hide = (v[f][..., 1] < h(.062)).all(1) | hide & (v[f][..., 1] < h(r["top"]) - .006).all(1)
             else:
                 if "hide" in r: hide |= r["hide"](from_him(v) if him else v)[f].all(1)
-                if "bare" in r: hide &= (v[f][..., 1] > h(r["bare"])).all(1)
+                if "skirt" in r and name in FITTED: hide |= ((v[f][..., 1] < h(.60)) & (np.abs(v[f][..., 2]) < .17)).all(1)
+                if "bare" in r and r.get("slot") != "shoes": hide &= (v[f][..., 1] > h(r["bare"])).all(1)
                 hide &= (v[f][..., 1].mean(1) < h(.775)) | covered(body, q, .016)  # inside an open collar the neck stays
                 c = v[f].mean(1); near = nearest(trimesh.Trimesh(q["v"], q["f"], process=False), c)[1] < .008; hide |= near & (c[:, 1] >= h(.775)) & (c[:, 1] < h(.835)) & ((c[:, 0] < -.030) | (np.abs(c[:, 2]) > .055)) & (r.get("slot") == "top")  # shoulders and back must not come through
                 hide &= (np.abs(v[f][..., 2]) < (.366 if him else .374)).all(1)
+                if r.get("sleeveless") or name in ("ribbed_top", "summer_dress"):  # skin beside a strap or an armhole stays, one row under the cloth as well
+                    low = c[:, 1] < h(.70); hide = hide & low | covered(body, q)
+                    for _ in range(2): n = np.bincount(adj.ravel(), ~hide[adj[:, ::-1].ravel()], len(f)); hide &= low | (n < .5)
             for _ in range(3): n = np.bincount(adj.ravel(), hide[adj[:, ::-1].ravel()], len(f)); hide = (hide | (n >= 2.9)) & ~(n < .5)  # no single triangles left over
             bits = np.packbits(hide, bitorder="little"); result[f"{who}_{name}"] = bits.tolist(); print(who, name, int(hide.sum()), "of", len(f))
     Path(out).write_text(json.dumps(result))

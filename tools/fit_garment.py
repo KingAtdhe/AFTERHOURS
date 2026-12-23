@@ -560,7 +560,8 @@ def save(q, body, path):
     at = dict(POSITION=arr(f32(q["v"]), 5126, "VEC3", 34962, True), NORMAL=arr(f32(q["n"]), 5126, "VEC3", 34962), TEXCOORD_0=arr(f32(q["uv"]), 5126, "VEC2", 34962),
               JOINTS_0=arr(np.ascontiguousarray(q["j"], np.uint8), 5121, "VEC4", 34962), WEIGHTS_0=arr(f32(q["w"]), 5126, "VEC4", 34962))
     prim = {}
-    if "sit" in q: prim["targets"] = [dict(POSITION=arr(f32(q["sit"]), 5126, "VEC3", 34962, True))]
+    shapes = [k for k in ("sit", "ground") if k in q]  # on a chair; skirts also on the ground
+    if shapes: prim["targets"] = [dict(POSITION=arr(f32(q[k]), 5126, "VEC3", 34962, True)) for k in shapes]
     ind = arr(q["f"].astype(np.uint16).ravel(), 5123, "SCALAR", 34963)
     ibm = arr(f32(g.acc(j["skins"][0]["inverseBindMatrices"])), 5126, "MAT4")
     images = []
@@ -569,7 +570,7 @@ def save(q, body, path):
     j["skins"][0]["inverseBindMatrices"] = ibm
     j |= dict(accessors=acc, bufferViews=views, images=images, samplers=[{}], textures=[dict(source=i, sampler=0) for i in range(3)],
               materials=[dict(name=path.stem, doubleSided=True, normalTexture=dict(index=1), pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=2)))],
-              meshes=[dict(name=path.stem, primitives=[dict(attributes=at, indices=ind, material=0, **prim)], **(dict(extras=dict(targetNames=["sit"]), weights=[0.0]) if prim else {}))], buffers=[dict(byteLength=sum(map(len, blobs)))])
+              meshes=[dict(name=path.stem, primitives=[dict(attributes=at, indices=ind, material=0, **prim)], **(dict(extras=dict(targetNames=shapes), weights=[0.0] * len(shapes)) if prim else {}))], buffers=[dict(byteLength=sum(map(len, blobs)))])
     for k in ("extensionsUsed", "extensionsRequired"): j.pop(k, None)
     for n in j["nodes"]:
         if "mesh" in n: n["name"] = path.stem
