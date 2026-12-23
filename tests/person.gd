@@ -22,7 +22,7 @@ func _run() -> void:
 	quit()
 
 func _data() -> String:
-	for bad: Variant in [null,7,"x",[],{},{"face":"f1"},{"face":"m9"},{"face":3},{"skin":2}]:
+	for bad: Variant in [null,7,"x",[],{},{"face":"f1"},{"face":"m99"},{"face":3},{"skin":2}]:
 		if Person.sanitize(bad,"male") != {}:
 			return "Accepted as a man: %s"%[bad]
 	if Person.sanitize({"face":"f1"},"street") != {} or Person.sanitize({"face":"f1"},"../x") != {}:
