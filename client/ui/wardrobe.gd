@@ -503,3 +503,4 @@ func _process(delta: float) -> void:
 	var aside: float = (PANEL+size.x)/2.0/size.x-.5
 	var at: Vector3 = _avatar.global_position
 	_camera.global_transform = Transform3D(Basis.IDENTITY,at+Vector3(-aside*wide,_view[0],distance))
+	preload("res://game/stage.gd").hold(self,_camera.global_position,_avatar.global_position)

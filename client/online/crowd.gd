@@ -135,7 +135,7 @@ func take_poses(server_ms: float, list: Dictionary) -> void:
 			person.samples.append(sample)
 			person.root.position = sample[1]
 			person.root.rotation.y = sample[2]
-			person.root.show()
+			person.root.visible = not preload("res://game/stage.gd").blocks(person.root.global_position)
 			continue
 		var last: Array = person.samples.back()
 		if sample[0] <= last[0]:

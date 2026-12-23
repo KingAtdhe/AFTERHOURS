@@ -53,6 +53,12 @@ def check(c, ground, bands):
         for col, a, b, k in bands[1]: m = (soft(s - a) * soft(a + b - s) * k)[:, None]; out = out * (1 - m) + rgb(col) * m
     twill = .985 + .03 * (np.sin((c.along + way[1]) * 2 * np.pi / .55) > 0); return out * twill[:, None]
 
+def tartan_shirt(c):
+    """The flannel shirt had flat unpainted patches at the pockets: its own check, woven anew over the whole cloth."""
+    out = check(c, "8a2326", (12.0, [("541c22", 0.0, 4.6, .75), ("e9dccb", 6.2, 1.7, .86), ("b5282b", 8.3, 1.5, .7), ("e9dccb", 10.6, .35, .8)]))
+    deep = .90 + .10 * np.clip(c.n[:, 1] + .6, 0, 1) - .06 * (np.abs(np.sin(c.p[:, 1] * .23 + c.p[:, 2] * .11)) < .12)
+    img = np.zeros((c.size, c.size, 3)); img[c.on] = out * deep[:, None]; img = pad(Image.fromarray(img.clip(0, 255).astype(np.uint8)), c.q["uv"], c.q["f"]); img.save(OUT / "flannel_shirt_basecolor.jpg", "JPEG", quality=90); print("flannel shirt woven anew, middle colour %02x%02x%02x" % tuple(np.median(out, 0).astype(int)))
+
 def scatter(c, gap, seed=3):
     """Points spread evenly over the cloth, and for every texel its nearest one: distance and angle on the surface."""
     from scipy.spatial import cKDTree
@@ -136,6 +142,7 @@ PRINTS = {
 }
 
 def main(only):
+    if not only or "flannel_shirt" in only: tartan_shirt(Cloth("flannel_shirt"))
     for name, (cloth, kept, rows) in PRINTS.items():
         if only and name not in only: continue
         c = Cloth(name)

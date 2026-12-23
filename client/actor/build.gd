@@ -7,8 +7,7 @@ extends SkeletonModifier3D
 var _moves := []     # [bone, its place under the parent]
 var _legs := []      # [thigh, knee, ankle]
 var _hips := -1
-var _head := -1
-var _head_size := 1.0
+var _sizes := []     # [bone, size]: the head and both hands
 
 static func fit(rig: Skeleton3D, build: Dictionary) -> void:
 	for old in rig.find_children("Build*","SkeletonModifier3D",false,false):
@@ -27,9 +26,8 @@ func _measure(rig: Skeleton3D, build: Dictionary) -> void:
 		var part: Array = person.part_of(rig,bone)
 		if part[0] == "Hips":
 			_hips = bone
-		elif part[0] == "Head":
-			_head = bone
-			_head_size = build.head
+		elif part[0] in ["Head","Hand"]:
+			_sizes.append([bone,Vector3.ONE*float(build[String(part[0]).to_lower()])])
 		if part[0] in ["UpLeg","Leg","Foot"] and part[1]:
 			legs[part[1]][part[0]] = bone
 		var long: float = build.long.get(part[0],1.0)
@@ -38,7 +36,12 @@ func _measure(rig: Skeleton3D, build: Dictionary) -> void:
 		var place := rig.get_bone_global_rest(bone)
 		for child in rig.get_bone_children(bone):
 			var way := rig.get_bone_global_rest(child).origin-place.origin
-			way.y *= long
+			if part[0] in ["Shoulder","Arm","ForeArm"]: # they lie sideways in the modelled pose
+				way.z *= long
+				if part[0] == "Shoulder":
+					way.y -= build.drop
+			else:
+				way.y *= long
 			_moves.append([child,place.basis.inverse()*way])
 	for side: Dictionary in legs.values():
 		if side.size() == 3:
@@ -53,8 +56,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 		before = minf(before,rig.get_bone_global_pose(leg[2]).origin.y)
 	for move: Array in _moves:
 		rig.set_bone_pose_position(move[0],move[1])
-	if _head >= 0:
-		rig.set_bone_pose_scale(_head,Vector3.ONE*_head_size)
+	for size: Array in _sizes:
+		rig.set_bone_pose_scale(size[0],size[1])
 	var after := INF
 	for leg: Array in _legs:
 		after = minf(after,rig.get_bone_global_pose(leg[2]).origin.y)

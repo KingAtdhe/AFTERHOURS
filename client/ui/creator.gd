@@ -237,7 +237,7 @@ func _show_page() -> void:
 		"body":
 			var grid := _grid(4)
 			for id: String in Person.SHAPES:
-				_card(grid,Person.SHAPES[id],person.shape == id,choose.bind("shape",id),{"shape":id},"body")
+				_card(grid,Person.SHAPES_HIS.get(id,Person.SHAPES[id]) if model == "male" else Person.SHAPES[id],person.shape == id,choose.bind("shape",id),{"shape":id},"figure")
 			_slider(_page,"Height",person.height,-3,3,func(value): choose_quietly("height",int(value)),"Shorter","Taller")
 			_note("Figure and height","Clothes, seats and moves follow")
 		"face":
@@ -473,3 +473,4 @@ func _process(delta: float) -> void:
 	var aside: float = (PANEL+size.x)/2.0/size.x-.5
 	var at: Vector3 = _avatar.global_position
 	_camera.global_transform = Transform3D(Basis.IDENTITY,at+Vector3(-aside*wide,_view[0],distance))
+	preload("res://game/stage.gd").hold(self,_camera.global_position,_avatar.global_position)

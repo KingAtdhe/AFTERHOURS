@@ -29,6 +29,7 @@ var seat := -1            # index of the last seat used
 var busy := false          # in conversation
 var held := false          # in an emote for two: game/together.gd moves this person
 var look_at_player := false
+const Stage := preload("res://game/stage.gd")
 var shown := true
 var every := 1
 var _slide := 0.0
@@ -259,9 +260,9 @@ func step(delta: float, blocked: bool, player: Vector3) -> bool:
 ## Runs the animation; far residents get fewer, longer steps.
 func animate(delta: float) -> void:
 	if held:
-		visible = true
+		visible = not Stage.blocks(global_position)
 		return
-	visible = shown
+	visible = shown and not Stage.blocks(global_position)
 	if is_instance_valid(_room): # nobody sees from afar whether a hand touches a coat
 		_room.active = shown and every < 4
 	if not shown:

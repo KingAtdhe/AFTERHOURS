@@ -32,23 +32,25 @@ const MAKEUP := {"":{"title":"None"}, "soft":{"title":"Soft rose","lip":["b9565a
 	"coral":{"title":"Coral","lip":["db5a45",.75],"eye":["d08a4e",.5],"flush":.36,"gloss":.7}, "neon":{"title":"Night neon","lip":["c2388a",.8],"eye":["2c7fb8",.7],"flush":.3,"gloss":1.0}}
 const BEARDS := {"":{"title":"Shaved"}, "stubble":{"title":"Stubble","density":.40}, "circle":{"title":"Circle beard","density":.84,"reach":0.0}, "short":{"title":"Short beard","density":.80}, "full":{"title":"Full beard","density":.94}}
 const SHAPES := {"average":"Average", "slim":"Slim", "athletic":"Athletic", "curvy":"Curvy", "plus":"Plus size"}
+## What the same figure is called on a man.
+const SHAPES_HIS := {"curvy":"Sturdy"}
 ## Figures: per bone how much deeper and wider, and how far it moves (depth, width).
 ## Worked into the bind poses of the skin that body, clothes and straps share, so
 ## everything follows in every clip and nothing costs more to draw.
 ## arms: degrees the hanging arms are held away from a wider trunk.
 const FIGURE := {
-	"slim":{"Hips":[.94,.93], "Spine":[.92,.91], "Spine1":[.93,.92], "Spine2":[.95,.95], "UpLeg":[.90,.90,.0,-.002], "Leg":[.91,.91], "Arm":[.87,.87], "ForeArm":[.90,.90], "Neck":[.95,.95]},
-	"athletic":{"Hips":[.98,.97], "Spine":[.95,.93], "Spine1":[1.0,.99], "Spine2":[1.07,1.07], "Shoulder":[1.03,1.02], "UpLeg":[1.04,1.04], "Leg":[1.07,1.07], "Arm":[1.15,1.15], "ForeArm":[1.08,1.08], "Neck":[1.06,1.06], "arms":4.0},
-	"curvy":{"Hips":[1.11,1.12], "Spine":[1.0,.98], "Spine1":[.99,.97], "Spine2":[1.09,1.03], "UpLeg":[1.10,1.10,.0,.004], "Leg":[1.03,1.03], "Arm":[1.03,1.03], "arms":3.0},
+	"slim":{"Hips":[.91,.90], "Spine":[.88,.86], "Spine1":[.89,.88], "Spine2":[.92,.91], "UpLeg":[.86,.86,.0,-.003], "Leg":[.88,.88], "Arm":[.83,.83], "ForeArm":[.86,.86], "Neck":[.93,.93]},
+	"athletic":{"Hips":[.97,.95], "Spine":[.94,.92], "Spine1":[1.03,1.03], "Spine2":[1.12,1.13], "Shoulder":[1.05,1.05], "UpLeg":[1.08,1.08], "Leg":[1.12,1.12], "Arm":[1.24,1.24], "ForeArm":[1.15,1.15], "Neck":[1.09,1.09], "arms":4.0},
+	"curvy":{"Hips":[1.13,1.15], "Spine":[1.03,1.01], "Spine1":[1.02,1.0], "Spine2":[1.11,1.05], "UpLeg":[1.13,1.13,.0,.005], "Leg":[1.06,1.06], "Arm":[1.06,1.06], "arms":3.0},
 	"plus":{"Hips":[1.18,1.17,.002,.0], "Spine":[1.30,1.23,.008,.0], "Spine1":[1.24,1.20,.005,.0], "Spine2":[1.18,1.11], "Shoulder":[1.08,1.02], "UpLeg":[1.21,1.21,.0,.009], "Leg":[1.15,1.15], "Arm":[1.23,1.23], "ForeArm":[1.13,1.13], "Neck":[1.07,1.07], "arms":8.0}}
 ## Everybody one makes oneself: the painted body is stocky, so limbs get slimmer and
 ## legs longer, the trunk shorter and the head smaller. Works for every figure and,
 ## through the binds, for all clothes. long: along the bone, see build.gd.
 const BUILD := {
-	"female":{"long":{"UpLeg":1.13,"Leg":1.13,"Spine":.94,"Spine1":.94,"Spine2":.95}, "head":.92, "size":.95, "arms":-4.0,
-		"girth":{"Hips":[.95,.94],"Spine":[.95,.93],"Spine1":[.95,.94],"Spine2":[.95,.94],"UpLeg":[.81,.82],"Leg":[.72,.71],"Foot":[.88,.82],"ToeBase":[.88,.82],"Arm":[.86,.86],"ForeArm":[.86,.86],"Neck":[.99,.99]}},
-	"male":{"long":{"UpLeg":1.13,"Leg":1.13,"Spine":.93,"Spine1":.92,"Spine2":.94}, "head":.91, "size":.955, "arms":-3.0,
-		"girth":{"Hips":[.95,.92],"Spine":[.95,.92],"Spine1":[.94,.93],"Spine2":[.94,.95],"UpLeg":[.82,.82],"Leg":[.75,.75],"Foot":[.90,.86],"ToeBase":[.90,.86],"Arm":[.86,.86],"ForeArm":[.90,.90],"Neck":[.97,.97]}}}
+	"female":{"long":{"UpLeg":1.13,"Leg":1.13,"Spine":.94,"Spine1":.94,"Spine2":.95,"Shoulder":.90,"Arm":.97,"ForeArm":.97}, "head":.94, "hand":.93, "drop":.006, "size":.95, "arms":-4.0,
+		"girth":{"Hips":[.95,.94],"Spine":[.95,.93],"Spine1":[.95,.93],"Spine2":[.95,.91],"UpLeg":[.81,.82],"Leg":[.72,.71],"Foot":[.88,.82],"ToeBase":[.88,.82],"Arm":[.84,.80],"ForeArm":[.86,.86],"Neck":[.99,.99]}},
+	"male":{"long":{"UpLeg":1.12,"Leg":1.12,"Spine":.94,"Spine1":.94,"Spine2":.94,"Shoulder":.80,"Arm":.95,"ForeArm":.95}, "head":.98, "hand":.90, "drop":.012, "size":.955, "arms":-3.0,
+		"girth":{"Hips":[.95,.93],"Spine":[.93,.90],"Spine1":[.91,.88],"Spine2":[.90,.85],"UpLeg":[.88,.88],"Leg":[.82,.82],"Foot":[.92,.88],"ToeBase":[.92,.88],"Arm":[.80,.76],"ForeArm":[.86,.86],"Neck":[.97,.97]}}}
 const TUNES := ["Nose width","Nose length","Lips","Jaw","Eyes","Brows"]
 const KEYS := ["face","skin","eyes","hair","tint","makeup","beard","shape","height","tune","marks","ink","nails"]
 ## What lies on the skin, see tools/people_skin.py. patches: how far vitiligo reaches.
@@ -591,9 +593,13 @@ static func figure(shape: String, rig: Skeleton3D, bone: int) -> Transform3D:
 			centre = (from+rig.get_bone_global_rest(child).origin)/2.0
 			break
 		if part[0] in ["Arm","ForeArm"]:
-			grow = Vector3(wide.x,wide.y,1.0)
+			grow = Vector3(wide.x,wide.y,long)
+			centre.z = from.z
 		else:
 			centre.y = from.y
+	elif part[0] == "Shoulder":
+		grow = Vector3(wide.x,wide.y,long)
+		centre = from
 	elif part[0] == "Foot":
 		centre = from
 	elif part[0] == "ToeBase":
