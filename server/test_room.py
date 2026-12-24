@@ -22,13 +22,13 @@ from main import Hub, Settings
 from rules import Catalogue, WordFilter, encode
 
 SHARED = Catalogue()
-PAID = "biker_jacket"
+PAID = "o_celeste"
 LOOK = dict(skin=0, hair=0, top=0, bottom=0, style=0, eyes=0, face=0)
 
 
-def outfit(model="female", garments=None, accessories=None, colors=None, **look):
+def outfit(model="female", outfits=None, accessories=None, colors=None, **look):
     return dict(model=model, look=LOOK | look, colors=colors or {},
-                wear=dict(garments=garments or {}, accessories=accessories or {}))
+                wear=dict(outfits=outfits or {}, accessories=accessories or {}))
 
 
 def shared(home="atelier", items=(), wall="wall_sand", floor="floor_oak"):
@@ -204,7 +204,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(json.loads(body)["ok"])
 
     async def test_catalogue_is_complete(self):
-        self.assertTrue(set(SHARED.kinds) >= {"garments", "accessories"})
+        self.assertTrue(set(SHARED.kinds) >= {"outfits", "accessories", "looks"})
         self.assertTrue(set(SHARED.districts) >= {"downtown", "coast", "roof"})
         # Newer places: a sane walkable box each, and their stamps can be shown as badges.
         for place, badge in (("village", "Mirror Lake"), ("fair", "Big Wheel"), ("park", "Rowing Pier")):
@@ -269,17 +269,17 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
     async def test_forged_items(self):
         a, b = await self.join("Ira"), await self.join("Tao")
         await b.until(lambda: a.id in b.peers)
-        await a.send("wear", look=outfit(garments={"top": PAID, "bottom": "gold_trousers"},
+        await a.send("wear", look=outfit(outfits={"outfit": PAID, "bottom": "gold_trousers"},
                                          accessories={"head": "cap", "eyes": "cap"}, hair=2, colors={"hair": "No such colour"}))
         wearing = await a.until(lambda: next((m for m in a.inbox if m["type"] == "wearing" and m["look"]), None))
         self.assertEqual(wearing["denied"], sorted({PAID, "gold_trousers", "cap"}))
-        self.assertEqual(wearing["look"]["wear"], dict(garments={}, accessories={}))
+        self.assertEqual(wearing["look"]["wear"], dict(outfits={}, accessories={}))
         await b.until(lambda: b.peers[a.id]["look"]["model"] == "female")
         self.assertEqual(b.peers[a.id]["look"]["colors"], {})
         self.assertNotIn(PAID, json.dumps(b.inbox))
         for forged in (dict(model="robot"), dict(look={}), dict(look=LOOK | dict(hair=9)), dict(look=LOOK | dict(hair=True)),
-                       dict(wear={"garments": {"top": ["x"]}}), dict(wear={"weapons": {}}), dict(wear=[]),
-                       dict(wear={"garments": {"top": "../../secret"}}), dict(colors={"hair": 1}),
+                       dict(wear={"outfits": {"outfit": ["x"]}}), dict(wear={"weapons": {}}), dict(wear=[]),
+                       dict(wear={"outfits": {"outfit": "../../secret"}}), dict(colors={"hair": 1}),
                        dict(colors={"hair": "x" * 41}), dict(colors={"c%d" % i: "x" for i in range(17)}), dict(script="quit()")):
             cheat = await self.join("Cheat")
             await cheat.send("wear", look=outfit() | forged)
@@ -287,7 +287,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(cheat.closed[0], 1008, forged)
 
     async def test_economy(self):
-        self.hub.catalogue.kinds["garments"][PAID]["colors"] = ["Test red"]
+        self.hub.catalogue.kinds["outfits"][PAID]["colors"] = ["Test red"]
         self.hub.catalogue.hair = {"Test blue"}
         a, b = await self.join("Ira"), await self.join("Tao")
         wallet = await a.get("wallet")
@@ -315,14 +315,14 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(wallet["balance"], expected)
             a.inbox.clear()
         # Bought here, so it may be worn here and others see it.
-        await a.send("wear", look=outfit(garments={"top": PAID}, colors={PAID: "Test red", "hair": "Test blue",
+        await a.send("wear", look=outfit(outfits={"outfit": PAID}, colors={PAID: "Test red", "hair": "Test blue",
                                                                                      "cap": "Test red", "unknown": "x"}))
-        await b.until(lambda: b.peers.get(a.id, {}).get("look", {}).get("wear", {}).get("garments") == {"top": PAID})
+        await b.until(lambda: b.peers.get(a.id, {}).get("look", {}).get("wear", {}).get("outfits") == {"outfit": PAID})
         self.assertEqual(b.peers[a.id]["look"]["colors"], {PAID: "Test red", "hair": "Test blue"})
         # Clothes for another character are taken off.
-        await a.send("wear", look=outfit(model="", garments={"top": PAID}))
+        await a.send("wear", look=outfit(model="", outfits={"outfit": PAID}))
         await b.until(lambda: b.peers[a.id]["look"]["model"] == "")
-        self.assertEqual(b.peers[a.id]["look"]["wear"]["garments"], {})
+        self.assertEqual(b.peers[a.id]["look"]["wear"]["outfits"], {})
         await b.send("buy", item="nothing", price=-5, request="f" * 16)
         await b.until(lambda: b.closed)
 
@@ -891,6 +891,40 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         for forged in ([], "x", {str(i): 1 for i in range(30)}, dict(face="x" * 700), {"../x": 1}):
             with self.assertRaises(ValueError):
                 catalogue.clean_look(dict(outfit(), person=forged), set())
+
+    async def test_whole_people(self):
+        """What the dressing room sends arrives; faces of residents and wild values do not."""
+        catalogue = self.hub.catalogue
+        person = dict(face="w_amara", build="soft", height=2, skin="Honey", eyes="Green", hair="Copper", lips="Red", lids="Gold",
+                      cheeks="Rose", top="Navy", under="", bottom="", shoes="Black")
+        a, b = await self.join("Ira"), await self.join("Tao")
+        await a.send("wear", look=dict(outfit(), person=person))
+        await b.until(lambda: b.peers.get(a.id, {}).get("look", {}).get("person") == person)
+        for face in ("r_mara", "f1", "w_dante"):
+            self.assertNotIn("person", catalogue.clean_look(dict(outfit(), person=dict(person, face=face)), set())[0])
+        tamed = catalogue.clean_look(dict(outfit(), person=dict(face="w_amara", skin="Plaid", height=9, outfit="o_celeste")), set())[0]
+        self.assertEqual(tamed["person"], dict(face="w_amara"))
+
+    async def test_an_older_app_still_gets_in(self):
+        """Builds before 0.10 send garments and people made of parts: accepted, without them."""
+        old = dict(model="female", look=LOOK, colors={"knit_sweater": "Navy"}, person=dict(face="f1", skin=3, tune=[0] * 6),
+                   wear=dict(garments={"top": "knit_sweater"}, accessories={"head": "cap"}))
+        accepted, denied = self.hub.catalogue.clean_look(old, {"cap"})
+        self.assertEqual(accepted["wear"], dict(accessories={"head": "cap"}))
+        self.assertEqual(denied, ["knit_sweater"])
+        self.assertNotIn("person", accepted)
+
+    async def test_retired_clothes_are_paid_back_once(self):
+        a = await self.join("Ira")
+        economy = self.hub.economy
+        sku, price = next(iter(self.hub.catalogue.retired.items()))
+        economy.db.execute("INSERT INTO purchases(buyer,request_id,sku,price,payout) VALUES (?,?,?,?,0)", (a.id, "old", sku, price))
+        self.assertEqual(economy.balance(a.id), 500 - price)
+        for _ in range(2):
+            again = await self.join("Ira", token=a.token)
+            wallet = await again.get("wallet")
+            self.assertEqual((wallet["balance"], wallet["owned"]), (500, []))
+        self.assertIn("refund_" + sku, [row["sku"] for row in economy.history(a.id)])
 
     async def test_export_and_erase(self):
         a, b = await self.join("Ira"), await self.join("Tao")

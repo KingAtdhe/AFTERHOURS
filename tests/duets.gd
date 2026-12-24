@@ -32,7 +32,6 @@ func go() -> void:
 		for model: String in Duets.MODELS:
 			var avatar: Node3D = load("res://actor/local_avatar.gd").new()
 			root.add_child(avatar)
-			avatar.dress({})
 			avatar.set_model(model)
 			actors["%d%s"%[role,model]] = avatar
 	for id: String in Duets.ITEMS:
@@ -87,10 +86,10 @@ func go() -> void:
 func _wholes() -> void:
 	var people := []
 	var joints := [{},{}]
-	for who: Array in [["female","w_amara"],["male","r_andre"]]:
+	for who: Array in [["female","w_amara",""],["male","r_andre","o_lars"]]:
 		var avatar: Node3D = load("res://actor/local_avatar.gd").new()
 		root.add_child(avatar)
-		avatar.person = avatar.Person.DEFAULT[who[0]].merged({"face":who[1]},true)
+		avatar.person = avatar.Person.DEFAULT[who[0]].merged({"face":who[1],"outfit":who[2]},true)
 		avatar.set_model(who[0])
 		var rig: Skeleton3D = avatar._imported.find_children("*","Skeleton3D",true,false)[0]
 		var mine: Dictionary = joints[people.size()]

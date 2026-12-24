@@ -10,8 +10,7 @@ const MUTED := Color("bcbec9")
 const IVORY := Color("fff9eb")
 const WIDTH := 616.0
 const REPORTS := {"chat": "Chat messages", "name": "Name", "behaviour": "Behaviour", "other": "Something else"}
-const KINDS := {"garments": "Clothes", "accessories": "Accessories"}
-const CHARACTERS := {"female": "Woman", "male": "Man", "street": "Street 01", "": "Custom"}
+const KINDS := {"outfits": "Outfits", "accessories": "Extras"}
 
 ## Follows the on-screen keyboard so the text field stays visible.
 class Frame extends PanelContainer:
@@ -587,9 +586,9 @@ func _shop_page() -> void:
 		_small(_ui.button(money, "Daily bonus  +%d" % _net.bonus, _net.claim_bonus, true), 190)
 	_note("Online Credits and clothes are kept by the server and stay separate from your solo Credits.")
 	var kinds := _line(_body)
-	var options := {"character": "Character"}
+	var options := {"character": "Person"}
 	var catalogue := Protocol.catalogue()
-	for kind: String in ["garments", "accessories"]:   # homes are shown as decorated in solo play
+	for kind: String in KINDS:   # homes are shown as decorated in solo play
 		options[kind] = KINDS.get(kind, kind.capitalize())
 	for kind: String in options:
 		_ui.button(kinds, options[kind], func() -> void:
@@ -619,44 +618,34 @@ func _shop_page() -> void:
 				_fill(), true), 120)
 			buy.disabled = _net.buying.has(id)
 		elif look.wear.has(_kind) and fits:
-			if worn and not Protocol.palette(id).is_empty():
-				_small(_ui.button(row, look.colors.get(id, "Original colour"), _dye.bind(id)), 150)
 			_small(_ui.button(row, "Take off" if worn else "Wear", _wear.bind(_kind, item.slot, "" if worn else id), not worn), 120)
 	if shown == 0:
 		_note("Nothing here for this character yet.", list)
 
 
+## The people one owns in solo play; they arrive as they were made. The look made in the
+## solo dressing room, with all its colours, comes along with Copy.
 func _characters(list: VBoxContainer, look: Dictionary) -> void:
-	for id: String in CHARACTERS:
-		if not _game.avatar.model_available(id):
+	var copy := _entry(list, "My solo look", "Person, colours, and the items you also own online")
+	_small(_ui.button(copy, "Copy", func() -> void: _net.wear(Protocol.look_of(_game.profile)), true), 120)
+	for id: String in Protocol.Looks.ITEMS:
+		if not _game.profile.life.owns(id):
 			continue
-		var row := _entry(list, CHARACTERS[id], "Playing now" if look.model == id else "", _ui.LIME)
-		if look.model != id:
+		var now: bool = look.get("person", {}).get("face", "") == id
+		var row := _entry(list, Protocol.Looks.ITEMS[id].title, "Playing now" if now else "", _ui.LIME)
+		if not now:
 			_small(_ui.button(row, "Choose", func() -> void:
-				var next := _look()
-				next.model = id
-				_net.wear(next), true), 120)
-	if look.model in ["female", "male"] and not Protocol.palette("hair").is_empty():
-		var hair := _entry(list, "Hair colour", "")
-		_small(_ui.button(hair, look.colors.get("hair", "Original"), _dye.bind("hair")), 120)
-	var copy := _entry(list, "Solo look", "Character, face, hair and the items you also own online")
-	_small(_ui.button(copy, "Copy", func() -> void: _net.wear(Protocol.look_of(_game.profile))), 120)
-
-
-## The next colour; after the last one the original again.
-func _dye(id: String) -> void:
-	var next := _look()
-	var names := [""] + Protocol.palette(id)
-	var color: String = names[(names.find(next.colors.get(id, "")) + 1) % names.size()]
-	next.colors.erase(id)
-	if color:
-		next.colors[id] = color
-	_net.wear(next)
+				_net.wear(Protocol.look_from(Protocol.Looks.ITEMS[id].model, Protocol.Looks.person(id), _look().wear.get("accessories", {}))), true), 120)
 
 
 func _wear(kind: String, slot: String, id: String) -> void:
 	var next := _look()
+	if not next.wear.has(kind):
+		next.wear[kind] = {}
 	next.wear[kind][slot] = id
+	if kind == "outfits": # a new outfit comes in its own colours
+		for part: String in Protocol.Looks.CLOTHES:
+			next.person[part] = ""
 	_net.wear(next)
 
 

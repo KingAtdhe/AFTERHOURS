@@ -67,7 +67,7 @@ func go() -> void:
 			check(false,id+" ended too early")
 			continue
 		var gap: float = game.player.global_position.distance_to(mara.global_position)
-		check(absf(gap-Duets.ITEMS[id].gap) < .06,"%s: %.2f m apart"%[id,gap])
+		check(absf(gap-Duets.ITEMS[id].gap*Duets.CLOSER) < .06,"%s: %.2f m apart"%[id,gap])
 		check(game.avatar._imported.active_role().begins_with(id) and mara.avatar._imported.active_role().begins_with(id),id+" plays on both")
 		if id in ["high_five","dance_salsa"]:
 			var hands := ["RightHandMiddle1","RightHandMiddle1"] if id == "high_five" else ["RightHandMiddle1","LeftHandMiddle1"]

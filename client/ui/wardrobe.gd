@@ -1,84 +1,88 @@
 extends CanvasLayer
-const Balance := preload("res://game/balance.gd")
-## The wardrobe for the authored characters: categories, pictures of the real
-## items, colours, saved outfits and shopping with solo Credits. Anything can be
-## tried on; only owned items are written to the profile and kept on leaving.
+## The dressing room: choose a person, then outfit, colours, skin, hair, make-up, build and
+## things to wear. Every tap shows at once on the player's own character; what is not
+## owned is only tried on and goes back when leaving. On the very first start it comes
+## before the menu (first).
 signal closed
-signal model_wanted(id: String)
-signal create_wanted
-signal look_wanted(id: String)
 signal turned(amount: float)
 signal saved
 signal notice(text: String)
 
-const Garments := preload("res://actor/garments.gd")
+const Balance := preload("res://game/balance.gd")
 const Accessories := preload("res://actor/accessories.gd")
+const Wear := preload("res://actor/whole_wear.gd")
+const Looks := preload("res://actor/looks.gd")
+const Outfits := preload("res://actor/outfits.gd")
+const Palette := preload("res://actor/palette.gd")
+const Person := preload("res://actor/person.gd")
+const Data := preload("res://actor/whole_data.gd")
+const Thumbs := preload("res://ui/thumbs.gd")
 const INK := Color("10131d")
 const IVORY := Color("fff9eb")
 const LIME := Color("d5ff61")
 const MUTED := Color("bcbec9")
 const CARD := Color("272c3d")
-const TABS := {"people":"Looks", "top":"Tops", "bottom":"Bottoms", "shoes":"Shoes", "eyes":"Eyewear", "ears":"Earrings", "head":"Headwear", "neck":"Necklaces", "wrist":"Wrists", "back":"Bags", "hair":"Hair", "looks":"Outfits"}
-const Looks := preload("res://actor/looks.gd")
-const Person := preload("res://actor/person.gd")
-const MODELS := [["me","Me"],["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]
+const CORAL := Color("ff9e74")
+const TABS := {"people":"People", "outfit":"Outfits", "colours":"Colours", "skin":"Skin & eyes", "hair":"Hair", "makeup":"Make-up", "build":"Build", "extras":"Extras", "looks":"My looks", "name":"Name"}
+const SLOTS := {"eyes":"Glasses", "ears":"Earrings", "head":"Hats", "back":"Bags"}
+const REGIONS := {"top":"Top", "under":"Second colour", "bottom":"Bottom", "shoes":"Shoes"}
 const LOOKS := 6
-## tab -> [height the camera looks at, visible height in metres]
-const FRAMING := {"eyes":[1.60,.62], "ears":[1.60,.46], "head":[1.62,.70], "neck":[1.46,.80], "hair":[1.58,.80], "wrist":[1.12,1.15], "top":[1.20,1.35], "back":[1.18,1.40], "bottom":[.62,1.50], "shoes":[.24,.95], "looks":[.92,2.05], "people":[.92,2.05]}
 const PANEL := 716.0
+## tab -> [height the camera looks at, visible height] for somebody 1.78 m tall.
+const FRAMING := {"people":[.92,2.05], "outfit":[.92,2.05], "colours":[.92,2.05], "skin":[1.50,.80], "hair":[1.58,.70], "makeup":[1.60,.52], "build":[.92,2.05], "extras":[1.60,.66], "looks":[.92,2.05], "name":[1.30,1.15]}
 
 var tab := "people"
+var first := false
 var _profile: RefCounted
 var _avatar: Node3D
 var _camera: Camera3D
-var _model := ""
-var _me := false # a person of one's own, who can wear everything
 ## What the character shows right now, owned or not.
-var _clothes := {}
+var _model := "female"
+var _person := {}
 var _worn := {}
-var _dyes := {}
-var _picked := ""     # the item the bar below the grid is about
+var _side := ""       # whose people and outfits are listed
+var _shelf := ""        # which outfits: a set, "liked" or everything
+var _slot := "eyes"
+var _picked := ""     # the item the bar below is about
 var _look := -1
-var _thumbs := preload("res://ui/thumbs.gd").new()
+var _thumbs := Thumbs.new()
 var _root := Control.new()
+var _head := HBoxContainer.new()
 var _tabs := VBoxContainer.new()
-var _grid := GridContainer.new()
+var _page := VBoxContainer.new()
 var _scroll := ScrollContainer.new()
 var _bar := HBoxContainer.new()
 var _wallet := Label.new()
-var _people := HBoxContainer.new()
 var _cards := {}
-var _view := [0.92,2.05]
-var _holding := false
+var _view := [.92,2.05]
+var _zoom := 1.0
+var _touches := {}
+var _spread := 0.0
 
-func setup(profile: RefCounted, avatar: Node3D, camera: Camera3D) -> void:
+func setup(profile: RefCounted, avatar: Node3D, camera: Camera3D, first_time := false) -> void:
 	_profile = profile
 	_avatar = avatar
 	_camera = camera
-	_take_from_profile()
+	first = first_time
+	_take()
 
-func _take_from_profile() -> void:
-	_model = _avatar.get_model()
-	_me = not _profile.person.is_empty() and _model in ["female","male"]
-	_clothes = _profile.clothes.duplicate()
+func _take() -> void:
+	_model = _profile.model_id
+	_person = _profile.person.duplicate()
 	_worn = _profile.worn.duplicate()
-	_dyes = _profile.dyes.duplicate()
-	if tab not in tabs():
-		tab = tabs()[0]
-	_try = ""
-	_picked = _current()
+	_side = _model
+	_picked = ""
 	_look = -1
 
-## Street 01 has earrings of her own; others would stay hidden in her hair.
 func tabs() -> Array:
-	if whole(): # face, hair and clothes are one piece
-		return ["people"]
-	return TABS.keys().filter(func(id): return id == "people" and _model in ["female","male"] or id != "people" and not (_model == "street" and id == "ears") and (id in Accessories.SLOTS or _model in ["female","male"] and not (_me and id == "hair")))
+	return TABS.keys()
 
 func _ready() -> void:
 	layer = 9 # messages of the sheet stay on top
 	add_child(_thumbs)
-	_thumbs.ready_for.connect(_picture_ready)
+	_thumbs.ready_for.connect(func(key):
+		if _cards.has(key) and is_instance_valid(_cards[key]):
+			_cards[key].texture = _thumbs.picture(key,{}))
 	add_child(_root)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.gui_input.connect(_drag)
@@ -94,18 +98,15 @@ func _ready() -> void:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation",10)
 	panel.add_child(page)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation",8)
-	page.add_child(head)
-	_people.add_theme_constant_override("separation",6)
-	head.add_child(_people)
-	var space := Control.new()
-	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(space)
+	_head.add_theme_constant_override("separation",8)
+	page.add_child(_head)
+	var title := _label(_head,"Who do you want to be?" if first else "Dressing room",22)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_wallet.add_theme_font_size_override("font_size",18)
 	_wallet.add_theme_color_override("font_color",LIME)
-	head.add_child(_wallet)
-	_button(head,"Done",func(): closed.emit(),true).custom_minimum_size.x = 92
+	_head.add_child(_wallet)
+	_button(_head,"Random",random).custom_minimum_size.x = 100
+	_button(_head,"Start" if first else "Done",func(): closed.emit(),true).custom_minimum_size.x = 92
 	var middle := HBoxContainer.new()
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	middle.add_theme_constant_override("separation",12)
@@ -113,36 +114,36 @@ func _ready() -> void:
 	var rail := ScrollContainer.new()
 	rail.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rail.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	rail.custom_minimum_size.x = 132
+	rail.custom_minimum_size.x = 136
 	middle.add_child(rail)
-	_tabs.add_theme_constant_override("separation",2)
+	_tabs.add_theme_constant_override("separation",3)
 	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rail.add_child(_tabs)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.add_child(_scroll)
-	_grid.columns = 4
-	_grid.add_theme_constant_override("h_separation",8)
-	_grid.add_theme_constant_override("v_separation",8)
-	_scroll.add_child(_grid)
+	_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page.add_theme_constant_override("separation",10)
+	_scroll.add_child(_page)
 	_bar.custom_minimum_size.y = 60
 	_bar.add_theme_constant_override("separation",8)
 	page.add_child(_bar)
-	var hint := Label.new()
-	hint.text = "Drag to turn"
-	hint.add_theme_font_size_override("font_size",16)
-	hint.add_theme_color_override("font_color",IVORY)
-	hint.add_theme_color_override("font_shadow_color",Color(0,0,0,.7))
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(hint)
-	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	hint.offset_right = -28
-	hint.offset_bottom = -22
+	var tools := HBoxContainer.new()
+	tools.add_theme_constant_override("separation",8)
+	_root.add_child(tools)
+	tools.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	tools.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	tools.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	tools.offset_right = -24
+	tools.offset_bottom = -20
+	_label(tools,"Drag to turn",16).add_theme_color_override("font_shadow_color",Color(0,0,0,.7))
+	_button(tools,"−",_closer.bind(1.0/1.35))
+	_button(tools,"+",_closer.bind(1.35))
 	_profile.life.changed.connect(_money)
 	_view = FRAMING[tab].duplicate()
 	_show_all()
+
+# ------------------------------------------------------------ pieces of the screen
 
 func _plate(color: Color, radius := 14, margin := 8, edge := Color.TRANSPARENT) -> StyleBoxFlat:
 	var plate := StyleBoxFlat.new()
@@ -185,208 +186,130 @@ func _empty(box: Node) -> void:
 		old.queue_free()
 
 func _money() -> void:
-	_wallet.text = "%d Credits   ·   Level %d"%[_profile.life.credits,_profile.life.level()]
+	_wallet.text = "%d Credits"%_profile.life.credits
 
 func _show_all() -> void:
 	_money()
-	_empty(_people)
-	for person in MODELS:
-		if person[0] == "me":
-			var own := _button(_people,"Me" if _profile.me else "Create me",_choose_model.bind("me"),_me)
-			own.custom_minimum_size.x = 60
-			if _me:
-				_button(_people,"Edit",func(): create_wanted.emit())
-		elif _avatar.model_available(person[0]):
-			_button(_people,person[1],_choose_model.bind(person[0]),person[0] == _model and not _me)
 	_empty(_tabs)
 	for id: String in tabs():
 		var made := _button(_tabs,TABS[id],open_tab.bind(id),id == tab)
-		made.custom_minimum_size.y = 50 # ten of them fit without scrolling
+		made.custom_minimum_size.y = 50 # all of them fit without scrolling
 		made.mouse_filter = Control.MOUSE_FILTER_PASS
 		made.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_show_grid()
-	_show_bar()
-
-func _choose_model(id: String) -> void:
-	if id == "me" and _me:
-		return
-	if id != _model or _me or id.is_empty(): # the editable avatar has its own editor to go back to
-		revert()
-		model_wanted.emit(id)
-
-## Called after the character changed.
-func refresh() -> void:
-	_take_from_profile()
-	_dress()
-	_show_all()
+	_show_page()
 
 func open_tab(id: String) -> void:
-	if _try:
-		revert()
 	tab = id
-	_picked = _current()
+	_zoom = 1.0
+	_picked = ""
 	_look = -1
+	_side = _model
 	_thumbs.forget()
 	_scroll.scroll_vertical = 0
 	_show_all()
 
-## Is the player one of the complete looks?
-func whole() -> bool:
-	return _me and Person.is_whole(_profile.person,_model)
+func _chips(choices: Dictionary, current: String, handler: Callable) -> void:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation",6)
+	row.add_theme_constant_override("v_separation",6)
+	_page.add_child(row)
+	for id: String in choices:
+		var chip := _button(row,choices[id],handler.bind(id),id == current)
+		chip.mouse_filter = Control.MOUSE_FILTER_PASS
+		chip.custom_minimum_size.x = 60
 
-func _current() -> String:
-	if tab == "people":
-		return _try if _try else (_profile.person.face if whole() else "")
-	if tab == "hair":
-		return "hair"
-	return _worn.get(tab,_clothes.get(tab,""))
+func _grid(columns := 4) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = columns
+	grid.add_theme_constant_override("h_separation",8)
+	grid.add_theme_constant_override("v_separation",8)
+	_page.add_child(grid)
+	return grid
 
-static func entry(id: String) -> Dictionary:
-	return Garments.ITEMS.get(id,Accessories.ITEMS.get(id,Looks.ITEMS.get(id,{})))
-
-func _choices() -> Array:
-	if tab in Accessories.SLOTS:
-		return Accessories.SLOTS[tab]
-	return Garments.choices(tab,_model,_me)
-
-func _show_grid() -> void:
-	_empty(_grid)
-	_cards.clear()
-	match tab:
-		"people":
-			for id: String in Looks.ITEMS:
-				var made := Looks.person(id)
-				_card("person:"+id,{"kind":"person","model":Looks.ITEMS[id].model,"person":made,"frame":"people"},Looks.ITEMS[id].title,_tag(id),_current() == id,_try_look.bind(id))
-		"hair":
-			for color: String in [""]+Garments.HAIR.keys():
-				_card("hair:%s:%s"%[_model,color],{"kind":"hair","model":_model,"color":color},color if color else "Natural","",_dyes.get("hair","") == color,_dye.bind("hair",color))
-		"looks":
-			for i in _profile.looks.size():
-				var look: Dictionary = _profile.looks[i]
-				_card("look:"+JSON.stringify(look)+(JSON.stringify(_profile.person) if _me else ""),{"kind":"look","look":look,"person":_profile.person if _me and look.model == _model else {}},"Outfit %d"%(i+1),"",_look == i,_wear_look.bind(i))
-			if _profile.looks.size() < LOOKS:
-				_card("",{},"Save this look","",false,_save_look)
-		_:
-			for id: String in _choices():
-				var worn := _current() == id
-				if id.is_empty():
-					if tab in Accessories.SLOTS:
-						_card("",{},"None","",worn,_pick.bind(id))
-					elif _me:
-						_card("bare:%s:%s"%[tab,JSON.stringify(_profile.person)],{"kind":"person","model":_model,"person":_profile.person,"frame":tab},"Barefoot" if tab == "shoes" else "Base layer","",worn,_pick.bind(id))
-					else:
-						_card("own:%s:%s"%[_model,tab],{"kind":tab,"model":_model},"Original","",worn,_pick.bind(id))
-					continue
-				var color: String = _dyes.get(id,"")
-				var request := {"kind":"prop","id":id} if tab in Accessories.SLOTS else {"kind":"garment","model":_model,"id":id,"color":color}
-				_card("%s:%s:%s"%[_model if request.kind == "garment" else "",id,color],request,entry(id).title,_tag(id),worn,_pick.bind(id))
-
-func _tag(id: String) -> String:
-	if _profile.life.owns(id):
-		return ""
-	if _profile.life.level() < Balance.lock(entry(id)):
-		return "Level %d"%Balance.lock(entry(id))
-	return "%d"%int(entry(id).price)
-
-func _card(key: String, request: Dictionary, title: String, tag: String, chosen: bool, handler: Callable) -> void:
+## The base of a card: a tile with a name, and in the corner a price or a heart.
+func _tile(grid: Control, size: Vector2, title: String, chosen: bool, handler: Callable, tag := "", liked := false) -> Button:
 	var card := Button.new()
-	card.custom_minimum_size = Vector2(124,152)
+	card.custom_minimum_size = size
 	card.focus_mode = Control.FOCUS_NONE
-	card.mouse_filter = Control.MOUSE_FILTER_PASS # lets a finger scroll the grid from a card
+	card.mouse_filter = Control.MOUSE_FILTER_PASS # lets a finger scroll the page from a card
 	card.tooltip_text = title
 	for state in ["normal","hover","pressed"]:
 		card.add_theme_stylebox_override(state,_plate(CARD if state == "normal" else CARD.lightened(.1),14,8,LIME if chosen else Color.TRANSPARENT))
 	card.pressed.connect(handler)
-	_grid.add_child(card)
-	var image := TextureRect.new()
-	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(image)
-	image.position = Vector2(9,8)
-	image.size = Vector2(106,102)
-	if key:
-		image.texture = _thumbs.picture(key,request)
-		_cards[key] = image
-	else:
-		var sign := _label(card,"+" if tab == "looks" else "–",40,MUTED)
-		sign.position = Vector2(0,28)
-		sign.size = Vector2(124,60)
-		sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var name := _label(card,title,14,LIME if chosen else IVORY)
+	grid.add_child(card)
+	var name := _label(card,title,14 if title.length() > 12 else 16,LIME if chosen else IVORY)
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name.position = Vector2(4,108)
-	name.set_deferred("size",Vector2(116,40)) # once it may wrap, or a long name keeps its full width
+	name.position = Vector2(4,size.y-44)
+	name.set_deferred("size",Vector2(size.x-8,40))
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name.add_theme_constant_override("line_spacing",-3)
 	if tag:
 		var price := _label(card,tag,14,INK)
 		price.add_theme_stylebox_override("normal",_plate(IVORY if tag.is_valid_int() else MUTED,9,4))
-		price.position = Vector2(8,8)
+		price.position = Vector2(7,7)
+		price.z_index = 1
+	if liked:
+		card.draw.connect(func(): _heart(card,Vector2(size.x-18,18),8.0,CORAL))
+	return card
 
-func _picture_ready(key: String) -> void:
-	if _cards.has(key) and is_instance_valid(_cards[key]):
-		_cards[key].texture = _thumbs.picture(key,{})
+static func _heart(on: Control, at: Vector2, size: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in 24:
+		var t := TAU*i/24.0
+		points.append(at+Vector2(16.0*pow(sin(t),3),-(13.0*cos(t)-5.0*cos(2.0*t)-2.0*cos(3.0*t)-cos(4.0*t)))*size/16.0)
+	on.draw_colored_polygon(points,color)
 
-var _try := "" # a complete look tried on, not yet taken
+func _card(grid: Control, request: Dictionary, title: String, chosen: bool, handler: Callable, id := "") -> void:
+	var card := _tile(grid,Vector2(126,166),title,chosen,handler,_tag(id),id in _profile.favourites)
+	var image := TextureRect.new()
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(image)
+	image.position = Vector2(8,8)
+	image.size = Vector2(110,114)
+	var key := Thumbs.key_for(request)
+	image.texture = _thumbs.picture(key,request)
+	_cards[key] = image
 
-func _try_look(id: String) -> void:
-	_try = id
-	if _profile.life.owns(id):
-		look_wanted.emit(id)
-		return
-	_avatar.person = Looks.person(id)
-	_avatar.set_model(Looks.ITEMS[id].model)
-	_show_grid()
-	_show_bar()
+func _sign(grid: Control, sign: String, title: String, chosen: bool, handler: Callable) -> void:
+	var card := _tile(grid,Vector2(126,166),title,chosen,handler)
+	var mark := _label(card,sign,40,MUTED)
+	mark.position = Vector2(0,36)
+	mark.size = Vector2(126,60)
+	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-func _show_bar() -> void:
-	_empty(_bar)
-	if tab == "people":
-		var id := _current()
-		if id.is_empty():
-			_text("Complete looks","Face, hair and outfit made as one. Tap somebody to be them")
-			return
-		var owned: bool = _profile.life.owns(id)
-		var locked: bool = _profile.life.level() < Balance.lock(entry(id))
-		_text(entry(id).title,"This is you   ·   change any time" if owned else ("Trying on   ·   from level %d"%Balance.lock(entry(id)) if locked else "Trying on"))
-		if owned:
-			_button(_bar,"Make my own person",func(): create_wanted.emit())
-		else:
-			_button(_bar,"Buy   %d"%int(entry(id).price),_buy,not locked).custom_minimum_size.x = 112
-		return
-	if tab == "looks":
-		if _look >= 0:
-			_text("Outfit %d"%(_look+1),"Worn now")
-			_button(_bar,"Save over it",_replace_look)
-			_button(_bar,"Delete",_delete_look)
-		else:
-			_text("Saved outfits","%d of %d   ·   clothes, colours, hair and accessories"%[_profile.looks.size(),LOOKS])
-		return
-	if tab == "hair":
-		_text("Hair colour","Free, change it whenever you like")
-		return
-	if _picked.is_empty():
-		_text("Plain base layer" if _me and tab in ["top","bottom"] else "Barefoot" if _me and tab == "shoes" else "The outfit it came with" if tab in ["top","bottom","shoes"] else "Nothing worn here","Tap an item to try it on")
-		return
-	var item := entry(_picked)
-	var owned: bool = _profile.life.owns(_picked)
-	var locked: bool = _profile.life.level() < Balance.lock(item)
-	_text(item.title,"Yours" if owned else ("Trying on   ·   from level %d"%Balance.lock(item) if locked else "Trying on"))
-	if tab == "neck" and Accessories.hides_neck(_clothes.get("top","")) and _model in ["female","male"]:
-		_empty(_bar)
-		_text(item.title,"Hidden under the %s"%String(entry(_clothes.top).title).to_lower())
-	var palette := Garments.palette(_picked)
-	if not palette.is_empty():
-		for color: String in [""]+palette.keys():
-			_dot(Color(item.cloth) if color.is_empty() else Color(palette[color]),color if color else "Original",_dyes.get(_picked,"") == color,_dye.bind(_picked,color))
-	if not owned:
-		var buy := _button(_bar,"Buy   %d"%int(item.price),_buy,not locked)
-		buy.custom_minimum_size.x = 112
+## A row of colours with its name; "" is the colour it was made in.
+func _dots(title: String, colours: Dictionary, current: String, handler: Callable, original: Color, only := []) -> void:
+	_label(_page,title+("   ·   "+current if current else ""),17,IVORY)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation",2)
+	row.add_theme_constant_override("v_separation",2)
+	_page.add_child(row)
+	for id: String in [""]+colours.keys():
+		if id and only and not id in only:
+			continue
+		var dot := Button.new()
+		dot.custom_minimum_size = Vector2(56,56)
+		dot.focus_mode = Control.FOCUS_NONE
+		dot.mouse_filter = Control.MOUSE_FILTER_PASS
+		dot.tooltip_text = id if id else "As made"
+		for state in ["normal","hover","pressed"]:
+			dot.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+		var color := original if id == "" else Color(colours[id])
+		dot.draw.connect(func():
+			var middle := dot.size/2
+			dot.draw_circle(middle,25,LIME if id == current else Color(IVORY,.25),true,-1,true)
+			dot.draw_circle(middle,22,INK,true,-1,true)
+			dot.draw_circle(middle,20,color,true,-1,true)
+			if id == "": # as made: a small mark in the middle
+				dot.draw_circle(middle,5,Color(IVORY,.9) if color.get_luminance() < .5 else INK,true,-1,true))
+		dot.pressed.connect(handler.bind(id))
+		row.add_child(dot)
 
-func _text(title: String, below: String) -> void:
+func _note(title: String, below: String) -> void:
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -395,160 +318,422 @@ func _text(title: String, below: String) -> void:
 	_label(box,title,19).clip_text = true
 	_label(box,below,16,MUTED).clip_text = true
 
-func _dot(color: Color, title: String, chosen: bool, handler: Callable) -> void:
-	var dot := Button.new()
-	dot.custom_minimum_size = Vector2(50,56)
-	dot.focus_mode = Control.FOCUS_NONE
-	dot.tooltip_text = title
-	for state in ["normal","hover","pressed"]:
-		dot.add_theme_stylebox_override(state,StyleBoxEmpty.new())
-	dot.draw.connect(func():
-		var middle := dot.size/2
-		dot.draw_circle(middle,21,LIME if chosen else Color(IVORY,.28),true,-1,true)
-		dot.draw_circle(middle,18,INK,true,-1,true)
-		dot.draw_circle(middle,16,color,true,-1,true))
-	dot.pressed.connect(handler)
-	_bar.add_child(dot)
+# ------------------------------------------------------------------- the pages
 
-func _pick(id: String) -> void:
-	if tab in Accessories.SLOTS:
-		_worn[tab] = id
-	else:
-		_clothes[tab] = id
-	_picked = id
-	_apply()
+static func entry(id: String) -> Dictionary:
+	for list: Dictionary in [Looks.ITEMS,Outfits.ITEMS,Accessories.ITEMS]:
+		if list.has(id):
+			return list[id]
+	return {}
 
-func _dye(id: String, color: String) -> void:
-	if color.is_empty():
-		_dyes.erase(id)
-	else:
-		_dyes[id] = color
-	_apply()
+func owns(id: String) -> bool:
+	return id == "" or (_profile.owns_outfit(id) if Outfits.ITEMS.has(id) else _profile.life.owns(id))
 
-## Shows the choice on the character and keeps the owned part of it.
-func _apply() -> void:
-	_dress()
-	_keep()
-	_show_grid()
-	_show_bar()
+func _tag(id: String) -> String:
+	if owns(id):
+		return ""
+	if _profile.life.level() < Balance.lock(entry(id)):
+		return "Level %d"%Balance.lock(entry(id))
+	return "%d"%int(entry(id).price)
 
-func _dress() -> void:
-	_avatar.wear(_worn)
-	_avatar.dress_studio(_clothes,_dyes)
+## Whose clothes are on now: "bella" for somebody in what they came with.
+func _clothes_of() -> String:
+	return _person.outfit.trim_prefix("o_") if _person.outfit else String(_person.face).substr(2)
 
-func _keep() -> void:
-	for pair in [[_clothes,_profile.clothes],[_worn,_profile.worn]]:
-		for slot: String in pair[0]:
-			if _profile.life.owns(pair[0][slot]):
-				pair[1][slot] = pair[0][slot]
-	for id: String in _profile.dyes.keys()+_dyes.keys():
-		if id == "hair" or _profile.life.owns(id):
-			if _dyes.has(id):
-				_profile.dyes[id] = _dyes[id]
+func _show_page() -> void:
+	_empty(_page)
+	_empty(_bar)
+	_cards.clear()
+	var data: Dictionary = Data.COLOURS.get(String(_person.face).substr(2),{})
+	match tab:
+		"people":
+			_chips({"female":"Women","male":"Men"},_side,func(id):
+				_side = id
+				_show_page())
+			var grid := _grid()
+			for id: String in _sorted(Looks.ITEMS.keys().filter(func(id): return Looks.ITEMS[id].model == _side)):
+				_card(grid,Thumbs.request_for(id,_model,{}),Looks.ITEMS[id].title,_person.face == id,choose_person.bind(id),id)
+			_item_bar(_person.face,"%s in their own clothes"%entry(_person.face).title if _person.outfit == "" else "%s   ·   wears %s"%[entry(_person.face).title,entry(_person.outfit).title.to_lower()])
+		"outfit":
+			var sets := {"":"All"}
+			if _profile.favourites.any(func(id): return Outfits.fits(id,_model)):
+				sets["liked"] = "Favourites"
+			for id: String in Outfits.SETS:
+				if Outfits.ITEMS.values().any(func(one): return one.set == id and _model in one["for"]):
+					sets[id] = Outfits.SETS[id]
+			if not sets.has(_shelf):
+				_shelf = ""
+			_chips(sets,_shelf,func(id):
+				_shelf = id
+				_show_page())
+			var grid := _grid()
+			if _shelf == "":
+				_card(grid,{"kind":"person","model":_model,"person":_plain_clothes(""),"frame":"outfit"},"Own clothes",_person.outfit == "",choose_outfit.bind(""))
+			for id: String in _sorted(Outfits.ITEMS.keys().filter(func(id): return Outfits.fits(id,_model,_person.face))):
+				if id.substr(2) == String(_person.face).substr(2) or (_shelf == "liked" and not id in _profile.favourites) or (_shelf and _shelf != "liked" and Outfits.ITEMS[id].set != _shelf):
+					continue
+				_card(grid,Thumbs.request_for(id,_model,_person),Outfits.ITEMS[id].title,_person.outfit == id,choose_outfit.bind(id),id)
+			if _person.outfit:
+				_item_bar(_person.outfit,entry(_person.outfit).title)
 			else:
-				_profile.dyes.erase(id)
+				_note("Own clothes",("%s never takes the hood off. Everybody else can change"%entry(_person.face).title) if _person.face in Outfits.STAYS else "What %s was made with"%entry(_person.face).title)
+		"colours":
+			var body := _clothes_of()
+			var own: Dictionary = Data.COLOURS.get(body,{})
+			for part: String in REGIONS:
+				if own.has(part):
+					var title: String = "Dress" if part == "top" and not own.has("bottom") else REGIONS[part]
+					_dots(title,Palette.CLOTH,_person[part],choose.bind(part),Palette.shown(Palette.vec(own[part])),Palette.PRINT if part in Person.Whole.PRINTS.get(body,[]) else [])
+			_note("Colours of the clothes","Free, change them whenever you like")
+			_button(_bar,"As made",func():
+				for part: String in REGIONS:
+					_person[part] = ""
+				_changed())
+		"skin":
+			_dots("Skin",Palette.SKIN,_person.skin,choose.bind("skin"),Palette.shown(Palette.vec(data.face)))
+			_dots("Eyes",Palette.EYES,_person.eyes,choose.bind("eyes"),Color("6b5a4c"))
+			_note("Skin and eyes","Free, change them whenever you like")
+		"hair":
+			if data.has("hair"):
+				_dots("Hair",Palette.HAIR,_person.hair,choose.bind("hair"),Palette.shown(Palette.vec(data.hair)))
+			_note("Colour of the hair","Brows go along with natural colours")
+		"makeup":
+			_dots("Lips",Palette.LIPS,_person.lips,choose.bind("lips"),Color("b98276"))
+			_dots("Eyelids",Palette.LIDS,_person.lids,choose.bind("lids"),Color("c9a58e"))
+			_dots("Cheeks",Palette.CHEEKS,_person.cheeks,choose.bind("cheeks"),Color("d0a08a"))
+			_note("Make-up","Free, for everybody")
+			_button(_bar,"None",func():
+				for part: String in ["lips","lids","cheeks"]:
+					_person[part] = ""
+				_changed())
+		"build":
+			var grid := _grid()
+			for id: String in Looks.BUILDS:
+				var shown := _person.duplicate()
+				shown.build = id
+				_card(grid,{"kind":"person","model":_model,"person":shown,"frame":"body"},Looks.BUILDS[id],_person.build == id,choose.bind(id,"build"))
+			_label(_page,"Height",17)
+			_height()
+			_note("Build and height","Clothes, seats and moves follow")
+		"extras":
+			_chips(SLOTS,_slot,func(id):
+				_slot = id
+				_picked = ""
+				_show_page())
+			var head := String(_person.face).substr(2)
+			var choices: Array = Accessories.SLOTS[_slot].filter(func(id): return Wear.fits(id,head))
+			if choices.size() < 2:
+				_label(_page,{"eyes":"%s already wears glasses.","ears":"The hair of %s covers the ears.","head":"No hat sits well on %s."}.get(_slot,"%s cannot wear this.")%entry(_person.face).title,17,MUTED)
+				_note(SLOTS[_slot],"Another person can wear them")
+				return
+			var grid := _grid()
+			_sign(grid,"–","None",_worn[_slot] == "",choose_extra.bind(""))
+			for id: String in _sorted(choices.slice(1)):
+				_card(grid,{"kind":"prop","id":id},entry(id).title,_worn[_slot] == id,choose_extra.bind(id),id)
+			if _worn[_slot]:
+				_item_bar(_worn[_slot],entry(_worn[_slot]).title)
+			else:
+				_note(SLOTS[_slot],"Tap one to try it on")
+		"looks":
+			var grid := _grid()
+			for i in _profile.looks.size():
+				var look: Dictionary = _profile.looks[i]
+				_card(grid,{"kind":"person","model":look.model,"person":look.person,"worn":look.worn,"frame":"body"},"Look %d"%(i+1),_look == i,wear_look.bind(i))
+			if _profile.looks.size() < LOOKS:
+				_sign(grid,"+","Save this look",false,save_look)
+			if _look >= 0:
+				_note("Look %d"%(_look+1),"You wear it now")
+				_button(_bar,"Save over it",func(): _store(_look))
+				_button(_bar,"Delete",delete_look)
+			else:
+				_note("My looks","%d of %d   ·   person, clothes, colours and extras"%[_profile.looks.size(),LOOKS])
+		"name":
+			_label(_page,"What should people call you?",20)
+			var field := LineEdit.new()
+			field.text = _profile.name
+			field.max_length = 16
+			field.placeholder_text = "Up to 16 letters"
+			field.custom_minimum_size.y = 64
+			field.add_theme_font_size_override("font_size",22)
+			field.add_theme_color_override("font_color",IVORY)
+			field.add_theme_color_override("font_placeholder_color",MUTED)
+			field.add_theme_color_override("caret_color",LIME)
+			for state in ["normal","focus"]:
+				field.add_theme_stylebox_override(state,_plate(CARD,14,14,LIME if state == "focus" else Color.TRANSPARENT))
+			field.text_changed.connect(func(value): _profile.name = Person.clean_name(value))
+			field.focus_exited.connect(func(): saved.emit())
+			_page.add_child(field)
+			_note("Your name","Stays on this device")
+
+## Free and owned ones first, then by price.
+func _sorted(ids: Array) -> Array:
+	var order := ids.duplicate()
+	order.sort_custom(func(a, b):
+		if owns(a) != owns(b):
+			return owns(a)
+		return int(entry(a).price) < int(entry(b).price) if entry(a).price != entry(b).price else ids.find(a) < ids.find(b))
+	return order
+
+func _plain_clothes(outfit: String) -> Dictionary:
+	var plain := _person.duplicate()
+	plain.outfit = outfit
+	for part: String in REGIONS:
+		plain[part] = ""
+	return plain
+
+## Name, state, heart and price of the thing that is on now.
+func _item_bar(id: String, title: String) -> void:
+	_picked = id
+	var item := entry(id)
+	var have := owns(id)
+	var locked: bool = _profile.life.level() < Balance.lock(item)
+	_note(title,"Yours" if have else ("Trying on   ·   from level %d"%Balance.lock(item) if locked else "Trying on   ·   %d Credits"%int(item.price)))
+	var liked: bool = id in _profile.favourites
+	var heart := _button(_bar,"",func(): favour(id))
+	heart.tooltip_text = "Favourite"
+	heart.draw.connect(func(): _heart(heart,heart.size/2,13.0,CORAL if liked else Color(IVORY,.35)))
+	if not have:
+		var buy := _button(_bar,"Buy",buy_picked,true)
+		buy.custom_minimum_size.x = 96
+		buy.disabled = locked
+
+func favour(id: String) -> void:
+	if id in _profile.favourites:
+		_profile.favourites.erase(id)
+	else:
+		_profile.favourites.append(id)
+	saved.emit()
+	_show_page()
+
+func _height() -> void:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size.y = 56
+	row.add_theme_constant_override("separation",12)
+	_page.add_child(row)
+	_label(row,"Shorter",16,MUTED).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var slider := HSlider.new()
+	slider.min_value = -3
+	slider.max_value = 3
+	slider.step = 1
+	slider.value = _person.height
+	slider.tick_count = 7
+	slider.ticks_on_borders = true
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.scrollable = false
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_FILL
+	var rail := _plate(CARD.lightened(.12),5,0)
+	rail.content_margin_top = 5
+	rail.content_margin_bottom = 5
+	slider.add_theme_stylebox_override("slider",rail)
+	var full := rail.duplicate()
+	full.bg_color = LIME.darkened(.25)
+	slider.add_theme_stylebox_override("grabber_area",full)
+	slider.add_theme_stylebox_override("grabber_area_highlight",full)
+	slider.add_theme_icon_override("grabber",_knob())
+	slider.add_theme_icon_override("grabber_highlight",_knob())
+	slider.value_changed.connect(func(value): # the page stays, so the finger keeps the knob
+		_person.height = int(value)
+		_show_on_avatar()
+		_keep())
+	row.add_child(slider)
+	_label(row,"Taller",16,MUTED).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+static var _knob_picture: ImageTexture
+static func _knob() -> ImageTexture:
+	if not _knob_picture:
+		var image := Image.create(34,34,false,Image.FORMAT_RGBA8)
+		for y in 34:
+			for x in 34:
+				var far := Vector2(x-16.5,y-16.5).length()
+				image.set_pixel(x,y,Color(LIME if far < 12.0 else INK,clampf(16.5-far,0,1)))
+		_knob_picture = ImageTexture.create_from_image(image)
+	return _knob_picture
+
+# ------------------------------------------------------------------- choosing
+
+## Another person arrives as they were made; height and build come along.
+func choose_person(id: String) -> void:
+	var before := _person
+	_model = Looks.ITEMS[id].model
+	_side = _model
+	_person = Looks.person(id)
+	_person.height = before.height
+	_person.build = before.build
+	if Outfits.fits(before.outfit,_model,id) and before.outfit.substr(2) != id.substr(2):
+		_person.outfit = before.outfit
+		for part: String in REGIONS:
+			_person[part] = before[part]
+	_worn = Wear.clean(_worn,id.substr(2))
+	_changed()
+
+func choose_outfit(id: String) -> void:
+	_person = _plain_clothes(id)
+	_changed()
+
+## A colour or a build. The value comes first, so that rows of dots can call it.
+func choose(value: String, key: String) -> void:
+	_person[key] = value
+	_changed()
+
+func choose_extra(id: String) -> void:
+	_worn[_slot] = id
+	_changed()
+
+## Somebody new from what one owns and what is free.
+func random() -> void:
+	var mine: Array = Looks.ITEMS.keys().filter(func(id): return owns(id) and id != _person.face)
+	var id: String = mine.pick_random() if mine else _person.face
+	_model = Looks.ITEMS[id].model
+	_side = _model
+	_person = Looks.person(id)
+	_person.build = Looks.BUILDS.keys().pick_random()
+	_person.height = randi_range(-2,2)
+	var clothes: Array = Outfits.ITEMS.keys().filter(func(o): return Outfits.fits(o,_model,id) and owns(o) and o.substr(2) != id.substr(2))
+	if clothes and randf() < .6:
+		_person.outfit = clothes.pick_random()
+	if randf() < .7:
+		_person.hair = Palette.NATURAL.pick_random() if randf() < .75 else Palette.HAIR.keys().pick_random()
+	if randf() < .5:
+		_person.eyes = Palette.EYES.keys().pick_random()
+	if randf() < .5:
+		_person.lips = Palette.LIPS.keys().pick_random() if _model == "female" else ""
+	var prints: Array = Person.Whole.PRINTS.get(_clothes_of(),[])
+	for part: String in REGIONS:
+		if randf() < .5:
+			_person[part] = (Palette.PRINT if part in prints else Palette.CLOTH.keys()).pick_random()
+	_worn = Accessories.EMPTY.duplicate()
+	for slot: String in SLOTS:
+		var things: Array = Accessories.SLOTS[slot].slice(1).filter(func(t): return owns(t) and Wear.fits(t,id.substr(2)))
+		if things and randf() < .4:
+			_worn[slot] = things.pick_random()
+	_changed()
+
+func _changed() -> void:
+	_person = Person.sanitize(_person,_model)
+	_look = -1
+	_show_on_avatar()
+	_keep()
+	_show_page()
+
+func _show_on_avatar() -> void:
+	_avatar.person = _person.duplicate()
+	_avatar.worn = _worn.duplicate()
+	_avatar.set_model(_model)
+
+## Writes the owned part of what is shown to the profile.
+func _keep() -> void:
+	if not owns(_person.face):
+		return
+	var kept := _person.duplicate()
+	if not owns(kept.outfit):
+		kept.outfit = _profile.person.outfit if _profile.model_id == _model and _profile.person.outfit.substr(2) != kept.face.substr(2) else ""
+		for part: String in REGIONS:
+			kept[part] = _profile.person[part] if _profile.model_id == _model and _profile.person.outfit == kept.outfit and _profile.person.face == kept.face else ""
+	_profile.model_id = _model
+	_profile.person = kept
+	for slot: String in _worn:
+		if owns(_worn[slot]):
+			_profile.worn[slot] = _worn[slot]
 	saved.emit()
 
 func unpaid() -> Array:
-	return (_clothes.values()+_worn.values()).filter(func(id): return not _profile.life.owns(id))
+	return ([_person.face,_person.outfit]+_worn.values()).filter(func(id): return not owns(id))
 
-func _buy() -> void:
-	if tab == "people":
-		var trouble: String = _profile.life.buy(_try)
-		notice.emit(trouble if trouble else "Yours now   /   %s"%entry(_try).title)
-		if not trouble:
-			look_wanted.emit(_try)
-		return
+func buy_picked() -> void:
 	var problem: String = _profile.life.buy(_picked)
 	if problem:
 		notice.emit(problem)
 		return
 	notice.emit("Yours now   /   %s"%entry(_picked).title)
-	_apply()
+	_keep()
+	_show_page()
 
 ## Gives back everything that was only tried on.
 func revert() -> void:
-	if _try:
-		_try = ""
-		_avatar.person = _profile.person.duplicate(true)
-		_avatar.set_model(_profile.model_id)
-	_clothes = _profile.clothes.duplicate()
-	_worn = _profile.worn.duplicate()
-	_dyes = _profile.dyes.duplicate()
-	_dress()
+	_take()
+	_show_on_avatar()
 
-func _current_look() -> Dictionary:
-	var kept := {}
-	for id: String in _dyes:
-		if id == "hair" or id in _clothes.values():
-			kept[id] = _dyes[id]
-	return {"model":_model,"clothes":_clothes.duplicate(),"worn":_worn.duplicate(),"dyes":kept}
+func refresh() -> void:
+	_take()
+	_show_on_avatar()
+	_show_all()
 
-func _store_look(index: int) -> void:
+# ------------------------------------------------------------------ saved looks
+
+func save_look() -> void:
+	_store(_profile.looks.size())
+
+func _store(index: int) -> void:
 	if index >= LOOKS:
 		return
 	if not unpaid().is_empty():
 		notice.emit("Buy or take off %s first"%entry(unpaid()[0]).title)
 		return
+	var look := {"model":_model,"person":_person.duplicate(),"worn":_worn.duplicate()}
 	if index < _profile.looks.size():
-		_profile.looks[index] = _current_look()
+		_profile.looks[index] = look
 	else:
-		_profile.looks.append(_current_look())
+		_profile.looks.append(look)
 	_look = index
 	saved.emit()
-	_show_grid()
-	_show_bar()
-	notice.emit("Outfit %d saved"%(index+1))
+	_show_page()
+	notice.emit("Look %d saved"%(index+1))
 
-func _save_look() -> void:
-	_store_look(_profile.looks.size())
-
-func _replace_look() -> void:
-	_store_look(_look)
-
-func _delete_look() -> void:
+func delete_look() -> void:
 	_profile.looks.remove_at(_look)
 	_look = -1
 	saved.emit()
-	_show_grid()
-	_show_bar()
+	_show_page()
 
-func _wear_look(index: int) -> void:
+func wear_look(index: int) -> void:
 	var look: Dictionary = _profile.looks[index]
-	if look.model != _model:
-		if not _avatar.model_available(look.model):
-			notice.emit("This character is unavailable")
-			return
-		model_wanted.emit(look.model)
-	_clothes = look.clothes.duplicate()
-	_worn = look.worn.duplicate()
-	if look.dyes.has("hair"):
-		_dyes.hair = look.dyes.hair
-	else:
-		_dyes.erase("hair")
-	for id: String in _clothes.values():
-		if look.dyes.has(id):
-			_dyes[id] = look.dyes[id]
-		else:
-			_dyes.erase(id)
-	tab = "looks"
-	_look = index
-	_dress()
+	_model = look.model
+	_person = Person.sanitize(look.person,_model)
+	_worn = Accessories.sanitize(look.worn)
+	_show_on_avatar()
 	_keep()
-	_show_all()
+	_look = index
+	_show_page()
 
+# ------------------------------------------------------------------- the camera
+
+func _closer(factor: float) -> void:
+	_zoom = clampf(_zoom*factor,.45,3.2)
+
+## One finger turns, two fingers or the wheel zoom.
 func _drag(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_holding = event.pressed
-	elif event is InputEventMouseMotion and _holding:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touches[event.index] = event.position
+		else:
+			_touches.erase(event.index)
+		_spread = 0.0
+	elif event is InputEventScreenDrag:
+		_touches[event.index] = event.position
+		if _touches.size() == 2:
+			var ends := _touches.values()
+			var now: float = ends[0].distance_to(ends[1])
+			if _spread > 0.0:
+				_closer(now/_spread)
+			_spread = now
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		_closer(1.1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0/1.1)
+	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and _touches.size() < 2:
 		turned.emit(event.relative.x*.011)
 
-## Keeps the character in the free part of the screen, closer for small things.
+## Keeps the person in the free part of the screen, closer for small things.
 func _process(delta: float) -> void:
-	var goal: Array = FRAMING[tab]
+	var tall: float = 1.0+_person.height*Person.STEP
+	var goal: Array = [1.12,1.55] if tab == "extras" and _slot == "back" else FRAMING[tab]
+	var high: float = goal[0]*tall
+	var span: float = goal[1]/_zoom
+	if span > 1.9:
+		high = .92
+	elif span > goal[1]: # zooming out keeps the feet above the edge
+		high = lerpf(high,.92,clampf((span-goal[1])/(1.9-goal[1]),0,1))
 	var step := 1.0-exp(-9.0*delta)
-	for i in 2:
-		_view[i] = lerpf(_view[i],goal[i],step)
+	_view = [lerpf(_view[0],high,step),lerpf(_view[1],minf(span,2.3),step)]
 	var size := _root.size
 	var distance := 3.0
 	_camera.fov = rad_to_deg(2.0*atan(_view[1]/2.0/distance))

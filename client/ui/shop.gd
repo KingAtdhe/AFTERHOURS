@@ -1,6 +1,6 @@
 extends CanvasLayer
-## Luma: everything in the three ITEMS catalogues, with a turning 3D preview.
-## New entries in garments.gd, accessories.gd or furniture.gd appear by themselves.
+## Luma: people, outfits, things to wear and furniture, with a turning 3D preview. New
+## entries in the ITEMS lists appear by themselves.
 signal closed
 signal wear(id: String)
 signal bought(id: String)
@@ -12,17 +12,18 @@ const Kit := preload("res://ui/kit.gd")
 const Balance := preload("res://game/balance.gd")
 const Life := preload("res://game/life.gd")
 const LocalAvatar := preload("res://actor/local_avatar.gd")
-const TABS := {"Clothes": "res://actor/garments.gd", "Accessories": "res://actor/accessories.gd", "Furniture": "res://world/furniture.gd"}
-const PEOPLE := {"female": "Woman", "male": "Man", "street": "Street 01", "": "Custom"}
-## Where the camera looks for each slot, or for one item: height, distance, turn of the character.
-const FRAMES := {"top": [1.18, 2.3, 0.0], "bottom": [0.62, 2.5, 0.0], "shoes": [0.2, 1.45, 0.6], "eyes": [1.6, 0.95, 0.3],
-	"head": [1.58, 1.15, 0.45], "back": [1.2, 2.1, PI], "neck": [1.42, 1.15, 0.15], "wrist": [0.94, 0.95, -1.5], "": [0.95, 3.4, 0.0],
-	"long_coat": [0.98, 3.0, 0.0], "trench_coat": [0.98, 3.0, 0.0], "crossbody_bag": [1.2, 2.1, 0.0]}
+const Thumbs := preload("res://ui/thumbs.gd")
+const Outfits := preload("res://actor/outfits.gd")
+const Wear := preload("res://actor/whole_wear.gd")
+const TABS := {"People": "res://actor/looks.gd", "Outfits": "res://actor/outfits.gd", "Extras": "res://actor/accessories.gd", "Furniture": "res://world/furniture.gd"}
+const PEOPLE := {"female": "women", "male": "men"}
+## Where the camera looks for each slot: height, distance, turn of the person.
+const FRAMES := {"eyes": [1.60, 0.95, 0.3], "ears": [1.60, 0.95, 0.75], "head": [1.62, 1.25, 0.35], "back": [1.2, 2.3, PI], "": [0.95, 3.4, 0.0]}
 static var _thumbs := {}
 
 var profile
 var model := "female"
-var tab := "Clothes"
+var tab := "People"
 var from_decor := false
 var chosen := ""
 var _tabs := {}
@@ -54,6 +55,7 @@ var _photo := SubViewport.new()
 var _photo_camera := Camera3D.new()
 var _photo_queue := []
 var _photo_busy := false
+var _people := Thumbs.new()   # pictures of people and outfits
 
 static func catalog(path: String) -> Dictionary:
 	if not ResourceLoader.exists(path):
@@ -76,6 +78,11 @@ func _ready() -> void:
 	_build_list(back)
 	_build_side(back)
 	_build_photo_booth()
+	add_child(_people)
+	_people.ready_for.connect(func(key):
+		for id: String in _cards:
+			if _cards[id].get("key", "") == key and is_instance_valid(_cards[id].picture):
+				_cards[id].picture.texture = _people.picture(key, {}))
 	profile.life.changed.connect(_refresh)
 	open_tab(tab)
 	_fit_columns.call_deferred()
@@ -86,12 +93,12 @@ func _exit_tree() -> void:
 func _build_header(back: Control) -> void:
 	var title := Kit.text(back, "Shop", 34, Kit.LIME, true)
 	Kit.place(title, Rect2(36, 20, 110, 62))
-	var x := 156
+	var x := 150
 	for id: String in TABS:
 		var btn := Kit.button(back, id, open_tab.bind(id))
-		Kit.place(btn, Rect2(x, 22, 150, 58))
+		Kit.place(btn, Rect2(x, 22, 134, 58))
 		_tabs[id] = btn
-		x += 160
+		x += 142
 	var purse := HBoxContainer.new()
 	purse.alignment = BoxContainer.ALIGNMENT_END
 	purse.add_theme_constant_override("separation", 10)
@@ -195,21 +202,24 @@ func _studio(view: Node, color: Color) -> void:
 		light.light_energy = lamp[2]
 		view.add_child(light)
 
+## The chips above the list: women and men, the sets of outfits, or kinds of furniture.
 func _show_kinds(items: Dictionary) -> void:
 	for old in _kinds.get_children():
 		_kinds.remove_child(old)
 		old.queue_free()
 	var names: Dictionary = {}
-	if ResourceLoader.exists(TABS[tab]):
-		names = (load(TABS[tab]) as GDScript).get_script_constant_map().get("KINDS", {})
-	var used := names.keys().filter(func(kind): return items.values().any(func(entry): return entry.get("kind", "") == kind))
+	match tab:
+		"People": names = {"female": "Women", "male": "Men"}
+		"Outfits": names = {"": "All"}.merged(Outfits.SETS)
+		"Furniture": names = (load(TABS[tab]) as GDScript).get_script_constant_map().get("KINDS", {})
+	var used := names.keys().filter(func(kind): return kind == "" or items.keys().any(func(id): return _in_kind(id, items[id], kind)))
 	_kind_row.visible = used.size() > 1
 	_scroll.offset_top = 170 if _kind_row.visible else 98
 	if not _kind_row.visible:
 		_kind = ""
 		return
 	if _kind not in used:
-		_kind = used[0]
+		_kind = model if tab == "People" else used[0]
 	for kind: String in used:
 		var btn := Kit.button(_kinds, names[kind], func():
 			_kind = kind
@@ -218,6 +228,14 @@ func _show_kinds(items: Dictionary) -> void:
 		btn.custom_minimum_size = Vector2(76, 56)
 		if kind == _kind:
 			_kind_row.ensure_control_visible.call_deferred(btn)
+
+func _in_kind(_id: String, entry: Dictionary, kind: String) -> bool:
+	if kind == "":
+		return tab != "Outfits" or model in entry["for"]
+	match tab:
+		"People": return entry.model == kind
+		"Outfits": return entry.set == kind and model in entry["for"]
+	return entry.get("kind", "") == kind
 
 func open_tab(id: String) -> void:
 	tab = id
@@ -230,11 +248,11 @@ func open_tab(id: String) -> void:
 	_scroll.scroll_vertical = 0
 	var items := catalog(TABS[id])
 	_show_kinds(items)
-	var ids := items.keys().filter(func(key): return int(items[key].get("price", 0)) > 0 and (_kind.is_empty() or items[key].get("kind", "") == _kind))
+	var ids := items.keys().filter(func(key): return int(items[key].get("price", 0)) > 0 and _in_kind(key, items[key], _kind))
 	# What the current character can wear first, then by level and price.
 	ids.sort_custom(func(a, b):
-		if _fits(items[a]) != _fits(items[b]):
-			return _fits(items[a])
+		if _fits(items[a], a) != _fits(items[b], b):
+			return _fits(items[a], a)
 		if Balance.lock(items[a]) != Balance.lock(items[b]):
 			return Balance.lock(items[a]) < Balance.lock(items[b])
 		return items[a].price < items[b].price)
@@ -245,8 +263,14 @@ func open_tab(id: String) -> void:
 	select(ids[0] if ids else "")
 	_refresh()
 
-func _fits(entry: Dictionary) -> bool:
-	return not entry.has("for") or model in entry["for"] and (not entry.has("person") or not profile.person.is_empty())
+## Can the player's person of now use it? Another person of theirs perhaps can.
+func _fits(entry: Dictionary, id := "") -> bool:
+	if entry.get("slot", "") in ["", "outfit"]:
+		return not entry.has("for") or model in entry["for"] and not (entry.slot == "outfit" and profile.person.face in Outfits.STAYS)
+	return id == "" or Wear.fits(id, String(profile.person.face).substr(2))
+
+func _owns(id: String) -> bool:
+	return profile.owns_outfit(id) if Outfits.ITEMS.has(id) else profile.life.owns(id)
 
 func _add_card(id: String, entry: Dictionary) -> void:
 	var card := Button.new()
@@ -281,7 +305,11 @@ func _add_card(id: String, entry: Dictionary) -> void:
 	state.offset_top = -36
 	state.offset_bottom = -8
 	_cards[id] = {"button": card, "picture": picture, "coin": coin, "state": state}
-	if _icon(id):
+	if tab in ["People", "Outfits"]:
+		var request: Dictionary = Thumbs.request_for(id, model, profile.person)
+		_cards[id].key = Thumbs.key_for(request)
+		picture.texture = _people.picture(_cards[id].key, request)
+	elif _icon(id):
 		picture.texture = _icon(id)
 	elif _thumbs.has(id):
 		picture.texture = _thumbs[id]
@@ -302,7 +330,7 @@ func _refresh() -> void:
 		var entry: Dictionary = Life.item(id)
 		var card: Dictionary = _cards[id]
 		var count := _count_of(id)
-		var owned: bool = life.owns(id) and count < 0
+		var owned: bool = _owns(id) and count < 0
 		var locked: bool = not owned and life.level() < Balance.lock(entry)
 		card.coin.visible = not owned and not locked
 		card.state.offset_left = 38 if card.coin.visible else 14
@@ -322,7 +350,7 @@ func _refresh() -> void:
 	var short: int = int(entry.price) - life.credits
 	_title.text = entry.title
 	var count := _count_of(chosen)
-	var owned: bool = life.owns(chosen) and count < 0
+	var owned: bool = _owns(chosen) and count < 0
 	_coin.visible = not owned
 	_price.offset_left = 56 if _coin.visible else 22
 	_price.text = Kit.number(entry.price) if _coin.visible else "Owned"
@@ -335,16 +363,16 @@ func _refresh() -> void:
 			_buy.text = "Move in from My homes" if entry.get("kind", "") == "home" else "Use it at home"
 			_buy.disabled = entry.get("kind", "") == "home"
 			_note.text = "Yours to keep."
-		elif not _fits(entry):
+		elif not _fits(entry, chosen):
 			_buy.text = "Owned"
 			_buy.disabled = true
-			_note.text = "Made for: %s. Switch character in the Wardrobe to wear it." % _made_for(entry)
+			_note.text = _why_not(entry)
 		elif _worn(chosen):
-			_buy.text = "Wearing it"
+			_buy.text = "This is you" if tab == "People" else "Wearing it"
 			_buy.disabled = true
-			_note.text = "Change your whole look in the Wardrobe."
+			_note.text = "Colours, hair and more in the Wardrobe."
 		else:
-			_buy.text = "Wear now"
+			_buy.text = "Be %s" % entry.title if tab == "People" else "Wear now"
 			_note.text = "Yours to keep."
 	elif life.level() < need:
 		_buy.text = "Reach level %d" % need
@@ -356,28 +384,31 @@ func _refresh() -> void:
 		_note.text = "You need %s more Credits." % Kit.number(short)
 	else:
 		_buy.text = "Buy another" if count > 0 else "Buy"
-		_note.text = _colours(entry) if _fits(entry) else "Made for: %s. Your current character cannot wear it." % _made_for(entry)
-		if not _fits(entry):
+		_note.text = _about(entry) if _fits(entry, chosen) else _why_not(entry)
+		if not _fits(entry, chosen):
 			_note.add_theme_color_override("font_color", Kit.CORAL)
 		elif count > 0:
 			_note.text = "You have %d." % count
 
-## The other colours come with the piece.
-func _colours(entry: Dictionary) -> String:
-	var names: Array = entry.get("colors", {}).keys()
-	return "Also comes in %s and %s." % [", ".join(names.slice(0, -1)).to_lower(), names[-1].to_lower()] if names.size() > 1 else ""
+func _about(entry: Dictionary) -> String:
+	match tab:
+		"People": return "Face, hair and outfit. Skin, hair, make-up and colours can be changed."
+		"Outfits": return "For all your %s, in any colour you like." % PEOPLE[entry["for"][0]]
+	return ""
 
-func _made_for(entry: Dictionary) -> String:
-	if entry.has("person") and profile.person.is_empty():
-		return "a person of your own (Wardrobe, Create me)"
-	return ", ".join(entry["for"].map(func(id): return PEOPLE.get(id, id)))
+func _why_not(entry: Dictionary) -> String:
+	if entry.get("slot", "") == "outfit":
+		if model in entry["for"]:
+			return "%s always keeps the hood on. Others can wear it." % Life.item(profile.person.face).title
+		return "For %s. Choose one of them in the Wardrobe." % PEOPLE[entry["for"][0]]
+	return "%s cannot wear it, another person can." % Life.item(profile.person.face).title
 
 func _worn(id: String) -> bool:
-	return id in profile.worn.values() or id in profile.clothes.values()
+	return id in profile.worn.values() or profile.person.outfit == id or profile.person.face == id or (Outfits.ITEMS.has(id) and profile.person.outfit == "" and String(profile.person.face).substr(2) == id.substr(2))
 
 func _pressed_buy() -> void:
 	var life = profile.life
-	if not life.owns(chosen) or _count_of(chosen) >= 0:
+	if not _owns(chosen) or _count_of(chosen) >= 0:
 		if life.level() >= Balance.lock(Life.item(chosen)) and life.credits < int(Life.item(chosen).price):
 			work.emit()
 			return
@@ -413,8 +444,6 @@ static func piece(id: String) -> Node3D:
 		if entry.get(key) is String:
 			paths.append_array([entry[key], "res://assets/furniture/%s.glb" % entry[key], "res://assets/props/%s.glb" % entry[key]])
 	paths.append_array(["res://assets/props/%s.glb" % id, "res://assets/furniture/%s.glb" % id])
-	for who: String in entry.get("for", []):
-		paths.append("res://assets/garments/%s_%s.glb" % [who, id])
 	for path: String in paths:
 		if path.begins_with("res://") and ResourceLoader.exists(path, "PackedScene"):
 			return (load(path) as PackedScene).instantiate() as Node3D
@@ -464,25 +493,21 @@ func _show_preview() -> void:
 	if not _actor:
 		_actor = LocalAvatar.new()
 		_view.add_child(_actor)
-		_actor.dress(profile.look)
 	_actor.show()
-	var who := model if _fits(entry) else String(entry["for"][0])
-	var person: Dictionary = profile.person if who == profile.model_id else {}
-	if person.is_empty() and entry.has("person"):
-		person = LocalAvatar.Person.DEFAULT[who]
-	if _actor.get_model() != who or _actor.person != person:
-		_actor.person = person
-		_actor.set_model(who)
-	var clothes: Dictionary = profile.clothes.duplicate()
+	var request: Dictionary = Thumbs.request_for(chosen, model, profile.person)
 	var worn: Dictionary = profile.worn.duplicate()
-	if tab == "Clothes":
-		clothes[entry.slot] = chosen
+	if request.kind == "person":
 		worn.back = ""
+		_actor.person = request.person
 	else:
 		worn[entry.slot] = chosen
-	_actor.dress_studio(clothes, profile.dyes)
-	_actor.wear(worn)
-	var view: Array = FRAMES.get(chosen, FRAMES.get(entry.get("slot", ""), FRAMES[""]))
+		request.model = profile.model_id
+		_actor.person = profile.person.duplicate()
+		if not _fits(entry, chosen): # shown on somebody who can wear it
+			_actor.person = load("res://actor/looks.gd").person("w_amara" if model == "female" else "w_dante")
+	_actor.worn = worn
+	_actor.set_model(request.model)
+	var view: Array = FRAMES.get(entry.get("slot", ""), FRAMES[""])
 	_turned = view[2]
 	_camera.position = Vector3(0, view[0] + 0.12, -view[1])
 	_camera.look_at(Vector3(0, view[0], 0))
@@ -541,15 +566,6 @@ func _take_picture(id: String) -> void:
 	var thing := piece(id)
 	if thing:
 		var entry: Dictionary = Life.item(id)
-		if entry.has("for"):
-			# A garment file holds a skinned mesh; its rest shape is the picture.
-			var source := thing.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-			var cloth := MeshInstance3D.new()
-			cloth.mesh = source.mesh
-			cloth.rotation.y = -PI / 2
-			thing.free()
-			thing = Node3D.new()
-			thing.add_child(cloth)
 		_photo.add_child(thing)
 		_frame(_photo_camera, thing, 0.95)
 		_photo.render_target_update_mode = SubViewport.UPDATE_ONCE

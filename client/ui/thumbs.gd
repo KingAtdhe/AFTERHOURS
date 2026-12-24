@@ -1,12 +1,16 @@
 extends Node
-## Small pictures of the real wearables, rendered once and kept. One item is drawn
+## Small pictures of people and of things they wear, rendered once and kept. One is drawn
 ## at a time in a private world; `ready_for` is sent when its picture is done.
 signal ready_for(key: String)
 
-const Garments := preload("res://actor/garments.gd")
+const Outfits := preload("res://actor/outfits.gd")
 const Accessories := preload("res://actor/accessories.gd")
+const Looks := preload("res://actor/looks.gd")
 const SIZE := 224
+const KEEP := 220
 static var _done := {}
+## What the camera sees of a person 1.78 m tall: middle height and visible height.
+const FRAMES := {"face":[1.625,.40], "hair":[1.60,.52], "head":[1.64,.56], "people":[1.42,.86], "outfit":[.92,1.90], "body":[.92,1.96], "back":[1.24,1.0]}
 
 var _queue: Array[Dictionary] = []
 var _busy := false
@@ -15,8 +19,6 @@ var _camera := Camera3D.new()
 var _stand := Node3D.new()
 var _suns: Array[DirectionalLight3D] = []
 
-## Where a tattoo is seen from.
-const TURNED := {"ink_vines":-1.6,"ink_bands":-1.65,"ink_moons":-1.65,"ink_waves":1.6,"ink_fern":3.75,"ink_sun":1.6}
 func _ready() -> void:
 	_view.size = Vector2i(SIZE,SIZE)
 	_view.own_world_3d = true
@@ -43,11 +45,27 @@ func _ready() -> void:
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_view.add_child(_camera)
 
+## What to ask for to see anything one can buy: an outfit on `person` if it fits them.
+static func request_for(id: String, model: String, person: Dictionary) -> Dictionary:
+	if Looks.ITEMS.has(id):
+		return {"kind":"person","model":Looks.ITEMS[id].model,"person":Looks.person(id),"frame":"people"}
+	if Outfits.ITEMS.has(id):
+		var who: String = Outfits.ITEMS[id]["for"][0]
+		var on: Dictionary = person.duplicate() if Outfits.fits(id,model,person.get("face","")) and not person.is_empty() else preload("res://actor/person.gd").DEFAULT[who].duplicate()
+		on.outfit = id if id.substr(2) != String(on.face).substr(2) else ""
+		for part: String in Looks.CLOTHES: # as it is sold
+			on[part] = ""
+		return {"kind":"person","model":who,"person":on,"frame":"outfit"}
+	return {"kind":"prop","id":id}
+
+static func key_for(request: Dictionary) -> String:
+	return "prop:"+request.id if request.kind == "prop" else "%s:%s:%s:%s"%[request.model,request.frame,JSON.stringify(request.person),JSON.stringify(request.get("worn",{}))]
+
 ## The finished picture, or null: then it is on its way.
 func picture(key: String, request: Dictionary) -> Texture2D:
 	if _done.has(key):
 		return _done[key]
-	if DisplayServer.get_name() != "headless" and not _queue.any(func(other): return other.key == key):
+	if DisplayServer.get_name() != "headless" and request and not _queue.any(func(other): return other.key == key):
 		request.key = key
 		_queue.append(request)
 		_work()
@@ -71,6 +89,8 @@ func _work() -> void:
 		var image := _view.get_texture().get_image()
 		if image:
 			image.generate_mipmaps()
+			if _done.size() > KEEP:
+				_done.clear()
 			_done[job.key] = ImageTexture.create_from_image(image)
 			ready_for.emit(job.key)
 	for old in _stand.get_children():
@@ -81,78 +101,25 @@ func _show(job: Dictionary) -> void:
 	for old in _stand.get_children():
 		_stand.remove_child(old)
 		old.free()
-	for i in _suns.size(): # skin needs softer light than cloth
+	for i in _suns.size(): # skin needs softer light than things
 		_suns[i].light_energy = [1.05,.45][i]*(.62 if job.kind == "person" else 1.0)
-	match String(job.kind):
-		"garment":
-			var scene := (load("res://assets/garments/%s_%s.glb"%[job.model,job.id]) as PackedScene).instantiate()
-			var source := scene.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
-			_still(source.mesh,Garments.dyed(job.id,source.mesh.surface_get_material(0),job.color))
-			scene.free()
-			if Garments.ITEMS[job.id].slot == "shoes":
-				_stand.rotation = Vector3(.35,-PI/2-.75,0)
-			_frame(1.04)
-		"prop":
-			var prop := (load("res://assets/props/%s.glb"%job.id) as PackedScene).instantiate() as Node3D
-			_stand.add_child(prop)
-			_stand.rotation = Vector3(.30,-.55,0)
-			_frame(1.12)
-		"hair","top","bottom","shoes":
-			var body := (load("res://assets/avatars/%s-avatar-mobile.glb"%job.model) as PackedScene).instantiate()
-			var source := body.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
-			var tint: Material = Garments._hair(job.model,source.mesh.surface_get_material(0),job.get("color",""))
-			_still(source.mesh,tint)
-			body.free()
-			var tall := source_height(job.model)
-			if job.kind == "hair":
-				_stand.rotation.y = -PI/2-.55
-				_aim(tall*.905,tall*.27)
-			elif job.kind == "shoes":
-				_stand.rotation.y = -PI/2-.6
-				_aim(tall*.06,tall*.34)
-			else:
-				_aim(tall*(.70 if job.kind == "top" else .28),tall*(.46 if job.kind == "top" else .62))
-		"person":
-			# Somebody made in the creator, or the plain body under the clothes.
-			var actor: Node3D = load("res://actor/local_avatar.gd").new()
-			_stand.add_child(actor)
-			_stand.rotation = Vector3(0,PI-(TURNED.get(job.frame,.35 if job.frame in ["face","hair"] else .25)),0)
-			actor.person = job.person
-			actor.clothes = job.get("clothes",{})
-			actor.set_model(job.model)
-			for i in 4:
-				actor.animate(0,"",.1)
-			if actor._imported:
-				actor._imported._player.advance(1.0)
-			var tall: float = actor._imported.scale.y if actor._imported else 1.0
-			var view: Array = {"face":[1.60,.37],"hair":[1.555,.58],"body":[.92,1.96],"figure":[1.10,1.36],"people":[1.42,.86],"top":[1.22,.95],"bottom":[.55,1.15],"shoes":[.12,.60],
-				"ink_vines":[1.20,.85],"ink_bands":[1.05,.50],"ink_moons":[1.05,.50],"ink_waves":[1.28,.50],"ink_fern":[.36,.62],"ink_sun":[1.05,.50]}[job.frame]
-			_aim(view[0]*tall,view[1])
-		"look":
-			var actor: Node3D = load("res://actor/local_avatar.gd").new()
-			_stand.add_child(actor)
-			_stand.rotation = Vector3(0,PI-.25,0)
-			actor.dress({})
-			actor.person = job.get("person",{})
-			actor.set_model(job.look.model)
-			actor.wear(job.look.worn)
-			actor.dress_studio(job.look.clothes,job.look.dyes)
-			for i in 12:
-				actor.animate(0,"",.1)
-			if actor._imported:
-				actor._imported._player.advance(1.0)
-			_aim(.92,1.96)
-
-static func source_height(model: String) -> float:
-	return .979 if model == "female" else .929
-
-## A skinned mesh in its modelled pose, turned to face the camera.
-func _still(mesh: Mesh, material: Material) -> void:
-	var item := MeshInstance3D.new()
-	item.mesh = mesh
-	item.material_override = material
-	_stand.add_child(item)
-	_stand.rotation = Vector3(0,-PI/2,0)
+	if job.kind == "prop":
+		_stand.add_child((load("res://assets/props/%s.glb"%job.id) as PackedScene).instantiate())
+		_stand.rotation = Vector3(.30,-.55,0)
+		_frame(1.12)
+		return
+	var actor: Node3D = load("res://actor/local_avatar.gd").new()
+	_stand.add_child(actor)
+	_stand.rotation = Vector3(0,PI-(.35 if job.frame in ["face","hair","head"] else PI+.45 if job.frame == "back" else .22),0)
+	actor.person = job.person
+	actor.worn = Accessories.sanitize(job.get("worn"))
+	actor.set_model(job.model)
+	for i in 4:
+		actor.animate(0,"",.1)
+	actor._imported._player.advance(1.0)
+	var tall: float = actor._imported.scale.y
+	_camera.size = FRAMES[job.frame][1]
+	_camera.position = Vector3(0,FRAMES[job.frame][0]*tall,3)
 
 func _frame(room: float) -> void:
 	var box := AABB()
@@ -163,7 +130,3 @@ func _frame(room: float) -> void:
 		first = false
 	_camera.size = maxf(box.size.x,box.size.y)*room
 	_camera.position = box.get_center()+Vector3(0,0,3)
-
-func _aim(height: float, size: float) -> void:
-	_camera.size = size
-	_camera.position = Vector3(0,height,3)

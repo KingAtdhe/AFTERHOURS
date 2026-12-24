@@ -3,10 +3,6 @@ extends Node3D
 ## locomotion and network position are controlled by the parent, never by clips.
 
 const PATHS := {
-	"female": "res://assets/avatars/female-avatar-mobile.glb",
-	"male": "res://assets/avatars/male-avatar-mobile.glb",
-}
-const PEOPLE := {
 	"female": "res://assets/people/female.glb",
 	"male": "res://assets/people/male.glb",
 }
@@ -29,8 +25,8 @@ const SOFT := 0.34
 const SEAT_FADE := 0.35
 # Measurements from the two actual seated skin poses at gameplay scale. Lower
 # the female/male pelvis respectively to approach the apartment cushion while
-# preserving clearance at the shoes. These are visual, not player translations.
-const SEAT_ADJUST := {"female": -0.07, "male": -0.04}
+# preserving clearance at the shoes (build.gd CHAIR lifts the feet of the women again). These are visual, not player translations.
+const SEAT_ADJUST := {"female": -0.115, "male": -0.04}
 # Ground speed of each clip's planted foot at normal playback (metres per second,
 # measured on both characters). Playback follows it, so the feet do not slide.
 const WALK_PACE := 1.18
@@ -70,13 +66,11 @@ var _legs := 1.0       # length of the legs, 1 is the Studio character
 
 ## Only fixed, packaged resource IDs are accepted; no path supplied by a profile
 ## or multiplayer peer is ever loaded. prepare_scene is separate for unit tests.
-## person: the skeleton for a person of one's own (person.gd) on the same clips.
-func prepare(id: String, person := false) -> bool:
-	var paths := PEOPLE if person else PATHS
-	if not paths.has(id) or not ResourceLoader.exists(paths[id], "PackedScene"):
+func prepare(id: String) -> bool:
+	if not PATHS.has(id) or not ResourceLoader.exists(PATHS[id], "PackedScene"):
 		return false
-	var scene := ResourceLoader.load(paths[id], "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
-	_tall = Person.TALL[id] if person else 0.0
+	var scene := ResourceLoader.load(PATHS[id], "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+	_tall = Person.TALL[id]
 	_asset_id = id
 	return prepare_scene(scene)
 

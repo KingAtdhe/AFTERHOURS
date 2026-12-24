@@ -44,6 +44,11 @@ func _initialize() -> void:
 		if face:
 			arrays[Mesh.ARRAY_TEX_UV2] = face.places
 			arrays[Mesh.ARRAY_COLOR] = face.marks
+		var parts := _parts(folder.path_join("parts_%s.bin"%id),n)
+		if parts and face: # what the triangles of a point show, for whole_mix.gd
+			for i in n:
+				face.marks[i].a = parts.flags[i]*16/255.0
+			arrays[Mesh.ARRAY_COLOR] = face.marks
 		var tool := SurfaceTool.new()
 		tool.create_from_arrays(arrays)
 		tool.generate_tangents()
@@ -55,8 +60,16 @@ func _initialize() -> void:
 		for bone: String in head.joints:
 			joints[bone] = Vector3(head.joints[bone][0],head.joints[bone][1],head.joints[bone][2])
 		mesh.set_meta("joints",joints)
+		var order := PackedStringArray()
+		order.resize(place.size())
+		for bone: String in place:
+			order[place[bone]] = bone
+		mesh.set_meta("bones",order)
 		if face:
-			mesh.set_meta("face",{"shape":face.shape,"picture":face.picture,"across":face.across,"marks":face.marks_at})
+			mesh.set_meta("face",{"shape":face.shape,"picture":face.picture,"paint":face.paint,"across":face.across,"marks":face.marks_at})
+		if parts:
+			parts.erase("flags")
+			mesh.set_meta("parts",parts)
 		var out := "res://assets/people/whole/%s.res"%id
 		assert(ResourceSaver.save(mesh,out,ResourceSaver.FLAG_COMPRESS) == OK)
 		print(out," ",FileAccess.get_file_as_bytes(out).size()/1024," KB, levels ",made.get_surface_lod_count(0))
@@ -82,7 +95,18 @@ func _face(file: String, points: int) -> Dictionary:
 	var at := PackedVector3Array()
 	for mark: Array in head.marks:
 		at.append(Vector3(mark[0],mark[1],mark[2]))
-	return {"places":places, "marks":marks, "shape":shape, "picture":data.get_buffer(int(head.picture)), "across":float(head.across), "marks_at":at}
+	return {"places":places, "marks":marks, "shape":shape, "picture":data.get_buffer(int(head.picture)), "paint":data.get_buffer(int(head.get("paint",0))), "across":float(head.across), "marks_at":at}
+
+## The tables of tools/whole_parts.py: neck and trunk of this person.
+func _parts(file: String, points: int) -> Dictionary:
+	if not FileAccess.file_exists(file):
+		return {}
+	var data := FileAccess.open(file,FileAccess.READ)
+	var head: Dictionary = JSON.parse_string(data.get_buffer(data.get_32()).get_string_from_utf8())
+	var cells := int(head.sides)*int(head.steps)
+	return {"ears":head.ears, "sides":int(head.sides), "steps":int(head.steps), "low":head.low, "high":head.high, "round":int(head.round), "up":int(head.up), "hair_low":head.hair_low,
+		"centre":Vector3(head.centre[0],head.centre[1],head.centre[2]), "swatch":head.swatch, "throat":Vector3(head.throat[0],head.throat[1],head.throat[2]), "tone":Vector3(head.tone[0],head.tone[1],head.tone[2]), "far":data.get_buffer(cells*4).to_float32_array(), "neck":data.get_buffer(int(head.sides)*4).to_float32_array(), "kind":data.get_buffer(cells), "colour":data.get_buffer(cells*3),
+		"trunk":data.get_buffer(int(head.round)*int(head.up)*4).to_float32_array(), "flags":data.get_buffer(points), "under":data.get_buffer(int(head.get("under",0))), "rest":int(head.get("rest",0))}
 
 func _plain(name: String) -> String:
 	return name.replace("mixamorig","").trim_prefix(":").trim_prefix("_")

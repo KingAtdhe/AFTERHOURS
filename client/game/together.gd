@@ -102,7 +102,9 @@ func find_place(kind: String, me: Vector3, other: Vector3) -> Array:
 ## The figure of one of the two; fuller ones stand a little further apart.
 func _shape(one: Dictionary) -> String:
 	if one.get("avatar") and is_instance_valid(one.avatar):
-		return String(one.avatar.person.get("shape",""))
+		var who: Dictionary = one.avatar.person
+		var body: String = String(who.get("outfit","")) if who.get("outfit","") else String(who.get("face",""))
+		return "plus" if body.substr(2) in ["andre","tane","tomas"] else "curvy" if body.substr(2) in ["bea","juno","carmen","marcus"] or who.get("build","") == "soft" else "athletic"
 	return ""
 
 func actor(who: String, id: String, node: Node3D, avatar: Node3D) -> Dictionary:
@@ -380,8 +382,6 @@ func _play_clip(pair: Dictionary, role: int, at: float, delta: float) -> void:
 	elif stroll:
 		at = pair.phase
 		rate = pair.walk/WALK_PACE
-	if one.avatar._rig:
-		one.avatar._rig.hide()
 	Props.duet(one.avatar,item,role,at)
 	body.together(Duets.clip(pair.kind,role,pair.people[1-role].model,stroll),at,rate)
 	_advance(one,delta)

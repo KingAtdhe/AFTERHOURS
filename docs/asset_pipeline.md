@@ -1,5 +1,7 @@
 # AFTERHOURS asset pipeline
 
+> The parts below about garments, shoes, hair, faces and the Studio characters are history: since round four everybody is a whole person, see `round4_people.md`. The tools named there are in the git history (before 60e2212).
+
 ## Master asset policy
 
 Use Tripo HD H3.5 (`v3.5-20261108`) with detailed geometry and 4096 × 4096 PBR textures for newly generated master assets. Use one original concept image per asset. Preserve a high-poly master and reference image independently from the game build. Do not use Smart Mesh as the master-generation model. Use Smart Low Poly only as a downstream retopology/baking operation when appropriate.

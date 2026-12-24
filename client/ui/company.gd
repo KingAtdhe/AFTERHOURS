@@ -276,7 +276,7 @@ func open_gifts(id: String) -> void:
 	var model: String = game.net.peers.get(id,{}).get("look",{}).get("model","")
 	var kinds: Dictionary = Protocol.catalogue().kinds
 	var shown := 0
-	for kind: String in ["accessories","garments"]:
+	for kind: String in ["accessories","outfits"]:
 		for item: String in kinds[kind]:
 			var entry: Dictionary = kinds[kind][item]
 			if entry.price <= 0 or entry.price > game.net.giftable or (model and entry.has("for") and model not in entry["for"]):
@@ -319,11 +319,8 @@ func _picture(item: String, model: String, size: float) -> TextureRect:
 	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	rect.custom_minimum_size = Vector2(size,size)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var garment: bool = Thumbs.Garments.ITEMS.has(item)
-	if garment and model not in Thumbs.Garments.ITEMS[item]["for"]:
-		model = Thumbs.Garments.ITEMS[item]["for"][0]
-	var key := "gift:%s:%s"%[model,item]
-	var request := {"kind":"garment","model":model,"id":item,"color":""} if garment else {"kind":"prop","id":item}
+	var request: Dictionary = Thumbs.request_for(item,model,{})
+	var key: String = Thumbs.key_for(request)
 	rect.texture = _thumbs.picture(key,request)
 	if not rect.texture:
 		rect.add_to_group(key)
@@ -401,7 +398,7 @@ func _show_present(gift: Dictionary) -> void:
 			game.audio.play("purchase")
 			title.text = Protocol.Life.item(gift.item).title
 			open.hide()
-			var kind := "garments" if Thumbs.Garments.ITEMS.has(gift.item) else "accessories"
+			var kind := "outfits" if Thumbs.Outfits.ITEMS.has(gift.item) else "accessories"
 			Kit.button(row,"Put it on",func() -> void:
 				_drop_present()
 				_put_on(kind,gift.item),true).custom_minimum_size.x = 160
@@ -414,6 +411,8 @@ func _put_on(kind: String, item: String) -> void:
 		game.sheet.flash("It is in your online wardrobe, for another character")
 		return
 	var next: Dictionary = game.net.look.duplicate(true)
+	if not next.wear.has(kind):
+		next.wear[kind] = {}
 	next.wear[kind][entry.slot] = item
 	game.net.wear(next)
 

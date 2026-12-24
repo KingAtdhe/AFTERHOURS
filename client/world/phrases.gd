@@ -122,7 +122,7 @@ const JOKES := ["I told the tram a joke once. It didn't stop.","Why did the lamp
 const GUIDE := [
 	[["earn","credits","make money","get money","need money"],"Work! The pins on the map show you who needs somebody: serve at the café, ride deliveries, or play a Night Shift at the club. And people who like you give you something now and then."],
 	[["buy clothes","new clothes","where can i shop","shop","shopping"],"Luma's the place for clothes. Ines will look at your shoes first, don't take it personally."],
-	[["change my look","change my clothes","change my face","how do i look different","new look"],"Open your wardrobe. The first page has whole looks, and after that you can change every piece yourself."],
+	[["change my look","change my clothes","change my face","how do i look different","new look"],"Open your wardrobe. Pick somebody you like, then an outfit, and every colour from hair to shoes is yours to change."],
 	[["furniture","decorate","my room","new home","buy a house","buy a home"],"Go home and move things around until it feels like you. There are bigger homes to buy as well, once you've saved up."],
 	[["take a photo","take a picture","photo","selfie"],"Use the camera button. The light's best just before sunset, ask Rafael."],
 	[["beach","the coast","the sea","swim","surf"],"The coast is a map away. Yuki teaches, Tomas sails, and Andre makes sure nobody goes thirsty."],

@@ -177,12 +177,9 @@ func leave_screen() -> void:
 ## Things being tried on are never written to the save.
 func save_owned_only(save: Callable) -> bool:
 	var worn: Dictionary = profile.worn
-	var clothes: Dictionary = profile.clothes
 	profile.worn = _owned_only(worn)
-	profile.clothes = _owned_only(clothes)
 	var ok: bool = save.call()
 	profile.worn = worn
-	profile.clothes = clothes
 	_dirty = false
 	return ok
 
@@ -196,7 +193,7 @@ func _owned_only(items: Dictionary) -> Dictionary:
 # ---- shop ----
 
 ## Opened while decorating it leads back to decorating.
-func open_shop(tab_id := "Clothes") -> void:
+func open_shop(tab_id := "People") -> void:
 	_from_decor = main.screen == "edit"
 	if _from_decor:
 		main._play()
@@ -237,12 +234,17 @@ func _place(id: String) -> void:
 
 func _wear(id: String) -> void:
 	var entry := Life.item(id)
-	if profile.clothes.has(entry.slot):
-		profile.clothes[entry.slot] = id
-	elif profile.worn.has(entry.slot):
+	if entry.get("slot", "") == "outfit":
+		if profile.model_id in entry["for"]:
+			profile.person.outfit = id if id.substr(2) != String(profile.person.face).substr(2) else ""
+			for part: String in ["top", "under", "bottom", "shoes"]:
+				profile.person[part] = ""
+	elif profile.worn.has(entry.get("slot", "")):
 		profile.worn[entry.slot] = id
-	main.avatar.wear(profile.worn)
-	main.avatar.dress_studio(profile.clothes)
+	else: # a person
+		profile.model_id = entry.model
+		profile.person = load("res://actor/looks.gd").person(id)
+	main._sync_avatar_model()
 	_check_style()
 	main._save()
 
@@ -618,7 +620,7 @@ func _bonus_card() -> void:
 # ---- every frame ----
 
 func _look_id() -> int:
-	return hash([profile.model_id, profile.look, _owned_only(profile.worn), _owned_only(profile.clothes), profile.dyes])
+	return hash([profile.model_id, profile.person, _owned_only(profile.worn)])
 
 func _check_style() -> void:
 	var now := _look_id()

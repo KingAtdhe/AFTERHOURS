@@ -481,17 +481,7 @@
       "way": "side"
     }
   },
-  "hair": [
-    "Jet",
-    "Chestnut",
-    "Copper",
-    "Honey",
-    "Platinum",
-    "Silver",
-    "Rose",
-    "Teal",
-    "Violet"
-  ],
+  "hair": [],
   "home_bounds": [
     -8,
     -13,
@@ -972,14 +962,6 @@
         "price": 130,
         "slot": "back"
       },
-      "bangles": {
-        "price": 70,
-        "slot": "wrist"
-      },
-      "bead_necklace": {
-        "price": 40,
-        "slot": "neck"
-      },
       "beanie": {
         "price": 40,
         "slot": "head"
@@ -987,14 +969,6 @@
       "beret": {
         "price": 45,
         "slot": "head"
-      },
-      "bold_chain": {
-        "price": 170,
-        "slot": "neck"
-      },
-      "braided_band": {
-        "price": 35,
-        "slot": "wrist"
       },
       "bucket_hat": {
         "price": 55,
@@ -1008,10 +982,6 @@
         "price": 75,
         "slot": "eyes"
       },
-      "crossbody_bag": {
-        "price": 210,
-        "slot": "back"
-      },
       "drop_earrings": {
         "price": 85,
         "slot": "ears"
@@ -1020,21 +990,9 @@
         "price": 120,
         "slot": "head"
       },
-      "headphones": {
-        "price": 180,
-        "slot": "head"
-      },
       "hoops": {
         "price": 45,
         "slot": "ears"
-      },
-      "moon_bag": {
-        "price": 160,
-        "slot": "back"
-      },
-      "necklace": {
-        "price": 90,
-        "slot": "neck"
       },
       "pearl_studs": {
         "price": 60,
@@ -1043,14 +1001,6 @@
       "round_glasses": {
         "price": 45,
         "slot": "eyes"
-      },
-      "shield_sunglasses": {
-        "price": 120,
-        "slot": "eyes"
-      },
-      "sport_watch": {
-        "price": 150,
-        "slot": "wrist"
       },
       "square_glasses": {
         "price": 55,
@@ -1063,10 +1013,6 @@
       "sunglasses": {
         "price": 60,
         "slot": "eyes"
-      },
-      "watch": {
-        "price": 240,
-        "slot": "wrist"
       }
     },
     "furniture": {
@@ -1954,1160 +1900,10 @@
         "stack": true
       }
     },
-    "garments": {
-      "ankle_boots": {
-        "colors": [
-          "Chestnut",
-          "Sand",
-          "Oxblood"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 220,
-        "slot": "shoes"
-      },
-      "aviator_jacket": {
-        "colors": [
-          "Black",
-          "Cognac",
-          "Forest"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 480,
-        "slot": "top"
-      },
-      "baggy_jeans": {
-        "colors": [
-          "Washed black",
-          "Sand",
-          "Olive",
-          "Pale blue"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 140,
-        "slot": "bottom"
-      },
-      "ballet_flats": {
-        "colors": [
-          "Black",
-          "Red",
-          "Cream",
-          "Emerald"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 80,
-        "slot": "shoes"
-      },
-      "big_tee": {
-        "colors": [
-          "Sunset",
-          "Orbit",
-          "Tie-dye",
-          "Breton",
-          "Black",
-          "Moss"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 0,
-        "slot": "top"
-      },
-      "biker_jacket": {
-        "colors": [
-          "Oxblood",
-          "Cognac",
-          "Bottle green"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 320,
-        "slot": "top"
-      },
-      "black_jeans": {
-        "colors": [
-          "Indigo",
-          "Light wash",
-          "Ecru"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 0,
-        "slot": "bottom"
-      },
-      "blazer": {
-        "colors": [
-          "Black",
-          "Slate blue",
-          "Terracotta",
-          "Dove grey"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 420,
-        "slot": "top"
-      },
-      "brocade_top": {
-        "colors": [
-          "Wine",
-          "Forest",
-          "Black"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 300,
-        "slot": "top"
-      },
-      "camp_shirt": {
-        "colors": [
-          "Hibiscus",
-          "Daisies",
-          "Resort stripe",
-          "Sage",
-          "Black"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 110,
-        "slot": "top"
-      },
-      "cargo_trousers": {
-        "colors": [
-          "Black",
-          "Khaki",
-          "Steel"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 150,
-        "slot": "bottom"
-      },
-      "chef_jacket": {
-        "colors": [
-          "Black",
-          "Slate",
-          "Brick"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 150,
-        "slot": "top"
-      },
-      "chino_shorts": {
-        "colors": [
-          "Navy",
-          "Olive",
-          "Brick"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 0,
-        "slot": "bottom"
-      },
-      "chunky_cardigan": {
-        "colors": [
-          "Oat",
-          "Forest",
-          "Berry",
-          "Grey"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 170,
-        "slot": "top"
-      },
-      "corduroy_skirt": {
-        "colors": [
-          "Bottle green",
-          "Plum",
-          "Navy"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 150,
-        "slot": "bottom"
-      },
-      "corduroy_trousers": {
-        "colors": [
-          "Bottle green",
-          "Sand",
-          "Navy",
-          "Plum"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 150,
-        "slot": "bottom"
-      },
-      "court_sneakers": {
-        "colors": [
-          "Black",
-          "Forest",
-          "Navy"
-        ],
-        "for": [
-          "male"
-        ],
-        "price": 0,
-        "slot": "shoes"
-      },
-      "denim_jacket": {
-        "colors": [
-          "Washed black",
-          "Light wash",
-          "Ecru"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 260,
-        "slot": "top"
-      },
-      "denim_shorts": {
-        "colors": [
-          "Indigo",
-          "Washed black",
-          "Ecru"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 80,
-        "slot": "bottom"
-      },
-      "denim_skirt": {
-        "colors": [
-          "Washed black",
-          "Ecru",
-          "Forest"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 0,
-        "slot": "bottom"
-      },
-      "dressing_gown": {
-        "colors": [
-          "White",
-          "Navy",
-          "Sage",
-          "Charcoal"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 120,
-        "slot": "top"
-      },
-      "dungarees": {
-        "colors": [
-          "Washed black",
-          "Olive",
-          "Rust",
-          "Ecru"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 250,
-        "slot": "top"
-      },
-      "evening_gown": {
-        "colors": [
-          "Midnight",
-          "Emerald",
-          "Black",
-          "Silver blue"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 860,
-        "slot": "top"
-      },
-      "flannel_shirt": {
-        "colors": [
-          "Forest",
-          "Navy",
-          "Ochre"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 0,
-        "slot": "top"
-      },
-      "flared_jeans": {
-        "colors": [
-          "Indigo",
-          "Washed black",
-          "Ecru"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 160,
-        "slot": "bottom"
-      },
-      "fur_coat": {
-        "colors": [
-          "Snow",
-          "Black",
-          "Silver",
-          "Rose"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 740,
-        "slot": "top"
-      },
-      "high_tops": {
-        "colors": [
-          "Black",
-          "Brick",
-          "Navy",
-          "Mint"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 0,
-        "slot": "shoes"
-      },
-      "hiking_boots": {
-        "colors": [
-          "Black",
-          "Grey",
-          "Moss"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 170,
-        "slot": "shoes"
-      },
-      "hoodie": {
-        "colors": [
-          "Oat",
-          "Graphite",
-          "Rust",
-          "Lilac",
-          "Navy"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 140,
-        "slot": "top"
-      },
-      "indigo_jeans": {
-        "colors": [
-          "Washed black",
-          "Mid blue",
-          "Ecru"
-        ],
-        "for": [
-          "male"
-        ],
-        "price": 0,
-        "slot": "bottom"
-      },
-      "joggers": {
-        "colors": [
-          "Black",
-          "Navy",
-          "Sand"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 0,
-        "slot": "bottom"
-      },
-      "jumpsuit": {
-        "colors": [
-          "Black",
-          "Emerald",
-          "Berry",
-          "Ivory"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 280,
-        "slot": "top"
-      },
-      "knee_boots": {
-        "colors": [
-          "Black",
-          "Chestnut",
-          "Burgundy"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 290,
-        "slot": "shoes"
-      },
-      "knit_dress": {
-        "colors": [
-          "Charcoal",
-          "Forest",
-          "Berry",
-          "Ivory"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 290,
-        "slot": "top"
-      },
-      "knit_sweater": {
-        "colors": [
-          "Forest",
-          "Cherry",
-          "Charcoal",
-          "Powder blue",
-          "Nordic"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 160,
-        "slot": "top"
-      },
-      "leather_trousers": {
-        "colors": [
-          "Chocolate",
-          "Burgundy",
-          "Forest"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 280,
-        "slot": "bottom"
-      },
-      "leggings": {
-        "colors": [
-          "Plum",
-          "Forest",
-          "Cobalt",
-          "Clay"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 80,
-        "slot": "bottom"
-      },
-      "linen_trousers": {
-        "colors": [
-          "White",
-          "Sage",
-          "Terracotta",
-          "Indigo"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 130,
-        "slot": "bottom"
-      },
-      "linen_vest": {
-        "colors": [
-          "White",
-          "Sage",
-          "Terracotta",
-          "Indigo"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 150,
-        "slot": "top"
-      },
-      "loafers": {
-        "colors": [
-          "Black",
-          "Oxblood",
-          "Navy"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 140,
-        "slot": "shoes"
-      },
-      "long_coat": {
-        "colors": [
-          "Camel",
-          "Midnight",
-          "Bordeaux"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 380,
-        "slot": "top"
-      },
-      "long_tunic": {
-        "colors": [
-          "Midnight",
-          "Wine",
-          "Ivory",
-          "Black"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 560,
-        "slot": "top"
-      },
-      "oxford_shirt": {
-        "colors": [
-          "Sky",
-          "Blush",
-          "Sage",
-          "Ink"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 110,
-        "slot": "top"
-      },
-      "oxfords": {
-        "colors": [
-          "Cognac",
-          "Oxblood",
-          "Ivory"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 180,
-        "slot": "shoes"
-      },
-      "parka": {
-        "colors": [
-          "Black",
-          "Navy",
-          "Sand",
-          "Burgundy"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 420,
-        "slot": "top"
-      },
-      "pencil_skirt": {
-        "colors": [
-          "Navy",
-          "Charcoal",
-          "Camel",
-          "Burgundy"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 130,
-        "slot": "bottom"
-      },
-      "pleated_skirt": {
-        "colors": [
-          "Black",
-          "Camel",
-          "Bordeaux",
-          "Red tartan",
-          "Grey tartan"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 130,
-        "slot": "bottom"
-      },
-      "polo_shirt": {
-        "colors": [
-          "Navy stripe",
-          "Retro stripe",
-          "Bottle green",
-          "Black",
-          "Terracotta"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 120,
-        "slot": "top"
-      },
-      "puffer_jacket": {
-        "colors": [
-          "Black",
-          "Olive",
-          "Silver",
-          "Tangerine"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 300,
-        "slot": "top"
-      },
-      "pyjama_shirt": {
-        "colors": [
-          "Burgundy",
-          "Bottle green",
-          "Lilac",
-          "Charcoal"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 70,
-        "slot": "top"
-      },
-      "pyjama_trousers": {
-        "colors": [
-          "Burgundy",
-          "Bottle green",
-          "Lilac",
-          "Charcoal"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 60,
-        "slot": "bottom"
-      },
-      "quilted_vest": {
-        "colors": [
-          "Moss",
-          "Navy",
-          "Brick",
-          "Black"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 280,
-        "slot": "top"
-      },
-      "ribbed_top": {
-        "colors": [
-          "White",
-          "Black",
-          "Terracotta",
-          "Sage"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 0,
-        "slot": "top"
-      },
-      "ripped_jeans": {
-        "colors": [
-          "Washed black",
-          "Indigo",
-          "Stone"
-        ],
-        "for": [
-          "male"
-        ],
-        "price": 150,
-        "slot": "bottom"
-      },
-      "runners": {
-        "colors": [
-          "Black",
-          "Sage",
-          "Sand"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 130,
-        "slot": "shoes"
-      },
-      "satin_shirt": {
-        "colors": [
-          "Black",
-          "Emerald",
-          "Burgundy",
-          "Ice blue"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 280,
-        "slot": "top"
-      },
-      "satin_skirt": {
-        "colors": [
-          "Champagne",
-          "Emerald",
-          "Black",
-          "Plum"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 260,
-        "slot": "bottom"
-      },
-      "sculpt_top": {
-        "colors": [
-          "Cream",
-          "Wine",
-          "Sage",
-          "Cocoa"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 120,
-        "slot": "top"
-      },
-      "sequin_dress": {
-        "colors": [
-          "Ruby",
-          "Midnight",
-          "Gold",
-          "Silver"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 620,
-        "slot": "top"
-      },
-      "shirt_dress": {
-        "colors": [
-          "Coral",
-          "Sage",
-          "Charcoal"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 270,
-        "slot": "top"
-      },
-      "ski_suit": {
-        "colors": [
-          "Turquoise",
-          "Sun yellow",
-          "Violet",
-          "Forest"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 540,
-        "slot": "top"
-      },
-      "skinny_jeans": {
-        "colors": [
-          "Washed black",
-          "Ecru",
-          "Indigo"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 140,
-        "slot": "bottom"
-      },
-      "sleeveless_hoodie": {
-        "colors": [
-          "Black",
-          "Sand",
-          "Wine",
-          "Olive"
-        ],
-        "for": [
-          "male"
-        ],
-        "price": 160,
-        "slot": "top"
-      },
-      "sports_top": {
-        "colors": [
-          "Plum",
-          "Forest",
-          "Cobalt",
-          "Clay"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 60,
-        "slot": "top"
-      },
-      "straight_jeans": {
-        "colors": [
-          "Indigo",
-          "Washed black",
-          "Ecru"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 140,
-        "slot": "bottom"
-      },
-      "suede_sneakers": {
-        "colors": [
-          "Navy",
-          "Forest",
-          "Charcoal",
-          "Mustard"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 160,
-        "slot": "shoes"
-      },
-      "suit_jacket": {
-        "colors": [
-          "Navy",
-          "Charcoal",
-          "Camel",
-          "Forest"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 380,
-        "slot": "top"
-      },
-      "summer_dress": {
-        "colors": [
-          "Cornflower",
-          "Marigold",
-          "Forest",
-          "Black"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 240,
-        "slot": "top"
-      },
-      "sun_dress": {
-        "colors": [
-          "Poppies",
-          "Meadow",
-          "Terracotta",
-          "Black"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 260,
-        "slot": "top"
-      },
-      "swim_shorts": {
-        "colors": [
-          "Palm leaves",
-          "Surf stripe",
-          "Coral",
-          "Black"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 70,
-        "slot": "bottom"
-      },
-      "swimsuit": {
-        "colors": [
-          "Black",
-          "Cherry",
-          "Emerald",
-          "Tangerine"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 100,
-        "slot": "top"
-      },
-      "teal_tee": {
-        "colors": [
-          "White",
-          "Black",
-          "Rust",
-          "Olive"
-        ],
-        "for": [
-          "male"
-        ],
-        "price": 0,
-        "slot": "top"
-      },
-      "track_jacket": {
-        "colors": [
-          "Bottle green",
-          "Cobalt",
-          "Burgundy",
-          "Black"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 170,
-        "slot": "top"
-      },
-      "track_trousers": {
-        "colors": [
-          "Bottle green",
-          "Cobalt",
-          "Burgundy",
-          "Black"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 110,
-        "slot": "bottom"
-      },
-      "trench_coat": {
-        "colors": [
-          "Black",
-          "Navy",
-          "Olive"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 460,
-        "slot": "top"
-      },
-      "turtleneck": {
-        "colors": [
-          "Black",
-          "Burgundy",
-          "Moss",
-          "Ice blue"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 130,
-        "slot": "top"
-      },
-      "tuxedo_trousers": {
-        "colors": [
-          "Midnight",
-          "Burgundy",
-          "Ivory",
-          "Slate"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 240,
-        "slot": "bottom"
-      },
-      "varsity_jacket": {
-        "colors": [
-          "Navy",
-          "Racing green",
-          "Black",
-          "Violet"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 340,
-        "slot": "top"
-      },
-      "velvet_jacket": {
-        "colors": [
-          "Midnight",
-          "Emerald",
-          "Black"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 540,
-        "slot": "top"
-      },
-      "waistcoat_shirt": {
-        "colors": [
-          "Charcoal",
-          "Burgundy",
-          "Camel"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 380,
-        "slot": "top"
-      },
-      "wedding_gown": {
-        "colors": [
-          "Blush",
-          "Champagne",
-          "Ice blue",
-          "Black"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 920,
-        "slot": "top"
-      },
-      "white_sneakers": {
-        "colors": [
-          "Black",
-          "Blush",
-          "Navy"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 0,
-        "slot": "shoes"
-      },
-      "white_tee": {
-        "colors": [
-          "Black",
-          "Rose",
-          "Sky",
-          "Olive"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 0,
-        "slot": "top"
-      },
-      "wide_trousers": {
-        "colors": [
-          "Black",
-          "Cream",
-          "Olive",
-          "Slate"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 120,
-        "slot": "bottom"
-      },
-      "windbreaker": {
-        "colors": [
-          "Navy",
-          "Cream",
-          "Black",
-          "Coral"
-        ],
-        "for": [
-          "female",
-          "male"
-        ],
-        "price": 170,
-        "slot": "top"
-      },
-      "wrap_skirt": {
-        "colors": [
-          "Lagoon flowers",
-          "Navy dots",
-          "White",
-          "Black"
-        ],
-        "for": [
-          "female"
-        ],
-        "price": 100,
-        "slot": "bottom"
-      }
-    },
     "looks": {
+      "w_ada": {
+        "price": 320
+      },
       "w_amara": {
         "price": 0
       },
@@ -3120,17 +1916,38 @@
       "w_finn": {
         "price": 480
       },
+      "w_freya": {
+        "price": 150
+      },
+      "w_hiro": {
+        "price": 420
+      },
+      "w_jamal": {
+        "price": 190
+      },
       "w_kai": {
+        "price": 150
+      },
+      "w_lars": {
         "price": 150
       },
       "w_leon": {
         "price": 320
       },
+      "w_lucia": {
+        "price": 420
+      },
       "w_malik": {
         "price": 0
       },
+      "w_mei": {
+        "price": 260
+      },
       "w_nadia": {
         "price": 190
+      },
+      "w_ravi": {
+        "price": 320
       },
       "w_rio": {
         "price": 190
@@ -3143,6 +1960,239 @@
       },
       "w_yuna": {
         "price": 150
+      }
+    },
+    "outfits": {
+      "o_ada": {
+        "for": [
+          "female"
+        ],
+        "price": 340,
+        "slot": "outfit"
+      },
+      "o_amara": {
+        "for": [
+          "female"
+        ],
+        "price": 0,
+        "slot": "outfit"
+      },
+      "o_andre": {
+        "for": [
+          "male"
+        ],
+        "price": 160,
+        "slot": "outfit"
+      },
+      "o_bea": {
+        "for": [
+          "female"
+        ],
+        "price": 140,
+        "slot": "outfit"
+      },
+      "o_celeste": {
+        "for": [
+          "female"
+        ],
+        "price": 340,
+        "slot": "outfit"
+      },
+      "o_dante": {
+        "for": [
+          "male"
+        ],
+        "price": 0,
+        "slot": "outfit"
+      },
+      "o_dario": {
+        "for": [
+          "male"
+        ],
+        "price": 360,
+        "slot": "outfit"
+      },
+      "o_elio": {
+        "for": [
+          "male"
+        ],
+        "price": 120,
+        "slot": "outfit"
+      },
+      "o_freya": {
+        "for": [
+          "female"
+        ],
+        "price": 170,
+        "slot": "outfit"
+      },
+      "o_hiro": {
+        "for": [
+          "male"
+        ],
+        "price": 420,
+        "slot": "outfit"
+      },
+      "o_ines": {
+        "for": [
+          "female"
+        ],
+        "price": 210,
+        "slot": "outfit"
+      },
+      "o_jamal": {
+        "for": [
+          "male"
+        ],
+        "price": 130,
+        "slot": "outfit"
+      },
+      "o_kai": {
+        "for": [
+          "male"
+        ],
+        "price": 220,
+        "slot": "outfit"
+      },
+      "o_kofi": {
+        "for": [
+          "male"
+        ],
+        "price": 130,
+        "slot": "outfit"
+      },
+      "o_lars": {
+        "for": [
+          "male"
+        ],
+        "price": 190,
+        "slot": "outfit"
+      },
+      "o_lena": {
+        "for": [
+          "female"
+        ],
+        "price": 80,
+        "slot": "outfit"
+      },
+      "o_leon": {
+        "for": [
+          "male"
+        ],
+        "price": 320,
+        "slot": "outfit"
+      },
+      "o_lucia": {
+        "for": [
+          "female"
+        ],
+        "price": 400,
+        "slot": "outfit"
+      },
+      "o_malik": {
+        "for": [
+          "male"
+        ],
+        "price": 180,
+        "slot": "outfit"
+      },
+      "o_mara": {
+        "for": [
+          "female"
+        ],
+        "price": 90,
+        "slot": "outfit"
+      },
+      "o_marcus": {
+        "for": [
+          "male"
+        ],
+        "price": 240,
+        "slot": "outfit"
+      },
+      "o_mei": {
+        "for": [
+          "female"
+        ],
+        "price": 260,
+        "slot": "outfit"
+      },
+      "o_nadia": {
+        "for": [
+          "female"
+        ],
+        "price": 260,
+        "slot": "outfit"
+      },
+      "o_noor": {
+        "for": [
+          "female"
+        ],
+        "price": 160,
+        "slot": "outfit"
+      },
+      "o_owen": {
+        "for": [
+          "male"
+        ],
+        "price": 130,
+        "slot": "outfit"
+      },
+      "o_rafael": {
+        "for": [
+          "male"
+        ],
+        "price": 150,
+        "slot": "outfit"
+      },
+      "o_ravi": {
+        "for": [
+          "male"
+        ],
+        "price": 340,
+        "slot": "outfit"
+      },
+      "o_rio": {
+        "for": [
+          "male"
+        ],
+        "price": 80,
+        "slot": "outfit"
+      },
+      "o_selene": {
+        "for": [
+          "female"
+        ],
+        "price": 340,
+        "slot": "outfit"
+      },
+      "o_theo": {
+        "for": [
+          "male"
+        ],
+        "price": 120,
+        "slot": "outfit"
+      },
+      "o_tomas": {
+        "for": [
+          "male"
+        ],
+        "price": 140,
+        "slot": "outfit"
+      },
+      "o_yuki": {
+        "for": [
+          "female"
+        ],
+        "price": 110,
+        "slot": "outfit"
+      },
+      "o_yuna": {
+        "for": [
+          "female"
+        ],
+        "price": 100,
+        "slot": "outfit"
       }
     }
   },
@@ -3176,106 +2226,112 @@
     }
   },
   "person": {
-    "beard": {
+    "bottom": {
       "ids": [
         "",
-        "stubble",
-        "circle",
-        "short",
-        "full"
+        "Black",
+        "Graphite",
+        "Silver",
+        "White",
+        "Cream",
+        "Sand",
+        "Camel",
+        "Chocolate",
+        "Burgundy",
+        "Red",
+        "Coral",
+        "Orange",
+        "Mustard",
+        "Olive",
+        "Emerald",
+        "Mint",
+        "Teal",
+        "Sky",
+        "Blue",
+        "Navy",
+        "Violet",
+        "Lilac",
+        "Pink"
+      ]
+    },
+    "build": {
+      "ids": [
+        "lean",
+        "average",
+        "strong",
+        "soft"
+      ]
+    },
+    "cheeks": {
+      "ids": [
+        "",
+        "Rose",
+        "Peach",
+        "Terracotta",
+        "Berry"
       ]
     },
     "eyes": {
       "ids": [
-        "brown",
-        "dark",
-        "hazel",
-        "amber",
-        "green",
-        "blue",
-        "grey",
-        "teal"
+        "",
+        "Brown",
+        "Dark",
+        "Hazel",
+        "Amber",
+        "Green",
+        "Blue",
+        "Grey",
+        "Teal",
+        "Violet"
       ]
     },
     "face": {
       "ids": {
         "female": [
-          "f1",
-          "f2",
-          "f3",
-          "f4",
-          "f5",
-          "f6",
-          "f7",
-          "f8",
-          "f9",
-          "f10",
           "w_bella",
           "w_amara",
           "w_yuna",
           "w_nadia",
           "w_scarlet",
           "w_selene",
-          "r_mara",
-          "r_ines",
-          "r_lena",
-          "r_noor",
-          "r_yuki",
-          "r_bea",
-          "r_salome",
-          "r_juno",
-          "r_priya",
-          "r_celeste"
+          "w_ada",
+          "w_freya",
+          "w_mei",
+          "w_lucia"
         ],
         "male": [
-          "m1",
-          "m2",
-          "m3",
-          "m4",
-          "m5",
-          "m6",
-          "m7",
-          "m8",
-          "m9",
-          "m10",
-          "m11",
           "w_dante",
           "w_malik",
           "w_kai",
           "w_leon",
           "w_rio",
           "w_finn",
-          "r_theo",
-          "r_kofi",
-          "r_rafael",
-          "r_tomas",
-          "r_andre",
-          "r_elio",
-          "r_marcus",
-          "r_dario",
-          "r_owen"
+          "w_ravi",
+          "w_lars",
+          "w_jamal",
+          "w_hiro"
         ]
       }
     },
     "hair": {
       "ids": [
         "",
-        "buzz",
-        "crop",
-        "fade",
-        "swept",
-        "bob",
-        "taper",
-        "pixie",
-        "ponytail",
-        "waves",
-        "long",
-        "coils",
-        "curls",
-        "bun",
-        "braids",
-        "glam",
-        "locs"
+        "Jet",
+        "Espresso",
+        "Chestnut",
+        "Auburn",
+        "Copper",
+        "Honey",
+        "Blonde",
+        "Platinum",
+        "Silver",
+        "Slate",
+        "Wine",
+        "Rose",
+        "Lilac",
+        "Violet",
+        "Cobalt",
+        "Teal"
       ]
     },
     "height": {
@@ -3284,99 +2340,222 @@
         3
       ]
     },
-    "ink": {
+    "lids": {
       "ids": [
         "",
-        "vines",
-        "bands",
-        "moons",
-        "waves",
-        "fern",
-        "sun"
-      ]
-    },
-    "makeup": {
-      "ids": [
-        "",
-        "soft",
-        "nude",
-        "red",
-        "berry",
-        "smoky",
-        "plum",
-        "gold",
-        "peach",
-        "bronze",
-        "coral",
-        "neon"
-      ]
-    },
-    "marks": {
-      "ids": [
-        "",
-        "freckles",
-        "sunny",
-        "mole",
-        "vitiligo",
-        "vitiligo_wide"
-      ]
-    },
-    "nails": {
-      "ids": [
-        "",
+        "Taupe",
         "Rose",
-        "Red",
-        "Berry",
-        "Nude",
-        "Coral",
+        "Bronze",
         "Gold",
-        "Mint",
-        "Sky",
-        "Violet",
-        "White",
-        "Black"
+        "Smoke",
+        "Plum",
+        "Blue",
+        "Emerald",
+        "Silver"
       ]
     },
-    "shape": {
+    "lips": {
       "ids": [
-        "average",
-        "slim",
-        "athletic",
-        "curvy",
-        "plus"
+        "",
+        "Nude",
+        "Rose",
+        "Peach",
+        "Coral",
+        "Red",
+        "Ruby",
+        "Berry",
+        "Plum",
+        "Bronze",
+        "Pink"
+      ]
+    },
+    "shoes": {
+      "ids": [
+        "",
+        "Black",
+        "Graphite",
+        "Silver",
+        "White",
+        "Cream",
+        "Sand",
+        "Camel",
+        "Chocolate",
+        "Burgundy",
+        "Red",
+        "Coral",
+        "Orange",
+        "Mustard",
+        "Olive",
+        "Emerald",
+        "Mint",
+        "Teal",
+        "Sky",
+        "Blue",
+        "Navy",
+        "Violet",
+        "Lilac",
+        "Pink"
       ]
     },
     "skin": {
-      "range": [
-        0,
-        9
-      ]
-    },
-    "tint": {
       "ids": [
-        "Jet",
-        "Espresso",
-        "Chestnut",
-        "Copper",
-        "Honey",
-        "Blonde",
-        "Platinum",
-        "Silver",
+        "",
+        "Porcelain",
         "Rose",
-        "Teal",
-        "Violet",
-        "Cobalt"
+        "Sand",
+        "Honey",
+        "Olive",
+        "Amber",
+        "Chestnut",
+        "Umber",
+        "Espresso",
+        "Ebony"
       ]
     },
-    "tune": {
-      "count": 6,
-      "range": [
-        -5,
-        5
+    "top": {
+      "ids": [
+        "",
+        "Black",
+        "Graphite",
+        "Silver",
+        "White",
+        "Cream",
+        "Sand",
+        "Camel",
+        "Chocolate",
+        "Burgundy",
+        "Red",
+        "Coral",
+        "Orange",
+        "Mustard",
+        "Olive",
+        "Emerald",
+        "Mint",
+        "Teal",
+        "Sky",
+        "Blue",
+        "Navy",
+        "Violet",
+        "Lilac",
+        "Pink"
+      ]
+    },
+    "under": {
+      "ids": [
+        "",
+        "Black",
+        "Graphite",
+        "Silver",
+        "White",
+        "Cream",
+        "Sand",
+        "Camel",
+        "Chocolate",
+        "Burgundy",
+        "Red",
+        "Coral",
+        "Orange",
+        "Mustard",
+        "Olive",
+        "Emerald",
+        "Mint",
+        "Teal",
+        "Sky",
+        "Blue",
+        "Navy",
+        "Violet",
+        "Lilac",
+        "Pink"
       ]
     }
   },
   "protocol": 4,
+  "retired": {
+    "ankle_boots": 220,
+    "aviator_jacket": 480,
+    "baggy_jeans": 140,
+    "ballet_flats": 80,
+    "bangles": 70,
+    "bead_necklace": 40,
+    "biker_jacket": 320,
+    "blazer": 420,
+    "bold_chain": 170,
+    "braided_band": 35,
+    "brocade_top": 300,
+    "camp_shirt": 110,
+    "cargo_trousers": 150,
+    "chef_jacket": 150,
+    "chunky_cardigan": 170,
+    "corduroy_skirt": 150,
+    "corduroy_trousers": 150,
+    "crossbody_bag": 210,
+    "denim_jacket": 260,
+    "denim_shorts": 80,
+    "dressing_gown": 120,
+    "dungarees": 250,
+    "evening_gown": 860,
+    "flared_jeans": 160,
+    "fur_coat": 740,
+    "headphones": 180,
+    "hiking_boots": 170,
+    "hoodie": 140,
+    "jumpsuit": 280,
+    "knee_boots": 290,
+    "knit_dress": 290,
+    "knit_sweater": 160,
+    "leather_trousers": 280,
+    "leggings": 80,
+    "linen_trousers": 130,
+    "linen_vest": 150,
+    "loafers": 140,
+    "long_coat": 380,
+    "long_tunic": 560,
+    "moon_bag": 160,
+    "necklace": 90,
+    "oxford_shirt": 110,
+    "oxfords": 180,
+    "parka": 420,
+    "pencil_skirt": 130,
+    "pleated_skirt": 130,
+    "polo_shirt": 120,
+    "puffer_jacket": 300,
+    "pyjama_shirt": 70,
+    "pyjama_trousers": 60,
+    "quilted_vest": 280,
+    "ripped_jeans": 150,
+    "runners": 130,
+    "satin_shirt": 280,
+    "satin_skirt": 260,
+    "sculpt_top": 120,
+    "sequin_dress": 620,
+    "shield_sunglasses": 120,
+    "shirt_dress": 270,
+    "ski_suit": 540,
+    "skinny_jeans": 140,
+    "sleeveless_hoodie": 160,
+    "sport_watch": 150,
+    "sports_top": 60,
+    "straight_jeans": 140,
+    "suede_sneakers": 160,
+    "suit_jacket": 380,
+    "summer_dress": 240,
+    "sun_dress": 260,
+    "swim_shorts": 70,
+    "swimsuit": 100,
+    "track_jacket": 170,
+    "track_trousers": 110,
+    "trench_coat": 460,
+    "turtleneck": 130,
+    "tuxedo_trousers": 240,
+    "varsity_jacket": 340,
+    "velvet_jacket": 540,
+    "waistcoat_shirt": 380,
+    "watch": 240,
+    "wedding_gown": 920,
+    "wide_trousers": 120,
+    "windbreaker": 170,
+    "wrap_skirt": 100
+  },
   "statuses": {
     "": "",
     "chatty": "Happy to talk",

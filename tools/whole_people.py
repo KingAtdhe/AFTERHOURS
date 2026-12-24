@@ -16,7 +16,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 sys.path.insert(0, str(Path(__file__).parent))
 from glb import Glb
-SOURCE = Path(os.environ.get("PEOPLE_SOURCE", "/home/claude/src3d/people")); OUT = Path("client/assets/people/whole"); AVATARS = Path("client/assets/avatars")
+SOURCE = Path(os.environ.get("PEOPLE_SOURCE", "/home/claude/src3d/people")); OUT = Path("client/assets/people/whole"); RIGS = Path("client/assets/people")
 TALL = {"female": .968, "male": .960}   # of the woman and the man with her heels and his boots, in model units
 CHAIN = {"Shoulder": "Arm", "Arm": "ForeArm", "ForeArm": "Hand", "Hand": "HandMiddle1", "UpLeg": "Leg", "Leg": "Foot"} | {f"Hand{f}{i}": f"Hand{f}{i + 1}" for f in ("Thumb", "Index", "Middle", "Ring", "Pinky") for i in (1, 2, 3)}
 
@@ -43,6 +43,7 @@ def free_hems(v, f, W, names, J):
             part = core & (piece == k)
             if (far[part] < .012).mean() > .6: keep[part] = 1
         keep[v[:, 1] > J[at[side + "Arm"]][1] - .10] = 1
+        keep[(W[:, mine].sum(1) < .25) & (v[:, 1] < J[at["Hips"]][1] + .02)] = 0   # a hem beside the hand
         lose = W[:, mine] * (1 - keep)[:, None]; out[:, mine] -= lose; out[:, at["Hips"]] += lose.sum(1) * .45; out[:, at[side + "UpLeg"]] += lose.sum(1) * .55
     e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); _, inv = np.unique(v.round(5), axis=0, return_inverse=True); inv = inv.ravel(); e = np.unique(np.sort(inv[e], 1), axis=0); n = inv.max() + 1; changed = np.abs(out - W).sum(1) > .02
     X = np.zeros((n, len(names))); X[inv] = out; c = np.zeros(n, bool); c[inv[changed]] = True; both = np.vstack([e, e[:, ::-1]]); deg = np.maximum(np.bincount(both[:, 0], minlength=n), 1)
@@ -72,7 +73,7 @@ def straight_hands(V, N, M, W, names, S):
 def main(name, who):
     g = Glb(SOURCE / "whole" / f"dec_{name}.glb"); p = g.j["meshes"][0]["primitives"][0]; a = p["attributes"]; v = g.acc(a["POSITION"]).astype(float); n = g.acc(a["NORMAL"]).astype(float); uv = g.acc(a["TEXCOORD_0"]).astype(float); f = g.acc(p["indices"]).reshape(-1, 3).astype(int)
     names, J, up = skeleton(g); j, w = g.acc(a["JOINTS_0"]).astype(int), g.acc(a["WEIGHTS_0"]).astype(float); w /= np.maximum(w.sum(1, keepdims=True), 1e-9); at = {x: i for i, x in enumerate(names)}
-    snames, SJ, _ = skeleton(Glb(AVATARS / f"{who}-avatar-mobile.glb")); S = {x: SJ[i] for i, x in enumerate(snames)}
+    snames, SJ, _ = skeleton(Glb(RIGS / f"{who}.glb")); S = {x: SJ[i] for i, x in enumerate(snames)}
     assert J[at["RightArm"]][2] > 0 and J[at["RightToeBase"]][0] > J[at["RightFoot"]][0], "faces the wrong way"
     W = free_hems(v, f, w_all(len(v), len(names), j, w), names, J)
     order = []

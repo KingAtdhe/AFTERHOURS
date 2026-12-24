@@ -7,6 +7,7 @@ extends Node3D
 
 const Protocol := preload("res://online/protocol.gd")
 const Avatar := preload("res://actor/local_avatar.gd")
+const Whole := preload("res://actor/whole.gd")
 const DELAY := 220.0          # milliseconds
 const HOLD := 260.0           # a longer pause between samples means standing still
 const SNAP := 6.0             # metres; further apart is a jump, not a walk
@@ -72,7 +73,7 @@ func _ready() -> void:
 ## Characters every room needs, read in the background as soon as a player joins.
 func warm_up() -> void:
 	for id: String in ["female", "male"]:
-		_request(Protocol.files_of({"model": id, "wear": {"garments": {}, "accessories": {}}}))
+		_request(Protocol.files_of({"model": id, "wear": {}}))
 
 
 func clear() -> void:
@@ -218,7 +219,7 @@ func _choose() -> void:
 	for id: String in order:
 		var person: Person = people[id]
 		# Street 01 has more than twice the triangles of the others.
-		var cost := 2 if person.look.model == "street" else 1
+		var cost := 1
 		var tier := 2 if used + cost <= full else 1 if used + cost <= full + SLOW else 0
 		used += cost
 		_set_tier(person, tier)
@@ -249,17 +250,12 @@ func _build() -> void:
 	for tier in [2, 1]:
 		for id: String in people:
 			var person: Person = people[id]
-			if person.tier != tier or person.dressed or not _loaded(person):
+			if person.tier != tier or person.dressed or not _loaded(person) or not Whole.soon(person.look.model, Protocol.person_of(person.look)):
 				continue
 			if not person.avatar:
 				person.avatar = Avatar.new()
-				if person.look.model in ["female", "male"]:
-					# These never show the modular body, so do not build one.
-					person.avatar._look = [-1]
-					person.avatar._rig = Skeleton3D.new()
-					person.avatar.add_child(person.avatar._rig)
 				person.root.add_child(person.avatar)
-			Protocol.apply_look(person.avatar, person.look, true)
+			Protocol.apply_look(person.avatar, person.look)
 			person.dressed = true
 			person.ring.hide()
 			_cast_shadow(person, person.shadow, true)

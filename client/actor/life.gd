@@ -141,9 +141,6 @@ func react(kind: String) -> bool:
 	_at = 0.0
 	return true
 
-func reacting() -> String:
-	return _kind
-
 func look_at_point(point: Vector3, seconds := -1.0) -> void:
 	target = point
 	_watch = seconds

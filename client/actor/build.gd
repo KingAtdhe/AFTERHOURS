@@ -1,7 +1,7 @@
 extends SkeletonModifier3D
-## The skeleton of a person of one's own (shape.gd). The clips belong to the Studio
-## skeletons; after every animation step the joints take the places they have in the
-## second body, and the hips rise or sink by just as much as keeps the lower foot at
+## The skeleton of a whole person (shape.gd). The clips belong to one shared skeleton
+## for women and one for men; after every animation step the joints take the places they
+## have in this body, and the hips rise or sink by just as much as keeps the lower foot at
 ## the height the clip gave it: standing, walking, on a chair or on the floor.
 var _moves := []     # [bone, its place under the parent]
 var _feet := []
@@ -19,6 +19,7 @@ var room := 0.0
 var _driver: Node
 var _arms := []                       # per side: arm, forearm, hand, middle knuckle, last joint of the middle finger, shin
 var _head := -1
+var _face_of := ""
 var _marks0 := PackedVector3Array()   # chin to brow under the head joint, of the clip and of this person
 var _marks1 := PackedVector3Array()
 var _palms := PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
@@ -26,19 +27,24 @@ var _place := PackedVector3Array([Vector3.ZERO,Vector3.ZERO]) # the knuckles und
 ## How much higher the ankle lies over the sole than in the clips: heels, bare feet.
 var sole := 0.0
 var _seated := 0.0
+## On a chair the clip of the women has its soles this much under the floor.
+const CHAIR := .038
+var _chair := 0.0
 var _legs := []       # per side: thigh, shin, foot
 ## Length of the legs, 1 is the skeleton of the clips.
 var legs := 1.0
 
-static func fit(rig: Skeleton3D, model: String) -> void:
+## head: whose face it is, when head and clothes are of two people.
+static func fit(rig: Skeleton3D, model: String, head := "") -> void:
 	for old in rig.find_children("Build*","SkeletonModifier3D",false,false):
-		if old.get_meta("model") == model:
+		if old.get_meta("model") == model+"|"+head:
 			return
 		rig.remove_child(old)
 		old.free()
 	var made: SkeletonModifier3D = load("res://actor/build.gd").new()
 	made.name = "Build"
-	made.set_meta("model",model)
+	made.set_meta("model",model+"|"+head)
+	made._face_of = head
 	made._measure(rig,model)
 	rig.add_child(made)
 	rig.move_child(made,0) # before the arms look for the clothes
@@ -52,7 +58,7 @@ func _measure(rig: Skeleton3D, model: String) -> void:
 			_hips = bone
 			_aside = shape.joint(rig,model,bone)-rig.get_bone_global_rest(bone).origin
 			_aside.y = 0.0
-		elif parent >= 0 and shape.data(model).joints.has(name.replace("mixamorig","").trim_prefix(":").trim_prefix("_")):
+		elif parent >= 0 and shape.has_joint(model,name.replace("mixamorig","").trim_prefix(":").trim_prefix("_")):
 			_moves.append([bone,rig.get_bone_global_rest(parent).basis.inverse()*(shape.joint(rig,model,bone)-shape.joint(rig,model,parent))])
 		if name.ends_with("Foot"):
 			_feet.append(bone)
@@ -62,7 +68,7 @@ func _measure(rig: Skeleton3D, model: String) -> void:
 		var row := PackedInt32Array([rig.find_bone("mixamorig_"+side+"UpLeg"),rig.find_bone("mixamorig_"+side+"Leg"),rig.find_bone("mixamorig_"+side+"Foot")])
 		if not -1 in row:
 			_legs.append(row)
-	if model.begins_with("whole:") and _legs.size() == 2:
+	if _legs.size() == 2:
 		for row: PackedInt32Array in _legs:
 			sole += .5*(shape.joint(rig,model,row[2]).y-rig.get_bone_global_rest(row[2]).origin.y)
 	var own := 0.0
@@ -86,21 +92,22 @@ func _measure_arms(rig: Skeleton3D, model: String, shape: Script) -> void:
 			_arms.clear()
 			return
 		_arms.append(row)
-	if not model.begins_with("whole:"):
-		return
 	var mesh := load("res://assets/people/whole/%s.res"%model.trim_prefix("whole:")) as Mesh
 	# How much further the chest or the belly reaches than on the clip's body.
 	for point: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		if absf(point.z) < .07 and point.y > .56 and point.y < .74:
 			room = maxf(room,point.x-.075)
 	room = clampf(room,0.0,.05)
+	if _face_of:
+		mesh = load("res://assets/people/whole/%s.res"%_face_of) as Mesh
 	if not mesh.has_meta("face"):
 		return
+	var own: Vector3 = mesh.get_meta("joints").Head
 	var who := "female" if rig.get_bone_global_rest(_head).origin.y > .844 else "male"
 	var turn := rig.get_bone_global_rest(_head).basis.orthonormalized().inverse()
 	for i in 5:
 		_marks0.append(turn*((FACE[who][i] as Vector3)-rig.get_bone_global_rest(_head).origin))
-		_marks1.append(turn*((mesh.get_meta("face").marks[i] as Vector3)-(shape.joint(rig,model,_head) as Vector3)))
+		_marks1.append(turn*((mesh.get_meta("face").marks[i] as Vector3)-own))
 
 func _process_modification_with_delta(delta: float) -> void:
 	var rig := get_skeleton()
@@ -120,6 +127,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	# and the feet look for the floor.
 	var on: String = _driver.active_role() if _driver else ""
 	_seated = move_toward(_seated,1.0 if on == "sit" or on == "sit_ground" else 0.0,delta/.35)
+	_chair = move_toward(_chair,CHAIR if on == "sit" and rig.get_bone_global_rest(_head).origin.y > .844 else 0.0,delta*CHAIR/.35)
 	if _seated > 0.0:
 		for i in _legs.size():
 			_soles[i] = rig.get_bone_global_pose(_legs[i][2]).origin.y
@@ -136,7 +144,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _seated > 0.0:
 		for i in _legs.size():
 			var foot := rig.get_bone_global_pose(_legs[i][2]).origin
-			_reach(rig,_legs[i],Vector3(foot.x,_soles[i]+sole,foot.z))
+			_reach(rig,_legs[i],Vector3(foot.x,_soles[i]+sole+_chair,foot.z))
 	if holding:
 		_hold(rig)
 
