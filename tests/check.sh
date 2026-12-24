@@ -9,7 +9,7 @@ timeout 120 godot --headless --path client --import 2>&1 | tee "$XDG_DATA_HOME/i
 if grep -q 'ERROR:' "$XDG_DATA_HOME/import.log"; then exit 1; fi
 timeout 45 godot --headless --path client -s ../tests/tripo_asset.gd -- "$PWD/client/assets/furniture/cloud-sofa-mobile.glb" --mobile-textures 2>&1 | tee "$XDG_DATA_HOME/asset.log"
 if grep -q 'ERROR:' "$XDG_DATA_HOME/asset.log"; then exit 1; fi
-for script in control/test_player.gd world/test_city.gd ../tests/coast.gd ../tests/avatar_import.gd ../tests/props.gd ../tests/person.gd ../tests/wardrobe.gd ../tests/emotes.gd ../tests/duets.gd ../tests/sound.gd ../tests/home.gd ../tests/migration.gd ../tests/minds.gd ../tests/world.gd ../tests/play.gd ../tests/together.gd ../tests/phone.gd ../tests/pets.gd ../tests/party.gd ../tests/garden.gd ../tests/games.gd ../tests/session.gd; do
+for script in control/test_player.gd world/test_city.gd ../tests/coast.gd ../tests/avatar_import.gd ../tests/props.gd ../tests/person.gd ../tests/wardrobe.gd ../tests/emotes.gd ../tests/duets.gd ../tests/sound.gd ../tests/home.gd ../tests/migration.gd ../tests/minds.gd ../tests/bonds.gd ../tests/world.gd ../tests/play.gd ../tests/together.gd ../tests/phone.gd ../tests/pets.gd ../tests/party.gd ../tests/garden.gd ../tests/games.gd ../tests/session.gd; do
   timeout 120 godot --headless --path client --fixed-fps 60 -s "$script" 2>&1 | tee "$XDG_DATA_HOME/output.log"
   if grep -q 'ERROR:' "$XDG_DATA_HOME/output.log"; then exit 1; fi
 done

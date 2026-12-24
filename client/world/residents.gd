@@ -40,6 +40,8 @@ var _rank := 0.0
 var tags := true
 ## What the player is doing (an action of main.gd), so that people can remark on it.
 var doing := ""
+## game/bonds.gd in the solo game: love, rivals and favours.
+var bonds: Node
 ## Two residents in conversation: {"who": [a, b], "lines": [[0, words], ...], "left": seconds}.
 var _chats: Array = []
 var _look := 0.0
@@ -199,6 +201,68 @@ func _route(from: Vector3, to: Vector3) -> PackedVector3Array:
 		i = j
 	return result
 
+
+## Somebody is there at once, standing: for a date, wherever they were before.
+func bring(id: String, at: Vector3) -> Resident:
+	if grid == null:
+		return null
+	var cell := _open_cell(at)
+	if cell == Vector2i.MAX:
+		return null
+	var one: Resident
+	for other in people:
+		if other.person.id == id:
+			one = other
+	if one == null:
+		one = Resident.new()
+		add_child(one)
+		one.setup(Cast.find(id))
+		one.mind.setup(Cast.find(id),chance)
+		people.append(one)
+	for index: int in taken.keys():
+		if taken[index] == id:
+			taken.erase(index)
+	for i in range(_chats.size()-1,-1,-1):
+		if one in _chats[i].who:
+			for other: Resident in _chats[i].who:
+				other.look_to = Vector3.INF
+			_chats.remove_at(i)
+	var stand := grid.get_point_position(cell)
+	# Whoever stands there makes room.
+	for other in people:
+		if other != one and other.state != "sitting" and other.global_position.distance_to(Vector3(stand.x,0,stand.y)) < 2.6:
+			other.left = 0.0
+	one.body.process_mode = Node.PROCESS_MODE_INHERIT
+	one.state = "stay"
+	one.action = ""
+	one.seat = -1
+	one.path = PackedVector3Array()
+	one.speed = 0.0
+	one.hush()
+	one.global_transform = Transform3D(Basis.IDENTITY,Vector3(stand.x,0,stand.y))
+	one.spot = {"stand":one.global_position,"at":one.global_position,"yaw":0.0,"act":"idle","tag":"with you"}
+	one.left = 120.0
+	one.shown = true
+	return one
+
+## Free ground close to somebody, for whoever wants to stand in front of them.
+func beside(one: Resident, gap: float) -> Vector3:
+	var best := one.global_position+Vector3.BACK*gap
+	var least := INF
+	for i in 16:
+		var at := one.global_position+Vector3(sin(i*TAU/16.0),0,cos(i*TAU/16.0))*gap
+		var cell := _cell(at)
+		if not grid.is_in_boundsv(cell) or grid.is_point_solid(cell):
+			continue
+		var worth := 0.0
+		for dx in range(-2,3):
+			for dy in range(-2,3):
+				var near := cell+Vector2i(dx,dy)
+				worth += float(not grid.is_in_boundsv(near) or grid.is_point_solid(near))
+		if worth < least:
+			least = worth
+			best = at
+	return best
 
 func walkable(at: Vector3) -> bool:
 	var cell := _cell(at)
@@ -416,7 +480,8 @@ func world(one: Resident) -> Dictionary:
 		if other != one and other.global_position.distance_to(one.global_position) < 3.5 and one.mind.regard.get(other.person.id,0.0) > .45:
 			friend = other.person.id
 	var near := player and player.is_inside_tree() and player.global_position.distance_to(one.global_position) < 5.0
-	return {"hour":_hour(), "place":place, "where":where, "friend":friend, "near":near, "doing":doing, "minute":int(_hour()*4.0)}
+	var tie: Dictionary = bonds.world(one.person.id) if bonds else {}
+	return tie.merged({"hour":_hour(), "place":place, "where":where, "friend":friend, "near":near, "doing":doing, "minute":int(_hour()*4.0)})
 
 func _live(delta: float) -> void:
 	_look -= delta

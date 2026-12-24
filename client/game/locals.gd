@@ -89,6 +89,7 @@ func enter(district: String, room: Node3D) -> void:
 	residents = Residents.new()
 	room.add_child(residents)
 	residents.alone = game.profile.life.paused
+	residents.bonds = null if game.profile.life.paused else game.bonds
 	residents.open(district,room,game.player)
 	game.player.collision_mask |= 2
 
@@ -374,8 +375,7 @@ func _menu(line: String) -> void:
 	var open := _topics().slice(0,1)
 	for topic: Dictionary in open:
 		game.sheet.button(row,"Ask: "+topic.title,_topic.bind(topic),topic == open[0])
-	if level(talking.id) >= 1:
-		game.sheet.button(row,"Together",game.company.open_resident.bind(talking.id))
+	game.sheet.button(row,"Do something",_together_page)
 	game.sheet.button(row,"Just saying hi",_finish.bind(1,talking.bye))
 
 
@@ -403,8 +403,14 @@ func say(text: String) -> void:
 	Mind.save()
 	if reply.act:
 		_partner.gesture(reply.act)
-	if reply.do in ["follow","stay","sit","dance"]:
+	if reply.do in ["follow","stay","sit","dance","date","challenge","gift","favour","couple"]:
 		_wish = reply.do
+	if reply.get("rude",false):
+		game.bonds.insulted(id)
+	elif reply.get("sweet",false):
+		game.bonds.flirted(id)
+	elif reply.get("peace",false):
+		game.bonds.make_peace(id)
 	var before := level(id)
 	if reply.worth > 0 and _cool.get(id,0.0) <= 0.0:
 		_cool[id] = COOLDOWN
@@ -427,10 +433,35 @@ func say(text: String) -> void:
 	if reply.do != "bye":
 		for topic: Dictionary in _topics().slice(0,1):
 			game.sheet.button(row,"Ask: "+topic.title,_topic.bind(topic))
-	var way: String = {"follow":"Come on, then","dance":"Let's dance","sit":"Let's sit","stay":"Okay"}.get(_wish,"See you around")
-	game.sheet.button(row,way,_leave_talk,reply.do != "")
+	var way: String = {"follow":"Come on, then","dance":"Let's dance","sit":"Let's sit","stay":"Okay","date":"Choose a place","challenge":"Choose a game","gift":"Choose a present","favour":"Go on","couple":"Ask properly"}.get(_wish,"See you around")
+	if reply.do != "bye":
+		game.sheet.button(row,"Do something",_together_page)
+	game.sheet.button(row,way,_open_page.bind(_wish) if _wish in PAGES else _leave_talk,reply.do != "")
 	if typed and reply.do != "bye":
 		_field.grab_focus()
+
+const PAGES := ["date","challenge","gift","favour","couple"]
+
+func _together_page() -> void:
+	var id: String = talking.id
+	_done_talking(id)
+	game.bonds.open_with(id)
+
+## What was agreed in the talk opens straight away.
+func _open_page(what: String) -> void:
+	var id: String = talking.id
+	_done_talking(id)
+	match what:
+		"date": game.bonds.open_date(id)
+		"challenge": game.bonds.open_challenge(id)
+		"gift": game.bonds.open_gifts(id)
+		"favour": game.bonds.open_favour(id)
+		"couple": game.bonds._answer(id,game.bonds.no_couple(id),"couple")
+
+func _done_talking(id: String) -> void:
+	game.profile.life.count("talks")
+	game._save()
+	talked.emit(id)
 
 func _leave_talk() -> void:
 	var id: String = talking.get("id","")

@@ -26,7 +26,7 @@ const LIGHTS := {"":{"title":"As it is"},
 	"morning":{"title":"Fresh morning","sun":1.15,"sky":1.12,"lamps":.5,"own":"fff4e2","air":"f7f9ff"},
 	"cosy":{"title":"Cosy","sun":.62,"sky":.74,"lamps":1.35,"own":"ffb066","air":"ffd3a2","least":.42},
 	"candle":{"title":"Candlelight","sun":.30,"sky":.50,"lamps":.75,"own":"ff9446","air":"ffb983","least":.34},
-	"party":{"title":"Party","sun":.22,"sky":.46,"lamps":.55,"own":"ff7ad0","air":"b3a2f4","spots":["ff4f9a","4fc4ff","d5ff61"],"least":.5},
+	"party":{"title":"Party","sun":.26,"sky":.62,"lamps":.85,"own":"ff7ad0","air":"b3a2f4","spots":["ff4f9a","4fc4ff","d5ff61"],"least":.5},
 	"cinema":{"title":"Cinema","sun":.10,"sky":.36,"lamps":.16,"own":"7d8cff","air":"9aa3dc","least":.2},
 	"studio":{"title":"Bright studio","sun":.95,"sky":1.2,"lamps":1.5,"own":"ffffff","air":"ffffff","least":.8}}
 const TONES := {"":["Lamp as it is","ffe0c0"],"amber":["Amber","ff9d4d"],"warm":["Warm white","ffc78c"],"neutral":["Neutral","fff1de"],"cool":["Cool white","dbe8ff"],

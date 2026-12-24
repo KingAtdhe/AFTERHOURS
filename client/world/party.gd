@@ -405,6 +405,8 @@ func page() -> void:
 		var line: Label = sheet.label(tip,16,Kit.MUTED)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.custom_minimum_size.x = 410
+	if not on:
+		sheet.button(sheet.column,"Invite guests",game.bonds.open_invites,true)
 	sheet.button(sheet.column,"Guest book   ·   %d"%game.room.book.size(),read_book)
 	if on:
 		sheet.button(sheet.column,"Say goodbye to everybody",func() -> void:

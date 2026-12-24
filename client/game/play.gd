@@ -378,10 +378,10 @@ func journal() -> bool:
 		return false
 	var sheet = main.sheet
 	var last := "Home" if main.home else "Passport"
-	if tab not in ["Today", "Jobs", "Goals"]:
+	if tab not in ["Today", "Jobs", "Goals", "People"]:
 		tab = last
 	var row = sheet.row()
-	for id in ["Today", "Jobs", "Goals", last]:
+	for id in ["Today", "Jobs", "Goals", "People", last]:
 		sheet.button(row, id, func():
 			tab = id
 			_scroll_at = 0
@@ -401,6 +401,7 @@ func journal() -> bool:
 		"Today": _today_page(list)
 		"Jobs": _jobs_page(list)
 		"Goals": _goals_page(list)
+		"People": main.bonds.people_page(list)
 	scroll.get_v_scroll_bar().value_changed.connect(func(at): _scroll_at = int(at))
 	var keep := _scroll_at
 	scroll.set_deferred("scroll_vertical", keep)

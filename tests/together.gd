@@ -47,13 +47,17 @@ func go() -> void:
 	game.player.global_position = Vector3(0,.05,6.0)
 	# Strangers only talk; from three points on there is more.
 	game.locals.start("mara")
-	check(not buttons().has("Together"),"a stranger does not hug")
+	buttons()["Do something"].pressed.emit()
+	await process_frame
+	check(hugging().disabled,"a stranger does not hug")
 	game._play()
 	game.profile.life.stats["friend_mara"] = 3
 	await create_timer(.2).timeout
 	check(game.locals.start("mara"),"talking")
-	check(buttons().has("Together"),"a friend offers more")
-	buttons()["Together"].pressed.emit()
+	buttons()["Do something"].pressed.emit()
+	await process_frame
+	check(not hugging().disabled,"a friend offers more")
+	hugging().pressed.emit()
 	await process_frame
 	var offered := buttons()
 	for id: String in Duets.ITEMS:
@@ -118,3 +122,10 @@ func go() -> void:
 	check(game.locals.invited == "","the visit is over")
 	print("TOGETHER PASS" if failed == 0 else "TOGETHER FAILED %d"%failed)
 	quit(1 if failed else 0)
+
+## The way to the emotes for two on the page of things to do with somebody.
+func hugging() -> Button:
+	for button: Button in game.sheet.root.find_children("*","Button",true,false):
+		if String(button.get_meta("words","")).begins_with("Hug") and not button.is_queued_for_deletion():
+			return button
+	return Button.new()

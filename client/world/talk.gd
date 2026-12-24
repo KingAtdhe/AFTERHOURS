@@ -265,6 +265,14 @@ static func remark(mind: Mind, world: Dictionary) -> String:
 		lines += ["Look at you go%s!"%called,"Those are real moves."]
 	elif world.get("doing","") == "sit_ground":
 		lines += ["Comfortable down there?"]
+	if world.get("partner",false):
+		lines += ["There you are%s. My favourite face."%called,"I saved you the good half of my day%s."%called,"I was just thinking about you. I usually am.","Come here a second. No reason. I only wanted to look at you."]
+	elif world.get("love",0) >= 25:
+		lines += ["Oh! Hi. I mean, hello. How's my hair?","I was hoping you'd come by%s."%called]
+	if world.get("rival",0) >= 30:
+		lines += ["You again. Ready for a rematch?","I've been practising. You should be worried."]
+	if world.get("favour",false):
+		lines += ["Did you get anywhere with that favour?"]
 	if kept.talks > 0:
 		var away: int = today-kept.seen if kept.seen else 0
 		if away > 2:
@@ -349,6 +357,9 @@ static func answer(mind: Mind, text: String, world: Dictionary) -> Dictionary:
 		out.worth = maxi(out.worth,one.worth)
 		for key: String in ["act","react","do"]:
 			out[key] = one[key] if one[key] else out[key]
+		for key: String in ["sweet","rude","peace"]:
+			if one.get(key,false):
+				out[key] = true
 	if out.say == mind.before: # asked twice, or the same thing came to mind again
 		out.say = mind.pick(["You asked me that a moment ago. I haven't changed my mind.","Same answer as just now. I'm consistent, if nothing else.","Again? Then I'll say it slower.","We're going in circles. I don't mind.","That's what I just said, isn't it?"])+("" if mind.gentle > 0 else " "+_story(mind,world))
 		mind.asked = ""
@@ -505,6 +516,36 @@ static func _wishes(mind: Mind, line: String, words: PackedStringArray, question
 		out.say = mind.pick(["Okay. I'll be around.","Understood. No hard feelings."])
 		out.do = "stay"
 		out.worth = 0
+		return true
+	if _has(line,["go on a date","on a date","date me","date with me","take you out","out with me","my date","dinner with me","have dinner"]):
+		out.say = mind.pick(["A date? With me? Where to?","I thought you'd never ask. Where?","That depends entirely on where."])
+		out.do = "date"
+		out.sweet = true
+		out.react = "smile"
+		return true
+	if _has(line,["be my girlfriend","be my boyfriend","my girlfriend","my boyfriend","my partner","be a couple","marry me"]) and not _has(line,["with my","about my"]):
+		out.say = mind.pick(["Ask me that properly. Look at me while you do.","Say that again, slowly."])
+		out.do = "couple"
+		out.react = "surprise"
+		return true
+	if _has(line,["fight me","fight you","challenge","lets fight","a fight","rematch","spar","race me","arm wrestle","arm wrestling","dance battle","compete","beat you","bet i can"]) and not _has(line,["fight with my","had a fight","a fight with my"]):
+		out.say = mind.pick(["Oh, it's on. Pick your game.","You? Me? Fine. But I won't go easy on you.","Finally! I've been waiting for somebody to say that."]) if mind.nature.lively >= .5 else mind.pick(["Me? All right. But something with dignity.","If you insist. I'm stronger than I look.","A challenge. Very well. You choose."])
+		out.do = "challenge"
+		out.react = "laugh"
+		return true
+	if _has(line,["something for you","a gift","a present","brought you","got you something"]):
+		out.say = mind.pick(["For me? What is it?","A present? It isn't even my birthday."])
+		out.do = "gift"
+		out.react = "surprise"
+		return true
+	if _has(line,["help you","do you need anything","need anything","a favour","favor","anything i can do","need help with","do something for you"]):
+		out.say = mind.pick(["Actually, yes. There is one thing.","You'd do that? Then listen.","Funny you ask."])
+		out.do = "favour"
+		return true
+	if _has(line,["make peace","truce","friends again","no hard feelings"]):
+		out.say = mind.pick(["Peace. Shake on it.","All right. It was getting tiring anyway."])
+		out.peace = true
+		out.react = "nod"
 		return true
 	if _has(line,["dance with me","lets dance","want to dance","can you dance","show me your moves"]) or line == "dance":
 		mind.needs.fun = 0.0
@@ -675,6 +716,7 @@ static func _tells(mind: Mind, raw: String, line: String, words: PackedStringArr
 		out.say = mind.pick(["That wasn't kind. Try again when you mean me, not your day.","Ouch. I'll give you a second go at that.","No. You don't get to talk to me like that."])
 		out.react = "shake"
 		out.worth = 0
+		out.rude = true
 		return true
 	var hard := _hard(line,false)
 	if hard and _any(words,["my","me","i","im"]):
@@ -924,7 +966,18 @@ static func _asks(mind: Mind, raw: String, line: String, words: PackedStringArra
 		out.worth = 2
 		return true
 	if _has(line,["i love you","marry me","kiss me","will you date","go out with me","be my girlfriend","be my boyfriend","are you single","in love with you","a kiss"]):
-		out.say = mind.pick(["That's sweet. I'm better as a friend, though. A loud, loyal one.","You're lovely. Let's stay the kind of friends who share dessert."])
+		out.sweet = true
+		out.react = "smile"
+		if world.get("partner",false):
+			out.say = mind.pick(["I love you, too. Say it again, I wasn't ready.","Come here. No, closer.","And I love you. Even before breakfast.","You still make me lose my words. Look what you've done."])
+		elif world.get("taken",""):
+			out.say = "Careful. %s would like to hear that, not me."%name_of(world.taken)
+			out.sweet = false
+			out.react = "shake"
+		elif world.get("love",0) >= 25:
+			out.say = mind.pick(["You can't just say that. ...Say it again.","My heart's doing something. It's your fault.","I think I feel something, too. Slowly, all right?"])
+		else:
+			out.say = mind.pick(["That's fast! Take me out first, then we'll see.","You're lovely. Let's start with an evening, not with forever.","You hardly know me. Ask me on a date, that's how it begins."])
 		return true
 	# --- their own life
 	if question or words.size() < 6 or _any(words,["tell","your"]):
@@ -996,6 +1049,7 @@ static func _smalltalk(mind: Mind, line: String, words: PackedStringArray, quest
 		out.react = "nod"
 		return true
 	if _has(line,["you look","youre beautiful","youre pretty","youre handsome","nice outfit","cool outfit","youre cool","youre nice","youre funny","youre sweet","youre kind","youre great","youre awesome","youre the best","youre smart","youre cute","nice hair","love your","like your"]):
+		out.sweet = true
 		mind.mood = minf(1.0,mind.mood+.15)
 		out.say = mind.pick(["Oh, stop. No, actually, go on.","Thank you! I'm going to be unbearable all day now.","That's kind. I'll keep it.","You're not so bad yourself."])
 		out.act = "heart_hands" if mind.nature.warm > .75 else ""
@@ -1225,9 +1279,9 @@ static func hints(mind: Mind, world: Dictionary) -> Array[String]:
 	if mind.last_key and mind.last_key != "feels":
 		result.append(["Tell me more","Why?","Really?"][mind._rng.randi()%3])
 	var others: Array = world.get("where",{}).keys().filter(func(id): return id != mind.id)
-	var starts := ["How was your day?","Tell me a story","Any gossip?","Ask me something","Tell me a joke","Do you know a riddle?","Let's play a game","What were you like as a child?","What's your dream?","What's your favourite food?","Give me some advice","Who's your best friend?","What are you thinking about?","Where are you from?","What are you proud of?","What do you think about love?"]
+	var starts := ["How was your day?","Tell me a story","Any gossip?","Ask me something","Tell me a joke","Do you know a riddle?","Let's play a game","What were you like as a child?","What's your dream?","What's your favourite food?","Give me some advice","Who's your best friend?","What are you thinking about?","Where are you from?","What are you proud of?","What do you think about love?","I challenge you!","Do you need anything?","I have a present for you"]
 	if world.get("level",0) >= 1:
-		starts += ["What are you afraid of?","Do you regret anything?","Do you remember me?"]
+		starts += ["What are you afraid of?","Do you regret anything?","Do you remember me?","Would you go on a date with me?"]
 	if world.get("level",0) >= 2:
 		starts += ["Tell me a secret"]
 	if others:

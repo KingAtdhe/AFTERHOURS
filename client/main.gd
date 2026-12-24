@@ -34,6 +34,8 @@ var pets=preload("res://world/pets.gd").new()
 var party=preload("res://world/party.gd").new()
 ## Everything that is played, alone or with a resident. See play/games.gd.
 var games=preload("res://play/games.gd").new()
+## Love, rivals, dates, gifts and favours. See game/bonds.gd.
+var bonds=preload("res://game/bonds.gd").new()
 var closet
 ## Phone matters: picture quality, safe edges, calls, loading cover.
 var quality=preload("res://game/quality.gd").new()
@@ -94,6 +96,8 @@ func _ready():
 	add_child(party)
 	games.game=self
 	add_child(games)
+	bonds.game=self
+	add_child(bonds)
 	_travel("downtown")
 	command("menu")
 	# The dressing room opens behind the loading picture, so it is there when that fades.

@@ -1,3 +1,15 @@
+# 0.10.0 change, places, games, love, home
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| People to change (docs/round4_people.md) | tests/person.gd, wardrobe.gd, migration.gd, server tests; all 295 pairs of player faces and outfits looked at from the front | Backs of about 235 pairs; stutter when trying on (0.1 s on this computer) |
+| Four places, winter (docs/round4_worlds.md) | tests/world.gd per place, places.gd; pictures by day and night | Frame rate: up to 402k triangles at the funfair; online there with people |
+| Twelve games (docs/round4_games.md) | tests/games.gd: won, lost, left | Nobody has played them by hand: feel, difficulty, touch |
+| Love, rivals, gifts, favours, dates (game/bonds.gd) | tests/bonds.gd: refusals, a whole evening, leaving, couple, parting, party, damaged saves; three dates looked at | Whether love grows too fast or too slowly |
+| Home, pets, parties, garden (docs/round4_home.md) | tests/home.gd, pets.gd, party.gd, garden.gd; every piece looked at | Sounds by ear |
+
+Nothing of this has run on a real phone. Tripo said on 24 December: "There are not enough credits for this operation" (insufficient_balance). Twelve pictures of further people wait in src3d/people/pictures.
+
 # 0.9.0 conversation, faces, size
 
 | Area | Checked by | Not proven |

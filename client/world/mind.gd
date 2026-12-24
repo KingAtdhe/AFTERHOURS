@@ -192,6 +192,11 @@ static func forget_everything() -> void:
 	if FileAccess.file_exists(FILE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE))
 
+## The same about somebody who is not here at the moment.
+func peek(who: String) -> Dictionary:
+	id = who
+	return know()
+
 func learn(kind: String, what: String) -> void:
 	what = what.strip_edges().left(40)
 	if what.is_empty():
