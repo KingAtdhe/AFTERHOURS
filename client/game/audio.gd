@@ -17,6 +17,10 @@ const SOUNDS := {
 	"camera": {"files":["camera"], "duck":.4}, "door": {"files":["door"]}, "cloth": {"files":["cloth"], "vary":.06},
 	"espresso": {"files":["espresso"]}, "cheer": {"files":["cheer"], "duck":1.6}, "clap": {"files":["clap_1","clap_2","clap_3"], "vary":.05},
 	"purr": {"files":["purr"], "vary":.05},
+	# Pets and things at home, tools/build_home_sounds.py
+	"bark": {"files":["bark"], "vary":.06}, "meow": {"files":["meow"], "vary":.07}, "pant": {"files":["pant"], "vary":.05}, "dook": {"files":["dook"], "vary":.08},
+	"crunch": {"files":["crunch"], "vary":.06}, "kibble": {"files":["kibble"]}, "ball": {"files":["ball"], "vary":.10}, "cork": {"files":["cork"], "duck":.5}, "water_can": {"files":["water_can"], "vary":.05},
+	"pick": {"files":["pick"], "vary":.10}, "doorbell": {"files":["doorbell"], "duck":.8}, "punch": {"files":["punch"], "vary":.08}, "sewing": {"files":["sewing"]},
 	"piano": {"files":["piano_1","piano_2","piano_3"], "duck":5.5},
 	"step": {"files":[]},
 	"step_stone": {"files":["step_stone_1","step_stone_2","step_stone_3","step_stone_4"], "vary":.06},

@@ -70,6 +70,8 @@ var _evening := 17.5
 var _press := Vector2.INF
 var _press_time := 0
 var last_tap := Vector2.ZERO
+## Something in front of the furniture that takes the tap: func(point) -> bool.
+var guard := Callable()
 var _camera := Camera3D.new()
 var _marker := MeshInstance3D.new()
 var _contacts := MultiMeshInstance3D.new()
@@ -1520,6 +1522,8 @@ func _input(event: InputEvent) -> void:
 
 func tap(point: Vector2) -> void:
 	last_tap = point
+	if guard.is_valid() and guard.call(point):
+		return
 	var camera := get_viewport().get_camera_3d()
 	if not camera or camera == _camera:
 		return

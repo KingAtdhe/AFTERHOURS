@@ -8,6 +8,8 @@ var look := DEFAULT.duplicate()
 var model_id := "female"
 var outfits := []
 var layout := []        # furniture of builds up to 0.4, read once
+## Pets: "now" and the list "mine", see world/pets.gd.
+var pet := {"now":0,"mine":[]}
 var homes := {}         # "now" and one {items, wall, floor} per home, see world/home.gd
 var stamps := []
 ## True while the lowest picture quality is in use; game/quality.gd sets it.
@@ -71,6 +73,7 @@ func restore() -> void:
 			layout=data.layout
 		if data.get("homes") is Dictionary:
 			homes=data.homes
+		pet=load("res://world/pets.gd").sanitize(data.get("pet"))
 		if data.get("stamps") is Array:
 			for id in ["Café Sol","Luma","West Pier","After Dark","Tide Club","Coral Beach","Sun Deck","Glass Pool","Fire Lounge","Lantern Garden"]:
 				if id in data.stamps:
@@ -115,7 +118,7 @@ func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"homes":homes,"audio":audio,"emotes":emotes,"stamps":stamps,"low":low,"quality":quality,"auto_level":auto_level,"fps":fps,"model_id":model_id,"worn":worn,"clothes":clothes,"dyes":dyes,"looks":looks,"person":person,"me":me,"name":name,"life":life.pack()}))
+	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"homes":homes,"pet":pet,"audio":audio,"emotes":emotes,"stamps":stamps,"low":low,"quality":quality,"auto_level":auto_level,"fps":fps,"model_id":model_id,"worn":worn,"clothes":clothes,"dyes":dyes,"looks":looks,"person":person,"me":me,"name":name,"life":life.pack()}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()
