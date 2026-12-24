@@ -23,8 +23,18 @@ func set_model(id: String) -> bool:
 	if id == "street":
 		set_imported_model("")
 	set_street(id == "street")
+	if _imported: _imported.styles = styles
 	_apply_worn()
 	return true
+
+## Another way to walk or to sit (names in emotes.gd STYLES), "" for the usual one.
+var styles := {}
+func style(role: String, id := "") -> void:
+	if styles.get(role,"") == id: return
+	styles[role] = id
+	if _imported:
+		_imported.styles = styles
+		if _imported._role == role: _imported._role = ""
 
 ## [place in the step cycle, moments a shoe lands], empty when standing.
 func footfall() -> Array:

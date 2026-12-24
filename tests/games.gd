@@ -263,6 +263,7 @@ func _limits() -> void:
 	for key: String in life.stats.keys():
 		if key.begins_with("d_g"): life.stats.erase(key)
 	var before: int = life.credits
+	var level: int = life.level()
 	var pays := []
 	for k in 9:
 		_rested()
@@ -272,8 +273,10 @@ func _limits() -> void:
 	# All kinds together, far more than anybody plays.
 	for kind: String in Balance.GAMES:
 		for k in 6: games._pay(kind,"",{"won":true,"score":0,"done":true})
-	check(life.credits-before <= Balance.GAME_DAY,"Games pay %d a day"%(life.credits-before))
-	print("a whole day of games pays %d"%(life.credits-before))
+	var gifts := 0             # reaching a level gives something of its own
+	for k in range(level+1,life.level()+1): gifts += Balance.LEVEL_GIFT*k
+	check(life.credits-before-gifts <= Balance.GAME_DAY,"Games pay %d a day"%(life.credits-before-gifts))
+	print("a whole day of games pays %d"%(life.credits-before-gifts))
 	check(int(life.stats.get("d_g_paid",0)) <= Balance.GAME_DAY,"The daily sum is counted wrongly")
 	# Online nothing is played.
 	life.paused = true
@@ -340,8 +343,7 @@ func _places() -> void:
 	for k in 6: await physics_frame
 	check(games.start("rps"),"Nobody visits at home: "+game.sheet.toast.text)
 	games.stop()
-	check(not games.available("fish") and not games.start("race") or not games.busy(),"A race in the living room")
-	games.stop()
+	check(not games.available("fish") and not games.available("race"),"A race in the living room")
 	game._travel("coast")
 	await _settle()
 	check(games.start("fish"),"No fishing at the coast")
@@ -369,6 +371,7 @@ func _page() -> void:
 	check(games._book.find_children("*","GridContainer",true,false)[0].get_child_count() == Fish.ITEMS.size(),"The book is incomplete")
 	game._back()
 	game._back()
+	await process_frame
 	check(game.screen == "game" and games.get_child_count() == 0,"The book stays open")
 	game.command("game:rps")
 	check(games.busy() and games.now.kind == "rps","game:rps does not start it")

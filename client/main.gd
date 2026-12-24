@@ -265,6 +265,8 @@ func _pick_emote():
 		_close_picker()
 		return
 	picker=load("res://ui/emotes.gd").new()
+	picker.styles=avatar.styles
+	picker.styled.connect(games.set_style)
 	add_child(picker)
 	picker.configure(avatar.get_model(),profile.emotes,action)
 	picker.picked.connect(_emote)

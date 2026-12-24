@@ -53,6 +53,14 @@ const STYLES := {
 	"sit_back": ["Leaning back", "sit"], "sit_forward": ["Leaning forward", "sit"], "sit_crossed": ["Arms crossed", "sit"]}
 ## The editable avatar and Street 01 are posed in code and know only these.
 const BASIC := ["wave", "dance"]
+## How some residents walk and sit by themselves; everybody else has the usual way.
+const HABITS := {"theo":["walk_easy","sit_back"], "rafael":["walk_easy","sit_forward"], "marcus":["walk_proud","sit_crossed"], "ines":["walk_proud","sit_crossed"], "celeste":["walk_proud",""], "salome":["walk_bouncy","sit_forward"],
+	"yuki":["walk_bouncy","sit_back"], "lena":["walk_easy","sit_forward"], "noor":["walk_tired","sit_back"], "dario":["walk_proud","sit_crossed"], "tomas":["walk_easy","sit_back"], "elio":["walk_bouncy",""], "kofi":["walk_bouncy","sit_forward"]}
+
+## What can replace the usual walk or seat: "" first.
+static func ways(role: String) -> Array:
+	return [""]+STYLES.keys().filter(func(id): return STYLES[id][1] == role)
+
 const LIBRARY := "res://assets/avatars/%s-emotes.res"
 ## Where the music is, in beats, and its tempo. Written by audio.gd.
 static var beat := -1.0

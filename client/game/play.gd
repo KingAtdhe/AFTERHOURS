@@ -641,7 +641,7 @@ func _offers() -> Array:
 	return []
 
 func _update_prompts() -> void:
-	var offers := _offers()
+	var offers: Array = _offers()+main.games.offers()
 	var ids := offers.map(func(offer): return offer[0])
 	if ids == _prompt_ids:
 		return

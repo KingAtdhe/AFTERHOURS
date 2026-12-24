@@ -126,7 +126,7 @@ func _run() -> void:
 	game.command("emotes")
 	await process_frame
 	var tiles: Array = game.picker.find_children("*","GridContainer",true,false)[0].get_children()
-	if tiles.size() != Emotes.ITEMS.size() or tiles[0].size.y < 56:
+	if tiles.size() != Emotes.available("female").size() or tiles[0].size.y < 56:
 		return _fail("The picker is incomplete")
 	tiles[4].pressed.emit()
 	if game.picker or game.action != tiles[4].name or game.profile.emotes[0] != String(tiles[4].name):

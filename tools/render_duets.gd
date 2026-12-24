@@ -31,11 +31,18 @@ func go() -> void:
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 1.95
 	var pair := []
+	var models := []
 	for i in 2:
 		var avatar: Node3D = load("res://actor/local_avatar.gd").new()
 		root.add_child(avatar)
 		avatar.dress({})
-		avatar.set_model(args[1+i])
+		# A character, or somebody whole by the name of the face, for example w_bella.
+		var model: String = args[1+i]
+		if model not in Duets.MODELS:
+			model = "female" if avatar.Person.FACES.female.has(args[1+i]) else "male"
+			avatar.person = avatar.Person.DEFAULT[model].merged({"face":args[1+i]},true)
+		avatar.set_model(model)
+		models.append(model)
 		avatar.dress_studio({"top":wear[i*2],"bottom":wear[i*2+1]})
 		pair.append(avatar)
 	var cell := Vector2i(300,390)
@@ -48,7 +55,8 @@ func go() -> void:
 		for k in frames:
 			var at: float = length*(k+.5)/frames
 			for i in 2:
-				Duets.pose(pair[i],id,i,args[2-i],at)
+				Duets.pose(pair[i],id,i,models[1-i],at)
+				load("res://play/props.gd").duet(pair[i],item,i,at)
 			for view in 3:
 				var side: Vector3 = [Vector3(5,1.5,.6),Vector3(.5,1.4,-5),Vector3(-4,3.2,3)][view]
 				camera.look_at_from_position(side,Vector3(0,.93,0))

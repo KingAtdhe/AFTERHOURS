@@ -6,7 +6,7 @@ const Residents := preload("res://world/residents.gd")
 const Cast := preload("res://world/resident_cast.gd")
 const PLACES := {"downtown":"Downtown","coast":"the Coastline","roof":"Halcyon Roof"}
 ## Things worth a picture: [district, point, how close at most, name].
-const SIGHTS := {"fountain":["downtown",Vector3(0,1.1,-2),12.0,"the fountain"],"club":["downtown",Vector3(0,3.35,-11.8),16.0,"the After Dark sign"],"cafe":["downtown",Vector3(-10,3.6,-11.4),15.0,"the Café Sol sign"],"cart":["downtown",Vector3(10.6,1.4,3),10.0,"the food cart"],
+const SIGHTS := {"fountain":["downtown",Vector3(0,1.1,-2),15.0,"the fountain"],"club":["downtown",Vector3(0,3.35,-11.8),16.0,"the After Dark sign"],"cafe":["downtown",Vector3(-10,3.6,-11.4),15.0,"the Café Sol sign"],"cart":["downtown",Vector3(10.6,1.4,3),10.0,"the food cart"],
 	"net":["coast",Vector3(12.0,1.9,7.4),14.0,"the volleyball net"],"bar":["coast",Vector3(-11.0,1.4,-4.6),14.0,"the Tide Club"],"pool":["roof",Vector3(0,.1,-9.0),14.0,"the pool"],"fire":["roof",Vector3(-9.2,.6,2.0),12.0,"the fire"]}
 ## [title, district or "", [conditions]]
 const TASKS := [["Company at the fountain","downtown",["see:fountain","people:2"]],["The night has a name","downtown",["see:club","hour:19-5","me:dance"]],["Coffee break","downtown",["see:cafe","people:1"]],
@@ -67,7 +67,7 @@ func step(delta: float) -> void:
 	if _look_in > 0.0: return
 	_look_in = .25
 	_met = check()
-	for k in _rows.size():
+	for k in mini(_rows.size(),_met.size()):
 		_rows[k].text = ("✓  " if _met[k] else "·   ")+words(task[2][k])
 		_rows[k].add_theme_color_override("font_color",Kit.LIME if _met[k] else Kit.IVORY)
 
@@ -78,14 +78,15 @@ func check() -> Array:
 	return task[2].map(func(condition: String) -> bool: return holds_true(condition))
 
 
-func _in_view(point: Vector3, reach: float, ignore: Array[RID] = []) -> bool:
+## thick: how much in front of the point may belong to the thing itself.
+func _in_view(point: Vector3, reach: float, thick := .7) -> bool:
 	var eye: Camera3D = game.get_viewport().get_camera_3d()
 	if not eye or eye.is_position_behind(point) or eye.global_position.distance_to(point) > reach: return false
 	var flat := eye.unproject_position(point)
 	var size: Vector2 = game.get_viewport().get_visible_rect().size
 	if not Rect2(size*.04,size*.92).has_point(flat): return false
 	var way := point-eye.global_position
-	var ray := PhysicsRayQueryParameters3D.create(eye.global_position,point-way.normalized()*minf(.7,way.length()*.3),1,ignore+([game.player.get_rid()] as Array[RID]))
+	var ray := PhysicsRayQueryParameters3D.create(eye.global_position,point-way.normalized()*minf(thick,way.length()*.4),1,[game.player.get_rid()])
 	return game.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
@@ -106,7 +107,7 @@ func holds_true(condition: String) -> bool:
 	match parts[0]:
 		"see":
 			var sight: Array = SIGHTS[parts[1]]
-			return game.district == sight[0] and _in_view(sight[1],sight[2])
+			return game.district == sight[0] and _in_view(sight[1],sight[2],2.2)
 		"people": return seen().size() >= int(parts[1])
 		"sitting": return seen().any(func(one): return one.state == "sitting")
 		"close":

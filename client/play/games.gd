@@ -12,6 +12,7 @@ const Kit := preload("res://ui/kit.gd")
 const Balance := preload("res://game/balance.gd")
 const Cast := preload("res://world/resident_cast.gd")
 const Duets := preload("res://actor/duets.gd")
+const Emotes := preload("res://actor/emotes.gd")
 const Residents := preload("res://world/residents.gd")
 
 ## with: needs a resident. minutes: about how long. sport: nobody plays it worn out.
@@ -21,7 +22,7 @@ const KINDS := {
 	"dance":{"title":"Dance battle","line":"Answer their moves on the beat, then lead with yours.","with":true,"minutes":2,"sport":true,"motion":true,"room":1.5,"mark":"dance","best":"%d"},
 	"arm":{"title":"Arm wrestling","line":"Find the rhythm, push when they tire, hold on.","with":true,"minutes":1,"motion":true,"room":1.0,"mark":"arm"},
 	"rps":{"title":"Rock, paper, scissors","line":"Quick, first to three. People have habits.","with":true,"minutes":1,"motion":true,"room":.75,"mark":"hand"},
-	"race":{"title":"City race","line":"Through every gate before the other one.","with":true,"minutes":2,"sport":true,"roams":true,"mark":"race","best":"%.2f metres a second","unit":.01},
+	"race":{"title":"City race","line":"Through every gate before the other one.","with":true,"minutes":2,"sport":true,"roams":true,"ground":true,"mark":"race","best":"%.2f metres a second","unit":.01},
 	"fish":{"title":"Fishing","line":"Five casts. Strike when the float goes under.","with":false,"minutes":3,"motion":true,"water":true,"mark":"fish","best":"%d points","extra":["Book","open_book"]},
 	"hunt":{"title":"Treasure hunt","line":"Warm or cold? Three clues lead to a chest.","with":false,"minutes":3,"roams":true,"mark":"chest"},
 	"fashion":{"title":"Fashion show","line":"A theme, your look, three judges who say why.","with":false,"minutes":1,"motion":true,"room":2.1,"mark":"dress","best":"%.1f of 30","unit":.1},
@@ -38,6 +39,18 @@ var _guests: Array[Node3D] = []   # who came only for this game
 var _solid := []                  # cells of the residents' map that are taken meanwhile
 var _last := {}                   # to play again
 var _page := false
+
+
+func _ready() -> void:
+	# How the player walks and sits, chosen in the emote picker and kept as a number.
+	for role: String in ["walk","sit"]:
+		game.avatar.style(role,Emotes.ways(role)[clampi(int(game.profile.life.stats.get("way_"+role,0)),0,Emotes.ways(role).size()-1)])
+
+
+func set_style(role: String, id: String) -> void:
+	game.avatar.style(role,id)
+	game.profile.life.stats["way_"+role] = Emotes.ways(role).find(id)
+	game._save()
 
 
 # ------------------------------------------------------------- what can be played
@@ -78,6 +91,8 @@ func why_not(kind: String, with := "") -> String:
 		return "This needs a place with snow"
 	if item.has("water") and water().is_empty():
 		return "There is no water to fish in here"
+	if item.has("ground") and not (is_instance_valid(game.locals.residents) and game.locals.residents.grid):
+		return "This needs a street, not a living room"
 	if item.get("daily",false) and int(game.profile.life.stats.get("d_g_"+kind,0)) > 0:
 		return "Done for today. There is a new one tomorrow"
 	if with:
@@ -181,7 +196,7 @@ func anchors(what: Array) -> Array[Transform3D]:
 const WATER := {"downtown":[[Vector3(-13.15,0,7.4),PI/2],[Vector3(-13.15,0,1.6),PI/2],[Vector3(-13.15,0,-5.0),PI/2]],
 	"coast":[[Vector3(3.4,0,-33.25),0.0],[Vector3(0,0,-33.25),0.0],[Vector3(-3.4,0,-33.25),0.0]]}
 ## A railing 1.04 m high to lean on.
-const RAILS := {"downtown":[[Vector3(-13.24,0,4.6),PI/2],[Vector3(-13.24,0,-1.6),PI/2],[Vector3(5.4,0,11.24),PI],[Vector3(-7.0,0,11.24),PI]]}
+const RAILS := {"downtown":[[Vector3(-13.27,0,4.6),PI/2],[Vector3(-13.27,0,-1.6),PI/2],[Vector3(5.4,0,11.27),PI],[Vector3(-7.0,0,11.27),PI]]}
 
 func water() -> Array[Transform3D]:
 	return _told(WATER,["water","fish","fishing"])
@@ -197,6 +212,46 @@ func _told(own: Dictionary, what: Array) -> Array[Transform3D]:
 
 
 var snow_everywhere := false      # only tests set this
+
+## What the place offers the player right here, for the buttons at the lower edge:
+## [[command, words], ...], see play.gd.
+func offers() -> Array:
+	var result := []
+	if busy() or game.net.connected or game.action == "lean_rail":
+		return result
+	var at: Vector3 = game.player.global_position
+	for spot in water():
+		if Vector2(spot.origin.x-at.x,spot.origin.z-at.z).length() < 1.7 and available("fish"):
+			result.append(["game:fish","Fish here"])
+			break
+	if _rail_near().size() and game.avatar.get_model() in Duets.MODELS:
+		result.append(["lean","Lean on the railing"])
+	return result
+
+
+func _rail_near() -> Array:
+	var at: Vector3 = game.player.global_position
+	for spot in rails():
+		# A railing is long: anywhere within a few steps along it will do.
+		var off: Vector3 = spot.basis.inverse()*(at-spot.origin)
+		if absf(off.x) < 2.4 and absf(off.z) < 1.3 and free_at(spot*Vector3(clampf(off.x,-2.0,2.0),0,.12)):
+			return [spot*Vector3(clampf(off.x,-2.0,2.0),0,0),spot.basis.get_euler().y]
+	return []
+
+
+func _lean() -> void:
+	var place := _rail_near()
+	if place.is_empty() or game.screen != "game":
+		return
+	game.player.velocity = Vector3.ZERO
+	game.player.global_position = Vector3(place[0].x,game.player.global_position.y,place[0].z)
+	game.player.facing = place[1]
+	# Beside them, where the camera has room; over the water there is none.
+	game.player._orbit_yaw = place[1]+PI*.42
+	game.player._boom.rotation.y = game.player._orbit_yaw
+	game.action = "lean_rail"
+	game.wave_time = INF
+
 
 func snowy() -> bool:
 	return snow_everywhere or is_instance_valid(game.room) and (not anchors(["snow"]).is_empty() or game.room.get("snowy") == true or game.room.get_script().get_script_constant_map().has("SNOW"))
@@ -461,6 +516,9 @@ func _show(kind: String, with: String, result: Dictionary) -> void:
 func command(id: String) -> bool:
 	if id == "games":
 		open_page()
+		return true
+	if id == "lean":
+		_lean()
 		return true
 	if id.begins_with("game:"):
 		var parts := id.split(":")

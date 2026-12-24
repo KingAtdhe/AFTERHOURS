@@ -4,7 +4,7 @@ extends CanvasLayer
 signal closed
 const Kit := preload("res://ui/kit.gd")
 const Fish := preload("res://play/fish.gd")
-const WHERE := {"river":"Downtown","sea":"Coast","ice":"Under the ice","":"Any water"}
+const WHERE := {"river":"City water","sea":"Coast","ice":"Under the ice","":"Any water"}
 
 
 func open(life: RefCounted) -> void:

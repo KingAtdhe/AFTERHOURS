@@ -149,7 +149,7 @@ STEM = lambda x, y, dz=0.0: ("mid", (x, y, dz), (.72, .10, -.35), (.0, -.05, -1)
 duet("offer_flower", length=6.0, gap=.98, meet=dict(mid=(0, 1.22, 0)),
      a=dict(Right=[(0, "idle"), (.45, "back", (-.16, -.72, .10), (-.05, -.2, -1), (-1, 0, 0), dict(hand="snap", pole=(-.7, -.3, 1))), (.80, "sh", (.12, -.75, .42), (.6, -.6, .1), (0, 0, -1), dict(hand="snap", pole=(-.7, -.8, .6))), (1.30,) + STEM(-.09, -.02), (2.25,) + STEM(-.08, 0), (TAKEN + .12,) + STEM(-.10, 0), (2.75, "sh", (.52, -.40, .10), (.8, .1, 0), (0, .5, -1), dict(hand="open", pole=(-.4, -1, .5))), (3.35, "chest", (.05, -.26, -.12), (.06, .30, -1), (-1, .05, 0), dict(hand="flat", pole=(-.2, -.75, 1))), (5.0, "chest", (.05, -.26, -.12), (.06, .30, -1), (-1, .05, 0), dict(hand="flat", pole=(-.2, -.75, 1))), (5.9, "idle")],
             tilt=((0, 0), (1.3, 7), (2.3, 8), (3.0, 0), (6, 0)), bend=((0, 0), (.45, -3), (1.3, 9), (2.3, 10), (3.0, -1), (3.7, 6), (4.6, 5), (6, 0)), nod=((0, 0), (1.3, -9), (2.3, -10), (3.0, 0), (3.8, 6), (4.6, 0), (6, 0)), px=((0, 0), (1.3, .05), (2.3, .05), (3.1, 0), (6, 0)), cock=((0, 0), (1.5, 6), (2.3, 6), (3.6, -5), (5, -4), (6, 0)), pz=((0, 0), (3.6, .04), (5, .04), (6, 0)), hiproll=((0, 0), (3.6, 3), (5, 3), (6, 0)), twist=((0, 0), (1.3, 9), (2.3, 9), (3.2, 0), (6, 0)), shrug=((0, 0), (1.4, 4), (2.3, 4), (3.3, 0), (6, 0))),
-     b=dict(Right=[(0, "idle"), (1.55, "sh", (.36, -.58, .05), (.8, .3, 0), (0, .3, -1), dict(hand="soft")), (TAKEN - .12,) + STEM(-.055, -.07), (TAKEN + .25,) + STEM(-.09, -.05), (3.05, "chest", (.46, -.20, -.06), (.05, .30, -.95), (-1, .0, -.1), dict(hand="snap", pole=(-.3, -1, .8))), (3.55, "chest", (.34, .00, -.10), (-.10, .35, -.93), (-1, .0, -.1), dict(hand="snap", pole=(-.3, -1, .9))), (4.55, "chest", (.35, -.01, -.10), (-.10, .35, -.93), (-1, .0, -.1), dict(hand="snap", pole=(-.3, -1, .9))), (5.1, "chest", (.44, -.26, .02), (.15, .30, -.94), (-1, .0, -.1), dict(hand="snap", pole=(-.3, -1, .8))), (6.0, "chest", (.44, -.30, .02), (.15, .30, -.94), (-1, .0, -.1), dict(hand="snap", pole=(-.3, -1, .8)))],
+     b=dict(Right=[(0, "idle"), (1.55, "sh", (.36, -.58, .05), (.8, .3, 0), (0, .3, -1), dict(hand="soft")), (TAKEN - .12,) + STEM(-.055, -.07), (TAKEN + .25,) + STEM(-.09, -.05), (3.05, "chest", (.40, -.20, -.06), (.05, .30, -.95), (-1, .0, -.1), dict(hand="snap", pole=(-.3, -1, .8))), (3.55, "mouth", (.19, -.40, .02), (-.10, .35, -.93), (-1, .0, -.1), dict(hand="snap", pole=(-.3, -1, .9))), (4.55, "mouth", (.20, -.41, .02), (-.10, .35, -.93), (-1, .0, -.1), dict(hand="snap", pole=(-.3, -1, .9))), (5.1, "chest", (.44, -.26, .02), (.15, .30, -.94), (-1, .0, -.1), dict(hand="snap", pole=(-.3, -1, .8))), (6.0, "chest", (.44, -.30, .02), (.15, .30, -.94), (-1, .0, -.1), dict(hand="snap", pole=(-.3, -1, .8)))],
             Left=[(0, "idle"), (.95, "chest", (.05, -.20, -.10), (.05, .35, -1), (-1, .05, 0), dict(hand="flat", pole=(-.2, -.75, 1))), (2.7, "chest", (.05, -.20, -.10), (.05, .35, -1), (-1, .05, 0), dict(hand="flat", pole=(-.2, -.75, 1))), (3.6, "idle")],
             bend=((0, 0), (.95, -4), (2.2, 6), (3.0, 0), (3.6, 7), (4.5, 7), (5.2, 0), (6, 0)), nod=((0, 0), (1.1, 8), (2.2, 5), (3.0, 4), (3.6, 17), (4.5, 16), (5.2, -4), (6, 0)), shrug=((0, 0), (.95, 9), (1.5, 6), (2.4, 0), (3.7, 6), (4.5, 5), (5.3, 0)), px=((0, 0), (1.8, 0), (2.3, .03), (3.0, 0), (6, 0)), cock=((0, 0), (1.2, -7), (2.4, 0), (3.7, 6), (5.2, 8), (6, 0)), pz=((0, 0), (2.8, .0), (3.6, -.04), (5.2, -.04), (6, 0)), hiproll=((0, 0), (2.8, 0), (3.6, -3), (5.2, -3), (6, 0)), Lheel=0, Rheel=0))
 
@@ -157,7 +157,7 @@ duet("offer_flower", length=6.0, gap=.98, meet=dict(mid=(0, 1.22, 0)),
 CLINK = 1.30
 GLASS = lambda x, y=0.0: ("mid", (x, y, .0), (.55, .12, -.80), (-.30, .0, -.95), dict(hand="grip", pole=(-.4, -1, .5)))
 LOWGLASS = ("chest", (.42, -.52, .16), (.62, .12, -.75), (-.55, 0, -.8), dict(hand="grip", pole=(-.45, -1, .5)))
-SIP = lambda dy=0.0: ("mouth", (.155, -.085 + dy, .10), (.10, .42, -.90), (-.98, .10, -.10), dict(hand="grip", pole=(-.05, -.75, 1)))
+SIP = lambda dy=0.0: ("mouth", (.115, -.115 + dy, .09), (.10, .42, -.90), (-.98, .10, -.10), dict(hand="grip", pole=(-.05, -.75, 1)))
 duet("toast", length=5.4, gap=1.02, same=True, meet=dict(mid=(0, 1.36, 0)),
      both=dict(Right=[(0, "idle"), (.50,) + LOWGLASS, (.80,) + LOWGLASS, (1.22,) + GLASS(-.075), (CLINK + .04,) + GLASS(-.055), (1.62,) + GLASS(-.13, .02), (2.30,) + SIP(), (2.75,) + SIP(.03), (3.10,) + SIP(.02), (3.75, "chest", (.44, -.34, .14), (.62, .12, -.75), (-.55, 0, -.8), dict(hand="grip", pole=(-.45, -1, .5))), (4.5,) + LOWGLASS, (5.35, "idle")],
                bend=((0, 0), (.8, 0), (1.3, 7), (1.7, 3), (2.4, -4), (3.1, -4), (3.8, 1), (5.4, 0)), nod=((0, 0), (.8, 3), (1.3, -3), (2.2, 1), (2.7, -13), (3.1, -11), (3.7, 5), (5.4, 0)), twist=((0, 0), (1.3, 10), (1.8, 6), (2.5, 0), (5.4, 0)), px=((0, 0), (1.3, .05), (1.9, .0), (5.4, 0)), cock=((0, 0), (1.4, 6), (2.3, 0), (3.8, 7), (4.6, 5), (5.4, 0)), pz=((0, 0), (2.4, .035), (4.4, .035), (5.4, 0)), hiproll=((0, 0), (2.4, 3), (4.4, 3), (5.4, 0)), Lheel=0, Rheel=0))
@@ -169,10 +169,12 @@ about = lambda t: -360 * np.clip((t - TURN0) / (TURN1 - TURN0), 0, 1)
 def stairs(t, first):
     """Heading of a foot, and how high it is: it goes 90 degrees in half a second, then waits."""
     u = (t - TURN0 - first) / 1.0; k = np.floor(u); f = u - k; s = np.where(u < 0, 0, np.where(k >= 4, 4, k + np.clip(f / .5, 0, 1) ** 2 * (3 - 2 * np.clip(f / .5, 0, 1)))); up = np.where((u >= 0) & (k < 4) & (f < .5), S(PI * np.clip(f / .5, 0, 1)), 0); return -90 * s, up
-FOOT = .118
+# From the middle of the stance to the ball of each shoe, in leg lengths: a foot turns on it
+# (make_emotes.py), so the whole way around the body has to be written out here.
+BALL = {"L": (.182, -.151), "R": (.128, .163)}
 def spun(side, first):
-    z = 1 if side == "R" else -1; at = lambda t: np.radians(stairs(t, first)[0])
-    return {side + "yaw": lambda t: stairs(t, first)[0], side + "x": lambda t: z * FOOT * S(at(t)), side + "z": lambda t: z * FOOT * (np.cos(at(t)) - 1), side + "y": lambda t: .035 * stairs(t, first)[1], side + "heel": lambda t: 10 * stairs(t, first)[1]}
+    x, z = BALL[side]; at = lambda t: np.radians(stairs(t, first)[0])
+    return {side + "yaw": lambda t: stairs(t, first)[0], side + "x": lambda t: x * (np.cos(at(t)) - 1) + z * S(at(t)), side + "z": lambda t: -x * S(at(t)) + z * (np.cos(at(t)) - 1), side + "y": lambda t: .035 * stairs(t, first)[1], side + "heel": lambda t: 10 * stairs(t, first)[1]}
 lilt = lambda t: S(PI * t / 2)
 OVERHEAD = ("top", (0, -.010, 0), (.10, .75, -.60), (.60, .15, .75), dict(hand="cup", pole=(.0, -.55, -1)))
 SIDEHOLD = ("side", (0, -.012, 0), (.55, .30, -.75), (.75, .25, .55), dict(hand="cup", pole=(-.45, -1, .8)))

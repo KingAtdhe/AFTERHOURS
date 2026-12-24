@@ -251,5 +251,5 @@ func demo(_delta: float, skill: float) -> void:
 			var at: Vector3 = game.player.global_position
 			var to := spot-at
 			to.y = 0
-			game.player.global_position += to.limit_length(.25)
+			game.player.global_position += to.limit_length(4.0)      # over hedges too
 			if _dig.visible: _look_here()

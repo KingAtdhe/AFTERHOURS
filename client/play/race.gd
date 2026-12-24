@@ -215,4 +215,4 @@ func demo(delta: float, skill: float) -> void:
 		var at: Vector3 = game.player.global_position
 		var to := gates[index]-at
 		to.y = 0
-		game.player.global_position += to.limit_length(delta*9.0)
+		game.player.global_position += to.limit_length(delta*9.0)  # tests are not stopped by benches
