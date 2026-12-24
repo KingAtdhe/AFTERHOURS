@@ -11,7 +11,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var steps := [_data,_bodies,_clothes,_figures,_together,_saves,_creator,_residents]
+	var steps := [_data,_bodies,_wholes,_clothes,_figures,_together,_saves,_creator,_residents]
 	for step: Callable in steps:
 		var problem: String = await step.call()
 		if problem:
@@ -52,7 +52,8 @@ func _bodies() -> String:
 		if body.get_faces().size()/3 > 10000 or absf(body.get_aabb().position.y) > .004:
 			return "The body of %s is too heavy or not on the ground"%model
 		var seen := {}
-		for face: String in Person.FACES[model]:
+		var made: Array = Person.FACES[model].keys().filter(func(id): return not Person.FACES[model][id].has("whole"))
+		for face: String in made:
 			for tune in [[0,0,0,0,0,0],[5,5,5,5,5,5],[-5,-5,-5,-5,-5,-5]]:
 				var mesh := Person.head_mesh(model,face,tune)
 				var arrays := mesh.surface_get_arrays(0)
@@ -71,8 +72,42 @@ func _bodies() -> String:
 					if most < .003 or most > .02:
 						return "%s cannot blink (%.4f)"%[face,most]
 				seen[points[600]+points[900]] = true
-		if seen.size() != Person.FACES[model].size()*3:
+		if seen.size() != made.size()*3:
 			return "Faces or sliders of %s are alike"%model
+	return ""
+
+## People in one piece: light enough, on the ground, on the shared skeleton, and
+## nothing of the other bodies shows through.
+func _wholes() -> String:
+	var Looks := load("res://actor/looks.gd")
+	for id: String in Looks.ITEMS:
+		if Person.sanitize(Looks.person(id),Looks.ITEMS[id].model) != Looks.person(id):
+			return "The look %s is not valid"%id
+	for data: Dictionary in Cast.DOWNTOWN+Cast.COAST+Cast.ROOF:
+		if not Person.FACES[data.model].has("r_"+data.id):
+			return data.name+" has no body of their own"
+	for model: String in ["female","male"]:
+		var actor := _actor(model,Person.DEFAULT[model])
+		for face: String in Person.FACES[model]:
+			var id: String = Person.FACES[model][face].get("whole","")
+			if id == "":
+				continue
+			if not Person.Whole.has(id):
+				return "%s was never made"%face
+			actor.set_person(Person.DEFAULT[model].merged({"face":face},true))
+			var shown: Array = actor._imported.find_children("*","MeshInstance3D",true,false).filter(func(item): return item.visible and item.skin)
+			if shown.size() != 1 or shown[0].name != "Whole":
+				return "%s is not alone in the picture"%face
+			var mesh: ArrayMesh = shown[0].mesh
+			var box := mesh.get_aabb()
+			if mesh.get_faces().size()/3 > 21000 or absf(box.position.y) > .01 or box.size.y < .93 or box.size.y > .99 or not shown[0].material_override.albedo_texture or not shown[0].material_override.normal_texture:
+				return "%s is too heavy, too tall or without a picture: %s"%[face,box]
+			for action: String in ["","sit","dance","wave","sit_ground"]:
+				actor.animate(0,action,.1)
+		actor.set_person(Person.DEFAULT[model])
+		if actor._imported.find_children("Whole*","MeshInstance3D",true,false) or not _parts(actor).body.visible:
+			return "The body in parts does not come back"
+		actor.free()
 	return ""
 
 func _actor(model: String, person: Dictionary) -> Node3D:

@@ -100,7 +100,7 @@ func _ready():
 	command("menu")
 	# The creator opens behind the loading picture, so it is there when that fades.
 	if profile.fresh and OS.get_environment("AFTERHOURS_TEST")!="1":
-		_create(true)
+		_welcome()
 	cover.ride(self,"")
 	if OS.has_feature("probe"): add_child(load("res://probe/probe.gd").new()) # only in the test build
 
@@ -474,6 +474,11 @@ func _close_creator():
 		avatar.person=profile.person
 		avatar.clothes=profile.clothes.duplicate()
 		avatar.set_model(profile.model_id)
+
+## The very first start: choose who you want to be. Done leads into the city.
+func _welcome():
+	_be("w_bella")
+	sheet.flash("Who do you want to be?")
 
 ## A complete look (actor/looks.gd): the player is this person from now on.
 func _be(id:String):

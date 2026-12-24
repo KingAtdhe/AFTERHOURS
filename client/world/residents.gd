@@ -221,7 +221,7 @@ func _choose(one: Resident) -> Dictionary:
 			continue
 		var friends := []
 		for other in people:
-			if other != one and other.global_position.distance_to(s.stand) < 2.6:
+			if other != one and other.state != "walk" and other.global_position.distance_to(s.stand) < 4.4:
 				friends.append(other.person.id)
 		var weight: float = one.mind.weigh(s,dark,friends)
 		free.append(s)
@@ -234,6 +234,40 @@ func _choose(one: Resident) -> Dictionary:
 			return free[i]
 	return free.back() if free else {}
 
+
+## Who would like company walks over to somebody and starts talking: {} for not now.
+func _visit(one: Resident) -> Dictionary:
+	if one.follows > 0.0 or _rng.randf() > .25+one.mind.needs.company*.9:
+		return {}
+	var best: Resident
+	var most := 0.0
+	for other in people:
+		if other == one or other.busy or other.held or other.follows > 0.0 or other.action == "dance" or not other.state in ["stay","sitting"] or _talks(other):
+			continue
+		var gap := other.global_position.distance_to(one.global_position)
+		var value: float = (1.0+one.mind.regard.get(other.person.id,0.0))*_rng.randf_range(.6,1.4)/(1.0+gap*.06)
+		if gap > 1.6 and value > most:
+			most = value
+			best = other
+	if not best:
+		return {}
+	var middle := best.standing_place() if best.state == "sitting" else best.global_position
+	var used := _standing(one)
+	for i in 8:
+		var way := (-best.global_basis.z).rotated(Vector3.UP,[0.0,.6,-.6,1.2,-1.2,1.9,-1.9,PI][i])
+		var cell := _open_cell(middle+way*1.25)
+		if cell == Vector2i.MAX:
+			continue
+		var at := grid.get_point_position(cell)
+		var stand := Vector3(at.x,0,at.y)
+		if stand.distance_to(middle) < ROOM or stand.distance_to(middle) > 2.2 or used.any(func(foot): return foot.distance_to(stand) < ROOM):
+			continue
+		var to := best.global_position-stand
+		best.left = maxf(best.left,14.0) # they wait for each other
+		best.mind.chat = 0.0
+		one.mind.chat = 0.0
+		return {"at":stand,"stand":stand,"yaw":atan2(-to.x,-to.z),"act":"idle","tag":best.spot.get("tag","plaza"),"visit":true}
+	return {}
 
 func _settle(one: Resident) -> void:
 	one.state = "stay"
@@ -266,7 +300,9 @@ func _leave(one: Resident) -> void:
 		one.left = .3
 		one.spot = {}
 		return
-	var next := _choose(one)
+	var next := _visit(one)
+	if next.is_empty():
+		next = _choose(one)
 	if next.is_empty():
 		one.left = 3.0
 		return
@@ -402,7 +438,7 @@ func _live(delta: float) -> void:
 			continue
 		if one.mind.chat <= 0.0 and one.action != "dance":
 			for other in people:
-				if other != one and other.mind.chat <= 0.0 and other.state in ["stay","sitting"] and not other.busy and not other.held and not _talks(other) and other.action != "dance" and other.follows <= 0.0 and other.global_position.distance_to(one.global_position) < 3.4:
+				if other != one and other.mind.chat <= 0.0 and other.state in ["stay","sitting"] and not other.busy and not other.held and not _talks(other) and other.action != "dance" and other.follows <= 0.0 and other.global_position.distance_to(one.global_position) < 4.6:
 					_chats.append({"who":[one,other], "lines":Talk.exchange(one.mind,other.mind,world(one)), "left":.2})
 					break
 
@@ -429,7 +465,7 @@ func _go_on(chat: Dictionary, delta: float) -> void:
 				var one: Resident = chat.who[next[0]]
 				chat.who[1-next[0]].hush()
 				one.say(next[1])
-				chat.left = 1.5+next[1].length()*.05
+				chat.left = 1.7+next[1].length()*.055
 	if over:
 		a.look_to = Vector3.INF
 		b.look_to = Vector3.INF

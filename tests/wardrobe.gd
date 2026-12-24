@@ -13,12 +13,33 @@ func _run() -> void:
 	game.command("wardrobe")
 	var closet: CanvasLayer = game.closet
 	profile.life.credits = 600
-	if not closet or closet._model != "female" or closet.tabs().size() != 11 or not closet.tabs().has("ears"):
+	if not closet or closet._model != "female" or closet.tabs().size() != 12 or not closet.tabs().has("ears"):
 		return _fail("The wardrobe did not open for the woman")
 	for tab: String in closet.tabs():
 		closet.open_tab(tab)
 		if closet._grid.get_child_count() < 1:
 			return _fail("Nothing to choose under "+tab)
+	# A complete look: tried on, bought, worn, and left again.
+	closet.open_tab("people")
+	closet._try_look("w_yuna")
+	if game.avatar.person.get("face","") != "w_yuna" or profile.person.get("face","") == "w_yuna" or profile.life.owns("w_yuna"):
+		return _fail("Trying on a complete look went wrong")
+	closet.open_tab("top")
+	if game.avatar.person.get("face","") == "w_yuna":
+		return _fail("A look that was only tried on stays")
+	closet.open_tab("people")
+	closet._try_look("w_yuna")
+	closet._buy()
+	await process_frame
+	closet = game.closet
+	if not profile.life.owns("w_yuna") or profile.person.face != "w_yuna" or closet.tabs() != ["people"] or profile.life.credits != 450:
+		return _fail("Buying a complete look went wrong")
+	game._select_model("female")
+	await process_frame
+	closet = game.closet
+	if closet.tabs().size() != 12 or not game.avatar.person.is_empty():
+		return _fail("No way back from a complete look")
+	profile.life.credits = 600
 	# Trying on shows an item but does not give it.
 	closet.open_tab("top")
 	closet._pick("oxford_shirt")

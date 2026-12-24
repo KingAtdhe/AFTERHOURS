@@ -27,7 +27,7 @@ const LOOKS := 6
 const FRAMING := {"eyes":[1.60,.62], "ears":[1.60,.46], "head":[1.62,.70], "neck":[1.46,.80], "hair":[1.58,.80], "wrist":[1.12,1.15], "top":[1.20,1.35], "back":[1.18,1.40], "bottom":[.62,1.50], "shoes":[.24,.95], "looks":[.92,2.05], "people":[.92,2.05]}
 const PANEL := 716.0
 
-var tab := "top"
+var tab := "people"
 var _profile: RefCounted
 var _avatar: Node3D
 var _camera: Camera3D
@@ -73,7 +73,7 @@ func _take_from_profile() -> void:
 func tabs() -> Array:
 	if whole(): # face, hair and clothes are one piece
 		return ["people"]
-	return TABS.keys().filter(func(id): return id == "people" or not (_model == "street" and id == "ears") and (id in Accessories.SLOTS or _model in ["female","male"] and not (_me and id == "hair")))
+	return TABS.keys().filter(func(id): return id == "people" and _model in ["female","male"] or id != "people" and not (_model == "street" and id == "ears") and (id in Accessories.SLOTS or _model in ["female","male"] and not (_me and id == "hair")))
 
 func _ready() -> void:
 	layer = 9 # messages of the sheet stay on top

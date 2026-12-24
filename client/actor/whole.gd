@@ -39,7 +39,7 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 	look.emission_texture = look.albedo_texture
 	look.emission = Color.BLACK
 	look.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	look.emission = Color(.085,.075,.068)
+	look.emission = Color(.17,.15,.135)
 	item.material_override = look
 	preload("res://actor/build.gd").fit(rig,key)
 	for build in rig.find_children("Build*","SkeletonModifier3D",false,false):

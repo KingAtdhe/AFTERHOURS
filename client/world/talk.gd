@@ -417,12 +417,32 @@ static func exchange(a: Mind, b: Mind, world: Dictionary) -> Array:
 	var like: float = (a.regard.get(b.id,0.0)+b.regard.get(a.id,0.0))*.5
 	var part: String = Cast.part_of_day(world.get("hour",12.0))
 	var known := a.know()
-	var ways := ["how","love","joke","part"]
+	var ways := ["story","story","story","how","love","joke","part","opinion","plan"]
 	if known.talks > 0 and (known.name or known.likes) and not b.heard.has("player"):
-		ways = ["player","player","love"]
+		ways = ["player","player","story"]
 	elif like < .05 and a.chance(.5):
 		ways = ["quarrel"]
-	match ways[a._rng.randi()%ways.size()]:
+	var way: String = ways[a._rng.randi()%ways.size()]
+	if way == a.heard.get("way","") : # not the same kind of talk twice running
+		way = ways[a._rng.randi()%ways.size()]
+	a.heard["way"] = way
+	match way:
+		"story":
+			# Something of their own: the same stories they tell the player.
+			var topic: Dictionary = a.person.talk[a._rng.randi()%a.person.talk.size()]
+			var turn: Array = topic.ask[a._rng.randi()%topic.ask.size()]
+			lines = [[0,topic.say],[1,turn[0]],[0,turn[1]]]
+			b.heard[a.id] = [a.id,"Ask about this one: %s."%String(topic.title).to_lower()]
+		"opinion":
+			var about: String = SUBJECTS.keys()[a._rng.randi()%SUBJECTS.size()]
+			var views: Array = SUBJECTS[about][1].duplicate()
+			var first: String = a.pick(views)
+			views.erase(first)
+			lines = [[0,first],[1,b.pick(["You always say that.","Hm. I'd never thought of it like that.","That's either wise or nonsense.","Who told you that?"])],[0,a.pick(["Think about it.","You'll thank me later.","I read it on a tram ticket.","Experience."])]]
+		"plan":
+			var want: String = a.want()
+			lines = [[0,{"rest":"I need to sit down. Join me?","company":"Stay a minute, I'm tired of my own company.","fun":"Let's go dancing later.","work":"I should be working right now."}[want]],
+				[1,{"rest":"Go ahead, I'll keep you awake.","company":"I've got time.","fun":"Only if you pick the song.","work":"So should I. Look at us."}[want]],[0,a.pick(["Deal.","That's why I like you.","Say that again and I'll believe it."])]]
 		"player":
 			var who: String = known.name if known.name else "that newcomer"
 			var what := "They like %s."%known.likes[0] if known.likes else "Friendly, if you ask me."
@@ -436,7 +456,7 @@ static func exchange(a: Mind, b: Mind, world: Dictionary) -> Array:
 		"love":
 			var love: String = a.nature.loves[a._rng.randi()%a.nature.loves.size()]
 			var both: bool = love in b.nature.loves
-			lines = [[0,a.pick(["I can't stop thinking about %s.","You know what's underrated? %s."])%love],[1,"Me too! Every single day." if both else b.pick(["You and %s. It's a love story.","I'll never understand %s, but I like how you talk about it."])%love],[0,a.pick(["Come with me next time.","One day you'll see."])]]
+			lines = [[0,a.pick(["I can't stop thinking about %s.","You know what's underrated? I'd say %s.","Give me %s and I'm happy."])%love],[1,"Me too! Every single day." if both else b.pick(["You and %s. It's a love story.","I'll never understand %s, but I like how you talk about it."])%love],[0,a.pick(["Come with me next time.","One day you'll see."])]]
 			b.heard[a.id] = [a.id,"Never stops talking about %s."%love]
 		"joke":
 			lines = [[0,a.pick(JOKES)],[1,b.pick(["That's terrible. Tell me another.","I'm walking away now.","Ha! No. Okay, ha."])]]
@@ -449,5 +469,5 @@ static func exchange(a: Mind, b: Mind, world: Dictionary) -> Array:
 		b.regard[a.id] = clampf(b.regard.get(a.id,0.0)+.04,-1.0,1.0)
 	for one: Mind in [a,b]:
 		one.needs.company = maxf(0.0,one.needs.company-.35)
-		one.chat = one._rng.randf_range(35.0,80.0)
+		one.chat = one._rng.randf_range(16.0,42.0)
 	return lines

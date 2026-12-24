@@ -99,7 +99,7 @@ func weigh(spot: Dictionary, dark: bool, friends: Array) -> float:
 	if not likes.is_empty() and spot.tag == likes[0]:
 		value *= 1.0+needs.work
 	for other: String in friends:
-		value *= clampf(1.0+regard.get(other,0.0)*needs.company*1.8,.2,3.0)
+		value *= clampf(1.0+(.35+regard.get(other,0.0))*needs.company*2.2,.3,3.2)
 	return maxf(value,.02)
 
 # ------------------------------------------------------------------------- memory
