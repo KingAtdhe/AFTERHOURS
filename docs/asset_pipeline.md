@@ -318,3 +318,41 @@ Two detailed generations, no low poly; the shared surface is laid on them by `to
 | --- | --- |
 | woman | `01a2a485-0e20-7895-a4f1-b19b7da3e3ed` |
 | man | `01a2a485-34a3-7ccb-8b72-794352390992` |
+
+## Batch 15: whole people
+
+One picture each (ElevenLabs flow fODlGuFwUEUQPdcW7AnZ, gpt-image-2.5-sunburst, 2:3, 2K, our own first style picture as reference for the rendering only), then image to model (HD v3.5-20261108, texture detailed), smart low poly 20000 with bake, rig (biped, mixamo), export at 4096. `tools/whole_people.py`, `tools/pack_whole.gd`.
+
+| Person | HD model | Rigged low poly |
+| --- | --- | --- |
+| yuna | `01a2a509-8219-7aee-8975-0347462c83e6` | `01a2a50e-28ce-748b-a07c-46d6d2d1b007` |
+| kai | `01a2a509-74f0-70c0-a390-bb5758f6afb1` | `01a2a50f-dda3-76a0-bd77-fd1903a3cadb` |
+| leon | `01a2a50f-7820-750e-a716-bbf51f6480af` | `01a2a512-4d1d-7693-a8ac-d6a23ed7fddf` |
+| nadia | `01a2a50f-ddad-7aea-b0a0-e8d84100ed4d` | `01a2a512-4330-7ee6-aefd-0b5695925523` |
+| scarlet | `01a2a515-213a-7356-8d2e-565d1920a80e` | `01a2a518-8b1e-7131-b2f6-670861a26b89` |
+| rio | `01a2a515-1ee7-7907-9424-a799d9aba028` | `01a2a518-b03b-7b97-8e18-89de20d857c2` |
+| selene | `01a2a51b-0ca7-75f0-955f-e928fe5c5cd4` | `01a2a51f-1619-74fa-aef4-200ae0406f0f` |
+| finn | `01a2a51b-206a-7e44-9c2b-1d8c8f21460f` | `01a2a51f-36a8-7006-9119-01c2939b5604` |
+| mara | `01a2a523-0c8a-7a4f-a60f-8547861355a5` | `01a2a528-2913-7757-946e-3e7c60997158` |
+| theo | `01a2a523-2bf2-7ba0-89be-89725772f3b1` | `01a2a528-5b1c-7017-970f-8dfdd66aac44` |
+| ines | `01a2a52e-05c8-702e-b54d-71ac3f5ad1ac` | `01a2a537-9b4d-7dbe-9486-3e4dbdcf736f` |
+| kofi | `01a2a52e-5245-7090-b214-fb7b3f6395eb` | `01a2a537-7602-7113-bc42-d8654373247e` |
+| lena | `01a2a53d-f247-7129-a335-459a4cf42401` | `01a2a543-b614-7e4e-bcaf-00778df795b8` |
+| rafael | `01a2a53d-fa0c-7322-a5d1-39f45c05a3df` | `01a2a543-a175-7571-9ac4-a02e2c0fc54b` |
+| noor | `01a2a549-00f4-7d75-adae-910b8ebbb93f` | `01a2a54e-064a-79ba-9f58-8e3eef958dbd` |
+| tomas | `01a2a54a-de5e-77a0-9f2c-a230f0a51afe` | `01a2a554-73a2-791d-867d-a02b891a99ad` |
+| yuki | `01a2a55b-1e9b-7623-8ef3-6f91c44169d8` | `01a2a563-2931-78d2-a880-23c94759d7b9` |
+| andre | `01a2a55b-15fb-7bcc-89fa-7fea124ca37f` | `01a2a562-f1ee-7c8b-b7e9-1ff50feaffb1` |
+| bea | `01a2a56c-5f70-7d3b-90ac-f793524608b5` | `01a2a575-1dce-7354-8059-85ea86556a03` |
+| elio | `01a2a56c-9513-7e16-9131-b947dca337eb` | `01a2a575-2012-7c60-a11d-7857660bde4d` |
+| salome | `01a2a57e-2130-795e-888a-4c578b79ad61` | `01a2a587-e013-78fd-8eea-2f81e6aec065` |
+| marcus | `01a2a57e-3400-7c4f-89ec-5a7626fe4413` | `01a2a587-c231-76ea-acb7-ff7359c9f3ca` |
+| juno | `01a2a590-fbb7-7e36-80ae-13d99ae0b360` | `01a2a596-913b-7981-a9b6-0e5ed73780ff` |
+| dario | `01a2a590-f29a-7755-a657-e8e2c5e86949` | `01a2a596-5c4f-7228-aa86-1ed4b7c1c4dc` |
+| owen | `01a2a59d-ac79-7ec4-b761-962507726f6b` | `01a2a5a6-f9eb-76f3-888d-eb66f552bd2a` |
+| priya | `01a2a59d-923e-7b19-a9ba-5eb888c04512` | `01a2a5a7-0c8d-7a45-a576-a33346c9b9c0` |
+| celeste | `01a2a5b5-b592-7391-8cc5-975cc6d8b137` | `01a2a5c2-cd83-7178-9c58-862333090cb4` |
+| amara | `01a2a502-045e-7339-b339-717364c8ce97` | `01a2a507-af98-77c1-b121-52baaaeff4d5` |
+| malik | `01a2a502-0ead-7555-a283-d275eee0a62a` | `01a2a507-a142-71bb-b7fd-cbd63af963ee` |
+| bella | `01a2a4ef-c39c-7b29-9697-b61482f4dca9` | `01a2a4f5-eabf-72dc-a122-e16c7c156292` |
+| dante | `01a2a4ef-246d-7dd6-90c7-cc702387fcb3` | `01a2a4f5-8a3c-7821-bd91-09dff7658347` |

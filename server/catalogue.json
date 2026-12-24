@@ -2170,6 +2170,44 @@
         "price": 100,
         "slot": "bottom"
       }
+    },
+    "looks": {
+      "w_amara": {
+        "price": 0
+      },
+      "w_bella": {
+        "price": 0
+      },
+      "w_dante": {
+        "price": 0
+      },
+      "w_finn": {
+        "price": 480
+      },
+      "w_kai": {
+        "price": 150
+      },
+      "w_leon": {
+        "price": 320
+      },
+      "w_malik": {
+        "price": 0
+      },
+      "w_nadia": {
+        "price": 190
+      },
+      "w_rio": {
+        "price": 190
+      },
+      "w_scarlet": {
+        "price": 320
+      },
+      "w_selene": {
+        "price": 480
+      },
+      "w_yuna": {
+        "price": 150
+      }
     }
   },
   "models": [
@@ -2235,7 +2273,23 @@
           "f7",
           "f8",
           "f9",
-          "f10"
+          "f10",
+          "w_bella",
+          "w_amara",
+          "w_yuna",
+          "w_nadia",
+          "w_scarlet",
+          "w_selene",
+          "r_mara",
+          "r_ines",
+          "r_lena",
+          "r_noor",
+          "r_yuki",
+          "r_bea",
+          "r_salome",
+          "r_juno",
+          "r_priya",
+          "r_celeste"
         ],
         "male": [
           "m1",
@@ -2248,7 +2302,22 @@
           "m8",
           "m9",
           "m10",
-          "m11"
+          "m11",
+          "w_dante",
+          "w_malik",
+          "w_kai",
+          "w_leon",
+          "w_rio",
+          "w_finn",
+          "r_theo",
+          "r_kofi",
+          "r_rafael",
+          "r_tomas",
+          "r_andre",
+          "r_elio",
+          "r_marcus",
+          "r_dario",
+          "r_owen"
         ]
       }
     },

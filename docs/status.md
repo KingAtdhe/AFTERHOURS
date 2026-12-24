@@ -1,3 +1,14 @@
+# 0.8.0 new people, residents with a mind
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| Whole people (client/actor/whole.gd): 12 looks, 19 residents | tests/person.gd `_wholes` (weight, ground, alone in the picture, back to parts), every one photographed walking, standing, sitting or dancing | Every emote and duet with every body; hands may sink into wide coats |
+| Looks page: try on, buy, wear, go back | tests/wardrobe.gd | |
+| Minds and conversation (client/world/mind.gd, talk.gd) | tests/minds.gd (all 19 answer everything, memory, careful answers, needs, damaged files), tests/world.gd, two and a half minutes of city life written down | Long play; languages other than English |
+| Frame rate and memory with the new bodies | not measured on a phone | A real phone |
+
+Known: the faces of whole people do not blink or move the mouth; hats, bags and single clothes cannot be worn on them. Up to 20,000 triangles each, with coarser levels further away.
+
 # 0.7.2 new bodies
 
 Woman and man on newly generated bodies; garments, hair, hats, bags, seats, dances and duets follow (client/actor/shape.gd, build.gd). Checked shirt sewn anew, long hair laid on the shoulders, free view in creator and wardrobe. Checked: tests/check.sh complete, pictures of both in about a dozen tops, body types, duets, sitting, running. Not tested: a real phone, frame rate on a phone.

@@ -1,4 +1,4 @@
-# AFTERHOURS · 0.7.2
+# AFTERHOURS · 0.8.0
 
 A playable Godot 4.8 Android-first development build. Downtown with a 20-minute day cycle, a daytime beach district, a private studio apartment, optional multiplayer through a separately operated test server. No purchase service or public deployment.
 
@@ -18,7 +18,13 @@ Open client/project.godot in Godot 4.8 and press F5, or run `godot --path client
 
 Two locally selectable Studio characters use original H3.5 detailed master meshes, retopologized and baked to 2K textures with six skeletal motions per character. Their outfits are baked; choose Custom in Wardrobe for the existing modular face and clothing controls. Online play uses the customizable avatar until the network protocol supports Studio characters. The apartment sofa uses an optimized H3.5 mesh with the existing placement, collision and seating interactions. See [asset pipeline](docs/asset_pipeline.md).
 
-## New in 0.7.2
+## New in 0.8.0
+
+New people. Twelve complete looks, each a person with face, hair and outfit made in one piece from our own designs: Bella, Dante, Amara, Malik, Yuna, Kai, Nadia, Rio, Scarlet, Leon, Selene and Finn. Four are free, the others cost Credits, some from a certain level. Choose them under Looks, the first page of the wardrobe; the very first start opens there. Making a person of one's own from parts still works.
+
+All 19 residents have new bodies of the same kind, and minds of their own. They get tired, lonely or bored and act on it, visit each other, talk with each other, say what is on their mind and speak to you by themselves. Say anything to them in your own words: they answer from their mood, their opinions and what they remember of you, come along when you ask them to, dance or sit down with you. It is a set of rules on the device, not an online service; it can misunderstand. What they remember stays on the device (`residents.json`). A new gesture: Pose.
+
+## Also new (0.7.2, not published by itself)
 
 New bodies. The woman and the man one makes in the creator, and all residents, stand on newly generated bodies with the proportions of real people. Every garment, hat, bag, seat, dance and gesture for two follows them. The checked shirt is sewn and woven anew without its torn spots, long hair lies on the shoulders, loose tops sit closer, the body types differ more clearly, and nobody walks in front of the camera in the creator or the wardrobe.
 
