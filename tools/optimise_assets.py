@@ -88,7 +88,7 @@ def kinds():
 
 def settings(path, kind):
     name = path.relative_to(CLIENT).as_posix()
-    if "assets/home/icons/" in name: return {"compress/mode": 1, "compress/lossy_quality": 0.85}
+    if "assets/home/icons/" in name or "assets/ui/places/" in name: return {"compress/mode": 1, "compress/lossy_quality": 0.85}
     if not SOLID.search(name) or EXACT.search(name): return None
     size = longest(path)
     if size < 256: return None
@@ -135,6 +135,12 @@ def measure():
     SIZES.write_text(json.dumps(found, indent=0, sort_keys=True) + "\n"); print(len(found), "colour pictures can be smaller")
 
 SMALLER = json.loads(SIZES.read_text()) if SIZES.exists() else {}
+# The plants, stalls and toys of round four are painted in broad soft strokes: these sizes were
+# chosen by eye and win over --measure. What is not named here follows the measured list.
+SOFT = {512: "balloons blossom_tree duck giant_fern gift_pile husky ice_foxes lighthouse moon_owl park_oak plush_bear reeds running_dog sled snowman spar_dummy swan_boat telescope water_lilies willow light_deer firewood",
+        768: "bell_flower candy_stall carousel_horse chess_table claw_machine fair_bench fair_lamp fish_gear flower_bed glow_shrooms high_striker lantern_vine lily_throne moon_seat moss_rocks park_bicycle park_figure park_kiosk picnic_set popcorn_cart potting_bench prize_stall punch_bag punch_cart rose_arch rowing_boat sleigh snow_bench teacup ticket_booth village_lamp winter_arch winter_stall winter_table"}
+for size, names in SOFT.items(): SMALLER |= {f"assets/props/{n}_{n}_basecolor.jpg": size for n in names.split()}
+for path in (CLIENT / "assets/props").glob("*_glow.*g"): SMALLER[path.relative_to(CLIENT).as_posix()] = 256
 
 def main():
     if "--measure" in sys.argv: return measure()
