@@ -11,7 +11,9 @@ const MODELS := ["", "female", "male", "street"]
 const OPEN := [-60, -60, 60, 60]
 const BOUNDS := {"downtown": [-20, -24, 20, 16], "coast": [-20, -36, 20, 16], "roof": [-14, -12, 14, 13], "home": [-8, -6, 8, 10]}
 ## Format of a shared home, see home_of().
-const HOME_VERSION := 2
+const HOME_VERSION := 3
+## Version 2 had no colours, sizes and styles; it is still understood.
+const HOME_KNOWN := [2, 3]
 const Duets := preload("res://actor/duets.gd")
 ## Lines a player can show on the own profile. No free text.
 const STATUSES := {"": "", "chatty": "Happy to talk", "dance": "Looking for a dance partner", "photos": "Taking photos", "new": "New in town",
@@ -112,7 +114,7 @@ static func catalogue() -> Dictionary:
 		if Duets.ITEMS[id].has("walk"):
 			duets[id]["walk"] = true
 	return {"protocol": VERSION, "duets": duets, "duet_models": Duets.MODELS, "party": PARTY, "statuses": STATUSES, "badges": BADGES, "person": person_rules(), "models": MODELS, "actions": actions(), "districts": districts, "hair": palette("hair"),
-		"home_bounds": BOUNDS.home, "homes": homes, "home_version": HOME_VERSION, "home_pieces": Home.MAX_PIECES,
+		"home_bounds": BOUNDS.home, "homes": homes, "home_version": HOME_VERSION, "home_known": HOME_KNOWN, "home_more": home_more(), "home_style": Home.Style.rules(), "home_pieces": Home.MAX_PIECES,
 		"home_copies": Furniture.MAX_COPIES, "kinds": kinds}
 
 
@@ -123,8 +125,26 @@ static func home_of(profile) -> Dictionary:
 	if not Home.HOMES.has(id):
 		id = "atelier"
 	var saved: Dictionary = profile.homes.get(id, {})
-	return {"v": HOME_VERSION, "data": {"home": id, "items": saved.get("items", Home.starter_layout()),
-		"wall": saved.get("wall", Home.HOMES[id].wall), "floor": saved.get("floor", Home.HOMES[id].floor)}}
+	var items := []
+	for row: Variant in saved.get("items", Home.starter_layout()):
+		if row is Array and row.size() == 5 and row[4] is Dictionary:
+			row = row.duplicate(true)
+			row[4].erase("photo")   # the player's own pictures never leave the device
+			if row[4].is_empty():
+				row = row.slice(0, 4)
+		items.append(row)
+	var style: Variant = saved.get("style", {})
+	return {"v": HOME_VERSION, "data": {"home": id, "items": items,
+		"wall": saved.get("wall", Home.HOMES[id].wall), "floor": saved.get("floor", Home.HOMES[id].floor),
+		"style": style if style is Dictionary else {}}}
+
+
+## What the fifth entry of a furniture row may hold, for the server.
+static func home_more() -> Dictionary:
+	var result := {"a": {"range": [0, 89]}, "s": {"range": [50, 160]}, "h": {"range": [-90, 130]}, "l": {"range": [0, 7]}}
+	for part: String in ["f", "w", "m", "p", "k"]:
+		result[part] = {"ids": Home.Paint.colours(part).keys()}
+	return result
 
 
 ## Prepare a new world/home.gd, before it enters the tree, as another player's home.
@@ -135,16 +155,20 @@ static func furnish(room: Node3D, value: Dictionary, low: bool) -> void:
 	room.life = Life.new()
 	room.elsewhere = {}
 	var data: Variant = value.get("data")
-	if value.get("v") != HOME_VERSION or not data is Dictionary or not data.get("items") is Array or not Home.HOMES.has(data.get("home")):
+	if value.get("v") not in [2.0, 3.0, 2, 3] or not data is Dictionary or not data.get("items") is Array or not Home.HOMES.has(data.get("home")):
 		return   # nothing shared yet: the starter home
 	room.home_id = data.home
 	for row: Variant in data["items"]:
-		if row is Array and row.size() == 4 and row[0] is String:
+		if row is Array and row.size() in [4, 5] and row[0] is String:
 			room.life.stats["have_" + row[0]] = int(room.life.stats.get("have_" + row[0], 0)) + 1
 	for kind: String in ["wall", "floor"]:
 		if data.get(kind) is String and Furniture.item(data[kind]).get("kind", "") == kind:
 			room.life.owned[data[kind]] = true
 			room.set(kind + "_finish", data[kind])
+	room.style = Home.Style.sanitize(data.get("style"), func(id: String) -> bool: return Furniture.ITEMS.has(id), Furniture.ITEMS)
+	for id: String in Furniture.ITEMS:   # everything the owner shows counts as owned here
+		if Furniture.ITEMS[id].kind in Home.Style.KINDS:
+			room.life.owned[id] = true
 	room.restore_layout(data["items"])
 
 

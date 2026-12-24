@@ -15,9 +15,11 @@ extends RefCounted
 ## roof: the shell closes above the seat.
 ## wide: the top reaches beyond the footprint, high above everybody.
 ## mount: centre height of a wall piece. tint: colour variant of the same model.
+## boards: every shelf where small things can stand, [height, width, depth, middle front to
+## back, middle left to right]; without it the "top" is the only one.
 
 const KINDS := {"seat":"Seats","bed":"Beds","table":"Tables","storage":"Storage","light":"Lights","plant":"Plants",
-	"kitchen":"Kitchen","bath":"Bathroom","fun":"Fun","rug":"Rugs","wallart":"Walls","small":"Small things","wall":"Wall finish","floor":"Floor finish","home":"Homes"}
+	"kitchen":"Kitchen","bath":"Bathroom","fun":"Fun","rug":"Rugs","wallart":"On the wall","small":"Small things","wall":"Walls and paper","panel":"Panels","floor":"Floors","ceiling":"Ceilings","curtain":"Curtains","view":"Window views","home":"Homes"}
 
 const ITEMS := {
 	# Seats
@@ -61,12 +63,12 @@ const ITEMS := {
 	"table_lounge": {"title":"Round lounge table","price":170,"kind":"table","set":"terrace","stack":true,"footprint":Vector2(.84,.84),"height":.52,"model":"props/lounge_table"},
 	# Storage
 	"console_record": {"title":"Record console","price":440,"kind":"storage","stack":true,"starter":true,"footprint":Vector2(2,.6),"height":.85,"model":"props/record_console","use":"tune"},
-	"media_tv": {"title":"Media console and TV","price":690,"level":2,"kind":"storage","stack":true,"footprint":Vector2(2,.5),"height":1.3,"model":"home/media_tv","use":"screen","screen":[1.27,.712,Vector3(0,.927,-.0175)]},
-	"bookshelf": {"title":"Library shelf","price":380,"kind":"storage","stack":true,"footprint":Vector2(1.22,.48),"height":2,"model":"props/bookshelf"},
-	"wardrobe_oak": {"title":"Sliding wardrobe","price":520,"level":2,"kind":"storage","stack":true,"footprint":Vector2(1.5,.6),"height":2.1,"model":"home/wardrobe"},
-	"shelf_pipe": {"title":"Pipe shelf","price":460,"level":3,"kind":"storage","set":"industrial","stack":true,"footprint":Vector2(1.55,.55),"height":2,"model":"props/ladder_shelf"},
+	"media_tv": {"title":"Media console and TV","price":690,"level":2,"kind":"storage","stack":true,"footprint":Vector2(2,.5),"height":1.3,"boards":[[.465,.28,.34,0.0,.81],[.465,.28,.34,0.0,-.81]],"model":"home/media_tv","use":"screen","screen":[1.27,.712,Vector3(0,.927,-.0175)]},
+	"bookshelf": {"title":"Library shelf","price":380,"kind":"storage","stack":true,"footprint":Vector2(1.22,.48),"height":2,"boards":[[1.995,1.14,.40,0.0]],"model":"props/bookshelf"},
+	"wardrobe_oak": {"title":"Sliding wardrobe","price":520,"level":2,"kind":"storage","stack":true,"footprint":Vector2(1.5,.6),"height":2.1,"boards":[[2.10,1.46,.52,0.0]],"model":"home/wardrobe"},
+	"shelf_pipe": {"title":"Pipe shelf","price":460,"level":3,"kind":"storage","set":"industrial","stack":true,"footprint":Vector2(1.55,.55),"height":2,"boards":[[1.98,1.5,.48,0.0]],"model":"props/ladder_shelf"},
 	"sideboard_cane": {"title":"Cane sideboard","price":410,"level":2,"kind":"storage","set":"boho","stack":true,"footprint":Vector2(1.6,.46),"height":.76,"model":"home/sideboard_cane","top":[.762,1.5,.38]},
-	"rack_vinyl": {"title":"Vinyl rack","price":300,"level":2,"kind":"storage","set":"studio","stack":true,"footprint":Vector2(.86,.38),"height":1.0,"model":"home/rack_vinyl"},
+	"rack_vinyl": {"title":"Vinyl rack","price":300,"level":2,"kind":"storage","set":"studio","stack":true,"footprint":Vector2(.86,.38),"height":1.0,"boards":[[.957,.82,.34,0.0]],"model":"home/rack_vinyl"},
 	"clothes_rail": {"title":"Clothes rail","price":250,"level":2,"kind":"storage","set":"glam","stack":true,"footprint":Vector2(1.6,.74),"height":2.1,"model":"props/clothes_rail"},
 	"screen_paper": {"title":"Folding screen","price":220,"level":2,"kind":"storage","set":"japandi","stack":true,"footprint":Vector2(1.66,.3),"height":1.72,"model":"home/screen_paper"},
 	# Lights
@@ -77,7 +79,7 @@ const ITEMS := {
 	"lamp_paper": {"title":"Paper lantern lamp","price":190,"level":2,"kind":"light","set":"japandi","stack":true,"footprint":Vector2(.38,.38),"height":1.24,"model":"home/lamp_paper","light":[0,.7,.25]},
 	"lamp_mushroom": {"title":"Mushroom lamp","price":110,"kind":"small","set":"seventies","stack":true,"footprint":Vector2(.32,.32),"height":.35,"model":"home/lamp_mushroom","light":[0,.16,.2]},
 	"candles": {"title":"Three candles","price":40,"kind":"small","set":"boho","stack":true,"footprint":Vector2(.3,.3),"height":.24,"model":"home/candles","light":[0,.32,.0],"glow":"ffb066"},
-	"fireplace": {"title":"Open fireplace","price":890,"level":5,"kind":"light","set":"lodge","stack":true,"footprint":Vector2(1.5,.75),"height":1.6,"model":"props/fireplace","use":"fire","flame":[.62,.58,Vector3(0,.22,.06)],"light":[0,.5,.6]},
+	"fireplace": {"title":"Open fireplace","price":890,"level":5,"kind":"light","set":"lodge","stack":true,"footprint":Vector2(1.5,.75),"height":1.6,"boards":[[1.13,1.4,.22,.18]],"model":"props/fireplace","use":"fire","flame":[.62,.58,Vector3(0,.22,.06)],"light":[0,.5,.6]},
 	"fire_bowl": {"title":"Fire bowl","price":350,"level":3,"kind":"light","set":"terrace","stack":true,"footprint":Vector2(.8,.8),"height":.42,"model":"home/fire_bowl","use":"fire","flame":[.62,.62,Vector3(0,.32,0),0],"light":[0,.75,0]},
 	"lantern": {"title":"Storm lantern","price":70,"kind":"light","set":"terrace","stack":true,"footprint":Vector2(.28,.28),"height":.72,"model":"props/lantern","light":[0,.34,.2]},
 	# Plants
@@ -90,12 +92,12 @@ const ITEMS := {
 	# Fun
 	"arcade_machine": {"title":"Arcade machine","price":900,"level":5,"kind":"fun","stack":true,"footprint":Vector2(.8,.95),"height":1.82,"model":"props/arcade_machine"},
 	"dj_console": {"title":"DJ booth","price":1100,"level":6,"kind":"fun","stack":true,"footprint":Vector2(1.65,.8),"height":1.0,"model":"props/dj_console","base":"home/dj_stand","lift":.765,"use":"tune"},
-	"bar_counter": {"title":"Café bar","price":980,"level":5,"kind":"fun","stack":true,"footprint":Vector2(4.1,1),"height":1.3,"model":"props/bar_counter"},
+	"bar_counter": {"title":"Café bar","price":980,"level":5,"kind":"fun","stack":true,"footprint":Vector2(4.1,1),"height":1.3,"boards":[[1.10,1.9,.7,0.0,1.05]],"model":"props/bar_counter"},
 	"mannequin": {"title":"Dress form","price":210,"level":2,"kind":"fun","stack":true,"footprint":Vector2(.6,.5),"height":1.78,"model":"props/mannequin"},
 	"drum_kit": {"title":"Red drum kit","price":820,"level":5,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(1.6,1.4),"height":1.25,"model":"props/drum_kit"},
 	"club_speaker": {"title":"Club speaker","price":480,"level":4,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(.66,.58),"height":1.91,"model":"props/club_speaker","use":"tune"},
 	"guitar": {"title":"Acoustic guitar","price":270,"level":2,"kind":"fun","set":"boho","stack":true,"footprint":Vector2(.46,.42),"height":1.12,"model":"props/guitar"},
-	"piano": {"title":"Walnut piano","price":1250,"level":6,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(1.42,.73),"height":1.39,"model":"props/piano","use":"piano"},
+	"piano": {"title":"Walnut piano","price":1250,"level":6,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(1.42,.73),"height":1.39,"boards":[[1.39,1.36,.32,-.18]],"model":"props/piano","use":"piano"},
 	"football_table": {"title":"Table football","price":620,"level":4,"kind":"fun","set":"studio","stack":true,"footprint":Vector2(1.4,1.14),"height":.97,"model":"home/table_football"},
 	"telescope": {"title":"Brass telescope","price":330,"level":3,"kind":"fun","set":"lodge","stack":true,"footprint":Vector2(.68,.9),"height":1.46,"model":"home/telescope"},
 	"cat_tree": {"title":"Cat tree","price":180,"kind":"fun","set":"pets","stack":true,"footprint":Vector2(.75,.58),"height":1.45,"model":"home/cat_tree"},
@@ -109,7 +111,7 @@ const ITEMS := {
 	"cocktail_bar": {"title":"Cocktail bar","price":1150,"level":7,"kind":"fun","set":"glam","stack":true,"footprint":Vector2(3,.82),"height":1.35,"model":"props/cocktail_bar"},
 	"scooter": {"title":"City scooter","price":1400,"level":8,"kind":"fun","set":"industrial","stack":true,"footprint":Vector2(.92,1.86),"height":1.31,"model":"props/scooter"},
 	# Kitchen and bathroom
-	"fridge_mint": {"title":"Mint fridge","price":560,"level":3,"kind":"kitchen","set":"kitchen","stack":true,"footprint":Vector2(.8,.8),"height":1.82,"model":"props/fridge"},
+	"fridge_mint": {"title":"Mint fridge","price":560,"level":3,"kind":"kitchen","set":"kitchen","stack":true,"footprint":Vector2(.8,.8),"height":1.82,"boards":[[1.815,.6,.62,-.03]],"model":"props/fridge"},
 	"stove_cream": {"title":"Country range cooker","price":640,"level":4,"kind":"kitchen","set":"kitchen","stack":true,"footprint":Vector2(1.0,.65),"height":.95,"model":"props/stove"},
 	"bathtub": {"title":"Stone bathtub","price":760,"level":4,"kind":"bath","set":"bathroom","stack":true,"footprint":Vector2(1.72,.89),"height":.66,"model":"props/bathtub","use":"water","water":[1.42,.60,.50]},
 	"sink_unit": {"title":"Marble sink unit","price":430,"level":3,"kind":"kitchen","set":"kitchen","stack":true,"footprint":Vector2(1.24,.64),"height":.9,"model":"home/sink_unit"},
@@ -126,7 +128,7 @@ const ITEMS := {
 	"art_bay": {"title":"Bay at dusk, oil","price":220,"kind":"wallart","stack":true,"footprint":Vector2(1.03,.04),"height":1.66,"mount":1.95,"model":"home/frame","picture":"home/art_bay"},
 	"art_citrus": {"title":"Citrus and jug","price":180,"kind":"wallart","stack":true,"footprint":Vector2(1.03,.04),"height":1.66,"mount":1.95,"model":"home/frame","picture":"home/art_citrus"},
 	"art_paper": {"title":"Torn paper no. 4","price":200,"level":2,"kind":"wallart","stack":true,"footprint":Vector2(1.03,.04),"height":1.66,"mount":1.95,"model":"home/frame","picture":"home/art_paper"},
-	"shelf_wall": {"title":"Wall shelves","price":170,"kind":"wallart","stack":true,"footprint":Vector2(1.2,.24),"height":.75,"mount":1.6,"model":"home/shelf_wall"},
+	"shelf_wall": {"title":"Wall shelves","price":170,"kind":"wallart","stack":true,"footprint":Vector2(1.2,.24),"height":.75,"boards":[[.385,.52,.19,.105,.31]],"mount":1.6,"model":"home/shelf_wall"},
 	# Small things, for any free table top
 	"books_stack": {"title":"Books and cup","price":30,"kind":"small","stack":true,"starter":true,"footprint":Vector2(.3,.24),"height":.18,"model":"home/books_stack"},
 	"vase_olive": {"title":"Olive branches","price":50,"kind":"small","stack":true,"footprint":Vector2(.28,.28),"height":.6,"model":"home/vase_olive"},
@@ -141,6 +143,12 @@ const ITEMS := {
 	"wall_panel": {"title":"Oak panelling","price":320,"level":3,"kind":"wall","finish":["panel",Vector2(1.2,2.4),.6,"f2dcc8"]},
 	"wall_botanic": {"title":"Olive grove paper","price":360,"level":4,"kind":"wall","finish":["paper",Vector2(2.4,1.35),.9,"ffffff"]},
 	"wall_log": {"title":"Honey pine boards","price":300,"level":3,"kind":"wall","finish":["wood",Vector2(1.6,2.4),.7,"fdf3ea"]},
+	"wall_grass": {"title":"Grasscloth","price":180,"kind":"wall","finish":["grasscloth",Vector2(1.6,1.6),.95,"ffffff"]},
+	"wall_stripe": {"title":"Linen stripe paper","price":220,"kind":"wall","finish":["stripe",Vector2(1.4,1.4),.9,"ffffff"]},
+	"wall_meadow": {"title":"Meadow paper","price":320,"level":2,"kind":"wall","finish":["meadow",Vector2(2.4,2.4),.9,"ffffff"]},
+	"wall_fans": {"title":"Golden fans paper","price":380,"level":3,"kind":"wall","finish":["fans",Vector2(2.2,2.2),.55,"ffffff"]},
+	"wall_hills": {"title":"Misty hills mural","price":450,"level":3,"kind":"wall","finish":["mural",Vector2(8,4),.92,"ffffff"]},
+	"wall_tiles": {"title":"Cream wall tiles","price":300,"level":2,"kind":"wall","finish":["subway",Vector2(.44,.44),.18,"ffffff"]},
 	"floor_concrete": {"title":"Polished concrete","price":260,"level":3,"kind":"floor","finish":["plaster",Vector2(4,4),.42,"a9a7a4"]},
 	"floor_oak": {"title":"Oak boards","price":0,"kind":"floor","finish":["wood",Vector2(1.6,2.4),.55,"ebe2da"]},
 	"floor_walnut": {"title":"Dark walnut boards","price":180,"kind":"floor","finish":["wood",Vector2(1.6,2.4),.5,"bdaea0"]},
@@ -148,6 +156,31 @@ const ITEMS := {
 	"floor_terrazzo": {"title":"Terrazzo","price":280,"level":2,"kind":"floor","finish":["terrazzo",Vector2(1.6,1.6),.35,"ffffff"]},
 	"floor_marble": {"title":"Carrara tiles","price":420,"level":4,"kind":"floor","finish":["marble",Vector2(2.4,2.4),.22,"ffffff"]},
 	"floor_stone": {"title":"Bleached boards","price":160,"kind":"floor","finish":["wood",Vector2(1.6,2.4),.65,"ffffff"]},
+	"floor_carpet": {"title":"Wool carpet","price":240,"kind":"floor","finish":["carpet",Vector2(1.1,1.1),1.0,"ffffff"]},
+	"floor_hexes": {"title":"Hexagon tiles","price":300,"level":2,"kind":"floor","finish":["hexes",Vector2(1.5,1.5),.35,"ffffff"]},
+	"floor_terracotta": {"title":"Terracotta tiles","price":280,"level":2,"kind":"floor","finish":["terracotta",Vector2(1.7,1.7),.65,"ffffff"]},
+	"floor_checker": {"title":"Chequered marble","price":460,"level":4,"kind":"floor","finish":["checker",Vector2(2.0,2.0),.22,"ffffff"]},
+	"floor_slate": {"title":"Slate flags","price":340,"level":3,"kind":"floor","finish":["slate",Vector2(2.4,2.4),.6,"ffffff"]},
+	# Panels, ceilings, curtains and what is outside the window
+	"panel_none": {"title":"Plain wall","price":0,"kind":"panel"},
+	"panel_low": {"title":"Painted wainscot","price":260,"kind":"panel"},
+	"panel_oak": {"title":"Oak wainscot","price":340,"level":2,"kind":"panel"},
+	"panel_frames": {"title":"Classic mouldings","price":380,"level":3,"kind":"panel"},
+	"panel_slat": {"title":"Oak slats","price":480,"level":4,"kind":"panel"},
+	"ceiling_plain": {"title":"As it was built","price":0,"kind":"ceiling"},
+	"ceiling_wood": {"title":"Pine board ceiling","price":240,"kind":"ceiling","finish":["wood",Vector2(1.6,2.4),.7,"fdf3ea"]},
+	"ceiling_beams": {"title":"Old oak beams","price":320,"level":2,"kind":"ceiling"},
+	"ceiling_coffer": {"title":"Coffered ceiling","price":420,"level":4,"kind":"ceiling"},
+	"curtain_linen": {"title":"Linen curtains","price":0,"kind":"curtain"},
+	"curtain_none": {"title":"No curtains","price":0,"kind":"curtain"},
+	"curtain_sheer": {"title":"Sheer curtains","price":140,"kind":"curtain"},
+	"curtain_velvet": {"title":"Velvet curtains","price":240,"level":2,"kind":"curtain"},
+	"blind_wood": {"title":"Wooden blinds","price":200,"kind":"curtain"},
+	"view_own": {"title":"The view of this home","price":0,"kind":"view"},
+	"view_city": {"title":"Downtown skyline","price":500,"level":2,"kind":"view"},
+	"view_canal": {"title":"Brick canal","price":600,"level":3,"kind":"view"},
+	"view_sea": {"title":"Open sea","price":750,"level":4,"kind":"view"},
+	"view_peaks": {"title":"Mountain valley","price":750,"level":4,"kind":"view"},
 	# Homes
 	"home_atelier": {"title":"Atelier 06","price":0,"kind":"home","home":"atelier"},
 	"home_beach": {"title":"Tide House","price":4500,"level":6,"kind":"home","home":"beach"},
@@ -189,6 +222,49 @@ static func stock(life: RefCounted, id: String) -> int:
 	if life:
 		count += maxi(int(life.stats.get("have_"+id,0)),1 if life.owned.has(id) else 0)
 	return count
+
+## Smallest and largest size of a piece in percent. Seats stay close to life size.
+static func sizes(id: String) -> Vector2i:
+	var entry := item(id)
+	if entry.has("seats") or entry.has("knees"):
+		return Vector2i(92,108)
+	return {"small":Vector2i(60,160),"plant":Vector2i(60,150),"rug":Vector2i(50,150),"wallart":Vector2i(50,160),"light":Vector2i(75,130)}.get(entry.get("kind",""),Vector2i(80,125))
+
+## Colours a piece can take, "" when there are none.
+static func parts(id: String) -> String:
+	return load("res://world/paint.gd").parts(id)
+
+static var _photos := {}
+
+## One of the player's own pictures in a frame, cut to its shape; "" is the print it came with.
+static func show_photo(piece: Node3D, id: String, file: String) -> void:
+	var entry := item(id)
+	var art := piece.find_child("Picture",true,false) as MeshInstance3D
+	if not entry.has("picture") or not art:
+		return
+	var paint := (art.mesh as QuadMesh).material as StandardMaterial3D
+	var texture: Texture2D = null
+	if file:
+		if not _photos.has(file):
+			if _photos.size() > 24:
+				_photos.clear()
+			var path := "user://"+file
+			var image := Image.load_from_file(path) if FileAccess.file_exists(path) else null
+			if image:
+				var high := 512
+				image.resize(maxi(int(float(image.get_width())*high/image.get_height()),1),high,Image.INTERPOLATE_BILINEAR)
+				image.generate_mipmaps()
+			_photos[file] = ImageTexture.create_from_image(image) if image else null
+		texture = _photos[file]
+	paint.uv1_scale = Vector3.ONE
+	paint.uv1_offset = Vector3.ZERO
+	if texture:
+		var frame: Vector2 = (art.mesh as QuadMesh).size
+		var wide := float(texture.get_width())/texture.get_height()/(frame.x/frame.y)
+		var part := Vector2(minf(1.0/wide,1.0),minf(wide,1.0))
+		paint.uv1_scale = Vector3(part.x,part.y,1)
+		paint.uv1_offset = Vector3((1.0-part.x)*.5,(1.0-part.y)*.5,0)
+	paint.albedo_texture = texture if texture else load("res://assets/%s.jpg"%entry.picture)
 
 static func icon(id: String) -> Texture2D:
 	var path := "res://assets/home/icons/%s.png"%id
@@ -400,7 +476,7 @@ static func build(id: String) -> Node3D:
 	root.name = "Item"
 	if entry.is_empty():
 		return root
-	if entry.has("finish"):
+	if entry.has("finish") and entry.kind != "ceiling":
 		var panel := MeshInstance3D.new()
 		var slab := BoxMesh.new()
 		slab.size = Vector3(1.6,1.6,.04) if entry.kind == "wall" else Vector3(1.6,.04,1.6)
@@ -409,7 +485,22 @@ static func build(id: String) -> Node3D:
 		panel.position.y = .8 if entry.kind == "wall" else .02
 		root.add_child(panel)
 		return root
-	if entry.kind == "home":
+	if entry.kind == "panel":
+		var bars := load("res://world/style.gd").panel(id,2.4,2.4,false) as Array
+		var tone := Color(load("res://world/style.gd").PANEL_COLOURS.get(id,"f4efe6"))
+		bars.append([0.0,1.2,-.05,2.4,2.4,.1])
+		for bar: Array in bars:
+			var box := BoxMesh.new()
+			box.size = Vector3(bar[3],bar[4],bar[5])
+			var paint := StandardMaterial3D.new()
+			paint.albedo_color = Color("e4d9c8") if bar == bars.back() else tone.darkened(bar[6]) if bar.size() > 6 else tone
+			box.material = paint
+			var part := MeshInstance3D.new()
+			part.mesh = box
+			part.position = Vector3(bar[0],bar[1],bar[2])
+			root.add_child(part)
+		return root
+	if entry.kind in ["home","view","curtain","ceiling"]:
 		var picture := icon(id)
 		if picture:
 			var card := _quad(Vector2(1.6,1.6),picture,false)
@@ -440,7 +531,8 @@ static func build(id: String) -> Node3D:
 		node.position.y = entry.lift
 		root.add_child(_mesh_of(entry.base))
 	if entry.has("picture"):
-		var art := _quad(PICTURE,load("res://assets/%s.jpg"%entry.picture),true)
+		var art := _quad(entry.get("shows",PICTURE),load("res://assets/%s.jpg"%entry.picture),true)
+		art.name = "Picture"
 		art.position.z = .014
 		root.add_child(art)
 	if entry.has("screen"):

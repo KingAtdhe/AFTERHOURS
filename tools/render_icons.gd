@@ -43,7 +43,7 @@ func _run() -> void:
 	camera.make_current()
 	for id: String in Furniture.ITEMS:
 		var entry: Dictionary = Furniture.ITEMS[id]
-		if entry.kind == "home" or (only and id not in only):
+		if entry.kind in ["home","view","curtain","ceiling"] or (only and id not in only):
 			continue
 		var piece := Furniture.build(id)
 		view.add_child(piece)
@@ -78,6 +78,34 @@ func _run() -> void:
 		image.save_png(OUT+id+".png")
 		piece.free()
 	view.free()
+	# Curtains, ceilings and views: the real room.
+	for id: String in Furniture.ITEMS:
+		var kind: String = Furniture.ITEMS[id].kind
+		if kind not in ["view","curtain","ceiling"] or (only and id not in only):
+			continue
+		var home: Node3D = load("res://world/home.gd").new()
+		home.home_id = "atelier"
+		home.cycling = false
+		home._layout = []
+		home.style = {kind:id}
+		root.add_child(home)
+		home.set_hour(15.5)
+		var eye := Camera3D.new()
+		root.add_child(eye)
+		eye.fov = 50 if kind != "view" else 40
+		eye.position = {"view":Vector3(0,2.1,1.5),"curtain":Vector3(1.0,1.7,1.2),"ceiling":Vector3(1,1.2,6)}[kind]
+		eye.look_at({"view":Vector3(0,2.0,-5),"curtain":Vector3(4.4,1.9,-5),"ceiling":Vector3(-1.2,3.9,-2)}[kind])
+		eye.make_current()
+		for i in 5:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var image := root.get_texture().get_image()
+		image.convert(Image.FORMAT_RGB8)
+		image = image.get_region(Rect2i((image.get_width()-image.get_height()*4/3)/2,0,image.get_height()*4/3,image.get_height()))
+		image.resize(224,168,Image.INTERPOLATE_LANCZOS)
+		image.save_png(OUT+id+".png")
+		eye.free()
+		home.free()
 	# Homes: the real room at sunset.
 	for id: String in ["home_atelier","home_beach","home_lodge","home_foundry"]:
 		if only and id not in only:
