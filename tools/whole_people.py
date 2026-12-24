@@ -43,6 +43,7 @@ def free_hems(v, f, W, names, J):
             part = core & (piece == k)
             if (far[part] < .012).mean() > .6: keep[part] = 1
         keep[v[:, 1] > J[at[side + "Arm"]][1] - .10] = 1
+        keep[(W[:, mine].sum(1) < .25) & (v[:, 1] < J[at["Hips"]][1] + .02)] = 0   # a hem beside the hand
         lose = W[:, mine] * (1 - keep)[:, None]; out[:, mine] -= lose; out[:, at["Hips"]] += lose.sum(1) * .45; out[:, at[side + "UpLeg"]] += lose.sum(1) * .55
     e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); _, inv = np.unique(v.round(5), axis=0, return_inverse=True); inv = inv.ravel(); e = np.unique(np.sort(inv[e], 1), axis=0); n = inv.max() + 1; changed = np.abs(out - W).sum(1) > .02
     X = np.zeros((n, len(names))); X[inv] = out; c = np.zeros(n, bool); c[inv[changed]] = True; both = np.vstack([e, e[:, ::-1]]); deg = np.maximum(np.bincount(both[:, 0], minlength=n), 1)

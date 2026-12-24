@@ -10,6 +10,7 @@ const UNIT := .5498          ## model units in a metre
 const NOT := {"eyes":["nadia","priya","rafael","dario"], "head":["finn","tomas","selene","aisha"], "ears":["aisha","finn"]}
 ## Rim above the brows, size, how far back, pitch in degrees; then the room inside for the
 ## hair: half as wide, as deep, how high, and how far above the rim it begins (metres).
+const LOWER := .0095 ## all hats sit on the forehead, not on top of the hair
 const HATS := {"beanie":[.004,1.0,.002,5.0,.098,.112,.175,.012], "beret":[.020,1.0,.004,-4.0,.100,.105,.075,.010], "cap":[.010,1.42,-.012,2.0,.098,.112,.120,.008],
 	"bucket_hat":[.004,1.02,-.002,2.0,.098,.108,.150,.030], "fedora":[.012,1.14,-.002,2.0,.092,.108,.115,.018], "sun_hat":[.012,1.18,-.002,2.0,.090,.105,.085,.012]}
 
@@ -59,7 +60,7 @@ static func put(rig: Skeleton3D, head: String, clothes: String, worn: Dictionary
 				place.basis = place.basis*Basis.from_scale(Vector3((half+.0008)/(.0865*UNIT),1.0,1.0))
 			"head":
 				var fit: Array = HATS[item]
-				place = _stand(fit[1],fit[3],Vector3(marks[4].x-.0535-fit[2],marks[4].y+fit[0],marks[4].z))
+				place = _stand(fit[1],fit[3],Vector3(marks[4].x-.0535-fit[2],marks[4].y+fit[0]-LOWER,marks[4].z))
 				for one: MeshInstance3D in rig.get_parent().find_children("Whole","MeshInstance3D",true,false):
 					var middle := place.origin+shift+Vector3(0,fit[7]*UNIT,0)
 					one.mesh = Mix.pressed(one.mesh,item,middle,Vector3(fit[5],fit[6],fit[4])*UNIT*fit[1])

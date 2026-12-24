@@ -38,8 +38,11 @@ Owning a person (`w_x`) includes their outfit (`o_x`), see `profile.owns_outfit(
 ## Not offered, on purpose
 - Top and trousers of two people. Coats, long shirts and dresses hide the waist of their
   own body only; with others there were steps and holes. Whole outfits always fit.
-- The clothes of people whose long hair is part of them: Bella, Amara, Yuna, Scarlet,
-  Selene and the residents Noor, Juno, Priya, Salome. Finn's hood stays with Finn.
+- The clothes of Bella, Scarlet, Juno, Priya and Salome: too much of them was hidden under
+  their long hair when they were made. With Amara, Yuna, Selene and Noor the gaps are small;
+  `whole_mix.gd` fills them with a smooth piece in the colours round about (`lend` in
+  `whole_zones.py`, table "under"). Close up from behind one can see that this piece is plain.
+- Finn never wears anything else (`Outfits.STAYS`), his hood is all there is of his hair.
 - The faces of residents for players.
 
 ## Adding somebody
@@ -73,3 +76,24 @@ outfit travels in `wear.outfits.outfit` and has to be owned on the server, or it
 - Tools of the emotes that read `client/assets/avatars/*-avatar-mobile.glb` need the copies
   in `/home/claude/src3d/avatars`. The clips themselves (`avatars/*.res`) stay in the game.
 - `tests/person.gd` looks at every fifth pair; AFTERHOURS_ALL_PAIRS=1 at all of them.
+
+## New people and credits
+Eight of the twenty planned people were finished: Ada, Freya, Mei, Lucia, Ravi, Lars, Jamal,
+Hiro. Then Tripo answered "There are not enough credits for this operation"
+(insufficient_balance). The other twelve pictures are ready to be made into models:
+`/home/claude/src3d/people/pictures/look_<name>.png` for zuri, diego, hana, george, ingrid,
+noah, carmen, samir, aisha, tane, tess, milo.
+
+| person | rigged model in Tripo |
+|---|---|
+| Ada | `01a2a823-b957-70ba-a2b3-10190f07601d` |
+| Ravi | `01a2a836-84a8-7bac-89dc-fedce4104b65` |
+| Freya | `01a2a860-4686-71e0-ae69-12462a8b4352` |
+| Lars | `01a2a86a-d85e-7774-9d8a-62b53019a219` |
+| Mei | `01a2a881-6b62-76a8-b9a4-8897d3398724` |
+| Jamal | `01a2a88a-acb9-78a1-93c1-f21d2272b4e8` |
+| Lucia | `01a2a890-ffe9-7956-aca7-7cbc92017889` |
+| Hiro | `01a2a896-4b16-732d-a5d2-227a951c8d2d` |
+
+Pictures: 20 x 595 = 11,900 ElevenLabs credits. Tripo, estimated from the price rules (the
+account shows no sums): about 95 for each person.
