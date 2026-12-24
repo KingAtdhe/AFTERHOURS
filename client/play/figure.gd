@@ -158,6 +158,16 @@ func hold(thing: Node3D, side := "Right", along := .85, out := .03) -> Node3D:
 	return hand
 
 
+## The cup, held out on both palms for everybody to see.
+func show_cup() -> void:
+	let_go()
+	var cup: Node3D = Props.model("trophy")
+	if cup:
+		cup.transform = Transform3D(Basis(Vector3.UP,Vector3.BACK,Vector3.RIGHT).scaled(Vector3.ONE*.72),Vector3(0,.02,.0))
+		hold(cup,"Right",.9,.012)
+	play("fish_show",1.0,.25)
+
+
 func let_go() -> void:
 	for thing in _things:
 		if is_instance_valid(thing):

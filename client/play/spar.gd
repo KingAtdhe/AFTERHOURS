@@ -169,7 +169,7 @@ func step(delta: float) -> void:
 			if time > 2.75:
 				_celebrate()
 		"cheer":
-			if time > 2.3:
+			if time > 2.5:
 				_finish()
 	for role in 2:
 		_push[role] = lerpf(_push[role],0.0,1.0-exp(-1.7*delta))
@@ -300,7 +300,7 @@ func _impact(spot: Vector3, pause: float, amount: float, lean: float) -> void:
 	_sparks.amount = 8 if amount < .03 else 18
 	_sparks.restart()
 	_sparks.emitting = true
-	if amount > .04 and game.profile.get("audio") and OS.has_feature("mobile"):
+	if amount > .04 and OS.has_feature("mobile"):
 		Input.vibrate_handheld(30)
 
 
@@ -333,7 +333,14 @@ func _celebrate() -> void:
 	stage = "cheer"
 	time = 0.0
 	_turn = 0.0
-	people[bout.winner].act("celebrate")
+	# The winner turns to the camera with the cup, the other one steps aside.
+	var side: Vector3 = centre.basis.x*_side
+	var apart := centre.basis.z
+	for role in 2:
+		var k := 1.0 if role == 0 else -1.0
+		var to: Vector3 = side*1.0+apart*(.25 if role == bout.winner else -k*.9)
+		people[role].stand(centre.origin+apart*k*(.55 if role == bout.winner else .85)-side*(0.0 if role == bout.winner else .25),atan2(-to.x,-to.z))
+	people[bout.winner].show_cup()
 	people[1-bout.winner].act("clap")
 	_watchers("clap")
 	sound("crowd_cheer",null,-3)

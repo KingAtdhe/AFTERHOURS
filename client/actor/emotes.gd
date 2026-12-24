@@ -43,7 +43,7 @@ const ITEMS := {
 	"dance_robot": {"title":"Robot", "loop":true, "length":4.0, "bpm":120.0},
 	"dance_wave": {"title":"Arm wave", "loop":true, "length":4.0, "bpm":120.0},
 	"dance_stomp": {"title":"Stomp", "loop":true, "length":4.0, "bpm":120.0, "steps":true, "sounds":[[.5,"clap"],[1.5,"clap"],[2.5,"clap"],[3.5,"clap"]]},
-	"lean_rail": {"title":"Lean on the railing", "loop":true, "length":8.0, "near":"rail"}}
+	"lean_rail": {"title":"Lean on the railing", "loop":true, "length":8.0, "steps":true, "near":"rail"}}
 ## Emotes that need a thing beside them; the picker leaves them out, client/play/games.gd offers them.
 const PLACED := ["lean_rail"]
 ## Other ways to walk and to sit, on the same feet and the same seat: {clip: [title, what it replaces]}.

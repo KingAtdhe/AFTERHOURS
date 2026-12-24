@@ -180,7 +180,7 @@ func _process(delta: float) -> void:
 	if residents.tags != (game.screen == "game"):
 		residents.tags = game.screen == "game"
 		residents._rank = 0.0
-	var free: bool = game.screen == "game" and game.player.is_on_floor()
+	var free: bool = game.screen == "game" and game.player.is_on_floor() and not game.together.holds() and not game.games.holds()
 	_near = residents.resident_near(game.player.position) if free else {}
 	_seat_near = residents.seat_near(game.player.position) if free else -1
 	_talk.visible = not _near.is_empty()

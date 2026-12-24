@@ -168,13 +168,13 @@ go = lambda t: ramp(t, TURN0 - .7, TURN0 + .1) * (1 - ramp(t, TURN1 - .1, TURN1 
 about = lambda t: -360 * np.clip((t - TURN0) / (TURN1 - TURN0), 0, 1)
 def stairs(t, first):
     """Heading of a foot, and how high it is: it goes 90 degrees in half a second, then waits."""
-    u = (t - TURN0 - first) / 1.0; k = np.floor(u); f = u - k; s = np.where(u < 0, 0, np.where(k >= 4, 4, k + np.clip(f / .5, 0, 1) ** 2 * (3 - 2 * np.clip(f / .5, 0, 1)))); up = np.where((u >= 0) & (k < 4) & (f < .5), S(PI * np.clip(f / .5, 0, 1)), 0); return -90 * s, up
+    u = (t - TURN0 - first) / 1.0; k = np.floor(u); f = u - k; s = np.where(u < 0, 0, np.where(k >= 4, 4, k + np.clip(f / .36, 0, 1) ** 2 * (3 - 2 * np.clip(f / .36, 0, 1)))); up = np.where((u >= 0) & (k < 4) & (f < .5), np.maximum(S(PI * np.clip(f / .5, 0, 1)), 0) ** .55, 0); return -90 * s, up
 # From the middle of the stance to the ball of each shoe, in leg lengths: a foot turns on it
 # (make_emotes.py), so the whole way around the body has to be written out here.
 BALL = {"L": (.182, -.151), "R": (.128, .163)}
 def spun(side, first):
     x, z = BALL[side]; at = lambda t: np.radians(stairs(t, first)[0])
-    return {side + "yaw": lambda t: stairs(t, first)[0], side + "x": lambda t: x * (np.cos(at(t)) - 1) + z * S(at(t)), side + "z": lambda t: -x * S(at(t)) + z * (np.cos(at(t)) - 1), side + "y": lambda t: .035 * stairs(t, first)[1], side + "heel": lambda t: 10 * stairs(t, first)[1]}
+    return {side + "yaw": lambda t: stairs(t, first)[0], side + "x": lambda t: x * (np.cos(at(t)) - 1) + z * S(at(t)), side + "z": lambda t: -x * S(at(t)) + z * (np.cos(at(t)) - 1), side + "y": lambda t: .055 * stairs(t, first)[1], side + "heel": lambda t: 10 * stairs(t, first)[1]}
 lilt = lambda t: S(PI * t / 2)
 OVERHEAD = ("top", (0, -.010, 0), (.10, .75, -.60), (.60, .15, .75), dict(hand="cup", pole=(.0, -.55, -1)))
 SIDEHOLD = ("side", (0, -.012, 0), (.55, .30, -.75), (.75, .25, .55), dict(hand="cup", pole=(-.45, -1, .8)))

@@ -128,7 +128,8 @@ func step(delta: float) -> void:
 				stage = "over"
 				time = 0.0
 				sound("crowd_cheer",null,-4)
-				me().act("celebrate" if total >= 18 else "bow")
+				if total >= 22: me().show_cup()
+				else: me().act("celebrate" if total >= 18 else "bow")
 				for i in 3:
 					people[i+1].let_go()
 					people[i+1].act("clap")
