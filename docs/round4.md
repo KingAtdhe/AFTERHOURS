@@ -36,3 +36,18 @@ Complaints to avoid: overlapping clothes, lists without favourites, low job pay,
 - Places: a new district has the same functions as city.gd/coast.gd/roof.gd (`hangouts()`, `seats`, `hour`, surfaces, passport stops). `client/world/resident_cast.gd` gets no new people; the lead lets residents of other districts visit through `const GUESTS` there.
 - Home: home.gd gets `hangouts()` in the format of city.gd, so that invited residents can live an evening in it. Pets: `profile.life` counters and a `pet` entry; `signal petted`.
 - People: `profile` keeps one dictionary for the changed person; `avatar.dress(...)` applies it; speak(), listen(), react(), look_at_point(), feel() keep working.
+
+## Credits (the owner, 24 December: "Use all the credits")
+The old cap for Tripo no longer holds. Left by estimate: Tripo about 13,000 (the balance cannot be read), ElevenLabs 20,428 (account_get_usage reads it).
+
+| Agent | Tripo | ElevenLabs |
+|---|---|---|
+| people | 4,500 | 12,000 (pictures of new people, 595 each) |
+| worlds | 5,000 | 4,500 (music, ambience) |
+| home | 2,500 | 1,000 (sounds of pets and things) |
+| games | 700 | 2,500 (sounds) |
+
+- Spend them on things players see and use, not on repeats. One take each; a second attempt only for a clearly failed result. Reckon 65 for a prop (HD plus low poly), 110 to 120 for a person with a rig.
+- At most two Tripo tasks run at once for ALL agents together: `tripo-take <name>` before submitting (waits for a place), `tripo-give <name>` after the task has ended. One place per agent.
+- Download every result at once and keep it in /home/claude/src3d/<name>/.
+- When credits run out: note the exact message in /tmp/<name>/credits.csv and in the report, and finish with what is there.
