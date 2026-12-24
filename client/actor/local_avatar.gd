@@ -88,6 +88,7 @@ func _apply_worn() -> void:
 	elif not id.is_empty():
 		rig = _imported.find_children("*","Skeleton3D",true,false)[0]
 	_drapes = []
+	life = null
 	preload("res://actor/shape.gd").undo(rig)
 	# Before dressing: the garments must find the whole body, without strap or hat.
 	Accessories.clear(rig)
@@ -97,11 +98,13 @@ func _apply_worn() -> void:
 			Person.apply(_imported,id,custom,Garments.worn_ids(id,clothes,true))
 			if Person.is_whole(custom,id):
 				_bag = null
+				life = Life.fit(rig,_imported)
 				return
 		_drapes = Garments.apply(_imported,id,clothes,dyes)
 	Accessories.apply(self,rig,id,worn)
 	if rig.has_meta("shape"):
 		preload("res://actor/shape.gd").finish(rig,id)
+		life = Life.fit(rig,_imported)
 	_bag = null
 	for held in rig.find_children("Worn_*","BoneAttachment3D",false,false):
 		if held.has_meta("rest"):
@@ -126,31 +129,55 @@ func _live(delta: float, action: String) -> void:
 		_lids = randf_range(.25,.4) if randf() < .14 else randf_range(2.2,5.2)
 	if action == "laugh":
 		closed = maxf(closed,.45)
-	_smile = move_toward(_smile,SMILES.get(action,.3),delta*2.5)
+	_smile = move_toward(_smile,maxf(SMILES.get(action,.3),life.smile if is_instance_valid(life) else 0.0),delta*2.5)
 	# Unchanged faces cost nothing.
 	if absf(_face_mesh.get_blend_shape_value(0)-closed) > .004:
 		_face_mesh.set_blend_shape_value(0,closed)
 	if absf(_face_mesh.get_blend_shape_value(1)-_smile) > .004:
 		_face_mesh.set_blend_shape_value(1,_smile)
 
-func face_test(key: String, value: float) -> void:
-	var item: MeshInstance3D = _imported.find_children("Whole","MeshInstance3D",true,false)[0]
-	var m: ShaderMaterial = item.material_override
-	m.set_shader_parameter("moves",1.0)
-	m.set_shader_parameter("front",load("res://actor/whole.gd").front(item.get_meta("whole")))
-	var a: Vector4 = item.get_meta("a",Vector4.ZERO); var b: Vector4 = item.get_meta("b",Vector4.ZERO)
-	match key:
-		"blink": a.x = value; a.y = value
-		"wink": a.x = value
-		"squint": a.z = value
-		"brow": a.w = value
-		"open": b.x = value
-		"smile": b.y = value
-		"narrow": b.z = value
-		"gaze": m.set_shader_parameter("gaze",Vector2(value,0))
-		"none": a = Vector4.ZERO; b = Vector4.ZERO
-	item.set_meta("a",a); item.set_meta("b",b)
-	m.set_shader_parameter("lids",a); m.set_shader_parameter("lips",b)
+# --------------------------------------------- what other parts of the game ask for
+# All of it is safe at any time and on any model; where a body or a face cannot do it
+# (Street 01, the editable avatar, somebody far away), nothing happens.
+const Life = preload("res://actor/life.gd")
+var life: SkeletonModifier3D
+
+## They talk: lips, head, brows and, standing, their hands. Again before it ends: longer.
+## force .4 is a murmur, 1 ordinary, 1.3 excited.
+func speak(seconds: float, force := 1.0) -> void:
+	if is_instance_valid(life):
+		life.speak(seconds,force)
+
+func hush() -> void:
+	if is_instance_valid(life):
+		life.hush()
+
+## They listen: weight on one leg, now and then a nod or a tilt of the head.
+func listen(seconds: float) -> void:
+	if is_instance_valid(life):
+		life.listen(seconds)
+
+## A small sign on top of whatever they do, also seated or walking: nod, shake, tilt,
+## laugh, smile, surprise, shrug, think, sigh, wink, agree. False if there is none.
+func react(kind: String) -> bool:
+	return is_instance_valid(life) and life.react(kind)
+
+## Head and eyes follow a point in the world (aim at a face: about 1.6 m up).
+func look_at_point(point: Vector3, seconds := -1.0) -> void:
+	if is_instance_valid(life):
+		life.look_at_point(point,seconds)
+
+func look_away() -> void:
+	if is_instance_valid(life):
+		life.look_away()
+
+## -1 low, 0 as usual, 1 happy: stays on the face.
+func feel(mood: float) -> void:
+	if is_instance_valid(life):
+		life.mood = clampf(mood,-1.0,1.0)
+
+func speaking() -> bool:
+	return is_instance_valid(life) and life.speaking()
 
 func set_street(enabled: bool) -> void:
 	if enabled and not street:
@@ -222,6 +249,10 @@ func _leg_pose(suffix: String, side: float, hip_y: float, shift: float, target: 
 	_axis_pose("Foot"+suffix,(thigh*shin).transposed()*Basis(Vector3.RIGHT,pitch))
 
 func animate(speed: float, action: String, delta: float) -> void:
+	if is_instance_valid(life):
+		life.doing(action if speed <= .15 else "")
+		if is_instance_valid(_imported):
+			_imported.manner = "talk" if life.speaking() else "listen" if life.listening() else ""
 	super.animate(speed,action,delta)
 	if _bag or not _drapes.is_empty():
 		_lap = move_toward(_lap,float(action == "sit" and speed <= 0.15),delta/0.35)

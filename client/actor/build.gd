@@ -9,6 +9,8 @@ var _hips := -1
 var _aside := Vector3.ZERO
 ## People in a dress sit with their knees together.
 var knees := false
+## Length of the legs, 1 is the skeleton of the clips.
+var legs := 1.0
 
 static func fit(rig: Skeleton3D, model: String) -> void:
 	for old in rig.find_children("Build*","SkeletonModifier3D",false,false):
@@ -36,6 +38,17 @@ func _measure(rig: Skeleton3D, model: String) -> void:
 			_moves.append([bone,rig.get_bone_global_rest(parent).basis.inverse()*(shape.joint(rig,model,bone)-shape.joint(rig,model,parent))])
 		if name.ends_with("Foot"):
 			_feet.append(bone)
+
+	var own := 0.0
+	var usual := 0.0
+	for pair: Array in [["LeftUpLeg","LeftLeg"],["LeftLeg","LeftFoot"]]:
+		var a := rig.find_bone("mixamorig_"+pair[0])
+		var b := rig.find_bone("mixamorig_"+pair[1])
+		if a >= 0 and b >= 0:
+			own += shape.joint(rig,model,a).distance_to(shape.joint(rig,model,b))
+			usual += rig.get_bone_global_rest(a).origin.distance_to(rig.get_bone_global_rest(b).origin)
+	if usual > 0.0:
+		legs = own/usual
 
 func _process_modification_with_delta(_delta: float) -> void:
 	var rig := get_skeleton()

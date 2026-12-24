@@ -2,12 +2,16 @@ extends SceneTree
 ## Packs the tracks of tools/make_emotes.py into one compact animation library
 ## per Studio character.
 ## godot --headless --path client -s ../tools/build_emotes.gd -- <folder with female.bin and male.bin>
-## With "duets" after the folder it packs the paired emotes of tools/make_duets.py.
+## With "duets" after the folder it packs the paired emotes of tools/make_duets.py,
+## with "manners" the standing, talking and listening of tools/manner_moves.py.
 const Imported = preload("res://actor/imported_model.gd")
 
 func _initialize() -> void:
 	var folder := OS.get_cmdline_user_args()[0]
-	var kind := "duets" if "duets" in OS.get_cmdline_user_args() else "emotes"
+	var kind := "emotes"
+	for other: String in ["duets","manners"]:
+		if other in OS.get_cmdline_user_args():
+			kind = other
 	for id: String in Imported.PATHS:
 		var scene := (load(Imported.PATHS[id]) as PackedScene).instantiate()
 		var player: AnimationPlayer = scene.find_children("*","AnimationPlayer",true,false)[0]

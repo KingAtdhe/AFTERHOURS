@@ -12,6 +12,8 @@ import json, os, struct, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 sys.path.insert(0, str(Path(__file__).parent))
 from glb import Glb
 SOURCE = Path(os.environ.get("PEOPLE_SOURCE", "/home/claude/src3d/people")); OUT = Path("client/assets/people/whole"); AVATARS = Path("client/assets/avatars")
@@ -33,8 +35,14 @@ def free_hems(v, f, W, names, J):
         for a, b, r in zip(line, line[1:], (.075, .055, .045, .040)):
             p, q = J[at[a]], J[at[b]]; t = np.clip((v - p) @ (q - p) / ((q - p) @ (q - p)), 0, 1); far = np.minimum(far, np.linalg.norm(v - p - t[:, None] * (q - p), axis=1) - r)
         mine = [i for i, x in enumerate(names) if x.startswith(side) and ("Arm" in x or "Hand" in x)]
-        # Sleeves and hands are one piece with the arm: walking over the surface from the middle of the forearm.
-        core = W[:, mine].sum(1) > .5; keep = np.clip(1 - far / .03, 0, 1); keep[v[:, 1] > J[at[side + "Arm"]][1] - .10] = 1
+        keep = np.clip(1 - far / .03, 0, 1)
+        # Sleeve, forearm and hand are one piece of surface, however wide they are: all of it follows the arm.
+        core = W[:, mine].sum(1) > .5; e = np.vstack([f[:, [0, 1]], f[:, [1, 2]]]); _, inv = np.unique(v.round(5), axis=0, return_inverse=True); inv = inv.ravel(); e = e[core[e].all(1)]; n = inv.max() + 1
+        _, piece = connected_components(coo_matrix((np.ones(len(e)), (inv[e[:, 0]], inv[e[:, 1]])), (n, n)), directed=False); piece = piece[inv]
+        for k in np.unique(piece[core]):
+            part = core & (piece == k)
+            if (far[part] < .012).mean() > .6: keep[part] = 1
+        keep[v[:, 1] > J[at[side + "Arm"]][1] - .10] = 1
         lose = W[:, mine] * (1 - keep)[:, None]; out[:, mine] -= lose; out[:, at["Hips"]] += lose.sum(1) * .45; out[:, at[side + "UpLeg"]] += lose.sum(1) * .55
     e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); _, inv = np.unique(v.round(5), axis=0, return_inverse=True); inv = inv.ravel(); e = np.unique(np.sort(inv[e], 1), axis=0); n = inv.max() + 1; changed = np.abs(out - W).sum(1) > .02
     X = np.zeros((n, len(names))); X[inv] = out; c = np.zeros(n, bool); c[inv[changed]] = True; both = np.vstack([e, e[:, ::-1]]); deg = np.maximum(np.bincount(both[:, 0], minlength=n), 1)

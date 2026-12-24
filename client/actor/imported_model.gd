@@ -24,6 +24,8 @@ const Emotes := preload("res://actor/emotes.gd")
 const Duets := preload("res://actor/duets.gd")
 const TARGET_HEIGHT := 1.78
 const CROSSFADE := 0.22
+## Longer where the feet stay or the whole body changes: into a dance, out of a walk.
+const SOFT := 0.34
 const SEAT_FADE := 0.35
 # Measurements from the two actual seated skin poses at gameplay scale. Lower
 # the female/male pelvis respectively to approach the apartment cushion while
@@ -45,6 +47,21 @@ var _factor := 1.0
 var _rig: Skeleton3D
 var _spread := 1.0 # 0 while two people hold hands: there the clip decides
 var _tall := 0.0 # height in model units when it is not measured
+## Other ways to stand, to talk and to listen (tools/manner_moves.py), all on the same
+## planted shoes as the idle. Only for people of one's own.
+const MANNERS := "res://assets/avatars/%s-manners.res"
+const WAYS := {"":["idle","idle_b","idle_c"], "talk":["talk_a","talk_b"], "listen":["listen","idle_b"]}
+## Emotes that leave the head free to look about; in all others the clip decides.
+const FREE := {"idle":1.0, "walk":1.0, "run":.6, "sit":1.0, "wave":.6, "clap":.5, "cheer":.3, "thumbs_up":.5, "stance":.6, "sit_ground":.7, "dance_two_step":.3, "dance_hands_up":.3, "dance":.2}
+var manner := ""       # "", "talk" or "listen", from local_avatar.gd
+var leeway := 1.0        # how much life.gd may add to the clip now
+var _standing := "idle"
+var _for := ""         # the manner that _standing belongs to
+var _spent := 0.0
+var _patience := 6.0
+var _seen := 0.0
+var _tempo := 1.0      # nobody breathes in step with the neighbour
+var _legs := 1.0       # length of the legs, 1 is the Studio character
 
 ## Only fixed, packaged resource IDs are accepted; no path supplied by a profile
 ## or multiplayer peer is ever loaded. prepare_scene is separate for unit tests.
@@ -180,6 +197,13 @@ func _add_emotes(factor: float) -> void:
 	for id: StringName in library.get_animation_list():
 		_clips[String(id)] = StringName("emotes/" + id)
 	_factor = factor
+	if _tall > 0.0 and ResourceLoader.exists(MANNERS % _asset_id):
+		var manners := load(MANNERS % _asset_id) as AnimationLibrary
+		_player.add_animation_library(&"manners", manners)
+		for id: StringName in manners.get_animation_list():
+			_clips[String(id)] = StringName("manners/" + id)
+		_tempo = randf_range(.92, 1.08)
+		_patience = randf_range(3.0, 9.0)
 	if ResourceLoader.exists(Duets.LIBRARY % _asset_id):
 		_player.add_animation_library(&"duets", load(Duets.LIBRARY % _asset_id))
 
@@ -191,6 +215,7 @@ func together(id: String, at: float, rate := 1.0) -> bool:
 		return false
 	show()
 	_hold_phone(false)
+	leeway = 0.0
 	var clip := _player.get_animation(name)
 	at = fposmod(at, clip.length) if clip.loop_mode == Animation.LOOP_LINEAR else clampf(at, 0.0, clip.length)
 	if _role != id or _player.current_animation != name:
@@ -345,9 +370,11 @@ func drive(speed: float, action: String) -> bool:
 	show()
 	var playback := 1.0
 	if role == "walk":
-		playback = clampf(speed / WALK_PACE, 0.5, 1.9)
+		playback = clampf(speed / (WALK_PACE * _legs), 0.5, 1.9)
 	elif role == "run":
-		playback = clampf(speed / RUN_PACE, 0.68, 1.4)
+		playback = clampf(speed / (RUN_PACE * _legs), 0.68, 1.4)
+	elif role == "idle":
+		playback = _tempo
 	# Use an actual AnimationPlayer blend when switching clips; don't restart
 	# an ongoing or completed one-shot clip on every process frame.
 	if _role != role:
@@ -359,18 +386,58 @@ func drive(speed: float, action: String) -> bool:
 			_player.play(_clips["sit_ground_up"], CROSSFADE)
 			_player.queue(_clips["idle"])
 		else:
-			_player.play(_clips[role], SEAT_FADE if "sit" in [role, _role] or _role == "sit_ground" else CROSSFADE)
+			_player.play(_clips[role], SEAT_FADE if "sit" in [role, _role] or _role == "sit_ground" else SOFT if _role != "" and (_role in ["walk", "run"] and not moving or role.begins_with("dance") or _role.begins_with("dance")) else CROSSFADE)
 		if role == "sit_ground":
 			_player.queue(_clips["sit_ground_loop"])
+		_standing = role
+		_for = ""
+		_spent = 0.0
+		_seen = 0.0
+		leeway = FREE.get(role, 0.0)
+		_legs = _leg_length()
 		_hold_phone(Emotes.ITEMS.get(role, {}).get("prop") == "phone")
 		if stride >= 0.0:
 			_player.seek(stride * _player.current_animation_length)
+		elif role == "walk" and _tall > 0.0 and randf() < .5: # not all with the same foot
+			_player.seek(_player.current_animation_length * .25)
 		_player.advance(0.0)
 		_role = role
+	elif role == "idle" and _clips.has("idle_b"):
+		_change_stance()
 	if Emotes.ITEMS.get(role, {}).has("bpm"):
 		playback = _follow_music(role)
 	_player.speed_scale = playback
 	return true
+
+## Standing people shift their weight and find another way to stand after a while;
+## who starts to talk or to listen does so at once.
+func _change_stance() -> void:
+	if _player.current_animation != _clips[_standing]: # still getting up
+		return
+	var at := _player.current_animation_position
+	_spent += fposmod(at - _seen, _player.current_animation_length)
+	_seen = at
+	if _for == manner and _spent < _patience:
+		return
+	var ways: Array = WAYS[manner]
+	var next: String = ways[randi() % ways.size()]
+	if next == _standing:
+		next = ways[(ways.find(next) + 1) % ways.size()]
+	_player.play(_clips[next], .55 if _for != manner else 1.2)
+	_player.seek(randf() * .8 * _player.current_animation_length)
+	_seen = _player.current_animation_position
+	_standing = next
+	_for = manner
+	_spent = 0.0
+	_patience = randf_range(4.0, 7.0) if manner else randf_range(7.0, 16.0)
+
+## Own legs against those of the clips, so that a step covers the ground it should.
+func _leg_length() -> float:
+	if _tall <= 0.0:
+		return 1.0
+	for build in _model.find_children("Build*", "SkeletonModifier3D", true, false):
+		return build.legs * scale.y
+	return 1.0
 
 func _hold_phone(wanted: bool) -> void:
 	if wanted and not _phone:
@@ -406,5 +473,6 @@ func suspend() -> void:
 	if _player and not _role.is_empty():
 		_player.stop(true)
 	_role = ""
+	_standing = "idle"
 	_hold_phone(false)
 	hide()
