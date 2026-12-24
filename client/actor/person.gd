@@ -7,17 +7,18 @@ const Looks := preload("res://actor/looks.gd")
 const Whole := preload("res://actor/whole.gd")
 const Shape := preload("res://actor/shape.gd")
 const DEFAULT := {
-	"female":{"face":"w_bella","outfit":"","build":"average","height":0,"skin":"","eyes":"","hair":"","lips":"","lids":"","cheeks":"","top":"","under":"","bottom":"","shoes":""},
-	"male":{"face":"w_dante","outfit":"","build":"average","height":0,"skin":"","eyes":"","hair":"","lips":"","lids":"","cheeks":"","top":"","under":"","bottom":"","shoes":""}}
+	"female":{"face":"w_bella","outfit":"","legs":"","build":"average","height":0,"skin":"","eyes":"","hair":"","lips":"","lids":"","cheeks":"","top":"","under":"","bottom":"","shoes":""},
+	"male":{"face":"w_dante","outfit":"","legs":"","build":"average","height":0,"skin":"","eyes":"","hair":"","lips":"","lids":"","cheeks":"","top":"","under":"","bottom":"","shoes":""}}
 ## w_: people a player can be; r_: the residents, whose faces are their own.
 const FACES := {
 	"female":{
 		"w_bella":{"title":"Bella","whole":"bella"}, "w_amara":{"title":"Amara","whole":"amara"}, "w_yuna":{"title":"Yuna","whole":"yuna"}, "w_nadia":{"title":"Nadia","whole":"nadia"},
 		"w_scarlet":{"title":"Scarlet","whole":"scarlet"}, "w_selene":{"title":"Selene","whole":"selene"}, "w_ada":{"title":"Ada","whole":"ada"}, "w_freya":{"title":"Freya","whole":"freya"},
 		"w_mei":{"title":"Mei","whole":"mei"}, "w_lucia":{"title":"Lucia","whole":"lucia"}, "w_hana":{"title":"Hana","whole":"hana"}, "w_ingrid":{"title":"Ingrid","whole":"ingrid"},
-		"w_carmen":{"title":"Carmen","whole":"carmen"}, "w_aisha":{"title":"Aisha","whole":"aisha"}, "r_mara":{"title":"Mara","whole":"mara"}, "r_ines":{"title":"Ines","whole":"ines"},
-		"r_lena":{"title":"Lena","whole":"lena"}, "r_noor":{"title":"Noor","whole":"noor"}, "r_yuki":{"title":"Yuki","whole":"yuki"}, "r_bea":{"title":"Bea","whole":"bea"},
-		"r_salome":{"title":"Salome","whole":"salome"}, "r_juno":{"title":"Juno","whole":"juno"}, "r_priya":{"title":"Priya","whole":"priya"}, "r_celeste":{"title":"Celeste","whole":"celeste"}},
+		"w_carmen":{"title":"Carmen","whole":"carmen"}, "w_aisha":{"title":"Aisha","whole":"aisha"}, "w_tess":{"title":"Tess","whole":"tess"}, "r_mara":{"title":"Mara","whole":"mara"},
+		"r_ines":{"title":"Ines","whole":"ines"}, "r_lena":{"title":"Lena","whole":"lena"}, "r_noor":{"title":"Noor","whole":"noor"}, "r_yuki":{"title":"Yuki","whole":"yuki"},
+		"r_bea":{"title":"Bea","whole":"bea"}, "r_salome":{"title":"Salome","whole":"salome"}, "r_juno":{"title":"Juno","whole":"juno"}, "r_priya":{"title":"Priya","whole":"priya"},
+		"r_celeste":{"title":"Celeste","whole":"celeste"}},
 	"male":{
 		"w_dante":{"title":"Dante","whole":"dante"}, "w_malik":{"title":"Malik","whole":"malik"}, "w_kai":{"title":"Kai","whole":"kai"}, "w_leon":{"title":"Leon","whole":"leon"},
 		"w_rio":{"title":"Rio","whole":"rio"}, "w_finn":{"title":"Finn","whole":"finn"}, "w_ravi":{"title":"Ravi","whole":"ravi"}, "w_lars":{"title":"Lars","whole":"lars"},
@@ -25,7 +26,7 @@ const FACES := {
 		"r_theo":{"title":"Theo","whole":"theo"}, "r_kofi":{"title":"Kofi","whole":"kofi"}, "r_rafael":{"title":"Rafael","whole":"rafael"}, "r_tomas":{"title":"Tomas","whole":"tomas"},
 		"r_andre":{"title":"Andre","whole":"andre"}, "r_elio":{"title":"Elio","whole":"elio"}, "r_marcus":{"title":"Marcus","whole":"marcus"}, "r_dario":{"title":"Dario","whole":"dario"},
 		"r_owen":{"title":"Owen","whole":"owen"}}}
-const KEYS := ["face","outfit","build","height","skin","eyes","hair","lips","lids","cheeks","top","under","bottom","shoes"]
+const KEYS := ["face","outfit","legs","build","height","skin","eyes","hair","lips","lids","cheeks","top","under","bottom","shoes"]
 ## Height of a figure in the units of the models, and how much one step of "height" is.
 const TALL := {"female":.97869873, "male":.92938232}
 const STEP := .0085

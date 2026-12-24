@@ -50,4 +50,5 @@ ZONES = dict(
     diego=dict(beard=1, w=(.448, .465), l=.32, s=.045, a=.38, n=.715, b=.83, h=.84, sandal=1, boxes=[["top", "front", .50, .69, 0, .06], ["bottom", "all", .35, .43, 0, .12], ["skin", "front", .745, .80, 0, .008]]),
     hana=dict(w=(.512, .60), l=.045, s=.05, a=1.0, n=.9, b=.9, h=.84, high="under", under=1, boxes=[["top", "arm", .88, 1.10, 0, 1, "maybe"], ["under", "front", .61, .815, 0, .028], ["under", "all", .79, .84, 0, .05, "maybe"], ["bottom", "front", .50, .585, 0, .022], ["top", "back", .53, .78, 0, .09], ["bottom", "all", .40, .505, 0, .3]]),
     ingrid=dict(w=(.612, .635), l=.04, s=.05, a=1.0, n=.735, b=.85, h=.83, boxes=[["other", "all", .610, .632, 0, .15, "maybe"], ["top", "arm", .88, 1.1, 0, 1, "maybe"]]),
+    tess=dict(w=(.562, .582), l=.43, s=.11, a=0, n=.75, b=.70, h=.80, boxes=[["other", "all", .065, .115, 0, .3, "maybe"], ["other", "all", .885, .945, 0, .2, "maybe"], ["top", "front", .60, .73, 0, .05], ["bottom", "all", .46, .55, 0, .3]]),
 )

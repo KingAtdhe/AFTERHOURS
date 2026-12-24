@@ -1,0 +1,27 @@
+extends RefCounted
+## Written by tools/whole_legs.py: under whose upper clothes whose trousers can be worn.
+const UNDER := {
+	"aisha":["bea","carmen","mara","salome","yuki"],
+	"andre":["dante","diego","elio","jamal","kai","kofi","lars","malik","marcus","noah","rafael","rio","tomas"],
+	"dante":["rio"],
+	"dario":["andre","dante","diego","elio","hiro","jamal","kai","kofi","lars","leon","malik","marcus","noah","rafael","rio","tomas"],
+	"diego":["andre","dante","elio","hiro","jamal","kai","kofi","lars","malik","marcus","noah","rafael","rio","tomas"],
+	"elio":["andre","dante","kai","lars","malik","marcus","noah","rafael","rio","tomas"],
+	"freya":["bea","bella","carmen","ingrid","lena","lucia","mei","noor","salome","scarlet","yuki","yuna"],
+	"hana":["bea","bella","carmen","ingrid","lucia","noor","scarlet","yuki","yuna"],
+	"hiro":["andre","dante","dario","diego","elio","jamal","kai","kofi","lars","leon","malik","marcus","noah","rafael","rio","tomas"],
+	"ines":["bea","bella","carmen","freya","hana","ingrid","lena","lucia","mei","noor","salome","scarlet","yuki","yuna"],
+	"jamal":["andre","dante","diego","elio","hiro","kai","kofi","lars","malik","marcus","noah","rafael","rio","tomas"],
+	"kai":["lars","marcus","noah","rio","tomas"],
+	"kofi":["andre","dante","diego","elio","jamal","kai","lars","malik","marcus","noah","rafael","rio","tomas"],
+	"lars":["dante","kai","marcus","noah","rio","tomas"],
+	"lena":["bea","bella","carmen","ingrid","lucia","noor","salome","scarlet","yuki","yuna"],
+	"leon":["andre","dante","diego","elio","hiro","jamal","kai","kofi","lars","malik","marcus","noah","rafael","rio","tomas"],
+	"malik":["dante","marcus","rio"],
+	"mei":["bea","bella","carmen","freya","ingrid","lena","lucia","noor","salome","scarlet","yuki","yuna"],
+	"noah":["dante","marcus","rio"],
+	"rafael":["andre","dante","diego","elio","jamal","kai","kofi","lars","malik","marcus","noah","rio","tomas"],
+	"rio":["dante","marcus"],
+	"theo":["andre","dante","dario","diego","elio","hiro","jamal","kai","kofi","lars","leon","malik","marcus","noah","rafael","rio","tomas"],
+	"tomas":["dante","kai","lars","marcus","noah","rio"],
+	"yuki":["bea","carmen","ingrid","lucia","noor"]}

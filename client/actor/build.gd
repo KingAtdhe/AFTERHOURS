@@ -92,7 +92,7 @@ func _measure_arms(rig: Skeleton3D, model: String, shape: Script) -> void:
 			_arms.clear()
 			return
 		_arms.append(row)
-	var mesh := load("res://assets/people/whole/%s.res"%model.trim_prefix("whole:")) as Mesh
+	var mesh := load("res://assets/people/whole/%s.res"%model.trim_prefix("whole:").get_slice("+",0)) as Mesh
 	# How much further the chest or the belly reaches than on the clip's body.
 	for point: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		if absf(point.z) < .07 and point.y > .56 and point.y < .74:

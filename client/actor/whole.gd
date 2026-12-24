@@ -28,13 +28,21 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 		clothes = id
 	var mesh := load(file(id)) as ArrayMesh
 	var other := load(file(clothes)) as ArrayMesh
-	var key := "whole:"+clothes
-	Shape.know(key,other.get_meta("joints"))
+	var legs := String(person.get("legs","")).trim_prefix("o_")
+	if legs == "" or legs == clothes or not has(legs) or not Legs.fits("o_"+legs,"w_"+clothes,""):
+		legs = ""
+	var key := "whole:"+clothes+("+"+legs if legs else "")
+	var below: ArrayMesh = load(file(legs)) if legs else null
+	Shape.know(key,Legs.joints(other,below) if legs else other.get_meta("joints"))
 	take_off(root)
 	var parts := [["Whole",mesh]]
+	if clothes == id and legs:
+		parts = [["Whole",Legs.upper(id,mesh)]]
 	if clothes != id:
 		var pair := Mix.pair(id,clothes,mesh,other)
 		parts = [["Whole",pair.head],["Clothes",pair.body]]
+	if legs:
+		parts.append(["Legs",Legs.mesh(clothes,legs,other,below)])
 	var binding := Shape._bound(rig,key,body.get_meta("plain"),person.get("build","average"))
 	var worn: MeshInstance3D
 	for part: Array in parts:
@@ -46,15 +54,20 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 		item.skeleton = body.skeleton
 		item.mesh = part[1]
 		item.skin = binding
-		var of := id if part[0] == "Whole" else clothes
+		var of: String = {"Whole":id,"Clothes":clothes,"Legs":legs}[part[0]]
 		item.set_meta("whole",of)
 		var look := material(of,load(file(of)))
 		paint(look,of,person,id if of != id else "")
 		if parts.size() > 1:
-			look.set_shader_parameter("piece",1 if part[0] == "Whole" else 2)
-			look.set_shader_parameter("mended",1.0)
+			var alone: bool = clothes == id and part[0] == "Whole"
+			look.set_shader_parameter("piece",0 if alone else {"Whole":1,"Clothes":2,"Legs":3}[part[0]])
+			look.set_shader_parameter("legless",1.0 if legs and (alone or part[0] == "Clothes") else 0.0)
+			look.set_shader_parameter("mended",0.0 if alone else 1.0)
 			var tables: Dictionary = other.get_meta("parts")
-			if part[0] == "Clothes" and tables.get("under"):
+			if part[0] == "Legs":
+				look.set_shader_parameter("lent",1.0)
+				look.set_shader_parameter("rest",3)
+			elif part[0] == "Clothes" and tables.get("under"):
 				look.set_shader_parameter("lent",1.0)
 				look.set_shader_parameter("rest",tables.rest)
 				if clothes in STRANDS:
@@ -62,23 +75,25 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 					look.set_shader_parameter("strands",Vector4(hair.x,hair.y,hair.z,1))
 			look.set_shader_parameter("regions",load("res://assets/people/whole/%s_m.png"%of))
 		item.material_override = look
-		worn = item
+		if part[0] != "Legs":
+			worn = item # what the hands and the breath go by
 	preload("res://actor/build.gd").fit(rig,key,id if clothes != id else "")
 	for build in rig.find_children("Build*","SkeletonModifier3D",false,false):
-		build.knees = clothes in SKIRTS
+		build.knees = (legs if legs else clothes) in SKIRTS
 	rig.set_meta("joints",key)
 	rig.set_meta("shape",person.get("build","average"))
 	body.set_meta("plain_shape",Shape._bound(rig,key,body.get_meta("plain"),""))
 	worn.set_meta("plain_shape",body.get_meta("plain_shape"))
-	preload("res://actor/arm_room.gd").fit(rig,worn,[other]) # hands stay outside the coat and the dress
+	preload("res://actor/arm_room.gd").fit(rig,worn,[other] if legs == "" else [other,Legs.mesh(clothes,legs,other,below)]) # hands stay outside the coat and the dress
 	for room in rig.find_children("ArmRoom*","SkeletonModifier3D",false,false):
-		room.thighs = not clothes in SKIRTS
+		room.thighs = not (legs if legs else clothes) in SKIRTS
 	for item: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
 		if item.skin and item.visible and item.get_meta("part","") != "whole":
 			item.visible = false
 			item.set_meta("under_whole",true)
 
 const Mix := preload("res://actor/whole_mix.gd")
+const Legs := preload("res://actor/whole_legs.gd")
 
 ## Hair has small gaps, and collars taken from their body are open below: there one
 ## sees a dark inside and not the street behind.
@@ -147,10 +162,10 @@ static func paint(look: ShaderMaterial, id: String, person: Dictionary, skin_lik
 	look.set_shader_parameter("throat",tone)
 	any = any or not face.is_empty()
 	look.set_shader_parameter("coloured",1.0 if any else 0.0)
+	look.set_shader_parameter("turn",rows)
 	if not any:
 		return
 	look.set_shader_parameter("regions",load("res://assets/people/whole/%s_m.png"%id))
-	look.set_shader_parameter("turn",rows)
 	var mesh := load(file(id)) as Mesh
 	if mesh.has_meta("face") and skin_like == "":
 		look.set_shader_parameter("painted",1.0)

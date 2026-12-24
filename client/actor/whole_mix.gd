@@ -418,6 +418,7 @@ static func _body(mesh: ArrayMesh, a: Table, b: Table, made: Array, rows: Array)
 		needed[i] = 1 if flag & 4 or (flag & 10 and v[i].y < most) else 0
 	_compact(arrays,lods,needed)
 	v = arrays[Mesh.ARRAY_VERTEX]
+	colour = arrays[Mesh.ARRAY_COLOR]
 	var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var extra := PackedByteArray()
 	extra.resize(v.size()*4)
@@ -462,6 +463,10 @@ static func _body(mesh: ArrayMesh, a: Table, b: Table, made: Array, rows: Array)
 			extra[i*4+k] = code[k]
 	arrays[Mesh.ARRAY_NORMAL] = n
 	arrays[Mesh.ARRAY_CUSTOM0] = extra
+	var hips: float = mesh.get_meta("joints").Hips.y
+	for i in v.size(): # the legs may be those of somebody else (whole_legs.gd)
+		colour[i].r = 1.0 if v[i].y < hips else 0.0
+	arrays[Mesh.ARRAY_COLOR] = colour
 	if lent:
 		_plate(arrays,lods,b)
 	return _built(arrays,lods,null,0)

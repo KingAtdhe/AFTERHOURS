@@ -22,6 +22,7 @@ const ITEMS := {
 	"w_ingrid":{"title":"Ingrid","model":"female","price":190,"level":2},
 	"w_carmen":{"title":"Carmen","model":"female","price":190,"level":2},
 	"w_aisha":{"title":"Aisha","model":"female","price":260,"level":2},
+	"w_tess":{"title":"Tess","model":"female","price":150},
 	"w_ravi":{"title":"Ravi","model":"male","price":320,"level":3},
 	"w_lars":{"title":"Lars","model":"male","price":150},
 	"w_jamal":{"title":"Jamal","model":"male","price":190,"level":2},
@@ -32,7 +33,7 @@ const Palette := preload("res://actor/palette.gd")
 const Data := preload("res://actor/whole_data.gd")
 ## What can be changed on a whole person, "" everywhere is as they were made.
 ## outfit: the clothes of somebody else (outfits.gd); the rest are names of palette.gd.
-const PLAIN := {"outfit":"","build":"average","height":0,"skin":"","eyes":"","hair":"","lips":"","lids":"","cheeks":"","top":"","under":"","bottom":"","shoes":""}
+const PLAIN := {"outfit":"","legs":"","build":"average","height":0,"skin":"","eyes":"","hair":"","lips":"","lids":"","cheeks":"","top":"","under":"","bottom":"","shoes":""}
 const COLOURS := {"skin":Palette.SKIN,"eyes":Palette.EYES,"hair":Palette.HAIR,"lips":Palette.LIPS,"lids":Palette.LIDS,"cheeks":Palette.CHEEKS,"top":Palette.CLOTH,"under":Palette.CLOTH,"bottom":Palette.CLOTH,"shoes":Palette.CLOTH}
 const BUILDS := {"lean":"Slim","average":"As made","strong":"Athletic","soft":"Soft"}
 const Outfits := preload("res://actor/outfits.gd")
@@ -46,6 +47,8 @@ static func clean(value: Dictionary, model: String) -> Dictionary:
 	var result := person(value.face)
 	if Outfits.fits(value.get("outfit"),model,value.face) and value.outfit.substr(2) != value.face.substr(2):
 		result.outfit = value.outfit
+	if preload("res://actor/whole_legs.gd").fits(value.get("legs"),result.face,result.outfit):
+		result.legs = value.legs
 	for key: String in COLOURS:
 		var known: Dictionary = Palette.hair_of(value.face.substr(2)) if key == "hair" else COLOURS[key]
 		if value.get(key) is String and known.has(value[key]):

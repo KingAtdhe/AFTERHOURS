@@ -33,7 +33,8 @@ uniform vec2 usual = vec2(.4);      // how bright lips and irises are in the pic
 // The neck of a head on another body (whole_mix.gd): both sides come to one colour.
 uniform float mended = 0.0;
 uniform vec3 throat = vec3(.6,.45,.36); // round the line both sides are simply this colour
-uniform int piece = 0;               // 1: only the head, 2: only the clothes and the body
+uniform int piece = 0;               // 1: only the head, 2: only the clothes and the body, 3: only trousers, legs and shoes
+uniform float legless = 0.0;         // the clothes without them
 uniform float lent = 0.0;            // clothes that lay under long hair: gaps take the colour round about
 uniform int rest = 5;
 // Cloth that nobody could see under the hair is black in the picture and counts as a gap.
@@ -126,6 +127,11 @@ void fragment() {
 	vec4 skin = texture(albedo,UV);
 	vec3 colour = skin.rgb;
 	bool gap = false;
+	if (piece == 0 && legless > .5) {
+		vec3 k = smoothstep(.3,.7,texture(regions,UV,-2.0).rgb);
+		if (k.b*(1.0-k.r)+((1.0-k.r)*(1.0-k.g)*(1.0-k.b)+k.r*(1.0-k.g)*k.b)*step(.5,mend.a) > .5)
+			discard;
+	}
 	if (piece > 0) { // hair belongs to the head, cloth to the body, skin to whose side of the line it is
 		vec3 k = smoothstep(.3,.7,texture(regions,UV,-2.0).rgb);
 		float hair = k.r*(1.0-k.g)*(1.0-k.b);
@@ -142,6 +148,15 @@ void fragment() {
 			gap = true;
 		else if (lent > 0.0 && below.a > .4 && side < .5 && cloth > .5)
 			gap = bright(colour) < .32*bright(below.rgb) || (strands.a > 0.0 && distance(colour,strands.rgb) < distance(colour,below.rgb));
+		float legs = k.b*(1.0-k.r); // trousers and shoes
+		if (piece == 3) {
+			if (!gap && legs+bare*step(.5,place.z) < .5)
+				discard;
+			bare = 0.0;
+			side = 0.0;
+			cloth = 1.0;
+		} else if (legless > .5 && !gap && legs+bare*step(.5,place.z) > .5)
+			discard;
 		if (!gap && (piece == 1 ? hair+bare*side : cloth+bare*(1.0-side)) < .5)
 			discard;
 	}

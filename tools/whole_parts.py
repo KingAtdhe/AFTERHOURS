@@ -16,6 +16,7 @@ from whole_regions import NAMES, MARKS
 from whole_zones import ZONES
 SIDES, STEPS = 32, 28            # neck: round and up
 LOW, HIGH = -.045, .075          # of the neck table, from the neck joint
+TURNS, FROM, STEP, HIGH_ = 48, .30, .01, 40   # waist table: round the hips, and up from a height
 ROUND, UP = 64, 40               # trunk table: round, and from straight down to straight up
 L = {n: i for i, n in enumerate(NAMES)}
 
@@ -44,6 +45,25 @@ def fill(a, ok, wrap):
         g = nd.gaussian_filter(k, s, mode=mode); v = np.stack([nd.gaussian_filter(a[..., i], s, mode=mode) for i in range(a.shape[-1])], -1) if a.ndim > 2 else nd.gaussian_filter(a, s, mode=mode)
         new = ~done & (g > .02); out[new] = (v[new] / g[new][:, None]) if a.ndim > 2 else v[new] / g[new]; done |= new
     return out
+
+def waist(name, h, p, r, c, arm):
+    """Where the upper clothes end round the hips and the trousers begin, how far out the one is
+    on its way up and the other at its rim: for a top of one person over the trousers of another."""
+    J = {k: np.array(v) for k, v in h["joints"].items()}; q = np.column_stack([p[:, 0] - J["Hips"][0], p[:, 2]]); far = np.hypot(*q.T); t = ((np.arctan2(q[:, 1], q[:, 0]) / (2 * np.pi)) % 1 * TURNS).astype(int) % TURNS
+    upper = (arm < .3) & np.isin(r, [L["top"], L["under"]]) & (p[:, 1] < .72); lower = (arm < .3) & (r == L["bottom"])
+    if lower.sum() < 2000 or upper.sum() < 2000: return None
+    hem, rim, wide, tone = np.ones(TURNS), np.zeros(TURNS), np.zeros(TURNS), np.zeros((TURNS, 3)); inside = np.zeros((HIGH_, TURNS)); k = np.floor((p[:, 1] - FROM) / STEP).astype(int)
+    for i in range(TURNS):
+        a = upper & (t == i); b = lower & (t == i)
+        if a.sum() > 30: hem[i] = np.percentile(p[a, 1], 1.5)
+        if b.sum() > 30: rim[i] = np.percentile(p[b, 1], 98.5); near = b & (p[:, 1] > rim[i] - .02); wide[i] = np.percentile(far[near], 85); tone[i] = np.median(c[near], 0)
+        for j in range(HIGH_):
+            on = a & (k == j)
+            if on.sum() > 6: inside[j, i] = np.percentile(far[on], 25)
+    if (rim == 0).sum() > 6 or (hem == 1).sum() > 6: return None
+    even = lambda x, bad: nd.gaussian_filter1d(np.interp(np.arange(TURNS), np.nonzero(~bad)[0], x[~bad], period=TURNS), .6, mode="wrap")
+    inside = nd.gaussian_filter(fill(inside, inside > 0, True), [.8, .8], mode=["nearest", "wrap"])
+    return dict(hem=even(hem, hem == 1).round(4).tolist(), rim=even(rim, rim == 0).round(4).tolist(), wide=even(wide, wide == 0).round(4).tolist(), tone=np.stack([even(tone[:, j], rim == 0) for j in range(3)], 1).round(3).tolist(), inside=inside.round(4).ravel().tolist(), turns=TURNS, low=FROM, step=STEP, count=HIGH_)
 
 def measure(name):
     h, p, n, r, c, arm = points(name); J = {k: np.array(v) for k, v in h["joints"].items()}; y0 = J["Neck"][1]
@@ -106,7 +126,7 @@ def measure(name):
         whole = np.bincount(cell[body], minlength=UP * ROUND).reshape(UP, ROUND); gap = (whole < 12) & (nd.maximum_filter(hair, 3, mode=["nearest", "wrap"]) > 5); gap = nd.binary_closing(np.pad(gap, 4, "wrap"), iterations=2)[4:-4, 4:-4] | gap; gap = nd.binary_dilation(np.pad(gap, 4, "wrap"), np.ones((3, 3)), iterations=2)[4:-4, 4:-4] & (at[..., 1] < J["Neck"][1] + (.022 if ZONES[name].get("scarf") else .004)) & (np.abs(at[..., 2]) < .115)
         d = V.load(name)[1]; own = flags(name) & 6 > 0; from scipy.spatial import cKDTree; near = np.nonzero(own)[0][cKDTree(d["v"][own]).query(at.reshape(-1, 3))[1]]
         under = np.concatenate([np.clip(X * 255 + .5, 0, 255), gap[..., None] * 255, d["j"][near].reshape(UP, ROUND, 4), np.round(d["w"][near].reshape(UP, ROUND, 4) * 255)], -1).astype("u1").tobytes()
-    head["under"] = len(under); b = json.dumps(head).encode()
+    head["waist"] = waist(name, h, p, r, c, arm); head["under"] = len(under); b = json.dumps(head).encode()
     np.savez(V.BUILD / f"parts_{name}.npz", R=R, K=K, C=C, Rf=Rf, Cf=Cf, T=T, Tf=Tf, hair=hair)
     (V.BUILD / f"parts_{name}.bin").write_bytes(struct.pack("<I", len(b)) + b + Rf.astype("<f4").tobytes() + neck.astype("<f4").tobytes() + K.astype("u1").tobytes() + np.clip(Cf * 255 + .5, 0, 255).astype("u1").tobytes() + Tf.astype("<f4").tobytes() + flags(name).tobytes() + under)
     print(name, "neck skin cells", int((K == 1).sum()), "collar", int((K == 2).sum()), "hair down to %.3f, holes under it %d" % (low, head["missing"])); return K
