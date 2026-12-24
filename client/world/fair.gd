@@ -8,7 +8,7 @@ const TEAL := "1f8f8c"
 const MILKY := "fff1d6"
 const GOLD := "d8a24a"
 const ANCHORS := {"stage":Vector3(-9.6,0,7.4), "runway":Vector3(-15.6,0,7.4), "wheel":Vector3(-8.0,0,-9.4), "carousel":Vector3(9.4,0,-1.4), "fish":Vector3(15.4,0,-15.9),
-	"spar":Vector3(2.4,0,9.6), "race_start":Vector3(0,0,14.2), "photo":Vector3(1.6,0,-13.4), "date_1":Vector3(-1.8,0,-15.6), "date_2":Vector3(6.2,0,10.4), "date_3":Vector3(-17.2,0,-4.6)}
+	"spar":Vector3(2.4,0,9.6), "race_start":Vector3(0,0,14.2), "photo":Vector3(1.6,0,-13.4), "date_1":Vector3(-1.8,0,-15.6), "date_2":Vector3(6.2,0,10.4), "date_3":Vector3(-17.2,0,-6.4)}
 const HUB := Vector3(-8.0,8.9,-14.2)
 const REACH := 7.4
 const CABINS := 10
@@ -44,6 +44,8 @@ func _ready() -> void:
 	_carousel()
 	_catwalk()
 	_stalls()
+	_teacups()
+	_striker()
 	_moon()
 	_corner()
 	_harbour()
@@ -453,7 +455,7 @@ func _do_show() -> void:
 			if _trip.is_empty():
 				_confetti(tip+Vector3(-.6,.5,0))
 				_sound("clap")
-				game.play.did("show"))
+				game.play.did("show"),"Leave the stage")
 
 
 func _flash(p: Vector3) -> void:
@@ -531,6 +533,126 @@ func _do_luck() -> void:
 	_sound("tap")
 
 
+# ----------------------------------------------------------- teacups, hammer and claw
+const SAUCER := Vector3(-12.4,0,-2.4)
+const CUPS := 5
+var _cups: MultiMesh
+var _plate: Node3D
+var _stir := 0.0
+
+func _teacups() -> void:
+	_plate = Node3D.new()
+	_plate.position = SAUCER
+	add_child(_plate)
+	_show(_lathe([Vector2(3.35,-.02),Vector2(3.35,.12),Vector2(3.22,.16),Vector2(0,.16)],40,func(s: int, r: int) -> Color: return Color(GOLD) if r == 0 else Color(MILKY if s/4%2 else "f3b9a8")),Vector3.ZERO,_plate)
+	var pot := _lathe([Vector2(.42,.16),Vector2(.62,.42),Vector2(.68,.72),Vector2(.52,1.04),Vector2(.30,1.16),Vector2(.34,1.22),Vector2(.12,1.36),Vector2(.10,1.46),Vector2(0,1.50)],20,func(s: int, r: int) -> Color: return Color(GOLD) if r in [4,7] else (Color(TEAL) if r == 1 and s%2 else Color("fff6e8")),.3)
+	_show(pot,Vector3.ZERO,_plate)
+	var rim := []
+	for i in 30:
+		var a := TAU*i/30.0
+		rim.append(Vector3(sin(a)*3.36,.10,cos(a)*3.36))
+	_bulbs(rim,["ffe3b8","ff9e8a"],.10,2.2,_plate)
+	_cups = _herd("teacup",CUPS)
+	_pillar(SAUCER,3.45,1.4)
+	_stir_cups()
+	_lamp(SAUCER+Vector3(0,2.8,0),"ffc9a8",1.6,6.5,.1)
+	_thing("teacups","Ride the teacups",SAUCER+Vector3(2.6,0,2.6),2.6)
+
+
+func _cup_at(i: int) -> Transform3D:
+	var a := _stir*.55+TAU*i/CUPS
+	return Transform3D(Basis(Vector3.UP,_stir*(1.5+.25*(i%3))+i*1.3),SAUCER+Vector3(sin(a)*2.12,.16,cos(a)*2.12))
+
+
+func _stir_cups() -> void:
+	_plate.rotation.y = _stir*.55
+	for i in CUPS:
+		_cups.set_instance_transform(i,_cup_at(i))
+
+
+func _do_teacups() -> void:
+	var mine := 0
+	for i in CUPS:
+		if _cup_at(i).origin.distance_to(game.player.position) < _cup_at(mine).origin.distance_to(game.player.position):
+			mine = i
+	var seat := func(side: float) -> Transform3D:
+		var cup := _cup_at(mine)
+		return Transform3D(cup.basis*Basis(Vector3.UP,side*PI/2),cup*Vector3(side*CUP_SEAT.x,CUP_SEAT.y,0))
+	ride("Teacups",26.0,func(_t: float) -> Transform3D: return seat.call(1.0),func(t: float) -> Array:
+		var c := _cup_at(mine).origin
+		var out := ((c-SAUCER)*Vector3(1,0,1)).normalized().rotated(Vector3.UP,.45*sin(t*.4))
+		return [SAUCER+out*5.9+Vector3.UP*2.1,c+Vector3.UP*.75],"sit",func(_t: float) -> Transform3D: return seat.call(-1.0))
+
+
+const CUP_SEAT := Vector2(.42,.065)     # from the middle of a cup, and the height of the clip
+const HAMMER := Vector3(10.4,0,-14.8)
+var _puck: MeshInstance3D
+var _hit := -1.0
+var _force := 0.0
+
+func _striker() -> void:
+	_prop("high_striker",HAMMER,0.0)
+	_block(HAMMER+Vector3.UP*1.7,Vector3(1.1,3.4,.9))
+	_puck = MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = .07
+	disc.bottom_radius = .07
+	disc.height = .06
+	disc.radial_segments = 14
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color("e0483f")
+	red.emission_enabled = true
+	red.emission = Color("ff6a4a")
+	red.emission_energy_multiplier = .8
+	disc.material = red
+	_puck.mesh = disc
+	_puck.rotation.x = PI/2
+	add_child(_puck)
+	_lift(0.0)
+	_lamp(HAMMER+Vector3(0,2.0,1.6),"ffc08a",1.2,4.5,.1)
+	_thing("hammer","Swing the hammer",HAMMER+Vector3(0,0,1.5),1.7)
+	_prop("claw_machine",Vector3(17.3,0,7.2),-PI/2)
+	_block(Vector3(17.3,1,7.2),Vector3(1.0,2,1.1))
+	_thing("claw","Try the claw machine",Vector3(16.0,0,7.2),1.5)
+
+
+func _lift(share: float) -> void:
+	_puck.position = HAMMER+Vector3(PUCK.x,lerpf(PUCK.y,PUCK.z,share),PUCK_FRONT)
+
+
+const PUCK := Vector3(-.15,.62,2.72)       # across, lowest, highest
+const PUCK_FRONT := -.50
+
+func _do_hammer() -> void:
+	if _hit >= 0.0:
+		return
+	_force = _rng.randf_range(.35,1.0)
+	if _rng.randf() < .30:
+		_force = 1.0
+	game.player.facing = atan2(-(HAMMER.x-game.player.position.x),-(HAMMER.z-game.player.position.z))
+	game.action = "cheer"
+	game.wave_time = 2.8
+	_later(.55,func():
+		_hit = 0.0
+		_sound("log",HAMMER))
+
+
+func _do_claw() -> void:
+	_sound("tap")
+	game.sheet.flash("The claw goes down...")
+	_later(2.2,func():
+		if not game:
+			return
+		if _rng.randf() < .34:
+			_sound("win")
+			_confetti(Vector3(16.6,1.2,7.2))
+			game.play.did("claw")
+			game.sheet.flash("Got it! A %s, soft as a cloud."%["whale","bunny","star","bear"][_rng.randi()%4])
+		else:
+			_sound("cancel")
+			game.sheet.flash("It slipped. So close!"))
+
+
 # --------------------------------------------------------------------- moon, corner
 func _moon() -> void:
 	var p := Vector3(1.6,0,-16.6)
@@ -541,7 +663,7 @@ func _moon() -> void:
 
 
 func _do_photo() -> void:
-	pose_for(Vector3(1.55,0,-15.75),0.0+PI,Vector3(1.3,1.35,-11.9),Vector3(1.6,1.12,-16.0),44.0)
+	pose_for(Vector3(1.55,0,-15.05),0.0+PI,Vector3(1.3,1.35,-11.3),Vector3(1.6,1.22,-15.6),46.0)
 
 
 func _corner() -> void:
@@ -591,6 +713,22 @@ func _process(delta: float) -> void:
 	_whirl = fmod(_whirl+delta*TAU/SPIN,TAU)
 	_turn_wheel()
 	_turn_ring()
+	_stir = fmod(_stir+delta*.9,TAU*40.0)
+	_stir_cups()
+	if _hit >= 0.0:
+		_hit += delta
+		var up := clampf(_hit/.55,0,1)
+		_lift(_force*(1.0-pow(1.0-up,2.0)) if _hit < .75 else _force*(1.0-clampf((_hit-.75)/1.1,0,1)))
+		if up >= 1.0 and _force >= 1.0 and _hit-delta < .55:
+			_sound("win")
+			_confetti(HAMMER+Vector3(0,2.4,.8))
+			if game:
+				game.play.did("hammer")
+				game.sheet.flash("Ding! Right to the top!")
+		if _hit > 2.0:
+			_hit = -1.0
+			if game and _force < 1.0:
+				game.sheet.flash("%d out of 100. Once more?"%int(_force*100))
 	for item: Array in _boats:
 		var node: Node3D = item[0]
 		node.position.y = item[1]+.06*sin(_clock*1.0+item[2])
@@ -611,4 +749,4 @@ func _process(delta: float) -> void:
 
 func hangouts() -> Array:
 	return _spots([[-6.6,-8.8,.2,"idle","plaza"],[-9.6,-8.6,-.2,"idle","plaza"],[7.4,-1.6,-.4,"idle","plaza"],[11.6,-1.8,.4,"idle","plaza"],[15.0,-6.2,-PI/2,"idle","terrace"],[13.2,.4,-1.9,"idle","terrace"],[14.4,4.0,-PI/2,"idle","bar"],
-		[-7.4,5.4,1.2,"idle","walk"],[-7.6,9.4,1.9,"idle","walk"],[2.2,3.4,.6,"dance","plaza"],[-.6,3.8,-2.4,"dance","plaza"],[4.4,-13.2,.9,"idle","view"],[13.8,-15.8,.2,"idle","pier"],[-13.6,-2.6,1.2,"idle","view"],[-17.4,-10.4,1.4,"idle","pier"],[-1.6,11.6,2.6,"idle","walk"],[6.4,12.4,.4,"idle","walk"]])+_seat_hangouts()
+		[-7.4,5.4,1.2,"idle","walk"],[-7.6,9.4,1.9,"idle","walk"],[2.2,3.4,.6,"dance","plaza"],[-.6,3.8,-2.4,"dance","plaza"],[4.4,-13.2,.9,"idle","view"],[13.8,-15.8,.2,"idle","pier"],[-16.8,.6,1.2,"idle","view"],[-17.4,-10.4,1.4,"idle","pier"],[-1.6,11.6,2.6,"idle","walk"],[6.4,12.4,.4,"idle","walk"]])+_seat_hangouts()

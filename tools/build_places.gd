@@ -4,13 +4,13 @@ extends SceneTree
 const Places := preload("res://world/places.gd")
 ## [scene, hour, eye, look, field of view]
 const VIEWS := {
-	"downtown": ["res://world/city.gd",18.0,Vector3(5.6,2.3,7.4),Vector3(-2.2,2.2,-9),58.0],
+	"downtown": ["res://world/city.gd",18.0,Vector3(2.4,2.0,8.4),Vector3(-1.2,2.6,-9),58.0],
 	"coast": ["res://world/coast.gd",12.6,Vector3(5.6,2.6,6.4),Vector3(-1.4,1.1,-14),56.0],
 	"roof": ["res://world/roof.gd",20.4,Vector3(5.2,2.4,6.4),Vector3(-3.2,1.0,-7),58.0],
 	"home": ["",18.0,Vector3.ZERO,Vector3.ZERO,58.0],
 	"village": ["res://world/village.gd",17.9,Vector3(4.4,2.0,6.2),Vector3(-3.0,2.5,-8.0),58.0],
 	"fair": ["res://world/fair.gd",20.2,Vector3(3.6,1.9,9.4),Vector3(-1.4,3.9,-9.0),60.0],
-	"park": ["res://world/park.gd",10.2,Vector3(-7.4,2.2,1.6),Vector3(1.6,.9,-7.6),56.0],
+	"park": ["res://world/park.gd",10.2,Vector3(-4.4,2.3,-1.4),Vector3(3.4,.5,-8.6),58.0],
 	"glasshouse": ["res://world/glasshouse.gd",22.0,Vector3(3.6,1.8,8.6),Vector3(-1.4,2.6,-6.0),60.0]}
 
 func _initialize() -> void:
@@ -23,6 +23,7 @@ func _run() -> void:
 	for id: String in VIEWS:
 		if wanted and id not in wanted or VIEWS[id][0] and not ResourceLoader.exists(VIEWS[id][0]):
 			continue
+		load("res://world/season.gd").mode = "off"   # the picture is for the whole year
 		var view: Array = VIEWS[id]
 		var room: Node3D
 		if id == "home":

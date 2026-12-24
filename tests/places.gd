@@ -141,8 +141,10 @@ func _try(room: Node3D, place: String, thing: Dictionary) -> void:
 	await _wait(3)
 	room.do(thing.id)
 	await _wait(10)
-	if game.screen == "ride" and _button("Get off"):
-		_button("Get off").pressed.emit()
+	if game.screen == "ride" and not room._trip.is_empty():
+		var off: Array = game.sheet.root.find_children("*","Button",true,false)
+		check(off.size() == 1,thing.id+" has no way off")
+		off[0].pressed.emit()
 		await _wait(3)
 		check(game.screen == "game" and room._trip.is_empty() and game.action == "",thing.id+" cannot be left early")
 	elif game.screen != "game":

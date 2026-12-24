@@ -303,6 +303,11 @@ func _green() -> void:
 	for item: Array in [[Vector3(-3.4,0,13.0),1.0],[Vector3(3.6,0,13.0),2.0],[Vector3(9.8,0,-5.6),3.0],[Vector3(-9.6,0,2.2),.3],[Vector3(8.0,0,6.6),4.1],[Vector3(12.6,0,-8.0),2.6]]:
 		_prop("moss_rocks",item[0],item[1],.9)
 		_pillar(item[0],.7,.6)
+	_owl = _one("moon_owl",Vector3(9.8,.40,-5.6),-.6)
+	_thing("owl","Say hello to the owl",Vector3(9.8,0,-5.6),2.0)
+	_prop("potting_bench",Vector3(9.4,0,14.4),PI+.5)
+	_turned_block(Vector3(9.4,.7,14.4),Vector3(1.7,1.4,.8),.5)
+	_lamp(Vector3(9.0,1.6,13.4),"ffc58a",1.0,3.6,.1)
 	for item: Array in [[Vector3(-14.6,0,7.2),.6],[Vector3(14.4,0,9.0),2.6],[Vector3(10.6,0,-15.0),1.2]]:
 		_prop("lantern_vine",item[0],item[1],1.1)
 		_pillar(item[0],.3,2.4)
@@ -416,6 +421,16 @@ func _do_flies() -> void:
 	game.play.did("fireflies")
 
 
+var _owl: Node3D
+var _watch := 0.0
+func _do_owl() -> void:
+	_watch = 9.0
+	_sound("note_1",_owl.position)
+	_later(.5,func(): _sound("note_2",_owl.position))
+	game.sheet.flash(["The owl turns its head, very slowly.","The owl has seen everything. It says nothing.","One slow blink. That's a yes."][_rng.randi()%3])
+	game.play.did("owl")
+
+
 func _do_bells() -> void:
 	var tune: Array = TUNES[_tune%TUNES.size()]
 	_tune += 1
@@ -430,7 +445,7 @@ func _ring(i: int) -> void:
 
 
 func _do_photo() -> void:
-	pose_for(BEAM,-.75+PI*.0,BEAM+Vector3(-3.1,1.45,-3.3).rotated(Vector3.UP,0.0),BEAM+Vector3.UP*1.05,46.0)
+	pose_for(BEAM,.754,BEAM+Vector3(-3.1,1.45,-3.3),BEAM+Vector3.UP*1.05,46.0)
 
 
 func _do_candle() -> void:
@@ -462,6 +477,12 @@ func _process(delta: float) -> void:
 	_calling = maxf(0.0,_calling-delta)
 	_come = move_toward(_come,1.0 if _calling > 0.0 else 0.0,delta*.45)
 	_buzz()
+	_watch = maxf(0.0,_watch-delta)
+	if _owl:
+		var to := -.6+.25*sin(_clock*.23)
+		if _watch > 0.0 and game:
+			to = atan2(game.player.position.x-_owl.position.x,game.player.position.z-_owl.position.z)
+		_owl.rotation.y = lerp_angle(_owl.rotation.y,to,1.0-exp(-1.6*delta))
 	for i in _flowers.size():
 		var ringing := clampf(_ring_until[i]-_clock,0.0,1.5)/1.5
 		_flowers[i].rotation.z = .16*ringing*sin(_clock*13.0)+.015*sin(_clock*.9+i)

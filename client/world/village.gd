@@ -42,6 +42,7 @@ func _ready() -> void:
 	_springs()
 	_lookout()
 	_run()
+	_far_away()
 	_woods()
 	_snowfall()
 	_finish()
@@ -51,7 +52,8 @@ func set_hour(value: float) -> void:
 	super(value)
 	# Snow throws the light back: softer shadows, and never quite dark.
 	env.ambient_light_energy = env.ambient_light_energy*.86
-	sun.light_energy *= .84
+	sun.light_energy *= .76
+	fill.light_energy *= .8
 	env.ambient_light_color = env.ambient_light_color.lerp(Color("bcd0ff"),.35)
 
 
@@ -243,6 +245,20 @@ func _hearth() -> void:
 		_seat(sled+Vector3(-.10,.56,i*.27),-PI/2,"sleigh",sled+Vector3(1.35,0,i*.45))
 	_prop("firewood",FIRE+Vector3(-.2,0,4.2),PI,.9)
 	_turned_block(FIRE+Vector3(-.2,.5,4.2),Vector3(1.5,1.0,.7),PI)
+	_husky = _one("husky",FIRE+Vector3(2.5,0,1.5),-2.2)
+	_pillar(_husky.position,.32,.9)
+	_thing("husky","Pet the sled dog",_husky.position,1.7)
+	# A table laid for whoever comes in from the cold.
+	var table := Vector3(-6.4,0,7.0)
+	_prop("winter_table",table,0.0)
+	_block(table+Vector3.UP*.45,Vector3(1.9,.9,.9))
+	for side in [-1,1]:
+		var bench := table+Vector3(0,0,side*1.05)
+		_prop("snow_bench",bench,0.0 if side < 0 else PI)
+		_block(bench+Vector3.UP*.45,Vector3(1.7,.9,.68))
+		for i in [-1,1]:   # one gets in from the ends, the table is in front
+			_seat(bench+Vector3(i*.43,.468,0),PI if side < 0 else 0.0,"bench",bench+Vector3(i*1.4,0,0))
+	_lamp(table+Vector3(0,1.7,0),"ffc27a",1.2,4.5,.1)
 	_thing("log","Put a log on the fire",FIRE,2.0)
 
 
@@ -334,6 +350,21 @@ func _run() -> void:
 	_sled = _one("sled",Vector3(2.4,0,15.4),PI/2+.3)
 	_pillar(Vector3(2.4,0,15.4),.5,.6)
 	_thing("sled","Ride the sled run",Vector3(1.4,0,14.8),2.2)
+
+
+## What the telescope finds: a hut on the far slope with its lamps on, and the city by
+## the bay, small and glittering at the end of the valley.
+const HUT := Vector3(-27,-7.4,-46)
+
+func _far_away() -> void:
+	_prop("chalet_b",HUT,.5,.8)
+	_lamp(HUT+Vector3(1.0,2.4,3.6),"ffb968",2.4,9.0,.1)
+	_vapour(HUT+Vector3(-3.0,6.4,.6),Vector3(.1,.1,.1),1.3,10,Color(.86,.89,.96,.3),.8,6.0)
+	for i in 30:
+		var x := lerpf(-26,30,i/29.0)+_rng.randf_range(-1,1)
+		var high := (5.0+9.0*exp(-pow((x-6)/14.0,2.0)))*_rng.randf_range(.6,1.15)
+		_piece("boxfar",Vector3(x*.8,-14.8+high*.5,-62-_rng.randf()*6.0),Vector3(_rng.randf_range(1.6,3.0),high,2.0),["fff4ea","e9dfe0","d8d8e2"][i%3])
+	_box(Vector3(0,-14.9,-60),Vector3(90,.3,16),"5d7893")
 
 
 func _woods() -> void:
@@ -471,15 +502,27 @@ func _do_log() -> void:
 	game.play.did("log")
 
 
+var _husky: Node3D
+var _wag := 0.0
+func _do_husky() -> void:
+	_wag = 1.0
+	_sound("bark",_husky.position)
+	game.player.facing = atan2(-(_husky.position.x-game.player.position.x),-(_husky.position.z-game.player.position.z))
+	if game.avatar.has_method("react"):
+		game.avatar.react("smile")
+	game.sheet.flash(["Frost leans against your knee.","Frost gives you a paw.","Frost would like you to go on."][_rng.randi()%3])
+	game.play.did("husky")
+
+
 func _do_telescope() -> void:
 	var from := Vector3(15.9,1.55,-17.2)
-	var looks := [Vector3(-46,15,-88),Vector3(6,24,-95),Vector3(52,16,-84)]
+	var looks := [HUT+Vector3(0,3.2,0),Vector3(-10,-9.0,-64),Vector3(9,-7.0,-64),Vector3(52,16,-84)]
 	ride("Valley view",16.0,func(_t: float) -> Transform3D: return Transform3D(Basis(Vector3.UP,0.0),Vector3(15.9,0,-16.1)),
 		func(t: float) -> Array:
-			var u := clampf(t/16.0,0,.999)*2.0
-			game.stage.fov = 15.0+3.0*sin(t*.5)
+			var u := clampf(t/16.0,0,.999)*3.0
+			game.stage.fov = lerpf(11.0,17.0,clampf(u,0,1))
 			var to: Vector3 = (looks[int(u)] as Vector3).lerp(looks[int(u)+1],smoothstep(0,1,fposmod(u,1.0)))
-			return [from,to],"")
+			return [from,to],"",Callable(),Callable(),"Step back")
 
 
 func _do_sled() -> void:
@@ -565,6 +608,10 @@ func _process(delta: float) -> void:
 	elif _second <= 0.0:
 		_second = 1.0
 		_tell_time()
+	_wag = move_toward(_wag,0.0,delta*.4)
+	if _husky:
+		_husky.rotation = Vector3(0,-2.2+.10*_wag*sin(_clock*9.0),.05*_wag*sin(_clock*13.0))
+		_husky.position.y = .05*_wag*absf(sin(_clock*9.0))
 	_blaze = move_toward(_blaze,0.0,delta/14.0)
 	for i in _flames.size():
 		if is_instance_valid(_flames[i]):

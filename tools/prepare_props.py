@@ -177,10 +177,11 @@ PROPS |= {
     "park_figure": ("z", 2.6, None, .35), "park_kiosk": ("z", 3.3, 0, .5),
     "ice_foxes": ("z", 2.2, 0, .18), "winter_arch": ("z", 3.6, 0, .5), "punch_cart": ("z", 2.2, 0, .5),
     "giant_fern": ("z", 3.4, 0, .6), "glow_shrooms": ("z", 1.1, 0, .45), "bell_flower": ("z", 2.3, 0, .45), "lily_throne": ("x", 2.4, 0, .5), "moss_rocks": ("x", 1.8, 0, .85),
-    "lantern_vine": ("z", 2.6, 0, .5), "orchid_tree": ("z", 3.8, 0, .5)}
+    "lantern_vine": ("z", 2.6, 0, .5), "high_striker": ("z", 3.6, 0, .4), "teacup": ("x", 1.95, 0, .3), "claw_machine": ("z", 2.0, 0, .35), "husky": ("z", .82, 0, .8),
+    "winter_table": ("x", 1.9, 0, .5), "chess_table": ("x", .95, 0, .55), "park_bicycle": ("y", 1.75, 0, .4), "moon_owl": ("z", .72, 0, .8), "potting_bench": ("x", 1.7, 0, .55)}
 # Lamps, windows and fairy lights painted on a model really shine: the picture parts that are
 # this bright and this warm go into a second picture, which the places turn up at dusk.
-SHINE = {"chalet_a": (.72, .22), "chalet_b": (.72, .22), "town_tree": (.80, .30), "clock_tower": (.72, .25), "village_lamp": (.72, .22), "light_deer": (.86, .30), "fair_lamp": (.86, .30), "lighthouse": (.86, .35), "winter_arch": (.84, .32), "punch_cart": (.9, .4), "lantern_vine": (.86, .35), "glow_shrooms": (0, 0), "bell_flower": (0, 0)}
+SHINE = {"chalet_a": (.72, .22), "chalet_b": (.72, .22), "town_tree": (.80, .30), "clock_tower": (.72, .25), "village_lamp": (.72, .22), "light_deer": (.86, .30), "fair_lamp": (.86, .30), "lighthouse": (.86, .35), "winter_arch": (.84, .32), "punch_cart": (.9, .4), "winter_table": (.93, .45), "lantern_vine": (.86, .35), "glow_shrooms": (0, 0), "bell_flower": (0, 0)}
 # Invented lettering and emblems go: boxes (x0, x1, y0, y1, z0, z1) in finished metres, y < 0 is the front.
 PLAIN = {"piano": ((-.30, .30, -1, .30, .02, .14),)}
 # Woven panels with holes get a sheet between their two faces, seen from these sides.

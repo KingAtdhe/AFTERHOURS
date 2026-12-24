@@ -39,7 +39,7 @@ func _ready():
 	_panel.offset_bottom=360
 	_panel.draw.connect(_paint)
 	for id in PINS:
-		var btn:=_button(PINS[id]-Vector2(118,117),Vector2(236,88),_go.bind(id))
+		var btn:=_button(PINS[id]-Vector2(126,117),Vector2(252,88),_go.bind(id))
 		_buttons[id]=btn
 		btn.add_theme_font_size_override("font_size",17)
 		btn.alignment=HORIZONTAL_ALIGNMENT_LEFT
@@ -108,7 +108,7 @@ func configure(current:String,stamps:Array):
 		btn.text=NAMES[id]+"\n"+("You are here" if active else subtitle+"  ›")
 		for state in [["normal",LIME if active else INK],["hover",LIME if active else Color("394657")],["pressed",Color("b4d95a") if active else Color("597280")]]:
 			var face:=_style(state[1])
-			face.content_margin_left=100
+			face.content_margin_left=98
 			btn.add_theme_stylebox_override(state[0],face)
 		btn.add_theme_color_override("font_color",INK if active else MILK)
 	_panel.queue_redraw()

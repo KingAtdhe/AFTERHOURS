@@ -8,6 +8,7 @@ extends "res://world/city.gd"
 ## a photo spot. Named points for other code are in `const ANCHORS` of every place.
 
 const GLOW := "ffd59a"
+const Stage := preload("res://game/stage.gd")
 const POSES := ["stance","heart_hands","cheer","thumbs_up","blow_kiss"]
 
 var stride := 1.0             # share of the walking animation; skates glide
@@ -294,6 +295,7 @@ func offers(at: Vector3) -> Array:
 
 ## Walking speed that the player's animation should show.
 var walking := 0.0
+var _posing := false
 func pace(speed: float) -> float:
 	return walking if game and game.screen == "ride" else speed*stride
 
@@ -313,7 +315,7 @@ func do(id: String) -> void:
 
 ## A trip: `pose` and `eye` give the seat and the camera at a moment (0 to length).
 ## A resident who is following the player comes along when there is a second `mate` seat.
-func ride(title: String, length: float, pose: Callable, eye: Callable, action := "sit", mate := Callable(), over := Callable()) -> void:
+func ride(title: String, length: float, pose: Callable, eye: Callable, action := "sit", mate := Callable(), over := Callable(), leave := "Get off") -> void:
 	game._pause("ride")
 	game.action = action
 	game.avatar.position = Vector3.ZERO
@@ -338,7 +340,7 @@ func ride(title: String, length: float, pose: Callable, eye: Callable, action :=
 	name_of.add_theme_color_override("font_color",Color("d5ff61"))
 	name_of.custom_minimum_size.x = 260
 	row.add_child(name_of)
-	game.sheet.button(row,"Get off",game._play,true)
+	game.sheet.button(row,leave,game._play,true)
 	_ride_step(0.0)
 	game.stage.make_current()
 
@@ -355,6 +357,7 @@ func _ride_step(delta: float) -> void:
 			_guest._player.advance(delta)
 	var eye: Array = _trip.eye.call(t)
 	game.stage.look_at_from_position(eye[0],eye[1])
+	Stage.hold(self,eye[0],game.avatar.global_position)   # nobody stands in the picture
 	if _trip.time >= _trip.length:
 		game._play()
 
@@ -370,6 +373,7 @@ func _ride_over() -> void:
 				beside = _trip.back+way
 				break
 		_guest.global_position = Vector3(beside.x,0,beside.z)
+	Stage._owner = 0
 	_guest = null
 	var over: Callable = _trip.over
 	walking = 0.0
@@ -389,6 +393,8 @@ func pose_for(at: Vector3, yaw: float, eye: Vector3, look: Vector3, fov := 40.0,
 	game.stage.look_at_from_position(eye,look)
 	game.stage.make_current()
 	game.action = first
+	Stage.hold(self,eye,at)
+	_posing = true
 	_pose_bar()
 
 
@@ -418,6 +424,9 @@ func _shoot() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	if _posing and game and game.screen != "ride":
+		_posing = false
+		Stage._owner = 0
 	if _trip and game:
 		if game.screen == "ride":
 			_ride_step(delta)

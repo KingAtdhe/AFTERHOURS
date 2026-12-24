@@ -228,6 +228,17 @@ func _round() -> void:
 	_prop("park_kiosk",Vector3(6.6,0,5.4),PI+.25)
 	_turned_block(Vector3(6.6,1.4,5.4),Vector3(2.4,2.8,2.2),.25)
 	_lamp(Vector3(6.3,2.0,3.7),"ffc98a",1.1,4.0,.1)
+	# A game of chess in the sun, and two bicycles nobody has locked.
+	var board := Vector3(11.8,0,4.9)
+	_prop("chess_table",board,.0)
+	_pillar(board,.46,.9)
+	for side in [-1,1]:
+		_show(_lathe([Vector2(.24,0),Vector2(.26,.06),Vector2(.17,.14),Vector2(.17,.36),Vector2(.27,.42),Vector2(.27,.46),Vector2(0,.47)],16,func(_s: int, r: int) -> Color: return Color("d9cfc0") if r > 3 else Color("bfb5a6")),board+Vector3(side*.92,0,0))
+		_seat(board+Vector3(side*.92,.47,0),side*PI/2,"chess",board+Vector3(side*.92,0,.95))
+		_block(board+Vector3(side*.92,.24,0),Vector3(.5,.48,.5))
+	for spot: Array in [[Vector3(8.9,0,4.9),.5],[Vector3(-4.7,0,15.6),1.9]]:
+		_prop("park_bicycle",spot[0],spot[1])
+		_turned_block(spot[0]+Vector3.UP*.5,Vector3(.5,1.0,1.7),spot[1])
 	_prop("park_figure",Vector3(-9.0,0,3.6),.9)
 	_show(_lathe([Vector2(1.02,0),Vector2(1.02,.10),Vector2(.97,.14),Vector2(.97,.36),Vector2(0,.37)],32,func(_s: int, r: int) -> Color: return Color("d9cfc0") if r < 2 else Color("e8dfd2")),Vector3(-9.0,0,3.6))
 	_pillar(Vector3(-9.0,0,3.6),1.0,2.0)
@@ -584,7 +595,7 @@ func _do_train() -> void:
 		return Transform3D(Basis(Vector3.UP,PI/2),stand),
 		func(t: float) -> Array:
 			var a := .4+t*.10
-			return [stand+Vector3(cos(a)*3.0,1.35,sin(a)*3.0),stand+Vector3(-.3,1.0,0)],"bow")
+			return [stand+Vector3(cos(a)*3.0,1.35,sin(a)*3.0),stand+Vector3(-.3,1.0,0)],"bow",Callable(),Callable(),"Stop")
 
 
 func _do_lanterns() -> void:
