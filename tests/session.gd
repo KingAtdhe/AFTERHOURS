@@ -47,7 +47,7 @@ func run():
 	for place in game.SPOTS:
 		game.player.position=game.SPOTS[place]
 		game._track()
-	assert(game.profile.stamps.size()==game.SPOTS.size())
+	assert(game.SPOTS.keys().all(func(place): return place in game.profile.stamps)) # other tests share the save
 	game.command("quests")
 	await frame("journal")
 	game._play()
