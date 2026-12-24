@@ -180,7 +180,7 @@ PROPS |= {
     "lantern_vine": ("z", 2.6, 0, .5), "orchid_tree": ("z", 3.8, 0, .5)}
 # Lamps, windows and fairy lights painted on a model really shine: the picture parts that are
 # this bright and this warm go into a second picture, which the places turn up at dusk.
-SHINE = {"chalet_a": (.72, .22), "chalet_b": (.72, .22), "town_tree": (.80, .30), "clock_tower": (.72, .25), "village_lamp": (.72, .22), "light_deer": (.86, .30), "fair_lamp": (.86, .30), "lighthouse": (.86, .35), "winter_arch": (.84, .32), "punch_cart": (.9, .4)}
+SHINE = {"chalet_a": (.72, .22), "chalet_b": (.72, .22), "town_tree": (.80, .30), "clock_tower": (.72, .25), "village_lamp": (.72, .22), "light_deer": (.86, .30), "fair_lamp": (.86, .30), "lighthouse": (.86, .35), "winter_arch": (.84, .32), "punch_cart": (.9, .4), "lantern_vine": (.86, .35), "glow_shrooms": (0, 0), "bell_flower": (0, 0)}
 # Invented lettering and emblems go: boxes (x0, x1, y0, y1, z0, z1) in finished metres, y < 0 is the front.
 PLAIN = {"piano": ((-.30, .30, -1, .30, .02, .14),)}
 # Woven panels with holes get a sheet between their two faces, seen from these sides.
@@ -280,14 +280,16 @@ def mahogany(obj):
     image = picture_of(obj); w, h = image.size; px = np.array(image.pixels[:], np.float32).reshape(h, w, 4); blue = px[..., 2] - px[..., 0]; k = np.clip((blue + .10) / .12, 0, 1)[..., None]; light = px[..., :3].max(-1, keepdims=True); yy, xx = np.mgrid[0:h, 0:w]; grain = .9 + .1 * np.sin(xx * .55 + 2.2 * np.sin(yy * .021) + np.sin(yy * .007) * 5)[..., None]
     px[..., :3] = px[..., :3] * (1 - k) + np.array([.42, .19, .10]) * (.62 + .45 * light) * grain * k; image.pixels[:] = px.ravel(); image.update(); image.pack()
 
+# Plants that glow in colours of their own: which picture parts, and how strongly.
+GLOW = {"glow_shrooms": (lambda p: (p[..., 2] > .72) & (p[..., 1] > .6) & (p[..., 0] < .62), .75), "bell_flower": (lambda p: (p[..., 0] > .55) & (p[..., 0] - p[..., 1] > .12) & ((p[..., 2] > .45) | (p[..., 1] > .45)), .70)}
 def shine(obj, name, bright, warm):
     """A small emission picture of the warm bright spots in the colour picture."""
     from PIL import Image, ImageFilter
     image = picture_of(obj); w, h = image.size; px = np.array(image.pixels[:], np.float32).reshape(h, w, 4)[..., :3]
-    lit = (px[..., 0] > bright) & (px[..., 0] - px[..., 2] > warm) & (px[..., 1] > px[..., 0] * .55); side = 512
-    if name not in ("light_deer",):  # pure yellow panes become lamplight
+    lit = GLOW[name][0](px) if name in GLOW else (px[..., 0] > bright) & (px[..., 0] - px[..., 2] > warm) & (px[..., 1] > px[..., 0] * .55); side = 512
+    if name not in ("light_deer",) and name not in GLOW:  # pure yellow panes become lamplight
         value = px.max(-1, keepdims=True); full = np.array(image.pixels[:], np.float32).reshape(h, w, 4); full[..., :3] = np.where(lit[..., None], value * np.array((1., .80, .50)), px); px = full[..., :3]; image.pixels[:] = full.ravel(); image.update(); image.pack()
-    glow = Image.fromarray((np.where(lit[..., None], px, 0) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).resize((side, side), Image.LANCZOS)
+    glow = Image.fromarray((np.where(lit[..., None], px * (GLOW[name][1] if name in GLOW else 1), 0) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).resize((side, side), Image.LANCZOS)
     out = bpy.data.images.new(obj.name + "_glow", side, side); data = np.ones((side, side, 4), np.float32); data[..., :3] = np.asarray(glow) / 255; out.pixels[:] = data.ravel(); out.update(); out.pack()
     nodes = obj.data.materials[0].node_tree; node = nodes.nodes.new("ShaderNodeTexImage"); node.image = out; bsdf = next(n for n in nodes.nodes if n.type == "BSDF_PRINCIPLED")
     nodes.links.new(node.outputs["Color"], bsdf.inputs["Emission Color"]); bsdf.inputs["Emission Strength"].default_value = 1.0; print("  shines", round(float(lit.mean()) * 100, 1), "% of the picture")
@@ -325,7 +327,15 @@ def drop_loose(obj, box):
     bmesh.ops.delete(bm, geom=gone, context="FACES"); bm.to_mesh(obj.data); bm.free(); obj.data.update(); co = np.array([v.co for v in obj.data.vertices]); mid = (co.min(0) + co.max(0)) / 2
     obj.data.transform(Matrix.Translation((-mid[0], -mid[1], 0))); print("  plain: dropped", len(gone), "loose faces")
 
+# The petals in front of the seat go, so that there is room for legs: faces wholly in this box.
+OPEN = {"lily_throne": (-.80, .80, -9, -.50, .13, 9)}
+def open_front(obj, box):
+    x0, x1, y0, y1, z0, z1 = box; bm = bmesh.new(); bm.from_mesh(obj.data)
+    gone = [f for f in bm.faces if all(x0 < v.co.x < x1 and y0 < v.co.y < y1 and z0 < v.co.z < z1 for v in f.verts) and not (f.normal.z > .85 and f.calc_center_median().z < .27)]
+    bmesh.ops.delete(bm, geom=gone, context="FACES"); bm.to_mesh(obj.data); bm.free(); obj.data.update(); print("  plain: opened", len(gone), "faces")
+
 def finish_furniture(name, obj):
+    if name in OPEN: open_front(obj, OPEN[name])
     if name in LOOSE: drop_loose(obj, LOOSE[name])
     if name in DRIFT and "--gaps" not in sys.argv: drift(obj, DRIFT[name])
     if name in SHINE: shine(obj, name, *SHINE[name])

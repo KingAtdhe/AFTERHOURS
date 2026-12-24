@@ -13,7 +13,7 @@ const LONGEST := 320
 
 ## Where the hangouts are, in words.
 const PLACES := {"cafe":"at Café Sol","terrace":"on the café terrace","plaza":"on the plaza","club":"at After Dark","luma":"in front of Luma","pier":"on the pier","bench":"on a bench","walk":"on the promenade","surf":"by the surf","sand":"on the sand","lounger":"on a lounger","fire":"by the fire","bar":"at the bar","sofa":"on the sofas","net":"at the volleyball net","garden":"in the garden","view":"at the railing with the view","pool":"by the pool"}
-const DISTRICT := {"downtown":"downtown","coast":"at the beach","roof":"up on Halcyon Roof","village":"up in Tannfell","fair":"at the funfair","park":"in the park"}
+const DISTRICT := {"downtown":"downtown","coast":"at the beach","roof":"up on Halcyon Roof","village":"up in Tannfell","fair":"at the funfair","park":"in the park","glasshouse":"in the Moonfern House"}
 const STOP := ["the","a","an","and","or","but","to","of","in","on","at","is","are","am","be","it","that","this","i","you","me","my","your","we","he","she","they","do","does","did","have","has","had","was","were","will","would","can","could","so","just","very","really","with","for","not","no","yes","what","who","how","why","when","where","about","there","here","some","any","like","love","hate","think","know","want","get","got","go","going","tell","say","said","one","thing","things","something","anything","much","many","more","too","also","well","oh","ok","okay","dont","im","its","ive","been","from","up","out","if","then","than","now","today"]
 
 ## Subjects anybody can say something about.

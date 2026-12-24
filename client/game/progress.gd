@@ -37,6 +37,7 @@ const GOALS := {
 	"village": ["Stamp every stop in Tannfell", "stamps_village", 4, 50, 20],
 	"fair": ["Stamp every stop on Merrylight Quay", "stamps_fair", 4, 50, 20],
 	"park": ["Stamp every stop in Alderwater Park", "stamps_park", 4, 50, 20],
+	"glasshouse": ["Stamp every stop in the Moonfern House", "stamps_glasshouse", 4, 50, 20],
 	"first_trip": ["Take a ride: wheel, carousel, sled or boat", "trips", 1, 20, 10],
 	"trips": ["Take 12 rides", "trips", 12, 70, 30],
 	"first_chat": ["Have a chat with a resident", "chat", 1, 20, 10],

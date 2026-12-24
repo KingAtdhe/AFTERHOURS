@@ -10,7 +10,9 @@ const LIST := {
 	"fair": {"title":"Merrylight Quay", "scene":"res://world/fair.gd", "bounds":[-20,-19,20,18], "pin":Vector2(730,600), "tune":"fair", "ambience":"fair", "ground":"wood",
 		"line":"A funfair over the water", "stops":{"Big Wheel":Vector3(-8.0,0,-9.2), "Carousel":Vector3(9.4,0,-2.0), "Catwalk":Vector3(-8.6,0,7.4), "Paper Moon":Vector3(1.6,0,-14.0)}},
 	"park": {"title":"Alderwater Park", "scene":"res://world/park.gd", "bounds":[-20,-19,20,18], "pin":Vector2(800,190), "tune":"park", "ambience":"park", "ground":"grass", "wood":[Rect2(4,-7,2.4,6.8)], "stone":[Rect2(-5.2,0,7.2,7.0),Rect2(-14.8,-14.6,6.4,6.4),Rect2(-2.2,6,2.6,12)],
-		"line":"A lake, roses and room to breathe", "stops":{"Rose Pavilion":Vector3(-10.8,0,-9.6), "Rowing Pier":Vector3(5.2,0,-2.6), "Training Yard":Vector3(-9.6,0,8.8), "Picnic Meadow":Vector3(8.0,0,10.0)}}}
+		"line":"A lake, roses and room to breathe", "stops":{"Rose Pavilion":Vector3(-10.8,0,-9.6), "Rowing Pier":Vector3(5.2,0,-2.6), "Training Yard":Vector3(-9.6,0,8.8), "Picnic Meadow":Vector3(8.0,0,10.0)}},
+	"glasshouse": {"title":"Moonfern House", "scene":"res://world/glasshouse.gd", "bounds":[-19,-19,19,19], "pin":Vector2(1100,270), "tune":"glasshouse", "ambience":"glasshouse", "ground":"stone",
+		"line":"A garden that glows at night", "stops":{"Moon Pool":Vector3(0,0,2.4), "Bell Flowers":Vector3(10.2,0,3.6), "Fern Grove":Vector3(-10.4,0,-7.0), "Lily Lounge":Vector3(-8.8,0,7.4)}}}
 
 
 static func has(id: String) -> bool:

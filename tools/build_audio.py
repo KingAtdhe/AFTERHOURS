@@ -18,9 +18,9 @@ SR = 44100
 MUSIC = {  # name: (tempo, bars to try, loudness)
     "downtown": (108, (32, 28), -18.5), "night": (92, (24,), -19.5), "coast": (100, (28, 24), -18.5),
     "club": (120, (32, 40), -17), "home": (80, (20,), -20), "menu": (112, (28, 24), -18),
-    "village": (90, (24,), -19.5), "fair": (116, (32, 28), -18.5), "park": (84, (20,), -19.5)}
+    "village": (90, (24,), -19.5), "fair": (116, (32, 28), -18.5), "park": (84, (20,), -19.5), "glasshouse": (88, (24, 20), -20)}
 AMBIENCE = {"city": -30, "waves": -26, "cafe": -29, "night": -32, "crowd": -28, "fountain": -26,
-    "winter": -31, "fair": -29, "park": -29, "fire": -28, "skate": -27}
+    "winter": -31, "fair": -29, "park": -29, "glasshouse": -30, "fire": -28, "skate": -27}
 RMS = -20     # loudest 50 ms of every effect, dBFS
 LEVEL = {"cloth": -26, "door": -25, "cheer": -21, "espresso": -26, "step_stone": -27, "step_wood": -27, "step_sand": -29, "clap": -22, "camera": -22, "step_snow": -28, "step_grass": -30, "firework": -21, "bell": -21, "bark": -23, "win": -23, "oar": -25}
 
@@ -121,6 +121,9 @@ def main(raw, out):
     for i, m in enumerate([] if not here("s_clap") else hits(load(raw / "s_clap.mp3").mean(1), 3, .2)): finish(m, f"clap_{i + 1}", out, .1)
     for name in ("coin", "levelup", "purchase", "camera", "door", "espresso", "cloth", "cheer", "firework", "bell", "bark", "win", "oar"):
         if here(f"s_{name}"): finish(trim(load(raw / f"s_{name}.mp3").mean(1)), name, out, .25 if name in ("levelup", "cheer", "espresso", "door", "firework") else 1.2 if name == "bell" else .08)
+    if here("a_glasshouse"):   # the bell flowers: eight notes of a scale without half steps, played on glass
+        for i, step in enumerate((0, 2, 4, 7, 9, 12, 14, 16)):
+            hz = 311.13 * 2 ** (step / 12); finish(tone([(0, hz, 1, .55), (.002, hz * 2.756, .22, .16), (.004, hz * .5, .25, .7)], 1.9, .006), f"note_{i + 1}", out, .5, -24)
     if not here("s_stone"): return
     for name, (notes, length, loud) in UI.items(): finish(tone(notes, length), name, out, .05, loud)
 

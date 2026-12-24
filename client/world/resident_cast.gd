@@ -168,6 +168,7 @@ const PLACES := {"downtown":DOWNTOWN, "coast":COAST, "roof":ROOF}
 const GUESTS := {
 	"village":["priya","lena","rafael","noor","kofi","celeste","elio"],
 	"fair":["theo","ines","salome","yuki","andre","mara","juno"],
+	"glasshouse":["priya","celeste","noor","elio","salome","rafael","bea"],
 	"park":["bea","tomas","juno","marcus","dario","owen","ines"]}
 
 

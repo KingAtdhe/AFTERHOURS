@@ -171,7 +171,11 @@
     "Rose Pavilion",
     "Rowing Pier",
     "Training Yard",
-    "Picnic Meadow"
+    "Picnic Meadow",
+    "Moon Pool",
+    "Bell Flowers",
+    "Fern Grove",
+    "Lily Lounge"
   ],
   "districts": {
     "coast": {
@@ -200,6 +204,15 @@
         18
       ],
       "title": "Merrylight Quay"
+    },
+    "glasshouse": {
+      "bounds": [
+        -19,
+        -19,
+        19,
+        19
+      ],
+      "title": "Moonfern House"
     },
     "park": {
       "bounds": [

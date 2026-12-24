@@ -1182,3 +1182,10 @@ func _bulbs(points: Array, tints: Array, size := .085, speed := 1.0, into: Node3
 
 
 var _halos: Array = []
+
+
+## Only the glow, for things that shine by themselves: soft discs at these points.
+func _aura(points: Array, tints: Array, size: float) -> void:
+	var before := get_child_count()
+	_bulbs(points,tints,size/6.5,.5)
+	get_child(before).free()

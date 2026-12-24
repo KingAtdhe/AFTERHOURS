@@ -124,14 +124,20 @@ static func _fronts(city: Node3D) -> void:
 	city._bulbs(bulbs,["ffd59a","ffe9c4","ffd59a","ff9e8a"],.075,.7)
 
 
-## New Year's week: a clock that counts down over the square, paper stars, fireworks.
+## New Year's week: a clock that counts down over the square, lamps, fireworks.
 static func _party(city: Node3D) -> void:
-	for side in [-1,1]:
-		for i in 5:
-			var p := Vector3(side*(2.2+.5*(i%2)),2.75+.22*(i%3),-4.2+i*2.1)
-			city._rod(p,p+Vector3.UP*.9,.012,"242239")
-			for k in 4:
-				city._piece("boxlit",p,Vector3(.30,.05,.05) if k < 1 else Vector3(.26,.045,.045),["ffcf66","ff8fa4","9fe3dc"][i%3],Basis(Vector3.BACK,k*PI/4)*Basis(Vector3.RIGHT,.2))
+	# Lines of lamps from post to post, all across the square.
+	for line: Array in [[Vector3(-3.4,2.95,-1),Vector3(3.4,2.95,6)],[Vector3(3.4,2.95,-1),Vector3(-3.4,2.95,6)],[Vector3(-3.4,2.95,6),Vector3(-6.6,5.2,8.8)],[Vector3(3.4,2.95,-1),Vector3(13.2,5.8,1)],[Vector3(3.4,2.95,6),Vector3(13.2,5.8,4)]]:
+		var bulbs := []
+		var last: Vector3 = line[0]
+		var count := roundi(line[0].distance_to(line[1])*2.0)
+		for i in range(1,count+1):
+			var u := float(i)/count
+			var p: Vector3 = line[0].lerp(line[1],u)+Vector3.DOWN*.45*sin(u*PI)
+			city._rod(last,p,.016,"242239")
+			bulbs.append(p-Vector3.UP*.06)
+			last = p
+		city._bulbs(bulbs,["ffd59a","ff8fa4","9fe3dc","ffe9c4"],.10,.6)
 	city._box(Vector3(13.26,8.0,0),Vector3(.16,2.0,9.0),"242239")
 	var row := []
 	for i in 44:

@@ -19,6 +19,7 @@ const SOUNDS := {
 	"purr": {"files":["purr"], "vary":.05},
 	"piano": {"files":["piano_1","piano_2","piano_3"], "duck":5.5},
 	"firework": {"files":["firework"], "vary":.12}, "bell": {"files":["bell"], "duck":1.2}, "bark": {"files":["bark"], "vary":.05}, "win": {"files":["win"], "duck":.8},
+	"note_1": {"files":["note_1"]}, "note_2": {"files":["note_2"]}, "note_3": {"files":["note_3"]}, "note_4": {"files":["note_4"]}, "note_5": {"files":["note_5"]}, "note_6": {"files":["note_6"]}, "note_7": {"files":["note_7"]}, "note_8": {"files":["note_8"]},
 	"oar": {"files":["oar"], "vary":.08}, "log": {"files":["step_wood_2","step_wood_3"], "vary":.1},
 	"step": {"files":[]},
 	"step_snow": {"files":["step_snow_1","step_snow_2","step_snow_3","step_snow_4"], "vary":.07},
@@ -27,9 +28,9 @@ const SOUNDS := {
 	"step_wood": {"files":["step_wood_1","step_wood_2","step_wood_3","step_wood_4"], "vary":.06},
 	"step_sand": {"files":["step_sand_1","step_sand_2","step_sand_3","step_sand_4"], "vary":.08}}
 ## Loops of whole four-beat bars; the first beat is FIRST_BEAT seconds in.
-const MUSIC := {"menu":112.0, "downtown":108.0, "night":92.0, "coast":100.0, "home":80.0, "club":120.0, "village":90.0, "fair":116.0, "park":84.0}
+const MUSIC := {"menu":112.0, "downtown":108.0, "night":92.0, "coast":100.0, "home":80.0, "club":120.0, "village":90.0, "fair":116.0, "park":84.0, "glasshouse":88.0}
 const FIRST_BEAT := .018
-const AMBIENCE := ["city", "night", "waves", "cafe", "crowd", "winter", "fair", "park", "fire", "skate"]
+const AMBIENCE := ["city", "night", "waves", "cafe", "crowd", "winter", "fair", "park", "fire", "skate", "glasshouse"]
 const Places := preload("res://world/places.gd")
 const DEFAULTS := {"music":.8, "ambience":.8, "effects":.9, "mute":false}
 const BUSES := {"music":"Music", "ambience":"Ambience", "effects":"Effects"}
@@ -219,7 +220,7 @@ static func ground(district: String, p: Vector3) -> String:
 ## Wanted loudness of every loop in a place: {"music": {...}, "ambience": {...}, "cutoff": Hz}.
 static func mix(district: String, screen: String, p: Vector3, hour: float) -> Dictionary:
 	var dark := hour >= 20.0 or hour < 6.0
-	var tune := "menu" if screen == "menu" else {"home":"home","coast":"coast","roof":"night" if dark else "home", "village":"village","fair":"fair","park":"park"}.get(district,"night" if dark else "downtown") as String
+	var tune := "menu" if screen == "menu" else {"home":"home","coast":"coast","roof":"night" if dark else "home", "village":"village","fair":"fair","park":"park","glasshouse":"glasshouse"}.get(district,"night" if dark else "downtown") as String
 	var result := {"tune":tune, "music":{tune:1.0}, "ambience":{}, "cutoff":480.0, "fountain":false}
 	var beds: Dictionary = result.ambience
 	match district:
