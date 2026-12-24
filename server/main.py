@@ -110,6 +110,7 @@ class Guest:
     blocked: dict
     contacts: dict
     owned: set
+    refunded: int = 0      # items no longer sold that were paid back just now
     room: Room = None
     x: float = 0.0
     y: float = 0.0
@@ -228,7 +229,7 @@ class Hub(Together):
         self.catalogue = Catalogue()
         self.words = WordFilter()
         self.store = Store(self.settings.db)
-        self.economy = Economy(self.settings.db, self.catalogue.prices)
+        self.economy = Economy(self.settings.db, self.catalogue.prices, self.catalogue.retired)
         self.limits = Limits()
         self.online = {}
         self.addresses = {}
@@ -382,6 +383,7 @@ class Hub(Together):
             uid, token = self.store.create(name)
         self.store.rename(uid, name)
         self.economy.open_account(uid)
+        refunded = self.economy.refund(uid)
         owned = set(self.economy.inventory(uid))
         if look:
             # The catalogue may have changed since this was saved.
@@ -389,7 +391,7 @@ class Hub(Together):
                 look = self.catalogue.clean_look(look, owned)[0]
             except (ValueError, KeyError, TypeError):
                 look = None
-        guest = Guest(socket, uid, name, look, self.store.blocked(uid), self.store.contacts(uid), owned)
+        guest = Guest(socket, uid, name, look, self.store.blocked(uid), self.store.contacts(uid), owned, refunded)
         try:
             guest.card = self.clean_card(self.store.card(uid))
         except (ValueError, TypeError):
@@ -734,6 +736,8 @@ class Hub(Together):
             self.wallet(user)
             user.send(type="wearing", look=user.look, denied=[])
             user.send(type="mycard", card=user.card)
+            if user.refunded:
+                user.notice("Clothes that are no longer sold were paid back into your online purse.")
             self.deliver(user)
             # Guests may have filled the home while its owner was away: then the city.
             if place != "home" or not self.enter(user, self.home_of(user)):

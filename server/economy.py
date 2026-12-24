@@ -22,7 +22,8 @@ def identifier(value):
 class Economy:
     """Trusted services supply account IDs. Only the review service calls review()."""
 
-    def __init__(self, path, prices=None):
+    def __init__(self, path, prices=None, retired=None):
+        self.retired = retired or {}   # items no longer sold: they are paid back
         # Products of the game catalogue, in addition to the fixed list above.
         self.products = CATALOG | (prices or {})
         self.db = sqlite3.connect(path, isolation_level=None, timeout=5)
@@ -83,11 +84,20 @@ class Economy:
                 UNIQUE(giver,request_id),
                 UNIQUE(receiver,sku)
             ) STRICT;
-            CREATE VIEW IF NOT EXISTS movements4 AS
+            CREATE TABLE IF NOT EXISTS refunds(
+                uid TEXT NOT NULL REFERENCES accounts,
+                sku TEXT NOT NULL,
+                amount INTEGER NOT NULL CHECK(amount>0),
+                created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY(uid,sku)
+            ) STRICT;
+            CREATE VIEW IF NOT EXISTS movements5 AS
                 SELECT uid, joined AS created, 0 AS receipt, 'starter' AS sku,
                        grant_amount AS amount FROM accounts
                 UNION ALL
                 SELECT uid,created,0,'daily_bonus',amount FROM bonuses
+                UNION ALL
+                SELECT uid,created,0,'refund_'||sku,amount FROM refunds
                 UNION ALL
                 SELECT buyer,created,receipt,sku,-price FROM purchases
                 UNION ALL
@@ -118,7 +128,7 @@ class Economy:
                         (identifier(uid), STARTER))
 
     def balance(self, uid):
-        value = self.db.execute("SELECT sum(amount) FROM movements4 WHERE uid=?",
+        value = self.db.execute("SELECT sum(amount) FROM movements5 WHERE uid=?",
                                 (identifier(uid),)).fetchone()[0]
         if value is None:
             raise ValueError("Unknown account")
@@ -126,12 +136,21 @@ class Economy:
 
     def history(self, uid):
         return [dict(row) for row in self.db.execute(
-            "SELECT * FROM movements4 WHERE uid=? ORDER BY receipt", (identifier(uid),))]
+            "SELECT * FROM movements5 WHERE uid=? ORDER BY receipt", (identifier(uid),))]
 
     def inventory(self, uid):
         return [row[0] for row in self.db.execute(
             """SELECT sku FROM purchases WHERE buyer=? UNION ALL SELECT sku FROM gifts WHERE receiver=?""",
-            (identifier(uid), uid))]
+            (identifier(uid), uid)) if row[0] not in self.retired]
+
+    def refund(self, uid):
+        """What somebody paid for items that are no longer sold comes back, once for each."""
+        with self._write():
+            rows = self.db.execute("SELECT sku,price FROM purchases WHERE buyer=?", (identifier(uid),)).fetchall()
+            back = [(uid, row["sku"], row["price"]) for row in rows if row["sku"] in self.retired]
+            before = self.db.total_changes
+            self.db.executemany("INSERT INTO refunds(uid,sku,amount) VALUES (?,?,?) ON CONFLICT DO NOTHING", back)
+            return self.db.total_changes - before
 
     # Gifts. Only Credits from daily bonuses can be given: the starter Credits stay
     # with the account, so making new accounts brings nothing to an old one.
@@ -191,7 +210,7 @@ class Economy:
             for sql in ("UPDATE gifts SET giver=NULL WHERE giver=?", "DELETE FROM gifts WHERE receiver=?",
                         "UPDATE purchases SET seller=NULL,payout=0 WHERE seller=?",
                         "DELETE FROM designs WHERE owner=?", "DELETE FROM boutiques WHERE owner=?",
-                        "DELETE FROM purchases WHERE buyer=?", "DELETE FROM bonuses WHERE uid=?",
+                        "DELETE FROM purchases WHERE buyer=?", "DELETE FROM bonuses WHERE uid=?", "DELETE FROM refunds WHERE uid=?",
                         "DELETE FROM accounts WHERE uid=?"):
                 self.db.execute(sql, (uid,))
 

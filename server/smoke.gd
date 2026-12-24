@@ -72,8 +72,9 @@ func person():
 	return game.link.crowd.people.get(other)
 
 
+## Is this body dressed in that person's clothes?
 func worn_by(avatar: Node, id: String) -> bool:
-	return avatar.find_children("Garment_" + id, "MeshInstance3D", true, false).size() > 0
+	return avatar.find_children("Clothes", "MeshInstance3D", true, false).any(func(item) -> bool: return item.get_meta("whole") == id)
 
 
 func say(word: String) -> void:
@@ -85,8 +86,8 @@ func heard(word: String) -> void:
 
 
 func own_person(one: bool) -> Dictionary:
-	var made: Dictionary = {"face": "f4", "skin": 7, "eyes": "hazel", "hair": "braids", "tint": "Copper", "makeup": "red", "shape": "plus", "height": -3, "tune": [2, 0, -3, 1, 0, 5]} if one \
-		else {"face": "m2", "skin": 1, "eyes": "blue", "hair": "swept", "tint": "Honey", "beard": "full", "shape": "slim", "height": 3, "tune": [0, 1, 0, -5, 0, 0]}
+	var made: Dictionary = {"face": "w_amara", "skin": "Honey", "eyes": "Green", "hair": "Copper", "lips": "Red", "build": "soft", "height": -3, "top": "Navy"} if one \
+		else {"face": "w_malik", "outfit": "o_dante", "skin": "Umber", "hair": "Silver", "build": "lean", "height": 3, "bottom": "Olive"}
 	return load("res://actor/person.gd").sanitize(made, "female" if one else "male")
 
 
@@ -95,7 +96,6 @@ func social(one: bool) -> void:
 	game.profile.model_id = "female" if one else "male"
 	# Two people of their own from the creator, as different as they come.
 	game.profile.person = own_person(one)
-	game.profile.clothes = {"top": "white_tee", "bottom": "black_jeans", "shoes": "white_sneakers"} if one else {"top": "teal_tee", "bottom": "indigo_jeans", "shoes": "court_sneakers"}
 	game._sync_avatar_model()
 	game.profile.life.done["intro"] = true
 	game.profile.stamps = ["Luma", "Café Sol"]
@@ -106,8 +106,8 @@ func social(one: bool) -> void:
 	other = game.net.peers.keys()[0]
 	await until(func() -> bool: return person() and person().avatar and person().dressed and person().look.model == ("male" if one else "female"), "the other is here")
 	var seen: Dictionary = person().avatar.person
-	check(JSON.stringify(seen) == JSON.stringify(own_person(not one)) and person().avatar._imported_person, "with their own face, hair and figure: %s" % [seen])
-	check(worn_by(person().avatar, "teal_tee" if one else "white_tee"), "in clothes made for that body")
+	check(JSON.stringify(seen) == JSON.stringify(own_person(not one)), "with their own hair, skin, build and colours: %s" % [seen])
+	check(not one or worn_by(person().avatar, "dante"), "in the clothes of somebody else")
 	game.net.set_card({"status": "dance", "badges": game.profile.stamps, "asks": "all"})
 	await until(func() -> bool: return game.net.peers[other].card.status == "dance" and game.net.peers[other].card.badges.size() == 2, "status and badges")
 	await create_timer(1.5).timeout
@@ -285,14 +285,15 @@ func go() -> void:
 		return
 	# The solo save owns clothes that the server has never heard of.
 	game.profile.model_id = "female" if one else "male"
-	game.profile.clothes = {"top": "biker_jacket", "bottom": ""} if one else {"top": "", "bottom": ""}
-	game.profile.life.owned["biker_jacket"] = true
+	game.profile.person = game.profile.Person.DEFAULT[game.profile.model_id].duplicate()
+	if one:
+		game.profile.person.outfit = "o_celeste"
+	game.profile.life.owned["o_celeste"] = true
 	if one:
 		# Ira lives in the beach house, which Remy does not own.
 		game.profile.life.owned.merge({"home_beach": true, "wall_sage": true, "floor_walnut": true, "armchair_rust": true})
 		game.profile.homes = {"now": "beach", "beach": {"wall": "wall_sage", "floor": "floor_walnut",
 			"items": [["sofa_cloud", 0, -5, 0], ["armchair_rust", 6, -2, 3], ["art_cafe", 4, 14, 2]]}}
-	game.avatar.dress_studio(game.profile.clothes)
 	game._sync_avatar_model()
 	game.command("play")
 	await until(func() -> bool: return game.locals.residents.people.size() > 3, "residents are about in solo play")
@@ -314,31 +315,30 @@ func go() -> void:
 	var before: Dictionary = game.profile.life.pack().duplicate(true)
 	check(not is_instance_valid(game.play.delivery) and game.locals.residents.people.is_empty(), "job ended, residents gone")
 	await until(func() -> bool: return game.net.connected and game.net.look.get("model") == game.profile.model_id, "joined with the solo character")
-	check(game.net.look.wear.garments.top == "", "clothes not owned online stay off")
-	check(not worn_by(game.avatar, "biker_jacket"), "and the own character shows that")
+	check(game.net.look.wear.outfits.outfit == "", "clothes not owned online stay off")
+	check(not worn_by(game.avatar, "celeste"), "and the own character shows that")
 	await until(func() -> bool: return game.net.peers.size() == 1, "one other player")
 	other = game.net.peers.keys()[0]
 
 	# Buy in the shop and wear it.
 	await press("Shop")
 	if one:
-		await press("Clothes")
-		game.net.buy("hoodie", 140)
-		game.net.buy("hoodie", 140)
-		await until(func() -> bool: return game.net.owned.has("hoodie"), "bought a hoodie online")
-		game.net.buy("cargo_trousers", 150)
-		await until(func() -> bool: return game.net.owned.has("cargo_trousers"), "bought trousers online")
-		check(game.net.balance == 500 - 290, "each paid once")
+		await press("Outfits")
+		game.net.buy("o_lena", 80)
+		game.net.buy("o_lena", 80)
+		await until(func() -> bool: return game.net.owned.has("o_lena"), "bought an outfit online")
+		game.net.buy("o_mara", 90)
+		await until(func() -> bool: return game.net.owned.has("o_mara"), "and another one")
+		check(game.net.balance == 500 - 170, "each paid once")
 		game.sheet.root.find_children("*", "ScrollContainer", true, false)
-		game.social._wear("garments", "top", "hoodie")
-		await until(func() -> bool: return game.net.look.wear.garments.top == "hoodie", "hoodie accepted")
-		game.social._wear("garments", "bottom", "cargo_trousers")
-		await until(func() -> bool: return worn_by(game.avatar, "cargo_trousers"), "both worn")
-		if game.net.Protocol.palette("hoodie"):
-			game.social._dye("hoodie")
-			await until(func() -> bool: return game.net.look.colors.has("hoodie"), "in another colour")
+		game.social._wear("outfits", "outfit", "o_lena")
+		await until(func() -> bool: return worn_by(game.avatar, "lena"), "worn")
+		var next: Dictionary = game.net.look.duplicate(true)
+		next.person.top = "Coral"
+		game.net.wear(next)
+		await until(func() -> bool: return game.net.look.person.top == "Coral", "in another colour")
 	else:
-		await press("Accessories")
+		await press("Extras")
 		game.net.buy("cap", 50)
 		await until(func() -> bool: return game.net.owned.has("cap"), "bought a cap online")
 		await press("Wear")
@@ -351,14 +351,12 @@ func go() -> void:
 	await until(func() -> bool: return person() and person().avatar and person().dressed, "the other character is built")
 	if one:
 		await until(func() -> bool: return person().avatar.find_children("Worn_cap", "BoneAttachment3D", true, false).size() == 1, "Remy wears a cap")
-		check(person().avatar.get_model() == "male" and person().name == "Remy", "Remy is the Studio man")
+		check(person().avatar.get_model() == "male" and person().name == "Remy", "Remy is a man")
 	else:
-		await until(func() -> bool: return worn_by(person().avatar, "hoodie") and worn_by(person().avatar, "cargo_trousers"), "Ira wears her clothes")
-		check(person().avatar.get_model() == "female" and person().name == "Ira", "Ira is the Studio woman")
-		var colors: Array = game.net.Protocol.palette("hoodie")
-		if colors:
-			await until(func() -> bool: return person().avatar.dyes.get("hoodie") == colors[0], "in the colour she chose")
-		check(not worn_by(person().avatar, "biker_jacket"), "but not the jacket she only owns solo")
+		await until(func() -> bool: return worn_by(person().avatar, "lena"), "Ira wears her clothes")
+		check(person().avatar.get_model() == "female" and person().name == "Ira", "Ira is a woman")
+		await until(func() -> bool: return person().avatar.person.top == "Coral", "in the colour she chose")
+		check(not worn_by(person().avatar, "celeste"), "but not the dress she only owns solo")
 	say("dressed")
 	await heard("dressed")
 

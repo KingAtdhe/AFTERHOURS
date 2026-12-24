@@ -7,6 +7,7 @@ import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+RETIRED = {"garments"}   # kinds of clothes that builds before 0.10 still send
 LOOK = ("skin", "hair", "top", "bottom", "style", "eyes", "face")
 IDENT = re.compile(r"[a-z0-9_]{1,40}")
 NAME = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_ ]{0,18}[a-zA-Z0-9_]")
@@ -67,6 +68,7 @@ class Catalogue:
         self.statuses = data["statuses"]
         self.badges = data["badges"]
         self.person = data["person"]
+        self.retired = data.get("retired", {})   # what is no longer sold, with its price
         self.kinds = data["kinds"]
         self.items = {}
         for kind, items in self.kinds.items():
@@ -131,6 +133,9 @@ class Catalogue:
         denied = []
         palettes = {"hair": self.hair}
         for kind, slots in wear.items():
+            if kind in RETIRED and isinstance(slots, dict) and len(slots) <= 12:
+                denied += [item for item in slots.values() if isinstance(item, str) and len(item) <= 40]
+                continue   # an older app; its people arrive as they are
             if kind not in self.kinds or not isinstance(slots, dict) or len(slots) > 12:
                 raise ValueError("Invalid clothes")
             kept = {}

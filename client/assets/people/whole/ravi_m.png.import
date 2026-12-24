@@ -2,8 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-
-
+uid="uid://chxng5w07potx"
+path.s3tc="res://.godot/imported/ravi_m.png-59b929a630250275cc0f495a4f0bb8a6.s3tc.ctex"
+path.etc2="res://.godot/imported/ravi_m.png-59b929a630250275cc0f495a4f0bb8a6.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,7 +13,7 @@ metadata={
 [deps]
 
 source_file="res://assets/people/whole/ravi_m.png"
-
+dest_files=["res://.godot/imported/ravi_m.png-59b929a630250275cc0f495a4f0bb8a6.s3tc.ctex", "res://.godot/imported/ravi_m.png-59b929a630250275cc0f495a4f0bb8a6.etc2.ctex"]
 
 [params]
 

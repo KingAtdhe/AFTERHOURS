@@ -15,6 +15,7 @@ const NEAR := {
 	"male":[["w_dante",3,["crop","swept","taper","pixie"]],["w_malik",7,["fade","buzz","coils","","curls","locs"]]]}
 ## The prices of garments that are no longer sold.
 const PRICES := {
+	"crossbody_bag":210,
 	"oxford_shirt":110, "hoodie":140, "knit_sweater":160, "denim_jacket":260, "biker_jacket":320, "varsity_jacket":340, "long_coat":380,
 	"trench_coat":460, "blazer":420, "puffer_jacket":300, "turtleneck":130, "leather_trousers":280, "suede_sneakers":160, "ankle_boots":220,
 	"wide_trousers":120, "straight_jeans":140, "cargo_trousers":150, "loafers":140, "runners":130, "oxfords":180, "hiking_boots":170,

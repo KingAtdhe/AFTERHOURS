@@ -12,6 +12,7 @@ const ITEMS := {
 	"o_bea":{"title":"Linen shirt and trousers","slot":"outfit","for":["female"],"set":"everyday","price":140},
 	"o_celeste":{"title":"Velvet dress","slot":"outfit","for":["female"],"set":"elegant","price":340},
 	"o_ada":{"title":"Emerald sequin dress","slot":"outfit","for":["female"],"set":"party","price":340},
+	"o_freya":{"title":"Ice-blue ski jacket","slot":"outfit","for":["female"],"set":"winter","price":170},
 	"o_dante":{"title":"Sleeveless hoodie and ripped jeans","slot":"outfit","for":["male"],"set":"street","price":0},
 	"o_malik":{"title":"White puffer with fur collar","slot":"outfit","for":["male"],"set":"winter","price":180},
 	"o_kai":{"title":"Night rider","slot":"outfit","for":["male"],"set":"street","price":220},

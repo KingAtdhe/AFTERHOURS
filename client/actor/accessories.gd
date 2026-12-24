@@ -15,10 +15,9 @@ const ITEMS := {
 	"sun_hat": {"slot":"head", "title":"Straw sun hat", "price":65, "bone":"head"},
 	"beret": {"slot":"head", "title":"Wool beret", "price":45, "bone":"head"},
 	"fedora": {"slot":"head", "title":"Felt fedora", "price":120, "bone":"head"},
-	"backpack": {"slot":"back", "title":"Canvas backpack", "price":130, "bone":"chest"},
-	"crossbody_bag": {"slot":"back", "title":"Crossbody bag", "price":210, "level":2, "bone":"waist"}}
+	"backpack": {"slot":"back", "title":"Canvas backpack", "price":130, "bone":"chest"}}
 const SLOTS := {"eyes":["","round_glasses","square_glasses","cat_eye","aviators","sunglasses"], "ears":["","hoops","pearl_studs","drop_earrings"],
-	"head":["","beanie","beret","cap","bucket_hat","fedora","sun_hat"], "back":["","backpack","crossbody_bag"]}
+	"head":["","beanie","beret","cap","bucket_hat","fedora","sun_hat"], "back":["","backpack"]}
 const EMPTY := {"eyes":"", "ears":"", "head":"", "back":""}
 const BONES := {"head":["mixamorigHead"], "chest":["mixamorigSpine2"], "waist":["mixamorigSpine"]}
 

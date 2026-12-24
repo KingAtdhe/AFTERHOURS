@@ -65,9 +65,8 @@ static func put(rig: Skeleton3D, head: String, clothes: String, worn: Dictionary
 					one.mesh = Mix.pressed(one.mesh,item,middle,Vector3(fit[5],fit[6],fit[4])*UNIT*fit[1])
 			"back":
 				bone = "Spine2"
-				var table: Dictionary = body.get_meta("parts")
 				shift = Vector3.ZERO
-				place = _bag(item,body)
+				place = _bag(body)
 		place.origin += shift
 		var index := Accessories.find(rig,Accessories.BONES.head if bone == "Head" else Accessories.BONES.chest)
 		var holder := BoneAttachment3D.new()
@@ -82,6 +81,15 @@ static func put(rig: Skeleton3D, head: String, clothes: String, worn: Dictionary
 static func _stand(size: float, pitch: float, at: Vector3) -> Transform3D:
 	return Transform3D(Basis(Vector3(0,0,-1),Vector3.UP,Vector3(1,0,0))*Basis(Vector3.RIGHT,deg_to_rad(pitch))*Basis.from_scale(Vector3.ONE*size*UNIT),at)
 
-static func _bag(_item: String, body: Mesh) -> Transform3D:
-	var joints: Dictionary = body.get_meta("joints")
-	return _stand(1.0,0.0,Vector3(joints.Spine2.x-.12,joints.Spine1.y-.08,0))
+## The backpack: its pad lies on the back, its straps reach round the chest of these clothes.
+static func _bag(body: Mesh) -> Transform3D:
+	var table := Mix.Table.new(body)
+	var ahead := 0.0
+	var behind := 0.0
+	for up: float in [-.12,-.02,.08]: # the widest place where the straps go
+		ahead = maxf(ahead,table.surface(Vector3(1,up,0).normalized()))
+		behind = maxf(behind,table.surface(Vector3(-1,up,0).normalized()))
+	var deep := clampf((ahead+behind+.032)/(.222*UNIT),.95,1.75)
+	var wide: float = clampf(absf(body.get_meta("joints").LeftArm.z)*2.0/.185,.92,1.16)
+	var at := Vector3(table.centre.x-behind+.036*deep*UNIT-.002,table.centre.y+.085-.40*UNIT,0)
+	return Transform3D(Basis(Vector3(0,0,1),Vector3.UP,Vector3(-1,0,0))*Basis.from_scale(Vector3(wide,1.0,deep)*UNIT),at)

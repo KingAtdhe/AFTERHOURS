@@ -38,4 +38,5 @@ ZONES = dict(
     owen=dict(w=.585, l=.045, s=.055, a=.6, n=.80, h=.87, under=1, boxes=[["under", "all", .39, .57, 0, .2], ["top", "all", .37, .58, 0, .2, "not"], ["bottom", "all", .39, .58, 0, .2, "not"]]),
     ada=dict(dress=1, l=.33, s=.10, a=1.0, n=.785, b=.80, h=.87, sandal=1),
     ravi=dict(beard=1, w=.375, l=.045, s=.05, a=1.0, n=.81, b=.82, h=.87),
+    freya=dict(w=.525, l=.14, s=.14, a=1.0, n=.745, b=.85, h=.86, under=1, tall="under", boxes=[["under", "all", .775, .85, 0, .1, "maybe"], ["under", "front", .69, .73, 0, .012]]),
 )

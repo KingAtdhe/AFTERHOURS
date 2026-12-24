@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Avatar = preload("res://actor/avatar.gd")
+const Avatar = preload("res://actor/local_avatar.gd")
 const Imported = preload("res://actor/imported_model.gd")
 
 func _bone_point(rig: Skeleton3D, label: String) -> Vector3:
@@ -130,16 +130,11 @@ func _check() -> void:
 
 	var actor := Avatar.new()
 	root.add_child(actor)
-	var original := actor.get_node("AvatarRig")
-	if actor.set_imported_model("../../arbitrary") or not actor.get_imported_model().is_empty():
-		return _fail("Unknown imported model ID was accepted.")
+	if actor.set_model("../../arbitrary") or actor.set_model("street") or actor.get_model() != "":
+		return _fail("Unknown model was accepted.")
 	var count := 0
-	for id in Avatar.MODEL_IDS:
-		if not ResourceLoader.exists(Imported.PATHS[id], "PackedScene"):
-			if actor.imported_model_available(id) or actor.set_imported_model(id):
-				return _fail("Missing optional asset was accepted.")
-			continue
-		if not actor.imported_model_available(id) or not actor.set_imported_model(id):
+	for id: String in Avatar.MODELS:
+		if not actor.set_model(id) or actor.get_model() != id:
 			return _fail("Installed asset failed rig/animation validation: " + id)
 		count += 1
 		var imported := actor.get_node("ImportedAvatar")
@@ -153,10 +148,10 @@ func _check() -> void:
 		var imported_rig := rigs[0] as Skeleton3D
 		var idle_hip := 0.0
 		for values in [[0.0, "", "idle"], [1.75, "", "walk"], [4.65, "", "run"], [0.0, "wave", "wave"], [0.0, "dance", "dance"], [0.0, "sit", "sit"]]:
-			if not String(values[1]).is_empty() and not actor.imported_action_available(values[1]):
+			if not String(values[1]).is_empty() and not actor._imported.has_action(values[1]):
 				return _fail("Current authored asset requires the six production clips; missing " + values[2] + " in " + id)
 			actor.animate(values[0], values[1], 1.0 / 60)
-			if original.visible or not imported.visible or imported.active_role() != values[2]:
+			if not imported.visible or imported.active_role() != values[2]:
 				return _fail("Wrong model selected for " + values[2] + " in " + id)
 			var wave_min := INF
 			var wave_max := -INF
@@ -191,9 +186,6 @@ func _check() -> void:
 				if contact.x < -0.045 or contact.x > 0.08 or not is_finite(contact.y) or absf(contact.y - 0.469) > 0.065:
 					return _fail("Sofa contact height/foot clearance out of bounds: %s %s" % [id, contact])
 				print(id, " seated ground/cushion height: ", contact)
-		actor.set_imported_model("")
-		if not original.visible or actor.has_node("ImportedAvatar"):
-			return _fail("Procedural selection didn't restore the original actor.")
 	actor.free()
 	if OS.get_environment("AFTERHOURS_REQUIRE_STUDIO") == "1" and count != Avatar.MODEL_IDS.size():
 		return _fail("Release requires both real Studio avatars.")

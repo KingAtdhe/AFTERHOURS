@@ -74,6 +74,15 @@ static func clean_person(value: Variant, model: String) -> Dictionary:
 	return result if not result.is_empty() and Looks.ITEMS.has(result.face) else {}
 
 
+## Things no longer sold and what they had cost: the online ledger gives it back once.
+static func retired() -> Dictionary:
+	var result := {}
+	var prices: Dictionary = preload("res://actor/old_people.gd").PRICES
+	for id: String in prices:
+		result[id] = int(prices[id])
+	return result
+
+
 static func catalogue() -> Dictionary:
 	var kinds := {}
 	for path: String in Life.CATALOGS:
@@ -101,7 +110,7 @@ static func catalogue() -> Dictionary:
 			duets[id]["walk"] = true
 	return {"protocol": VERSION, "duets": duets, "duet_models": Duets.MODELS, "party": PARTY, "statuses": STATUSES, "badges": BADGES, "person": person_rules(), "models": MODELS, "actions": actions(), "districts": districts, "hair": [],
 		"home_bounds": BOUNDS.home, "homes": homes, "home_version": HOME_VERSION, "home_pieces": Home.MAX_PIECES,
-		"home_copies": Furniture.MAX_COPIES, "kinds": kinds}
+		"home_copies": Furniture.MAX_COPIES, "kinds": kinds, "retired": retired()}
 
 
 ## The home the player lives in, as others will see it. Read from the save, so it
@@ -171,7 +180,8 @@ static func clean_look(value: Variant) -> Dictionary:
 	var clothes: Variant = value.wear.get("outfits")
 	var outfit: Variant = clothes.get("outfit", "") if clothes is Dictionary else ""
 	person.outfit = outfit if Outfits.fits(outfit, model) and outfit.substr(2) != String(person.face).substr(2) else ""
-	var result := look_from(model, person, Accessories.sanitize(value.wear.get("accessories")))
+	var result := look_from(model, person, {})
+	result.wear = {"outfits": {"outfit": person.outfit}, "accessories": Accessories.sanitize(value.wear.get("accessories"))}
 	return result
 
 

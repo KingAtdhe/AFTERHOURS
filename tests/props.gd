@@ -1,8 +1,9 @@
 extends SceneTree
-## Every wearable must load, fit all four characters and stay inside the phone budget.
+## Every prop and wearable must load and stay inside the phone budget; wearables sit
+## where they belong on every head they are offered for.
 const Wearables = preload("res://actor/accessories.gd")
-const PROPS := ["cafe_chair","cafe_table","dj_console","mannequin","palm","shrub","sunglasses","cap","headphones","backpack",
-	"beanie","bucket_hat","shield_sunglasses","crossbody_bag","round_glasses","watch","necklace",
+const PROPS := ["cafe_chair","cafe_table","dj_console","mannequin","palm","shrub","sunglasses","cap","backpack",
+	"beanie","bucket_hat","round_glasses",
 	"coffee_machine","bar_counter","food_cart","scooter","fountain","arcade_machine",
 	"bed_platform","armchair","loveseat","bookshelf","record_console","paradise","vanity","dining_chair",
 	"sun_lounger","motor_boat","terrace_sofa","back_bar","clothes_rail","parasol","bar_stool","club_speaker","fire_pit","lounge_table","lantern","rattan_lamp",
@@ -26,60 +27,44 @@ func _run() -> void:
 		scene.free()
 	var actor := preload("res://actor/local_avatar.gd").new()
 	root.add_child(actor)
-	actor.dress({})
-	for model: String in ["female","male","street",""]:
-		if not actor.set_model(model):
-			return _fail("Could not select "+model)
+	var Looks := load("res://actor/looks.gd")
+	var Wear := load("res://actor/whole_wear.gd")
+	var count := 0
+	for id: String in Looks.ITEMS:
+		actor.person = Looks.person(id)
 		for slot: String in Wearables.SLOTS:
-			for item: String in Wearables.SLOTS[slot]:
-				actor.wear({slot:item})
+			for item: String in Wearables.SLOTS[slot].slice(1):
+				actor.worn = {slot:item}
+				actor.set_model(Looks.ITEMS[id].model)
 				var held := actor.find_children("Worn_*","BoneAttachment3D",true,false)
-				if held.size() != (0 if item.is_empty() else 1):
-					return _fail("%s on %s: %d attached"%[item,model,held.size()])
-				if held:
-					actor.animate(0,"",.016)
-					held[0].get_parent().force_update_all_bone_transforms()
-					var y: float = held[0].get_child(0).global_position.y
-					if held[0].has_meta("rest"):
-						var band := held[0].get_parent().get_node_or_null("Strap") as MeshInstance3D
-						if not band or band.mesh.get_faces().size() < 300 or band.mesh.get_aabb().size.length() < .2 or not band.skin:
-							return _fail("The strap does not go round "+model)
-					if y < (.6 if slot == "wrist" else .8) or y > 1.8:
-						return _fail("%s sits at %.2f m on %s"%[item,y,model])
-		# Hair under a hat is left out, and comes back when the hat comes off.
-		actor.wear({})
-		var before := _faces(actor)
-		actor.wear({"head":"beanie"})
-		var under := _faces(actor)
-		if under >= before or under < before*.6:
-			return _fail("%s keeps %d of %d triangles under a beanie"%[model,under,before])
-		actor.wear({"head":"headphones"})
-		if _faces(actor) != before:
-			return _fail("The hair did not come back on "+model)
-	# A necklace is left off under a closed top and shows with an open one.
-	actor.set_model("female")
-	actor.wear({"neck":"necklace"})
-	for pair in [["turtleneck",0],["blazer",1],["",1]]:
-		actor.dress_studio({"top":pair[0]})
-		if actor.find_children("Worn_necklace","BoneAttachment3D",true,false).size() != pair[1]:
-			return _fail("Necklace is wrong with %s"%[pair[0]])
-	actor.dress_studio({})
-	# The bodies kept out of sight must not bend the strap of the one in view.
-	actor.set_model("")
-	actor.wear({"back":"crossbody_bag"})
-	if (actor._rig.get_node("Strap") as MeshInstance3D).mesh.get_aabb().size.y < .42:
-		return _fail("The strap ends below the shoulder")
+				if held.size() != (1 if Wear.fits(item,id.substr(2)) else 0):
+					return _fail("%s on %s: %d attached"%[item,id,held.size()])
+				if held.is_empty():
+					continue
+				count += 1
+				actor.animate(0,"",.016)
+				await process_frame
+				var box := (held[0].get_child(0) as Node3D).global_transform*_box(held[0].get_child(0))
+				var y := box.get_center().y
+				var spot: Array = {"eyes":[1.52,1.72],"ears":[1.46,1.66],"head":[1.62,1.86],"back":[1.0,1.4]}[slot]
+				if y < spot[0] or y > spot[1] or absf(box.get_center().x) > .12:
+					return _fail("%s sits at %s on %s"%[item,box.get_center(),id])
+				# The hair is inside the hat.
+				if slot == "head":
+					var mesh: Mesh = actor.find_children("Whole","MeshInstance3D",true,false)[0].mesh
+					if mesh.get_aabb().end.y > load("res://assets/people/whole/%s.res"%id.substr(2)).get_aabb().end.y+.002 or not mesh.has_meta("face"):
+						return _fail("%s does not press the hair of %s"%[item,id])
+	if count < 100:
+		return _fail("Only %d things fit somebody"%count)
+	print("%d wearables on %d people"%[count,Looks.ITEMS.size()])
 	if Wearables.sanitize({"eyes":"cap","head":7,"back":"../x"}) != Wearables.EMPTY:
 		return _fail("Invalid wearables were accepted")
 	print("Props and wearables passed")
 	quit()
 
-func _faces(actor: Node3D) -> int:
-	var count := 0
-	for item: MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
-		if item.skin and item.is_visible_in_tree() and not item.has_meta("garment") and not item.has_meta("strap"):
-			count += item.mesh.get_faces().size()/3
-	return count
+func _box(prop: Node3D) -> AABB:
+	var item: MeshInstance3D = prop if prop is MeshInstance3D else prop.find_children("*","MeshInstance3D",true,false)[0]
+	return item.get_aabb()
 
 func _fail(reason: String) -> void:
 	push_error(reason)
