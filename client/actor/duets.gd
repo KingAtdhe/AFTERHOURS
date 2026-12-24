@@ -10,6 +10,8 @@ extends RefCounted
 ##   touch  [seconds, sound] when the hands meet
 ##   near   bodies touch: a fuller figure stands back by ROOM
 ##   ask    the question the other player reads
+##   date   for two who like each other
+##   props  [what, role that holds it in the right hand, from, until (seconds)]
 const ITEMS := {
 	"hug": {"title":"Hug", "ask":"would like to give you a hug", "way":"", "gap":.50, "near":true, "loop":false, "length":4.2, "same":true, "touch":[[1.1,"cloth"]]},
 	"handshake": {"title":"Handshake", "ask":"offers you a handshake", "way":"", "gap":1.02, "loop":false, "length":2.9, "same":true, "touch":[]},
@@ -19,6 +21,10 @@ const ITEMS := {
 	"dance_boogie": {"title":"Boogie", "ask":"asks you to dance a boogie", "way":"", "gap":.92, "loop":true, "length":4.0, "bpm":120.0, "touch":[]},
 	"dance_slow": {"title":"Slow dance", "ask":"asks you for a slow dance", "way":"", "gap":.50, "near":true, "loop":true, "length":4.0, "bpm":120.0, "touch":[]},
 	"hold_hands": {"title":"Walk hand in hand", "ask":"would like to walk hand in hand", "way":"side", "gap":.62, "loop":true, "length":5.0, "walk":true, "touch":[]},
+	"walk_arm": {"title":"Walk arm in arm", "ask":"offers you an arm for a walk", "way":"side", "gap":.50, "loop":true, "length":5.0, "walk":["arms_walk","arms_stand"], "date":true, "touch":[]},
+	"offer_flower": {"title":"Give a flower", "ask":"has a flower for you", "way":"", "gap":.98, "loop":false, "length":6.0, "date":true, "touch":[[2.35,"cloth"]], "props":[["flower",0,.55,2.36],["flower",1,2.36,6.0]]},
+	"toast": {"title":"A toast", "ask":"would like to raise a glass with you", "way":"", "gap":1.02, "loop":false, "length":5.4, "same":true, "date":true, "touch":[[1.3,"clink"]], "props":[["glass",0,.45,4.9],["glass",1,.45,4.9]]},
+	"dance_turn": {"title":"Slow dance with a turn", "ask":"asks you for a slow dance", "way":"", "gap":.56, "loop":true, "length":8.0, "bpm":120.0, "date":true, "touch":[]},
 	"pose_friends": {"title":"Side by side", "ask":"would like a photo with you", "way":"side", "gap":.54, "near":true, "loop":true, "length":5.0, "photo":true, "touch":[]},
 	"pose_cheer": {"title":"Hands up", "ask":"would like a photo with you", "way":"side", "gap":.76, "loop":true, "length":5.0, "photo":true, "touch":[]},
 	"pose_back": {"title":"Back to back", "ask":"would like a photo with you", "way":"back", "gap":.27, "near":true, "loop":true, "length":5.0, "same":true, "photo":true, "touch":[]}}
@@ -50,8 +56,9 @@ static func stand(id: String, role: int, shape := "") -> Transform3D:
 
 ## Name of the clip for this role with that partner.
 static func clip(id: String, role: int, partner: String, walking := false) -> String:
-	if ITEMS[id].has("walk"):
-		id = "hands_walk" if walking else "hands_stand"
+	if ITEMS.has(id) and ITEMS[id].has("walk"):
+		var clips: Array = ITEMS[id].walk if ITEMS[id].walk is Array else ["hands_walk","hands_stand"]
+		id = clips[0 if walking else 1]
 	return "%s_%s_%s"%[id,"a" if role == 0 or ITEMS.get(id,{}).has("same") else "b",partner]
 
 ## Show one moment, for pictures and tests.

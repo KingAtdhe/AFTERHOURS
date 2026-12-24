@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Author the emotes of a Studio character and write them as raw tracks.
 
-python tools/make_emotes.py <avatar.glb> <female|male> <output.bin> [emote ...]    (or: manners)
+python tools/make_emotes.py <avatar.glb> <female|male> <output.bin> [emote ...]    (or: manners, or: play)
 godot --headless --path client -s ../tools/build_emotes.gd     (packs the .res)
 
 Everything is built on the character's own standing idle. The pelvis, spine and
@@ -89,6 +89,7 @@ def solve(body, e):
     ch = lambda n, lag=0.0: curve((t - lag) % e["length"] if loop else np.clip(t - lag, 0, e["length"]), e.get(n, 0.0))
     # Pelvis: position and tilt first, then the spine shares the bend, then neck and head.
     mid = (body.pin["Left"][0] + body.pin["Right"][0]) / 2
+    if e.get("seat"): p[hips][:, 1] += dict(female=-.07 / 1.81874, male=-.04 / 1.91525)[body.who]      # SEAT_ADJUST of imported_model.gd
     if e.get("free"): return hands(body, e, t, q, p, ch, mid)       # legs and pelvis stay as in the clip
     p[hips] = np.column_stack([np.full(T, mid[0]), p[hips][:, 1] if "clip" in e else np.zeros(T), np.zeros(T)])
     still = body.sample("idle", np.arange(0, 15, .5))[1][hips][:, 1].max(); p[hips][:, 1] = still if "clip" not in e else p[hips][:, 1]; p[hips][:, 0] += .035 * L  # weight over the middle of the shoe
@@ -185,23 +186,24 @@ def hands(body, e, t, q, p, ch, mid):
 def self_or(body, i, s):
     n = body.nodes[i].get("name", "").replace("mixamorig:", ""); return n in (s + "Arm", s + "ForeArm") or n.startswith(s + "Hand")
 
-def clips(manners=False):
+def clips(manners=False, play=False):
     if manners: from manner_moves import MOVES       # standing, talking, listening
+    elif play: from play_moves import MOVES          # what the games need
     else: from emote_moves import MOVES
     return MOVES
 
 def main(path, who, out, only):
-    body = Body(path, who); moves = clips("manners" in only); step = 2 if "manners" in only else 1; only = [n for n in only if n != "manners"]; head, blob = [], bytearray(); names = [n.get("name", "") for n in body.nodes]
+    body = Body(path, who); moves = clips("manners" in only, "play" in only); step = 2 if "manners" in only else 1; only = [n for n in only if n not in ("manners", "play")]; head, blob = [], bytearray(); names = [n.get("name", "") for n in body.nodes]
     for name, e in moves.items():
         if only and name not in only: continue
-        t, q, p = solve(body, e); t = t[::step]; q = {i: q[i][::step] for i in q}; p = {i: p[i][::step] for i in p}; tracks = []
+        t, q, p = solve(body, e); by = 2 if e.get("coarse") else step; t = t[::by]; q = {i: q[i][::by] for i in q}; p = {i: p[i][::by] for i in p}; tracks = []
         for n, i in body.id.items():
             if not names[i].startswith("mixamorig:") or n.endswith(("4", "_End")): continue
             v = q[i].copy()
             for k in range(1, len(v)):
                 if v[k] @ v[k - 1] < 0: v[k] *= -1
             tracks.append([names[i], "r"]); blob += v.astype("<f4").tobytes()
-        tracks.append(["mixamorig:Hips", "p"]); blob += p[body.id["Hips"]].astype("<f4").tobytes(); head.append(dict(name=name, frames=len(t), fps=FPS // step, loop=bool(e.get("loop", False)), tracks=tracks)); print(who, name, f"{t[-1]:.2f} s")
+        tracks.append(["mixamorig:Hips", "p"]); blob += p[body.id["Hips"]].astype("<f4").tobytes(); head.append(dict(name=name, frames=len(t), fps=FPS // by, loop=bool(e.get("loop", False)), tracks=tracks)); print(who, name, f"{t[-1]:.2f} s")
     j = json.dumps(head).encode(); Path(out).write_bytes(struct.pack("<I", len(j)) + j + bytes(blob))
 
 if __name__ == "__main__": main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:])

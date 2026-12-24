@@ -54,6 +54,7 @@ const MANNERS := "res://assets/avatars/%s-manners.res"
 const WAYS := {"":["idle","idle_b","idle_c"], "talk":["talk_a","talk_b"], "listen":["listen","idle_b"]}
 ## Emotes that leave the head free to look about; in all others the clip decides.
 const FREE := {"idle":1.0, "walk":1.0, "run":.6, "sit":1.0, "wave":.6, "clap":.5, "cheer":.3, "thumbs_up":.5, "stance":.6, "sit_ground":.7, "dance_two_step":.3, "dance_hands_up":.3, "dance":.2}
+var styles := {}       # other clips for "walk" and "sit" (emotes.gd STYLES), from local_avatar.gd
 var manner := ""       # "", "talk" or "listen", from local_avatar.gd
 var leeway := 1.0        # how much life.gd may add to the clip now
 var paired := false     # an emote for two: the hands meet somebody else's
@@ -213,7 +214,8 @@ func _add_emotes(factor: float) -> void:
 
 ## One clip of an emote for two, at a given moment of it: both characters are driven
 ## by the same clock (see actor/duets.gd). rate is the usual playback speed.
-func together(id: String, at: float, rate := 1.0) -> bool:
+## fade: how long the change from the clip before takes.
+func together(id: String, at: float, rate := 1.0, fade := CROSSFADE) -> bool:
 	var name := StringName("duets/" + id)
 	if not _player or not _player.has_animation(name):
 		return false
@@ -228,7 +230,7 @@ func together(id: String, at: float, rate := 1.0) -> bool:
 	at = fposmod(at, clip.length) if clip.loop_mode == Animation.LOOP_LINEAR else clampf(at, 0.0, clip.length)
 	if _role != id or _player.current_animation != name:
 		_player.clear_queue()
-		_player.play(name, CROSSFADE if rate > 0.0 else 0.0)
+		_player.play(name, fade if rate > 0.0 else 0.0)
 		_player.seek(at, rate == 0.0)
 		_role = id
 	var late := at - _player.current_animation_position
@@ -398,7 +400,7 @@ func drive(speed: float, action: String) -> bool:
 			_player.play(_clips["sit_ground_up"], CROSSFADE)
 			_player.queue(_clips["idle"])
 		else:
-			_player.play(_clips[role], SEAT_FADE if "sit" in [role, _role] or _role == "sit_ground" else SOFT if _role != "" and (_role in ["walk", "run"] and not moving or role.begins_with("dance") or _role.begins_with("dance")) else CROSSFADE)
+			_player.play(_clips.get(styles.get(role, role), _clips[role]), SEAT_FADE if "sit" in [role, _role] or _role == "sit_ground" else SOFT if _role != "" and (_role in ["walk", "run"] and not moving or role.begins_with("dance") or _role.begins_with("dance")) else CROSSFADE)
 		if role == "sit_ground":
 			_player.queue(_clips["sit_ground_loop"])
 		_standing = role

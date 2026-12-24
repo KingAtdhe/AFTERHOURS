@@ -26,6 +26,13 @@ const CAFE := {"seconds": 90.0, "drink": 5.0, "tip": 3.5, "bonus": 8, "xp": 2, "
 const DELIVERY := {"drops": 3, "drop": 12.0, "speedy": 7.0, "bonus": 6, "xp": 4, "bonus_xp": 6,
 	"pace": 2.3, "pace_skill": 0.22, "spare": 7.0, "spare_skill": 0.6}
 const DANCE := {"pay": 28.0, "xp": 9.0, "least": 400, "top": 3200, "stars": [800, 1800, 2700]}
+## Games (client/play): [Credits, XP] for a clear win; a loss pays about a third. Every
+## further game of the same kind on one day pays less, then nothing, and all games
+## together pay at most GAME_DAY Credits a day.
+const GAMES := {"spar":[18,8], "dance":[16,8], "arm":[9,4], "rps":[4,2], "race":[16,8], "fish":[16,8], "hunt":[30,14],
+	"fashion":[20,8], "snow":[14,7], "photo":[22,9], "trivia":[14,8], "four":[14,7]}
+const GAME_FADE := [1.0, 1.0, 0.7, 0.45, 0.25, 0.1, 0.0]
+const GAME_DAY := 160
 const INTRO := {"credits": 60, "xp": 40}
 
 static func needed(level: int) -> int:

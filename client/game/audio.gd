@@ -20,11 +20,17 @@ const SOUNDS := {
 	# Pets and things at home, tools/build_home_sounds.py
 	"bark": {"files":["bark"], "vary":.06}, "meow": {"files":["meow"], "vary":.07}, "pant": {"files":["pant"], "vary":.05}, "dook": {"files":["dook"], "vary":.08},
 	"crunch": {"files":["crunch"], "vary":.06}, "kibble": {"files":["kibble"]}, "ball": {"files":["ball"], "vary":.10}, "cork": {"files":["cork"], "duck":.5}, "water_can": {"files":["water_can"], "vary":.05},
-	"pick": {"files":["pick"], "vary":.10}, "doorbell": {"files":["doorbell"], "duck":.8}, "punch": {"files":["punch"], "vary":.08}, "sewing": {"files":["sewing"]},
+	"pick": {"files":["pick"], "vary":.10}, "doorbell": {"files":["doorbell"], "duck":.8}, "sewing": {"files":["sewing"]},
 	"piano": {"files":["piano_1","piano_2","piano_3"], "duck":5.5},
 	"firework": {"files":["firework"], "vary":.12}, "bell": {"files":["bell"], "duck":1.2}, "win": {"files":["win"], "duck":.8},
 	"note_1": {"files":["note_1"]}, "note_2": {"files":["note_2"]}, "note_3": {"files":["note_3"]}, "note_4": {"files":["note_4"]}, "note_5": {"files":["note_5"]}, "note_6": {"files":["note_6"]}, "note_7": {"files":["note_7"]}, "note_8": {"files":["note_8"]},
 	"oar": {"files":["oar"], "vary":.08}, "log": {"files":["step_wood_2","step_wood_3"], "vary":.1},
+	# The games (client/play), cut by tools/build_play_sounds.py.
+	"punch": {"files":["punch_1","punch_2"], "vary":.08}, "punch_heavy": {"files":["punch_heavy"], "vary":.04}, "block": {"files":["block"], "vary":.08},
+	"whoosh": {"files":["whoosh"], "vary":.12}, "whoosh_heavy": {"files":["whoosh_heavy"], "vary":.06}, "mat_fall": {"files":["mat_fall"]}, "ring_bell": {"files":["ring_bell"]},
+	"crowd_ooh": {"files":["crowd_ooh"], "vary":.04}, "crowd_cheer": {"files":["crowd_cheer"], "duck":1.4}, "cast": {"files":["cast"]}, "reel": {"files":["reel"]},
+	"fish_splash": {"files":["fish_splash"], "vary":.06}, "snow_hit": {"files":["snow_hit"], "vary":.10}, "snow_pack": {"files":["snow_pack"], "vary":.06},
+	"whistle": {"files":["whistle"]}, "piece": {"files":["piece"], "vary":.06}, "chest": {"files":["chest"], "duck":1.2}, "clink": {"files":["clink"], "vary":.04}, "creak": {"files":["creak"], "vary":.10},
 	"step": {"files":[]},
 	"step_snow": {"files":["step_snow_1","step_snow_2","step_snow_3","step_snow_4"], "vary":.07},
 	"step_grass": {"files":["step_grass_1","step_grass_2","step_grass_3","step_grass_4"], "vary":.07},
@@ -299,6 +305,9 @@ func follow(game: Node, delta: float) -> void:
 		want.tune = party.music
 		want.music = {party.music:1.0}
 		want.cutoff = 20000.0
+	if game.games.busy() and game.games.now.get("own_music") == true:
+		want.music = {}        # a dance battle brings its own track
+		want.tune = "club"
 	_targets = {}
 	for id: String in want.music:
 		_targets["music_"+id] = want.music[id]

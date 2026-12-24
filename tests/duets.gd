@@ -7,7 +7,7 @@ const Duets := preload("res://actor/duets.gd")
 const MEET := {
 	"handshake": [1.4,"Right","Right",.16], "fist_bump": [.86,"Right","Right",.16], "high_five": [.8,"Right","Right",.09],
 	"dance_salsa": [1.3,"Right","Left",.09], "dance_boogie": [2.6,"Left","Right",.10], "dance_slow": [2.0,"Left","Right",.10],
-	"hold_hands": [2.0,"Right","Left",.08], "pose_cheer": [1.0,"Right","Left",.08]}
+	"hold_hands": [2.0,"Right","Left",.08], "pose_cheer": [1.0,"Right","Left",.08], "offer_flower": [2.36,"Right","Right",.20]}
 var failed := 0
 
 func check(good: bool, what: String) -> void:

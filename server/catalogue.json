@@ -1,5 +1,21 @@
 {
   "actions": {
+    "arms_crossed": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 7.0,
+      "loop": true
+    },
+    "beckon": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 2.5,
+      "loop": false
+    },
     "blow_kiss": {
       "for": [
         "female",
@@ -14,6 +30,14 @@
         "male"
       ],
       "length": 3.3,
+      "loop": false
+    },
+    "celebrate": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 2.9,
       "loop": false
     },
     "cheer": {
@@ -32,11 +56,43 @@
       "length": 3.1,
       "loop": false
     },
+    "curtsy": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 3.0,
+      "loop": false
+    },
     "dance": {
       "length": 23.2,
       "loop": true
     },
+    "dance_disco": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 4.0,
+      "loop": true
+    },
     "dance_hands_up": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 4.0,
+      "loop": true
+    },
+    "dance_robot": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 4.0,
+      "loop": true
+    },
+    "dance_stomp": {
       "for": [
         "female",
         "male"
@@ -52,12 +108,36 @@
       "length": 4.0,
       "loop": true
     },
+    "dance_wave": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 4.0,
+      "loop": true
+    },
     "facepalm": {
       "for": [
         "female",
         "male"
       ],
       "length": 3.4,
+      "loop": false
+    },
+    "finger_wag": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 2.6,
+      "loop": false
+    },
+    "flex": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 3.0,
       "loop": false
     },
     "heart_hands": {
@@ -76,6 +156,35 @@
       "length": 3.6,
       "loop": false
     },
+    "lean_rail": {
+      "for": [],
+      "length": 8.0,
+      "loop": true
+    },
+    "look_out": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 4.0,
+      "loop": false
+    },
+    "mind_blown": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 3.0,
+      "loop": false
+    },
+    "plead": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 3.0,
+      "loop": false
+    },
     "point": {
       "for": [
         "female",
@@ -84,12 +193,28 @@
       "length": 2.6,
       "loop": false
     },
+    "salute": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 2.3,
+      "loop": false
+    },
     "selfie": {
       "for": [
         "female",
         "male"
       ],
       "length": 4.4,
+      "loop": false
+    },
+    "shiver": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 3.4,
       "loop": false
     },
     "shrug": {
@@ -128,6 +253,14 @@
       "length": 4.4,
       "loop": false
     },
+    "sulk": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 8.0,
+      "loop": true
+    },
     "think": {
       "for": [
         "female",
@@ -146,6 +279,14 @@
     },
     "wave": {
       "length": 2.3,
+      "loop": false
+    },
+    "yawn": {
+      "for": [
+        "female",
+        "male"
+      ],
+      "length": 3.8,
       "loop": false
     }
   },
@@ -265,6 +406,12 @@
       "loop": true,
       "way": ""
     },
+    "dance_turn": {
+      "gap": 0.56,
+      "length": 8.0,
+      "loop": true,
+      "way": ""
+    },
     "fist_bump": {
       "gap": 1.16,
       "length": 2.0,
@@ -296,6 +443,12 @@
       "loop": false,
       "way": ""
     },
+    "offer_flower": {
+      "gap": 0.98,
+      "length": 6.0,
+      "loop": false,
+      "way": ""
+    },
     "pose_back": {
       "gap": 0.27,
       "length": 5.0,
@@ -312,6 +465,19 @@
       "gap": 0.54,
       "length": 5.0,
       "loop": true,
+      "way": "side"
+    },
+    "toast": {
+      "gap": 1.02,
+      "length": 5.4,
+      "loop": false,
+      "way": ""
+    },
+    "walk_arm": {
+      "gap": 0.5,
+      "length": 5.0,
+      "loop": true,
+      "walk": true,
       "way": "side"
     }
   },
