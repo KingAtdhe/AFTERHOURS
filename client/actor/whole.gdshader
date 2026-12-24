@@ -264,7 +264,7 @@ void fragment() {
 	float plain = 0.0;
 	if (mended > 0.0) {
 		vec3 k = texture(regions,UV,-2.0).rgb;
-		float bare = gap ? 0.0 : 1.0-smoothstep(.2,.6,max(k.r*(1.0-k.b),max(k.g,k.b*(1.0-k.r))));
+		float bare = gap ? 0.0 : 1.0-smoothstep(.2,.6,max(k.r*(1.0-k.b),max(k.g,max(k.b*(1.0-k.r),k.r*k.b)))); // jewellery and braces keep their colour
 		colour *= mix(vec3(1.0),mend.rgb*2.0,bare);
 		float away = (mend.a-.5)*.125;
 		plain = bare*(piece == 1 ? 1.0-smoothstep(.007,.024,away) : 1.0-smoothstep(.006,.048,-away));

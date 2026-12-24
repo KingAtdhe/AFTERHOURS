@@ -1904,14 +1904,23 @@
       "w_ada": {
         "price": 320
       },
+      "w_aisha": {
+        "price": 260
+      },
       "w_amara": {
         "price": 0
       },
       "w_bella": {
         "price": 0
       },
+      "w_carmen": {
+        "price": 190
+      },
       "w_dante": {
         "price": 0
+      },
+      "w_diego": {
+        "price": 150
       },
       "w_finn": {
         "price": 480
@@ -1919,8 +1928,17 @@
       "w_freya": {
         "price": 150
       },
+      "w_george": {
+        "price": 150
+      },
+      "w_hana": {
+        "price": 150
+      },
       "w_hiro": {
         "price": 420
+      },
+      "w_ingrid": {
+        "price": 190
       },
       "w_jamal": {
         "price": 190
@@ -1946,6 +1964,9 @@
       "w_nadia": {
         "price": 190
       },
+      "w_noah": {
+        "price": 150
+      },
       "w_ravi": {
         "price": 320
       },
@@ -1958,8 +1979,14 @@
       "w_selene": {
         "price": 480
       },
+      "w_tess": {
+        "price": 150
+      },
       "w_yuna": {
         "price": 150
+      },
+      "w_zuri": {
+        "price": 190
       }
     },
     "outfits": {
@@ -1968,6 +1995,13 @@
           "female"
         ],
         "price": 340,
+        "slot": "outfit"
+      },
+      "o_aisha": {
+        "for": [
+          "female"
+        ],
+        "price": 240,
         "slot": "outfit"
       },
       "o_amara": {
@@ -1991,6 +2025,20 @@
         "price": 140,
         "slot": "outfit"
       },
+      "o_bella": {
+        "for": [
+          "female"
+        ],
+        "price": 0,
+        "slot": "legs"
+      },
+      "o_carmen": {
+        "for": [
+          "female"
+        ],
+        "price": 180,
+        "slot": "outfit"
+      },
       "o_celeste": {
         "for": [
           "female"
@@ -2012,6 +2060,13 @@
         "price": 360,
         "slot": "outfit"
       },
+      "o_diego": {
+        "for": [
+          "male"
+        ],
+        "price": 120,
+        "slot": "outfit"
+      },
       "o_elio": {
         "for": [
           "male"
@@ -2026,6 +2081,20 @@
         "price": 170,
         "slot": "outfit"
       },
+      "o_george": {
+        "for": [
+          "male"
+        ],
+        "price": 150,
+        "slot": "outfit"
+      },
+      "o_hana": {
+        "for": [
+          "female"
+        ],
+        "price": 140,
+        "slot": "outfit"
+      },
       "o_hiro": {
         "for": [
           "male"
@@ -2038,6 +2107,13 @@
           "female"
         ],
         "price": 210,
+        "slot": "outfit"
+      },
+      "o_ingrid": {
+        "for": [
+          "female"
+        ],
+        "price": 190,
         "slot": "outfit"
       },
       "o_jamal": {
@@ -2124,6 +2200,13 @@
         "price": 260,
         "slot": "outfit"
       },
+      "o_noah": {
+        "for": [
+          "male"
+        ],
+        "price": 170,
+        "slot": "outfit"
+      },
       "o_noor": {
         "for": [
           "female"
@@ -2159,11 +2242,32 @@
         "price": 80,
         "slot": "outfit"
       },
+      "o_salome": {
+        "for": [
+          "female"
+        ],
+        "price": 60,
+        "slot": "legs"
+      },
+      "o_scarlet": {
+        "for": [
+          "female"
+        ],
+        "price": 130,
+        "slot": "legs"
+      },
       "o_selene": {
         "for": [
           "female"
         ],
         "price": 340,
+        "slot": "outfit"
+      },
+      "o_tess": {
+        "for": [
+          "female"
+        ],
+        "price": 150,
         "slot": "outfit"
       },
       "o_theo": {
@@ -2192,6 +2296,13 @@
           "female"
         ],
         "price": 100,
+        "slot": "outfit"
+      },
+      "o_zuri": {
+        "for": [
+          "female"
+        ],
+        "price": 200,
         "slot": "outfit"
       }
     }
@@ -2297,7 +2408,13 @@
           "w_ada",
           "w_freya",
           "w_mei",
-          "w_lucia"
+          "w_lucia",
+          "w_zuri",
+          "w_hana",
+          "w_ingrid",
+          "w_carmen",
+          "w_aisha",
+          "w_tess"
         ],
         "male": [
           "w_dante",
@@ -2309,7 +2426,10 @@
           "w_ravi",
           "w_lars",
           "w_jamal",
-          "w_hiro"
+          "w_hiro",
+          "w_diego",
+          "w_george",
+          "w_noah"
         ]
       }
     },
@@ -2331,7 +2451,26 @@
         "Lilac",
         "Violet",
         "Cobalt",
-        "Teal"
+        "Teal",
+        "Black",
+        "Graphite",
+        "White",
+        "Cream",
+        "Sand",
+        "Camel",
+        "Chocolate",
+        "Burgundy",
+        "Red",
+        "Coral",
+        "Orange",
+        "Mustard",
+        "Olive",
+        "Emerald",
+        "Mint",
+        "Sky",
+        "Blue",
+        "Navy",
+        "Pink"
       ]
     },
     "height": {

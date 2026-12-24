@@ -389,7 +389,7 @@ func _show_page() -> void:
 				for id: String in under:
 					_card(grid,{"kind":"person","model":_model,"person":_with_legs(id),"frame":"outfit"},_legs_title(id),_person.legs == id,choose_legs.bind(id),id)
 				if _person.legs:
-					_item_bar(_person.legs,_legs_title(_person.legs))
+					_item_bar(_person.legs,_legs_title(_person.legs)+("" if owns(_person.legs) or entry(_person.legs).slot == "legs" else ", with the whole outfit"))
 				else:
 					_note("Trousers and shoes","Of all your outfits, under these clothes")
 		"colours":
@@ -446,7 +446,10 @@ func _show_page() -> void:
 			var head := String(_person.face).substr(2)
 			var choices: Array = Accessories.SLOTS[_slot].filter(func(id): return Wear.fits(id,head))
 			if choices.size() < 2:
-				_label(_page,{"eyes":"%s already wears glasses.","ears":"The hair of %s covers the ears.","head":"No hat sits well on %s."}.get(_slot,"%s cannot wear this.")%entry(_person.face).title,17,MUTED)
+				if _slot == "head" and _person.face.substr(2) in Palette.SCARF:
+					_label(_page,"%s wears her headscarf. Its colour is under Hair."%entry(_person.face).title,18)
+				else:
+					_label(_page,{"eyes":"%s already wears glasses.","ears":"The hair of %s covers the ears.","head":"No hat sits well on %s."}.get(_slot,"%s cannot wear this.")%entry(_person.face).title,17,MUTED)
 				_note(SLOTS[_slot],"Another person can wear them")
 				return
 			var grid := _grid()
@@ -630,10 +633,10 @@ func random() -> void:
 	_person = Looks.person(id)
 	_person.build = Looks.BUILDS.keys().pick_random()
 	_person.height = randi_range(-2,2)
-	var clothes: Array = Outfits.ITEMS.keys().filter(func(o): return Outfits.fits(o,_model,id) and owns(o) and o.substr(2) != id.substr(2))
+	var clothes: Array = Outfits.ITEMS.keys().filter(func(o): return Outfits.fits(o,_model,id) and owns(o) and o.substr(2) != id.substr(2) and not (o in Outfits.BARE and id.substr(2) in Palette.SCARF))
 	if clothes and randf() < .6:
 		_person.outfit = clothes.pick_random()
-	var under: Array = Legs.choices(id,_person.outfit).filter(func(o): return owns(o))
+	var under: Array = Legs.choices(id,_person.outfit).filter(func(o): return owns(o) and not (o in Outfits.BARE and id.substr(2) in Palette.SCARF))
 	if under and randf() < .4:
 		_person.legs = under.pick_random()
 	if randf() < .7:

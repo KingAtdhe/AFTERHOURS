@@ -79,6 +79,7 @@ def allowed(name, t):
     if z.get("tall"): k = head & (y < J["Head"][1] + .05) & ((far > .046) | (p[:, 0] < J["Head"][0] - .03)) & (p[:, 0] < J["Head"][0] + .02); A[k, L["top"]] = 1; A[k, L["under"]] |= z.get("tall") == "under"
     if not z.get("hood"): f_ = (y > chin - .004) & (p[:, 0] > J["Head"][0]) & (np.abs(p[:, 2]) < .036) & ~armed; A[f_, L["skin"]] = 1; A[f_ & (y > chin), L["hair"]] |= bool(z.get("beard"))
     if not z.get("hood"): A[(y > chin + .001) & (p[:, 0] > J["Head"][0] - .005) & (np.abs(p[:, 2]) < .036) & ~armed, 2:6] = 0
+    if z.get("beard") and z.get("bald"): A[head & (y > mouth + .022), L["hair"]] = 0   # a white beard, and the light on a bald head
     if z.get("scarf"): # a headscarf counts as hair, down to where it lies on the clothes
         q = ~armed & ~head & (y > z["h"] - .008) & (y < chin) & (far < .053); A[q, L["hair"]] = 1; A[q, L["skin"]] = 0; q &= (y > z["h"] + .012) & (far < .046); A[q] = 0; A[q, L["hair"]] = 1; q = head & (y < chin - .001) | head & ~face & (y < J["Head"][1] + .05); A[q] = 0; A[q, L["hair"]] = 1
     A[~A.any(1), L["top"]] = 1; return A

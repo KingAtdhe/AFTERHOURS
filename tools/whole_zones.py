@@ -15,7 +15,7 @@ ZONES = dict(
     ines=dict(w=(.495, .53), l=.11, s=.11, a=1.0, n=.9, h=.86, high="under", under=1, boxes=[["under", "front", .72, .80, 0, .02], ["top", "front", .80, .86, 0, .02, "not"]]),
     lena=dict(w=.565, l=.065, s=.075, a=.95, n=.775, h=.825),
     noor=dict(lend=1, w=.64, l=.115, s=.115, a=1.0, n=.70, h=.67),
-    yuki=dict(w=.545, l=.335, s=.0, a=1.0, n=.775, h=.82, boxes=[["other", "front", .78, .82, 0, .04, "maybe"]]),
+    yuki=dict(w=.545, l=.335, s=.0, a=1.0, n=.775, h=.82, boxes=[]),
     bea=dict(w=.60, l=.03, s=.04, a=.6, n=.69, h=.83, sandal=1, boxes=[["other", "all", .582, .612, 0, .1, "maybe"]]),
     salome=dict(w=(.545, .60), l=.095, s=.085, a=0, n=.75, b=.75, h=.70, boxes=[["top", "front", .57, .72, 0, .04], ["hair", "all", .60, .81, .082, .3, "not"]]),
     juno=dict(w=(.60, .82), l=.055, s=.06, a=1.0, n=.76, h=.68, boxes=[["bottom", "front", .58, .72, 0, .045], ["bottom", "back", .60, .72, 0, .045], ["bottom", "all", .58, .64, 0, .2]]),
@@ -52,4 +52,5 @@ ZONES = dict(
     ingrid=dict(w=(.612, .635), l=.04, s=.05, a=1.0, n=.735, b=.85, h=.83, boxes=[["other", "all", .610, .632, 0, .15, "maybe"], ["top", "arm", .88, 1.1, 0, 1, "maybe"]]),
     tess=dict(w=(.562, .582), l=.43, s=.11, a=0, n=.75, b=.70, h=.80, boxes=[["other", "all", .065, .115, 0, .3, "maybe"], ["other", "all", .885, .945, 0, .2, "maybe"], ["top", "front", .60, .73, 0, .05], ["bottom", "all", .46, .55, 0, .3]]),
     zuri=dict(w=(.565, .59), l=.05, s=.055, a=1.0, n=.765, b=.84, h=.865, boxes=[["top", "all", .60, .74, 0, .3], ["bottom", "all", .20, .55, 0, .3], ["top", "arm", .1, 1.08, 0, 1, "maybe"], ["skin", "arm", .1, .9, 0, 1, "not"]]),
+    george=dict(beard=1, bald=1, w=(.555, .575), l=.06, s=.075, a=.55, n=.735, b=.85, h=.9, boxes=[["skin", "front", .8565, .8665, 0, .0185], ["hair", "front", .80, .872, 0, .05, "maybe"], ["hair", "front", .826, .842, 0, .016], ["other", "all", .545, .855, .02, .12, "maybe"], ["skin", "all", .78, .86, .046, .12, "not"], ["other", "back", .545, .80, 0, .07, "maybe"], ["top", "front", .60, .70, 0, .02], ["top", "arm", .08, .48, 0, 1], ["skin", "front", .765, .81, 0, .010]]),
 )

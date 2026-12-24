@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 import whole_view as V
-HANGS = "lena ines nadia yuki freya mei hana aisha dante malik kai rio leon theo kofi rafael tomas andre elio marcus dario ravi lars jamal hiro noah diego george samir tane milo zuri tess".split()
+HANGS = "lena ines nadia yuki freya mei hana aisha dante malik kai rio leon theo kofi rafael tomas andre elio marcus dario ravi lars jamal hiro noah diego samir tane milo zuri".split()
 LENT = None
 NOT = {}
 GAP = .020    # of a height of one: how much of the trousers may be missing under the hem

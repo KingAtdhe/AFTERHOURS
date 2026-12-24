@@ -905,6 +905,18 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         tamed = catalogue.clean_look(dict(outfit(), person=dict(face="w_amara", skin="Plaid", height=9, outfit="o_celeste")), set())[0]
         self.assertEqual(tamed["person"], dict(face="w_amara"))
 
+    async def test_trousers_of_another_outfit(self):
+        """They go into a place of their own and have to be owned like the outfit they are from."""
+        clean = self.hub.catalogue.clean_look
+        look, denied = clean(outfit(outfits={"outfit": "o_lena", "legs": "o_noor"}), {"o_lena"})
+        self.assertEqual((look["wear"]["outfits"], denied), ({"outfit": "o_lena"}, ["o_noor"]))
+        look, denied = clean(outfit(outfits={"outfit": "o_lena", "legs": "o_noor"}), {"o_lena", "o_noor"})
+        self.assertEqual((look["wear"]["outfits"], denied), ({"outfit": "o_lena", "legs": "o_noor"}, []))
+        look, denied = clean(outfit(outfits={"outfit": "o_bella", "legs": "o_bella"}), set())
+        self.assertEqual((look["wear"]["outfits"], denied), ({"legs": "o_bella"}, ["o_bella"]))
+        self.assertEqual(clean(outfit(outfits={"outfit": "o_lena", "legs": "cap"}), {"o_lena", "cap"})[1], ["cap"])
+        self.assertEqual(clean(dict(outfit(), person=dict(face="w_aisha", hair="Emerald")), set())[0]["person"], dict(face="w_aisha", hair="Emerald"))
+
     async def test_an_older_app_still_gets_in(self):
         """Builds before 0.10 send garments and people made of parts: accepted, without them."""
         old = dict(model="female", look=LOOK, colors={"knit_sweater": "Navy"}, person=dict(face="f1", skin=3, tune=[0] * 6),

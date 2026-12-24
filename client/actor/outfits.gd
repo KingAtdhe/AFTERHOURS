@@ -50,8 +50,12 @@ const ITEMS := {
 	"o_jamal":{"title":"Basketball kit","lower":"Basketball shorts and high-tops","slot":"outfit","for":["male"],"set":"sport","price":130},
 	"o_hiro":{"title":"Ivory dinner jacket","lower":"Dress trousers and patent shoes","slot":"outfit","for":["male"],"set":"elegant","price":420},
 	"o_diego":{"title":"Palm shirt and swim shorts","lower":"Coral shorts and sandals","slot":"outfit","for":["male"],"set":"beach","price":120},
+	"o_george":{"title":"Workshop denim and braces","lower":"Work trousers and boots","slot":"outfit","for":["male"],"set":"work","price":150},
 	"o_noah":{"title":"Varsity jacket","lower":"Washed jeans and white trainers","slot":"outfit","for":["male"],"set":"street","price":170}}
 
+## Bare arms, legs or back: Random does not put these on somebody with a headscarf; the
+## player may.
+const BARE := ["o_amara","o_lucia","o_carmen","o_tess","o_yuki","o_ada"]
 ## Whose head cannot be without their own clothes: Finn's hood is all there is of his hair.
 const STAYS := ["w_finn"]
 static func fits(id: Variant, model: String, face := "") -> bool:
