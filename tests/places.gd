@@ -31,6 +31,7 @@ func _run() -> void:
 	await _wait(2)
 	game.command("play")
 	game.play.skip_intro()
+	game.profile.stamps.clear()   # an earlier test may have left a save
 	var stamps := 0
 	for place: String in Places.LIST:
 		game._map()
