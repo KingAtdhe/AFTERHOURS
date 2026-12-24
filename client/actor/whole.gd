@@ -5,6 +5,8 @@ extends RefCounted
 ## packs it; build.gd brings the joints to the places of this body.
 const Shape := preload("res://actor/shape.gd")
 
+const SKIRTS := ["amara","selene","priya","celeste"]
+
 static func file(id: String) -> String:
 	return "res://assets/people/whole/%s.res"%id
 
@@ -27,6 +29,7 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 	item.set_meta("whole",id)
 	var look := StandardMaterial3D.new()
 	look.albedo_texture = load("res://assets/people/whole/%s.jpg"%id)
+	look.albedo_color = Color(.93,.93,.93) # white cloth keeps its folds in the sun
 	look.normal_enabled = true
 	look.normal_texture = load("res://assets/people/whole/%s_n.jpg"%id)
 	look.roughness = .72
@@ -39,6 +42,8 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 	look.emission = Color(.085,.075,.068)
 	item.material_override = look
 	preload("res://actor/build.gd").fit(rig,key)
+	for build in rig.find_children("Build*","SkeletonModifier3D",false,false):
+		build.knees = id in SKIRTS
 	rig.set_meta("joints",key)
 	item.skin = Shape._bound(rig,key,body.get_meta("plain"),"")
 	rig.remove_meta("shape")

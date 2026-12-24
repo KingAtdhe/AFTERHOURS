@@ -22,6 +22,26 @@ def skeleton(g):
     s = g.j["skins"][0]; name = lambda i: g.j["nodes"][i]["name"].split(":")[-1].replace("mixamorig_", ""); ids = s["joints"]; J = np.linalg.inv(g.acc(s["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float))[:, :3, 3]
     up = {c: i for i in ids for c in g.j["nodes"][i].get("children", []) if c in ids}; return [name(i) for i in ids], J, {name(i): name(up[i]) if i in up else None for i in ids}
 
+def w_all(n, bones, j, w): W = np.zeros((n, bones)); np.add.at(W, (np.arange(n)[:, None], j), w); return W
+
+def free_hems(v, f, W, names, J):
+    """A coat hem or a skirt beside a hanging hand gets caught by it: only what lies round the
+    arm itself follows the arm; everything else goes to the bones of the trunk and the thighs."""
+    at = {x: i for i, x in enumerate(names)}; out = W.copy()
+    for side in ("Left", "Right"):
+        far = np.full(len(v), 9.0); line = [side + x for x in ("Arm", "ForeArm", "Hand", "HandMiddle1", "HandMiddle4")]
+        for a, b, r in zip(line, line[1:], (.075, .055, .045, .040)):
+            p, q = J[at[a]], J[at[b]]; t = np.clip((v - p) @ (q - p) / ((q - p) @ (q - p)), 0, 1); far = np.minimum(far, np.linalg.norm(v - p - t[:, None] * (q - p), axis=1) - r)
+        mine = [i for i, x in enumerate(names) if x.startswith(side) and ("Arm" in x or "Hand" in x)]
+        # Sleeves and hands are one piece with the arm: walking over the surface from the middle of the forearm.
+        core = W[:, mine].sum(1) > .5; keep = np.clip(1 - far / .03, 0, 1); keep[v[:, 1] > J[at[side + "Arm"]][1] - .10] = 1
+        lose = W[:, mine] * (1 - keep)[:, None]; out[:, mine] -= lose; out[:, at["Hips"]] += lose.sum(1) * .45; out[:, at[side + "UpLeg"]] += lose.sum(1) * .55
+    e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); _, inv = np.unique(v.round(5), axis=0, return_inverse=True); inv = inv.ravel(); e = np.unique(np.sort(inv[e], 1), axis=0); n = inv.max() + 1; changed = np.abs(out - W).sum(1) > .02
+    X = np.zeros((n, len(names))); X[inv] = out; c = np.zeros(n, bool); c[inv[changed]] = True; both = np.vstack([e, e[:, ::-1]]); deg = np.maximum(np.bincount(both[:, 0], minlength=n), 1)
+    for _ in range(6):  # no hard step where the hem was freed
+        Y = np.zeros_like(X); np.add.at(Y, both[:, 0], X[both[:, 1]]); X[c] = .5 * X[c] + .5 * (Y / deg[:, None])[c]
+    out = X[inv]; print("  freed from the hands: %d points" % changed.sum()); return out / out.sum(1, keepdims=True)
+
 def turn(a, b):
     a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); v, c = np.cross(a, b), a @ b; K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / (1 + c)
 
@@ -30,6 +50,7 @@ def main(name, who):
     names, J, up = skeleton(g); j, w = g.acc(a["JOINTS_0"]).astype(int), g.acc(a["WEIGHTS_0"]).astype(float); w /= np.maximum(w.sum(1, keepdims=True), 1e-9); at = {x: i for i, x in enumerate(names)}
     snames, SJ, _ = skeleton(Glb(AVATARS / f"{who}-avatar-mobile.glb")); S = {x: SJ[i] for i, x in enumerate(snames)}
     assert J[at["RightArm"]][2] > 0 and J[at["RightToeBase"]][0] > J[at["RightFoot"]][0], "faces the wrong way"
+    W = free_hems(v, f, w_all(len(v), len(names), j, w), names, J)
     order = []
     while len(order) < len(names): order += [x for x in names if x not in order and (up[x] is None or up[x] in order)]
     Q, T = {}, {}
@@ -37,7 +58,7 @@ def main(name, who):
         side = "Left" if x.startswith("Left") else "Right" if x.startswith("Right") else ""; nxt = side + CHAIN[x[len(side):]] if side and x[len(side):] in CHAIN else None; u = up[x]
         T[x] = J[at[x]] if u is None else T[u] + Q[u] @ (J[at[x]] - J[at[u]])
         Q[x] = turn(J[at[nxt]] - J[at[x]], S[nxt] - S[x]) if nxt in at and nxt in S and x in S else Q[u] if u and x.startswith((side + "Hand",)) else np.eye(3)
-    R = np.stack([Q[x] for x in names]); M = np.stack([T[x] for x in names]); W = np.zeros((len(v), len(names))); np.add.at(W, (np.arange(len(v))[:, None], j), w)
+    R = np.stack([Q[x] for x in names]); M = np.stack([T[x] for x in names])
     V = np.einsum("vb,bij,vbj->vi", W, R, v[:, None] - J[None]) + W @ M; N = np.einsum("vb,bij,vj->vi", W, R, n); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
     k = TALL[who] / np.ptp(V[:, 1]); low = V[:, 1].min(); mid = M[at["Hips"]][[0, 2]]; put = lambda x: (x - [0, low, 0]) * k
     V, M = put(V), put(M); shift = np.array([S["Hips"][0] - M[at["Hips"]][0], 0, -M[at["Hips"]][2]]); V += shift; M += shift
