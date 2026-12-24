@@ -265,6 +265,8 @@ func start(id: String) -> bool:
 		return false
 	var person: Dictionary = _partner.person
 	talking = person
+	# What they were just saying over their head is how the talk begins.
+	var spoken: String = _partner.words.text if _partner.speaking() and not residents._talks(_partner) else ""
 	_partner.busy = true
 	_partner.greet = 0.0
 	_partner.set_near(false)
@@ -284,7 +286,7 @@ func start(id: String) -> bool:
 		if residents.walkable(spot):
 			game.player.global_position = Vector3(spot.x,me.y,spot.z)
 			me = game.player.global_position
-	var middle := (me+them)*.5+Vector3.UP*(1.22 if _partner.state != "sitting" else 1.02)
+	var middle := (me+them)*.5+Vector3.UP*(1.04 if _partner.state != "sitting" else .86)
 	var side := way.cross(Vector3.UP).normalized()
 	_frame(middle,side,[0.0,PI,.45,-.45,PI-.45,PI+.45],2.75,.28)
 	var part := Cast.part_of_day(game.room.hour)
@@ -299,11 +301,16 @@ func start(id: String) -> bool:
 	var mind: Mind = _partner.mind
 	var kept := mind.know()
 	# Who has met the player before greets them as somebody they know.
-	if kept.talks > 0 and mind.chance(.6):
-		line = Talk.remark(mind,residents.world(_partner))
+	if spoken:
+		line = spoken
+	elif kept.talks > 0 and mind.chance(.75):
+		line = Talk.remark(mind,_world())
+	else:
+		mind.asked = ""
 	kept.talks += 1
-	mind.asked = "name" if kept.name == "" and kept.talks <= 2 else ""
-	if mind.asked and _partner.state != "sitting" and not line.contains("?"):
+	kept.seen = Mind.day()
+	if kept.name == "" and kept.talks <= 2 and not mind.asked and _partner.state != "sitting" and not line.contains("?"):
+		mind.asked = "name"
 		line += " I don't think I know your name yet?"
 	Mind.save()
 	_menu(line)
@@ -338,16 +345,35 @@ func _panel(line: String) -> void:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(780,58)
 	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if is_instance_valid(_partner):
+		_partner.voice(line)
+
+func _world() -> Dictionary:
+	var result: Dictionary = residents.world(_partner)
+	result["level"] = level(talking.id)
+	return result
+
+## Three things to say with one tap, for everybody who does not want to type.
+func _hint_row() -> void:
+	var hints := Talk.hints(_partner.mind,_world())
+	if hints.is_empty():
+		return
+	var row = game.sheet.row()
+	for hint: String in hints:
+		var button: Button = game.sheet.button(row,hint,say.bind(hint))
+		button.add_theme_font_size_override("font_size",17)
+		button.add_to_group("hint")
 
 
 ## The greeting and what can be talked about now: at most two topics and a hello.
 func _menu(line: String) -> void:
 	_panel(line)
+	_hint_row()
+	_ask_row()
 	var row = game.sheet.row()
-	var open := _topics()
+	var open := _topics().slice(0,1)
 	for topic: Dictionary in open:
 		game.sheet.button(row,"Ask: "+topic.title,_topic.bind(topic),topic == open[0])
-	_ask_row()
 	if level(talking.id) >= 1:
 		game.sheet.button(row,"Together",game.company.open_resident.bind(talking.id))
 	game.sheet.button(row,"Just saying hi",_finish.bind(1,talking.bye))
@@ -373,7 +399,7 @@ func say(text: String) -> void:
 	var id: String = talking.id
 	var mind: Mind = _partner.mind
 	var typed := is_instance_valid(_field) and _field.has_focus()
-	var reply := Talk.answer(mind,text,residents.world(_partner))
+	var reply := Talk.answer(mind,text,_world())
 	Mind.save()
 	if reply.act:
 		_partner.gesture(reply.act)
@@ -384,6 +410,8 @@ func say(text: String) -> void:
 		_cool[id] = COOLDOWN
 		game.profile.life.count("friend_"+id,reply.worth)
 	_panel(reply.say)
+	if reply.react:
+		_partner.avatar.react(reply.react)
 	var mine: Label = game.sheet.label("You: "+text,16,Color("bcbec9"))
 	mine.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mine.custom_minimum_size.x = 780
@@ -392,6 +420,8 @@ func say(text: String) -> void:
 	if level(id) != before or reply.worth > 0:
 		friendship_changed.emit(id,points(id),level(id))
 	if reply.do != "bye":
+		if not typed: # the keyboard needs the room
+			_hint_row()
 		_ask_row()
 	var row = game.sheet.row()
 	if reply.do != "bye":

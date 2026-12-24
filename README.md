@@ -1,4 +1,4 @@
-# AFTERHOURS · 0.8.0
+# AFTERHOURS · 0.9.0
 
 A playable Godot 4.8 Android-first development build. Downtown with a 20-minute day cycle, a daytime beach district, a private studio apartment, optional multiplayer through a separately operated test server. No purchase service or public deployment.
 
@@ -17,6 +17,14 @@ Open client/project.godot in Godot 4.8 and press F5, or run `godot --path client
 ## New in 0.3.0
 
 Two locally selectable Studio characters use original H3.5 detailed master meshes, retopologized and baked to 2K textures with six skeletal motions per character. Their outfits are baked; choose Custom in Wardrobe for the existing modular face and clothing controls. Online play uses the customizable avatar until the network protocol supports Studio characters. The apartment sofa uses an optimized H3.5 mesh with the existing placement, collision and seating interactions. See [asset pipeline](docs/asset_pipeline.md).
+
+## New in 0.9.0
+
+Residents one can really talk with. Each of the 19 has a life story, opinions, a different piece of news every day, and secrets for good friends. They understand several sentences at once, small typing errors and follow-ups such as "why?" or "and you?", ask questions of their own and remember the answers. Tell them about an exam tomorrow and they ask how it went. They know riddles and small games, pass on gossip, talk in twos and threes, and walk up to people they know. Three suggested replies can be tapped instead of typing. "Forget everything about me" makes one resident forget. It is still a set of rules on the device, in English, not an online service, and can misunderstand.
+
+People are alive in the face: they blink, look around, move their mouths while speaking, nod, laugh and shrug. They breathe, stand in different ways, and their feet stay on the ground.
+
+A smaller download: pictures are stored at the size a phone can show, and the scenery needs about a third fewer triangles.
 
 ## New in 0.8.0
 

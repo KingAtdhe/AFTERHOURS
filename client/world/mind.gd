@@ -5,7 +5,9 @@ extends RefCounted
 ## What they remember of the player is kept in user://residents.json.
 const FILE := "user://residents.json"
 const Cast := preload("res://world/resident_cast.gd")
-const MOST := 24 # remembered things of one kind
+const MOST := 32 # remembered things of one kind
+const TOLD := 60 # their own stories the player already knows
+const PLANS := 6
 
 ## chatty, lively, warm, curious: 0 to 1. loves and hates: what they bring up by
 ## themselves. says: how they begin a sentence. close: people they like from the start.
@@ -47,6 +49,19 @@ var last_said: Array[String] = []
 var asked := ""              ## the question waiting for the player's answer
 var spoke := 0.0             ## seconds until they speak up by themselves again
 var chat := 0.0              ## seconds until the next talk with another resident
+## The conversation going on: what was said last, what they have told and asked.
+var last_key := ""           ## which line of their life (lore.gd) came last
+var topic := {}              ## a story with more to tell
+var told := {}
+var put := {}                ## questions already asked
+var shown: Array[String] = []## suggestions already offered
+var before := ""             ## their last answer
+var turns := 0
+var led := 0                 ## the turn in which they last added something
+var game := 0                ## the riddle or number being guessed
+var gentle := 0              ## no jokes and no new subjects for so many answers
+var serious := 0             ## the player may be in danger
+var last_hard := ""
 var _rng := RandomNumberGenerator.new()
 var _think := 0.0
 
@@ -119,7 +134,7 @@ static func _read() -> void:
 			_store[who] = _clean(data[who])
 
 static func _clean(raw: Dictionary) -> Dictionary:
-	var result := {"name":"", "likes":[], "hates":[], "facts":{}, "talks":0, "day":"", "feels":"", "last":""}
+	var result := {"name":"", "likes":[], "hates":[], "facts":{}, "talks":0, "day":"", "feels":"", "last":"", "told":[], "plans":[], "seen":0}
 	for key: String in ["name","day","feels","last"]:
 		if raw.get(key) is String:
 			result[key] = String(raw[key]).left(80)
@@ -132,6 +147,16 @@ static func _clean(raw: Dictionary) -> Dictionary:
 		for item: Variant in raw.facts.keys().slice(0,MOST):
 			if item is String and raw.facts[item] is String:
 				result.facts[String(item).left(24)] = String(raw.facts[item]).left(60)
+	if raw.get("told") is Array:
+		for item: Variant in raw.told.slice(0,TOLD):
+			if item is String:
+				result.told.append(String(item).left(24))
+	if raw.get("plans") is Array:
+		for item: Variant in raw.plans.slice(0,PLANS):
+			if item is Array and item.size() == 2 and typeof(item[0]) in [TYPE_INT,TYPE_FLOAT] and item[1] is String:
+				result.plans.append([int(item[0]),String(item[1]).left(24)])
+	if typeof(raw.get("seen")) in [TYPE_INT,TYPE_FLOAT]:
+		result.seen = maxi(0,int(raw.seen))
 	if typeof(raw.get("talks")) in [TYPE_INT,TYPE_FLOAT]:
 		result.talks = clampi(int(raw.talks),0,99999)
 	return result
@@ -143,10 +168,23 @@ func know() -> Dictionary:
 		_store[id] = _clean({})
 	return _store[id]
 
+## Days since 1970 where the player is.
+static func day() -> int:
+	return int((Time.get_unix_time_from_system()+Time.get_time_zone_from_system().bias*60)/86400.0)
+
+## A new file first, then the name: a crash in between loses nothing.
 static func save() -> void:
-	var file := FileAccess.open(FILE,FileAccess.WRITE)
-	if file:
-		file.store_string(JSON.stringify(_store))
+	var file := FileAccess.open(FILE+".new",FileAccess.WRITE)
+	if not file:
+		return
+	file.store_string(JSON.stringify(_store))
+	file.close()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(FILE+".new"),ProjectSettings.globalize_path(FILE))
+
+## The player asked them to forget: everything this one resident knew of them.
+func forget() -> void:
+	_store[id] = _clean({})
+	heard.erase("player")
 
 static func forget_everything() -> void:
 	_store = {}
@@ -174,9 +212,17 @@ func pick(lines: Array) -> String:
 	var fresh := lines.filter(func(line): return line not in last_said)
 	var line: String = (fresh if fresh else lines)[_rng.randi_range(0,(fresh if fresh else lines).size()-1)]
 	last_said.append(line)
-	if last_said.size() > 14:
+	if last_said.size() > 60:
 		last_said.pop_front()
 	return line
+
+## The one they like most, or least.
+func ranked(most: bool) -> String:
+	var best := ""
+	for other: String in regard:
+		if best.is_empty() or (regard[other] > regard[best]) == most and regard[other] != regard[best]:
+			best = other
+	return best
 
 func chance(share: float) -> bool:
 	return _rng.randf() < share

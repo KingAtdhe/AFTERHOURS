@@ -64,6 +64,8 @@ var _colors := PackedColorArray()
 var _uv := PackedVector2Array()
 var _indices := PackedInt32Array()
 static var _fabric: StandardMaterial3D
+## Finished meshes by look: everybody carries this body hidden, it is modelled once.
+static var _made := {}
 
 func _ready() -> void:
 	if _look.is_empty():
@@ -179,8 +181,11 @@ func _bind() -> void:
 	arrays[Mesh.ARRAY_COLOR] = _colors
 	arrays[Mesh.ARRAY_TEX_UV] = _uv
 	arrays[Mesh.ARRAY_INDEX] = _indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mesh: ArrayMesh = _made.get(_look)
+	if not mesh:
+		mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_made[_look] = mesh
 	var renderer := MeshInstance3D.new()
 	renderer.mesh = mesh
 	renderer.material_override = _fabric
@@ -199,6 +204,8 @@ func _bind() -> void:
 # Rows are [height, lateral radius, depth radius, optional depth shift, optional lateral shift].
 # Blend analytic normals along profile. Duplicate seam vertices for UV continuity.
 func _loft(rows: Array, color: Color, sides := 16, pleat := 0.0) -> void:
+	if _made.has(_look):
+		return
 	var first := _points.size()
 	for k in rows.size():
 		var a: Array = rows[maxi(k-1, 0)]
@@ -265,7 +272,7 @@ func dress(look: Dictionary) -> void:
 	_head.scale.x = 1.0/_chest.scale.x
 	for joint in _joints:
 		_rig.set_bone_rest(joint.index,joint.transform())
-	_face()
+	if not _made.has(values): _face()
 	_torso()
 	for side in [-1,1]:
 		_arm(side)

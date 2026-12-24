@@ -312,6 +312,10 @@ static func apply(root: Node3D, model: String, wanted: Dictionary, dyes := {}) -
 		cloth.name = "Garment_"+id
 		cloth.set_meta("garment",id)
 		cloth.mesh = _tucked(source.mesh,id,ITEMS[worn[0]].tuck[model],model) if ITEMS[id].slot == "bottom" and ITEMS[worn[0]].slot == "top" else source.mesh
+		if cloth.mesh.get_surface_count() == 0: # shorts that end above the hem of a long coat
+			cloth.free()
+			scene.free()
+			continue
 		if ITEMS[id].slot == "shoes" and (wanted.get("bottom","") in worn and not (ITEMS[wanted.bottom].has("bare") or ITEMS[wanted.bottom].has("tight")) or ITEMS[worn[0]].has("legs")):
 			cloth.mesh = _tucked(source.mesh,id,SHAFT[model],model,false)
 		if person and ITEMS[id].has("lined"):
@@ -429,6 +433,9 @@ static func _booted(whole: Mesh, id: String, height: float, model: String) -> Me
 static func _rebuilt(key: String, whole: Mesh, arrays: Array, kept: PackedInt32Array) -> Mesh:
 	arrays[Mesh.ARRAY_INDEX] = kept
 	var result := ArrayMesh.new()
+	if kept.is_empty():
+		_bodies[key] = result
+		return result
 	if whole is ArrayMesh:
 		result.blend_shape_mode = whole.blend_shape_mode
 	for i in whole.get_blend_shape_count():

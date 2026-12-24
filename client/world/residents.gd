@@ -3,6 +3,7 @@ extends Node3D
 ## call open(); it finds the walkable ground itself and keeps the group moving.
 signal arrived(id: String, spot: Dictionary)
 signal ready_to_walk
+signal _breath
 
 const Cast := preload("res://world/resident_cast.gd")
 const Resident := preload("res://world/resident.gd")
@@ -42,6 +43,9 @@ var doing := ""
 ## Two residents in conversation: {"who": [a, b], "lines": [[0, words], ...], "left": seconds}.
 var _chats: Array = []
 var _look := 0.0
+## Seconds until somebody may walk up to the player again.
+var _visit_left := 25.0
+var _dressing := false
 
 
 func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
@@ -89,9 +93,11 @@ func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
 		_settle(one)
 		one.set_shadow(false)
 		# Dressing is the slow part: one resident per frame.
-		await get_tree().process_frame
-		if not is_inside_tree():
-			return
+		# Waiting for a signal of their own ends quietly when the place is left meanwhile.
+		_dressing = true
+		set_process(true)
+		await _breath
+		_dressing = false
 	set_physics_process(true)
 	set_process(true)
 	ready_to_walk.emit()
@@ -422,6 +428,7 @@ func _live(delta: float) -> void:
 		if one.busy or one.held:
 			continue
 		_keep_up(one)
+		_come_over(one)
 		var gap := one.global_position.distance_to(player.global_position) if player and player.is_inside_tree() else INF
 		one.mind._think -= .5
 		if one.mind._think <= 0.0:
@@ -431,15 +438,22 @@ func _live(delta: float) -> void:
 			continue
 		# Something to say to the player, by themselves.
 		if gap < 3.2 and one.mind.spoke <= 0.0 and tags and one.shown:
-			one.mind.spoke = _rng.randf_range(45.0,110.0)*(1.4-one.mind.nature.chatty)
-			if _rng.randf() < .35+one.mind.nature.chatty*.6:
+			one.mind.spoke = _rng.randf_range(35.0,90.0)*(1.4-one.mind.nature.chatty)
+			if one.comes or _rng.randf() < .35+one.mind.nature.chatty*.6:
 				one.say(Talk.remark(one.mind,world(one)))
+				one.avatar.look_at_point(player.global_position+Vector3.UP*1.6,4.0)
+				one.comes = false
 				one.greeted = maxf(one.greeted,20.0)
 			continue
 		if one.mind.chat <= 0.0 and one.action != "dance":
 			for other in people:
 				if other != one and other.mind.chat <= 0.0 and other.state in ["stay","sitting"] and not other.busy and not other.held and not _talks(other) and other.action != "dance" and other.follows <= 0.0 and other.global_position.distance_to(one.global_position) < 4.6:
-					_chats.append({"who":[one,other], "lines":Talk.exchange(one.mind,other.mind,world(one)), "left":.2})
+					var who: Array = [one,other]
+					for third in people:
+						if third not in who and third.state in ["stay","sitting"] and third.action != "dance" and not third.busy and not third.held and not third.speaking() and not _talks(third) and third.follows <= 0.0 and third.global_position.distance_to(other.global_position) < 4.0 and _rng.randf() < .6:
+							who.append(third)
+							break
+					_chats.append({"who":who, "lines":Talk.exchange(one.mind,other.mind,world(one),who[2].mind if who.size() > 2 else null), "left":.2})
 					break
 
 func _talks(one: Resident) -> bool:
@@ -452,10 +466,11 @@ func _go_on(chat: Dictionary, delta: float) -> void:
 	for one: Resident in chat.who:
 		over = over or one.busy or one.held or one.state in ["walk","rising"]
 	if not over:
-		a.left = maxf(a.left,1.5)
-		b.left = maxf(b.left,1.5)
+		for one: Resident in chat.who:
+			one.left = maxf(one.left,1.5)
+			if one != a:
+				one.look_to = a.global_position
 		a.look_to = b.global_position
-		b.look_to = a.global_position
 		chat.left -= delta
 		if chat.left <= 0.0:
 			if chat.lines.is_empty():
@@ -463,13 +478,46 @@ func _go_on(chat: Dictionary, delta: float) -> void:
 			else:
 				var next: Array = chat.lines.pop_front()
 				var one: Resident = chat.who[next[0]]
-				chat.who[1-next[0]].hush()
-				one.say(next[1])
 				chat.left = 1.7+next[1].length()*.055
+				for other: Resident in chat.who:
+					if other != one:
+						other.hush()
+						if other.shown:
+							other.avatar.listen(chat.left)
+							other.avatar.look_at_point(one.global_position+Vector3.UP*1.55,chat.left)
+							if _rng.randf() < .45:
+								other.avatar.react(["nod","nod","tilt","smile","laugh","think"][_rng.randi()%6])
+				one.say(next[1])
 	if over:
-		a.look_to = Vector3.INF
-		b.look_to = Vector3.INF
+		for one: Resident in chat.who:
+			one.look_to = Vector3.INF
 		_chats.erase(chat)
+
+## Somebody who knows the player and longs for company walks up to them by themselves.
+func _come_over(one: Resident) -> void:
+	if one == people[0]:
+		_visit_left -= .5
+	if one.comes and (one.state != "walk" or one.follows > 0.0):
+		one.comes = one.follows <= 0.0 and one.global_position.distance_to(player.global_position) < 3.2
+	if _visit_left > 0.0 or not tags or one.state != "stay" or one.follows > 0.0 or _talks(one) or one.speaking() or one.action == "dance":
+		return
+	if not player or not player.is_inside_tree() or one.mind.needs.company < .45 or one.mind.know().talks < 1:
+		return
+	var to := player.global_position-one.global_position
+	to.y = 0.0
+	if to.length() < 3.2 or to.length() > 13.0 or _rng.randf() > .12:
+		return
+	var cell := _open_cell(player.global_position-to.normalized()*1.7)
+	if cell == Vector2i.MAX:
+		return
+	var at := grid.get_point_position(cell)
+	var goal := Vector3(at.x,0,at.y)
+	var line := _route(one.global_position,goal)
+	if line.size() > 1:
+		_visit_left = _rng.randf_range(70.0,130.0)
+		one.mind.spoke = 0.0
+		one.comes = true
+		one.walk(line,{"stand":goal, "at":goal, "yaw":atan2(-to.x,-to.z), "act":"idle", "tag":"with you"})
 
 ## Somebody who was asked along stays close to the player for a while.
 func _keep_up(one: Resident) -> void:
@@ -573,6 +621,9 @@ func _closes_in(now: Vector3, before: Vector3, at: Vector3, least: float) -> boo
 
 
 func _process(delta: float) -> void:
+	if _dressing:
+		_breath.emit()
+		return
 	_rank -= delta
 	if _rank <= 0.0:
 		_rank = .2

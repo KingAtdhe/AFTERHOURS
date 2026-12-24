@@ -35,6 +35,7 @@ var every := 1
 const Mind := preload("res://world/mind.gd")
 var mind := Mind.new()
 var pace := PACE           # faster while keeping up with the player
+var comes := false         # on the way to the player with something to say
 var follows := 0.0         # seconds they still come along with the player
 var look_to := Vector3.INF # somebody they are talking to
 var words := Label3D.new()
@@ -335,6 +336,12 @@ func say(line: String) -> void:
 	words.text = line
 	_speaks = 2.2+line.length()*.055
 	_tag.hide()
+	voice(line)
+
+## The mouth, the hands and the mood of what is said.
+func voice(line: String) -> void:
+	avatar.feel(mind.mood)
+	avatar.speak(minf(1.0+line.length()*.05,14.0))
 
 ## One gesture while they talk.
 func gesture(id: String) -> void:
@@ -344,6 +351,7 @@ func gesture(id: String) -> void:
 func hush() -> void:
 	_speaks = 0.0
 	words.hide()
+	avatar.hush()
 
 func speaking() -> bool:
 	return _speaks > 0.0

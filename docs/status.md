@@ -1,3 +1,12 @@
+# 0.9.0 conversation, faces, size
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| Conversation (client/world/lore.gd, phrases.gd, talk.gd, mind.gd) | tests/minds.gd: life of all 19, follow-ups, several sentences, typing errors, plans, secrets, forgetting, careful answers, 2,280 random exchanges without a broken or repeated line; conversations read by eye | Real players; languages other than English |
+| City life: talks of two and three, coming over to the player | tests/world.gd, 100 s of city life written down | Coming over was followed in the log of one run (7.9 m walked, then spoke), not watched on screen |
+| Faces, hands, standing, feet (client/actor, animation agent) | tests/person.gd, emotes.gd, duets.gd; all 31 faces, 18 emotes and 11 duets looked at | The long dance; a real phone. Glasses of Nadia and Dario, Malik's sleeves with arms up, small overlaps in hugs |
+| Size and memory (technical agent) | texture memory 93/83/77 to 70/64/59 MB in city/coast/roof; counts of triangles and draw calls | Frame rate on a phone |
+
 # 0.8.0 new people, residents with a mind
 
 | Area | Checked by | Not proven |
