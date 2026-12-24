@@ -22,12 +22,19 @@ const KINDS := {
 	"arm":{"title":"Arm wrestling","line":"Find the rhythm, push when they tire, hold on.","with":true,"minutes":1,"motion":true,"room":1.0,"mark":"arm"},
 	"rps":{"title":"Rock, paper, scissors","line":"Quick, first to three. People have habits.","with":true,"minutes":1,"motion":true,"room":.75,"mark":"hand"},
 	"race":{"title":"City race","line":"Through every gate before the other one.","with":true,"minutes":2,"sport":true,"roams":true,"mark":"race","best":"%.2f metres a second","unit":.01},
-	"fish":{"title":"Fishing","line":"Five casts. Strike when the float goes under.","with":false,"minutes":3,"motion":true,"water":true,"mark":"fish","best":"%d points","extra":["Book","open_book"]}}
-const SCRIPTS := {"spar":"res://play/spar.gd","dance":"res://play/dance.gd","arm":"res://play/arm.gd","rps":"res://play/rps.gd","race":"res://play/race.gd","fish":"res://play/fishing.gd"}
+	"fish":{"title":"Fishing","line":"Five casts. Strike when the float goes under.","with":false,"minutes":3,"motion":true,"water":true,"mark":"fish","best":"%d points","extra":["Book","open_book"]},
+	"hunt":{"title":"Treasure hunt","line":"Warm or cold? Three clues lead to a chest.","with":false,"minutes":3,"roams":true,"mark":"chest"},
+	"fashion":{"title":"Fashion show","line":"A theme, your look, three judges who say why.","with":false,"minutes":1,"motion":true,"room":2.1,"mark":"dress","best":"%.1f of 30","unit":.1},
+	"photo":{"title":"Photo of the day","line":"One subject a day. The picture is really checked.","with":false,"minutes":2,"roams":true,"daily":true,"mark":"photo"},
+	"trivia":{"title":"City quiz","line":"Eight questions about the city and its people.","with":true,"minutes":2,"motion":true,"room":.8,"mark":"question","best":"%d points"},
+	"four":{"title":"Four in a row","line":"Drop your discs. Four in a line wins.","with":true,"minutes":3,"motion":true,"room":.9,"mark":"board"},
+	"snow":{"title":"Snowball fight","line":"Gather, aim, throw, and duck behind your wall.","with":true,"minutes":2,"sport":true,"motion":true,"snow":true,"room":2.6,"mark":"snow"}}
+const SCRIPTS := {"spar":"res://play/spar.gd","dance":"res://play/dance.gd","arm":"res://play/arm.gd","rps":"res://play/rps.gd","race":"res://play/race.gd","fish":"res://play/fishing.gd","hunt":"res://play/hunt.gd",
+	"fashion":"res://play/fashion.gd","photo":"res://play/snapshot.gd","trivia":"res://play/trivia.gd","four":"res://play/four.gd","snow":"res://play/snow.gd"}
 
 var game
 var now: Node                     # the game that is on
-var _guest: Node3D                # somebody who came only for this game
+var _guests: Array[Node3D] = []   # who came only for this game
 var _solid := []                  # cells of the residents' map that are taken meanwhile
 var _last := {}                   # to play again
 var _page := false
@@ -71,6 +78,8 @@ func why_not(kind: String, with := "") -> String:
 		return "This needs a place with snow"
 	if item.has("water") and water().is_empty():
 		return "There is no water to fish in here"
+	if item.get("daily",false) and int(game.profile.life.stats.get("d_g_"+kind,0)) > 0:
+		return "Done for today. There is a new one tomorrow"
 	if with:
 		var who := Cast.find(with)
 		if who.is_empty():
@@ -187,8 +196,10 @@ func _told(own: Dictionary, what: Array) -> Array[Transform3D]:
 	return result
 
 
+var snow_everywhere := false      # only tests set this
+
 func snowy() -> bool:
-	return is_instance_valid(game.room) and (not anchors(["snow"]).is_empty() or game.room.get("snowy") == true or game.room.get_script().get_script_constant_map().has("SNOW"))
+	return snow_everywhere or is_instance_valid(game.room) and (not anchors(["snow"]).is_empty() or game.room.get("snowy") == true or game.room.get_script().get_script_constant_map().has("SNOW"))
 
 
 func free_at(at: Vector3, radius := .24) -> bool:
@@ -285,7 +296,7 @@ func start(kind: String, with := "") -> bool:
 	if item.with or with:
 		one = resident(with) if with else opponent(kind)
 		if one == null:
-			one = _invite(with if with else visitors().pick_random())
+			one = invite(with if with else visitors().pick_random())
 	var place := []
 	if item.has("room"):
 		place = open_place(item.room)
@@ -309,20 +320,22 @@ func start(kind: String, with := "") -> bool:
 
 
 ## Somebody from elsewhere in the city comes over for the game.
-func _invite(id: String) -> Node3D:
-	_send_home()
-	_guest = Residents.Resident.new()
-	add_child(_guest)
-	_guest.setup(Cast.find(id))
-	_guest.global_position = game.player.global_position
-	return _guest
+func invite(id: String) -> Node3D:
+	var one := Residents.Resident.new()
+	add_child(one)
+	one.setup(Cast.find(id))
+	one.mind.setup(Cast.find(id),0)
+	one.global_position = game.player.global_position
+	_guests.append(one)
+	return one
 
 
 func _send_home() -> void:
-	if is_instance_valid(_guest):
-		remove_child(_guest)
-		_guest.queue_free()
-	_guest = null
+	for one in _guests:
+		if is_instance_valid(one):
+			remove_child(one)
+			one.queue_free()
+	_guests.clear()
 
 
 func again() -> void:
@@ -343,10 +356,11 @@ func lost_rival() -> void:
 
 func _over(result: Dictionary) -> void:
 	var played := now
+	game.play.progress.roll()
 	var kind: String = played.kind
 	var with: String = played.with
 	var roaming: bool = played.roaming
-	var again_with: Node3D = played.rival
+	var again_with: Variant = played.rival
 	played.close(result.get("back",true))
 	now = null
 	_open_again()
@@ -474,7 +488,16 @@ func leave_screen() -> void:
 		now.leave()
 
 
+## A picture was taken with the camera of the city (main.gd _photo).
+func snapped() -> void:
+	if busy() and now.has_method("snapped"):
+		now.snapped()
+
+
 func clear() -> void:
+	if busy() and now.get("travels") == true and not game.net.connected:
+		now.left()              # a hunt goes on in the next place
+		return
 	stop()
 	_open_again()
 	_send_home()

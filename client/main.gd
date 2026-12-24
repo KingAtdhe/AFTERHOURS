@@ -642,6 +642,7 @@ func _photo():
 	if ok: play.did("photo")
 	_play()
 	sheet.flash("Photo saved   /   Tap the location to view" if ok else "Photo could not be saved")
+	if ok: games.snapped() # the photo of the day
 
 func _process(delta):
 	if screen=="game":

@@ -32,7 +32,7 @@ PROPS = {
 PROPS |= {"beanie": ("y", .262, 0, .8), "crossbody_bag": ("x", .205, None, .34), "bucket_hat": ("x", .330, 0, .8), "shield_sunglasses": ("x", .150, None, .12)}
 PROPS |= {"sun_hat": ("x", .400, 0, .8), "fedora": ("x", .300, 0, .85), "beret": ("x", .265, 0, .85), "moon_bag": ("x", .27, None, .4)}
 # Games (client/play).
-PROPS |= {"training_glove": ("z", .27, 0, .5), "bar_table": ("z", 1.04, None, .35), "trophy": ("z", .42, None, .2), "treasure_chest": ("x", .56, None, .4), "fish_bucket": ("z", .34, None, .4), "peony": ("z", .40, 0, .5)}
+PROPS |= {"training_glove": ("z", .27, 0, .5), "bar_table": ("z", 1.04, None, .35), "trophy": ("z", .42, .30, .28), "treasure_chest": ("x", .56, None, .4), "fish_bucket": ("z", .34, None, .4), "peony": ("z", .40, 0, .5)}
 # Degrees to bring a model that arrived leaning back upright.
 LEAN = {"bucket_hat": 29}
 # One-colour knits whose generated texture has baked black streaks: nothing

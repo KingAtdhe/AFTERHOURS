@@ -135,6 +135,31 @@ func _build_bar() -> void:
 	Kit.place(leave,Rect2(-150,20,126,62),Vector2(1,0))
 
 
+## For games that go on while the player walks about: a small card on the left instead of
+## the bar at the top, so that the buttons of the city stay free.
+func card(title: String, wide := 390.0) -> VBoxContainer:
+	_bar.hide()
+	ui.get_node("Leave").hide()
+	var panel := PanelContainer.new()
+	panel.name = "Card"
+	panel.add_theme_stylebox_override("panel",Kit.box(Color("10131de6"),18,14))
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(panel)
+	Kit.place(panel,Rect2(24,100,wide,0))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",6)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(column)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(top)
+	Kit.text(top,title,20,Kit.LIME,true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var stop := Kit.button(top,"Leave",func() -> void: leave(),false,17)
+	stop.set_meta("sound","cancel")
+	stop.custom_minimum_size = Vector2(92,56)
+	return column
+
+
 func bar(left := "", middle := "", right := "") -> void:
 	_left.text = left
 	_middle.text = middle
@@ -279,10 +304,11 @@ func _film(delta: float) -> void:
 func _process(delta: float) -> void:
 	if over:
 		return
-	if rival != null and not is_instance_valid(rival):
+	if with != "" and not is_instance_valid(rival):
 		games.lost_rival()
 		return
 	if not roaming and game.screen != "playing":
+		leave()               # something else took the screen
 		return
 	if alone and game.screen == "game":
 		game.hud.show_screen("hidden")
@@ -336,8 +362,7 @@ func end(result: Dictionary) -> void:
 func close(back := true) -> void:
 	over = true
 	for one: Figure in people:
-		one.release(back)
-	people.clear()
+		one.release(back)       # the list stays: the step that ended the game may still read it
 	set_.hide()
 	if alone:
 		game.play._dock_layer.show()

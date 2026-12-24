@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7sr6nbrglbd1"
-path="res://.godot/imported/treasure_chest_treasure_chest_rm.jpg-862f103dbe84ab02cb4c2be8a976d999.ctex"
+path.s3tc="res://.godot/imported/treasure_chest_treasure_chest_rm.jpg-862f103dbe84ab02cb4c2be8a976d999.s3tc.ctex"
+path.etc2="res://.godot/imported/treasure_chest_treasure_chest_rm.jpg-862f103dbe84ab02cb4c2be8a976d999.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/props/treasure_chest_treasure_chest_rm.jpg"
-dest_files=["res://.godot/imported/treasure_chest_treasure_chest_rm.jpg-862f103dbe84ab02cb4c2be8a976d999.ctex"]
+dest_files=["res://.godot/imported/treasure_chest_treasure_chest_rm.jpg-862f103dbe84ab02cb4c2be8a976d999.s3tc.ctex", "res://.godot/imported/treasure_chest_treasure_chest_rm.jpg-862f103dbe84ab02cb4c2be8a976d999.etc2.ctex"]
 
 [params]
 
