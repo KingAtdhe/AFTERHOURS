@@ -6,10 +6,30 @@
 
 Godot stores textures (.ctex) uncompressed. ETC2 still holds a lot of repetition: the
 same bytes take about 40 percent less room deflated, and Android unpacks them while
-reading. Sounds, scenes and files that really gain nothing stay stored.
+reading. With `pip install deflate` (libdeflate) the same format comes out about two
+percent smaller; without it the zlib of Python does the work.
 """
 import argparse, os, subprocess, sys, tempfile, zipfile
 from pathlib import Path
+
+try:
+    from deflate import deflate_compress
+except ImportError:
+    deflate_compress = None
+
+
+class Whole:
+    """libdeflate packs a file in one go; zipfile wants a compressor it can feed."""
+
+    def __init__(self):
+        self.parts = []
+
+    def compress(self, data):
+        self.parts.append(data)
+        return b""
+
+    def flush(self):
+        return deflate_compress(b"".join(self.parts), 12)
 
 # Android maps these straight into memory; they must stay stored and aligned.
 KEEP = ("resources.arsc",)
@@ -17,6 +37,9 @@ KEEP = ("resources.arsc",)
 
 def pack(source, target):
     before = after = 0
+    usual = zipfile._get_compressor
+    if deflate_compress:
+        zipfile._get_compressor = lambda kind, level=None: Whole() if kind == zipfile.ZIP_DEFLATED else usual(kind, level)
     with zipfile.ZipFile(source) as old, zipfile.ZipFile(target, "w") as new:
         for item in old.infolist():
             if item.filename.startswith("META-INF/") and item.filename.endswith((".SF", ".RSA", ".DSA", ".EC", "MANIFEST.MF")):
@@ -31,6 +54,7 @@ def pack(source, target):
             packed = new.getinfo(item.filename).compress_size
             before += item.compress_size
             after += packed
+    zipfile._get_compressor = usual
     return before, after
 
 
@@ -38,7 +62,7 @@ def same(a, b):
     """Every file must come out byte for byte as it went in."""
     with zipfile.ZipFile(a) as x, zipfile.ZipFile(b) as y:
         names = {i.filename: i.CRC for i in y.infolist()}
-        return all(names.get(i.filename) == i.CRC for i in x.infolist() if not i.filename.startswith("META-INF/"))
+        return y.testzip() is None and all(names.get(i.filename) == i.CRC for i in x.infolist() if not i.filename.startswith("META-INF/"))
 
 
 def main():
