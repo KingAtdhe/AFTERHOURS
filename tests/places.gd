@@ -156,6 +156,13 @@ func _extras(room: Node3D, place: String) -> void:
 			# Skates glide, come off at the shore, and the year is counted down.
 			game.player.position = Vector3(12,0,-3)
 			await _wait(3)
+			for model: String in ["","street","male","female"]:
+				game.avatar.set_model(model)
+				room.do("skates")
+				await _wait(2)
+				check(room.skating and room._blades.size() == 2,"The skates do not fit "+model)
+				room.do("skates")
+				await _wait(2)
 			room.do("skates")
 			await _wait(3)
 			check(room.skating and game.player.grip < .5 and room._blades.size() == 2,"The skates do not work")

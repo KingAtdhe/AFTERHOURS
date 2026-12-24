@@ -443,10 +443,11 @@ func _do_skates() -> void:
 			bones = one
 	if not bones:
 		return
-	for i in bones.get_bone_count():
-		var title := bones.get_bone_name(i).to_lower()
-		if title.contains("foot") and not title.contains("ik"):
-			_blades.append(_blade(bones,i))
+	# The figure one builds from parts has no feet of its own, only shins.
+	for part: String in ["foot","knee"]:
+		for i in bones.get_bone_count():
+			if bones.get_bone_name(i).to_lower().contains(part) and _blades.size() < 2:
+				_blades.append(_blade(bones,i))
 
 
 ## A steel runner under one foot, level with the ground whatever the bone looks like.
