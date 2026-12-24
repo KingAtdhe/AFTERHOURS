@@ -62,8 +62,22 @@ var _solid := StaticBody3D.new()
 var _rng := RandomNumberGenerator.new()
 
 
+const Season := preload("res://world/season.gd")
+var snowy := false            # winter dress, see world/season.gd
+var game                      # main.gd while the player is here, null in tests
+var _drift: Array[Node3D] = []           # weather that stays around the camera
+var _pops: Array = []                    # [seconds, callable]
+var _clock := 0.0
+
+
+## main.gd calls this when the player has arrived.
+func enter(session) -> void:
+	game = session
+
+
 func _ready() -> void:
 	_rng.seed = 42017
+	snowy = Season.winter()
 	add_child(_solid)
 	_atmosphere()
 	_promenade()
@@ -75,11 +89,14 @@ func _ready() -> void:
 	_terrace()
 	_landscape()
 	_street_detail()
+	if snowy:
+		Season.dress(self)
 	_submit()
 	set_hour(hour)
 
 
 func _process(delta: float) -> void:
+	_air(delta)
 	_club_phase = fmod(_club_phase+delta,64.0*BEAT)
 	var heard: float = preload("res://game/audio.gd").club_beat
 	club_beat = heard if heard >= 0.0 else fmod(club_beat+delta/BEAT,1024.0)
@@ -128,6 +145,9 @@ func set_hour(value: float) -> void:
 		_glass.albedo_color = Color("6f8596").lerp(Color("2a3044"),dark)
 		_glass.emission_energy_multiplier = dark*.9
 	_towers.set_shader_parameter("night",clampf(night+.55*(1.0-daylight)*(1.0-night),0.0,1.0))
+	for halo: Array in _halos:
+		halo[0].visible = dark > .12
+		halo[1].set_shader_parameter("power",smoothstep(.1,.9,dark))
 
 
 func _atmosphere() -> void:
@@ -170,7 +190,7 @@ func _piece(kind: String, p: Vector3, size: Vector3, tint: String, axes := Basis
 	_batches[kind].append([Transform3D(axes * Basis.from_scale(size),p),Color(tint)])
 
 
-func _surface(kind: String) -> ShaderMaterial:
+func _surface(kind: String, inside := false) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://world/surface.gdshader")
 	mat.set_shader_parameter("surface",load("res://assets/surfaces/%s.jpg"%kind))
@@ -178,6 +198,7 @@ func _surface(kind: String) -> ShaderMaterial:
 		mat.set_shader_parameter("relief",load("res://assets/surfaces/%s_n.png"%kind))
 	mat.set_shader_parameter("metres",SCALE[kind])
 	mat.set_shader_parameter("rough",ROUGH[kind])
+	mat.set_shader_parameter("snow",1.0 if snowy and not inside else 0.0)
 	return mat
 
 
@@ -355,6 +376,7 @@ func _submit() -> void:
 			_towers = ShaderMaterial.new()
 			_towers.shader = preload("res://world/facade.gdshader")
 			_towers.set_shader_parameter("surface",load("res://assets/surfaces/facade.jpg"))
+			_towers.set_shader_parameter("snow",1.0 if snowy else 0.0)
 			mesh.material = _towers
 		elif key == "glass":
 			if not _glass:
@@ -372,7 +394,7 @@ func _submit() -> void:
 			mesh.material = pane
 			distant = true
 		elif kind in SCALE:
-			mesh.material = _surface(kind)
+			mesh.material = _surface(kind,entry.get_slice("#",1) != "")
 		if not mesh.material:
 			var mat := StandardMaterial3D.new()
 			mat.vertex_color_use_as_albedo = true
@@ -404,6 +426,16 @@ func _block(p: Vector3, size: Vector3) -> void:
 	var item := CollisionShape3D.new()
 	item.shape = shape
 	item.position = p
+	_solid.add_child(item)
+
+
+func _pillar(p: Vector3, radius: float, high: float) -> void:
+	var shape := CylinderShape3D.new()
+	shape.radius = radius
+	shape.height = high
+	var item := CollisionShape3D.new()
+	item.shape = shape
+	item.position = p+Vector3.UP*high*.5
 	_solid.add_child(item)
 
 
@@ -618,7 +650,7 @@ func _landscape() -> void:
 			_box(p+Vector3.UP*.56,Vector3(3.7,.1,1.5),STONE)
 			_box(p+Vector3.UP*.62,Vector3(3.44,.04,1.22),"392d39")
 			for i in [-1,1]:
-				_prop("shrub",p+Vector3(i*.92,.6,0),_rng.randf_range(-.5,.5)+(PI if i>0 else 0.0),_rng.randf_range(.72,.8))
+				_prop("shrub",p+Vector3(i*.92,.6,0),_rng.randf_range(-.5,.5)+(PI if i>0 else 0.0),_rng.randf_range(.72,.8),"c9d8ec" if snowy else "")
 			_palm(p,_rng.randf_range(4.9,6.1))
 			for i in [-1,1]:
 				_seat(p+Vector3(i*.62,.468,1.10),PI,"bench")
@@ -635,6 +667,9 @@ func _landscape() -> void:
 
 
 func _palm(p: Vector3, height: float) -> void:
+	if snowy:
+		_prop("snow_fir",p+Vector3.UP*.5,_rng.randf()*TAU,height/9.4)
+		return
 	_prop("palm",p,_rng.randf()*TAU,height/5.6)
 
 
@@ -915,3 +950,235 @@ func _club_sofa(p: Vector3, yaw: float) -> void:
 func _generated_prop(asset: String, p: Vector3, yaw: float) -> bool:
 	_prop("generated/"+asset,p,yaw)
 	return true
+
+
+## Things that happen after a while, and weather that follows the eye.
+func _air(delta: float) -> void:
+	_clock += delta
+	for i in range(_pops.size()-1,-1,-1):
+		if _pops[i][0] <= _clock:
+			var what: Callable = _pops[i][1]
+			_pops.remove_at(i)
+			if what.is_valid():
+				what.call()
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		for node in _drift:
+			node.position = Vector3(camera.global_position.x,camera.global_position.y+5.5,camera.global_position.z)-camera.global_basis.z*Vector3(1,0,1)*6.0
+
+
+# --------------------------------------------------------------- air and weather
+func _speck(size: float, color: Color, picture := "", add := false) -> QuadMesh:
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE*size
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = color
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.disable_fog = add
+	if add:
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_texture = _soft_dot() if picture == "" else null
+	quad.material = mat
+	return quad
+
+
+static var _dot: GradientTexture2D
+static func _soft_dot() -> GradientTexture2D:
+	if not _dot:
+		_dot = GradientTexture2D.new()
+		_dot.width = 32
+		_dot.height = 32
+		_dot.fill = GradientTexture2D.FILL_RADIAL
+		_dot.fill_from = Vector2(.5,.5)
+		_dot.fill_to = Vector2(1,.5)
+		_dot.gradient = Gradient.new()
+		_dot.gradient.offsets = [0.0,.35,1.0]
+		_dot.gradient.colors = [Color.WHITE,Color(1,1,1,.7),Color(1,1,1,0)]
+	return _dot
+
+
+func _snowfall(amount := 220) -> void:
+	var snow := CPUParticles3D.new()
+	snow.name = "Snowfall"
+	snow.amount = amount
+	snow.lifetime = 7.0
+	snow.preprocess = 7.0
+	snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	snow.emission_box_extents = Vector3(11,.5,11)
+	snow.direction = Vector3(.25,-1,.1)
+	snow.spread = 12
+	snow.gravity = Vector3.ZERO
+	snow.initial_velocity_min = .7
+	snow.initial_velocity_max = 1.3
+	snow.scale_amount_min = .5
+	snow.scale_amount_max = 1.3
+	snow.mesh = _speck(.055,Color("f2f6ff"))
+	snow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(snow)
+	_drift.append(snow)
+
+
+## Steam, smoke or mist that rises from a place.
+func _vapour(p: Vector3, spread: Vector3, size: float, amount: int, color: Color, rise := .35, life := 5.0) -> CPUParticles3D:
+	var mist := CPUParticles3D.new()
+	mist.amount = amount
+	mist.lifetime = life
+	mist.preprocess = life
+	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	mist.emission_box_extents = spread
+	mist.direction = Vector3(.2,1,0)
+	mist.spread = 16
+	mist.gravity = Vector3(.05,0,0)
+	mist.initial_velocity_min = rise*.6
+	mist.initial_velocity_max = rise*1.4
+	mist.scale_amount_min = .7
+	mist.scale_amount_max = 1.5
+	var fade := Gradient.new()
+	fade.offsets = [0.0,.25,1.0]
+	fade.colors = [Color(1,1,1,0),Color(1,1,1,1),Color(1,1,1,0)]
+	mist.color_ramp = fade
+	mist.mesh = _speck(size,color)
+	mist.position = p
+	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mist.visibility_range_end = 45.0
+	add_child(mist)
+	return mist
+
+
+## One firework: a round burst of falling sparks and a flash on the ground.
+func _burst(p: Vector3, tint: Color) -> void:
+	var sparks := CPUParticles3D.new()
+	sparks.amount = 110
+	sparks.lifetime = 1.9
+	sparks.one_shot = true
+	sparks.explosiveness = 1.0
+	sparks.direction = Vector3.UP
+	sparks.spread = 180
+	sparks.initial_velocity_min = 5.0
+	sparks.initial_velocity_max = 7.5
+	sparks.damping_min = 2.4
+	sparks.damping_max = 3.4
+	sparks.gravity = Vector3(0,-2.2,0)
+	var fade := Gradient.new()
+	fade.offsets = [0.0,.12,.6,1.0]
+	fade.colors = [Color.WHITE,tint,tint,Color(tint,0.0)]
+	sparks.color_ramp = fade
+	sparks.scale_amount_min = .6
+	sparks.scale_amount_max = 1.3
+	sparks.mesh = _speck(.34,Color.WHITE,"",true)
+	sparks.position = p
+	add_child(sparks)
+	sparks.emitting = true
+	var flash := OmniLight3D.new()
+	flash.position = Vector3(p.x*.5,6.0,p.z*.5)
+	flash.light_color = tint
+	flash.omni_range = 26.0
+	flash.light_energy = 1.6
+	add_child(flash)
+	var tween := create_tween()
+	tween.tween_property(flash,"light_energy",0.0,1.1)
+	tween.tween_callback(flash.queue_free)
+	tween.tween_interval(1.5)
+	tween.tween_callback(sparks.queue_free)
+	_sound("firework")
+
+
+## A show of several seconds above a point.
+func fireworks(over: Vector3, count := 14, seconds := 9.0) -> void:
+	var tints := ["ffcf66","ff648b","65efef","d5ff61","c9a4ff","fff9eb","ff9e74"]
+	for i in count:
+		_later(seconds*i/count+_rng.randf()*.3,func(): _burst(over+Vector3(_rng.randf_range(-9,9),_rng.randf_range(-2.5,4),_rng.randf_range(-4,3)),Color(tints[_rng.randi()%tints.size()])))
+
+
+func _confetti(p: Vector3) -> void:
+	for tint: String in ["d5ff61","ff648b","65efef","ffcf66"]:
+		var bits := CPUParticles3D.new()
+		bits.amount = 34
+		bits.lifetime = 3.2
+		bits.one_shot = true
+		bits.explosiveness = .85
+		bits.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		bits.emission_box_extents = Vector3(2.4,.1,.6)
+		bits.direction = Vector3(0,1,.3)
+		bits.spread = 38
+		bits.initial_velocity_min = 3.0
+		bits.initial_velocity_max = 6.0
+		bits.damping_min = 1.0
+		bits.damping_max = 2.0
+		bits.gravity = Vector3(0,-2.6,0)
+		bits.angular_velocity_min = -300
+		bits.angular_velocity_max = 300
+		var quad := QuadMesh.new()
+		quad.size = Vector2(.07,.10)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.albedo_color = Color(tint)
+		quad.material = mat
+		bits.mesh = quad
+		bits.position = p
+		add_child(bits)
+		bits.emitting = true
+		_later(3.6,bits.queue_free)
+
+
+func _later(seconds: float, what: Callable) -> void:
+	_pops.append([_clock+seconds,what])
+
+
+func _sound(id: String, at: Variant = null) -> void:
+	if game:
+		game.audio.play(id,at)
+
+
+# ------------------------------------------------------------------------ lights
+## Round bulbs that glow and twinkle by themselves: one draw call for all of them.
+## speed 0 burns steadily; higher values run along the line.
+func _bulbs(points: Array, tints: Array, size := .085, speed := 1.0, into: Node3D = self) -> void:
+	var ball := SphereMesh.new()
+	ball.radius = .5
+	ball.height = 1.0
+	ball.radial_segments = 8
+	ball.rings = 4
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/bulbs.gdshader")
+	mat.set_shader_parameter("speed",speed)
+	ball.material = mat
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.mesh = ball
+	batch.instance_count = points.size()
+	for i in points.size():
+		batch.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE*size),points[i]))
+		batch.set_instance_color(i,Color(tints[i%tints.size()]))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = batch
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	into.add_child(node)
+	var disc := QuadMesh.new()
+	disc.size = Vector2.ONE*6.5
+	var shine := ShaderMaterial.new()
+	shine.shader = preload("res://world/halo.gdshader")
+	shine.set_shader_parameter("speed",speed)
+	disc.material = shine
+	var glow := MultiMesh.new()
+	glow.transform_format = MultiMesh.TRANSFORM_3D
+	glow.use_colors = true
+	glow.mesh = disc
+	glow.instance_count = points.size()
+	for i in points.size():
+		glow.set_instance_transform(i,batch.get_instance_transform(i))
+		glow.set_instance_color(i,batch.get_instance_color(i))
+	var veil := MultiMeshInstance3D.new()
+	veil.multimesh = glow
+	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	into.add_child(veil)
+	_halos.append([veil,shine])
+
+
+var _halos: Array = []

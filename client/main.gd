@@ -280,7 +280,19 @@ func _settings(back:String):
 
 func _leave_settings():
 	_save()
+	if district=="downtown" and room.snowy!=City.Season.winter(): _change_season()
 	command(settings_back)
+
+## The city again, with or without its snow; the player stays where they are.
+func _change_season():
+	if net.connected: return # next time they arrive
+	var spot:Vector3=player.position
+	var way:float=player.facing
+	var back:=screen
+	_travel("downtown")
+	player.position=spot
+	player.facing=way
+	if back=="menu": command("menu")
 
 func _track():
 	nearby=""

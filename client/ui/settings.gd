@@ -1,6 +1,7 @@
 extends RefCounted
 ## Settings panel: volumes, mute and graphics. Changes are heard at once and
 ## saved when the panel closes.
+const Season := preload("res://world/season.gd")
 const ROWS := [["music","Music"],["ambience","Ambience"],["effects","Effects"]]
 
 static func open(sheet, profile, audio, quality: Node, done: Callable) -> void:
@@ -45,6 +46,9 @@ static func open(sheet, profile, audio, quality: Node, done: Callable) -> void:
 	sheet.button(sheet.column,"Frame rate   /   "+("60" if profile.fps == 60 else "30, saves battery"),func():
 		profile.fps = 30 if profile.fps == 60 else 60
 		quality.apply()
+		again.call())
+	sheet.button(sheet.column,"Snow in the city   /   "+Season.TITLES[Season.mode],func():
+		Season.next_mode()
 		again.call())
 	sheet.button(sheet.column,"Done",done,true).set_meta("sound","confirm")
 

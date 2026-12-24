@@ -24,6 +24,12 @@ for place in $(sed -n 's/^\t"\([a-z]*\)": {"title".*/\1/p' client/world/places.g
   if grep -q 'ERROR:' "$XDG_DATA_HOME/output.log"; then exit 1; fi
   grep -q "WORLD PASS $place" "$XDG_DATA_HOME/output.log"
 done
+# Downtown with and without its winter dress, whatever the date of the test.
+for season in on off; do
+  WORLD_PLACE=downtown WORLD_SEASON=$season timeout 60 godot --headless --path client --fixed-fps 60 -s ../tests/world.gd 2>&1 | tee "$XDG_DATA_HOME/output.log"
+  if grep -q 'ERROR:' "$XDG_DATA_HOME/output.log"; then exit 1; fi
+  grep -q "WORLD PASS downtown" "$XDG_DATA_HOME/output.log"
+done
 timeout 180 godot --headless --path client --fixed-fps 60 -s ../tests/places.gd 2>&1 | tee "$XDG_DATA_HOME/output.log"
 if grep -q 'ERROR:' "$XDG_DATA_HOME/output.log"; then exit 1; fi
 timeout 45 godot --headless --path client -s ../tools/export_catalogue.gd -- --check

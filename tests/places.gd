@@ -173,4 +173,39 @@ func _extras(room: Node3D, place: String) -> void:
 			check(room._words.text == "HAPPY NEW YEAR" and room._count < 0.0,"The countdown does not arrive")
 
 func _season() -> void:
-	pass
+	var season := load("res://world/season.gd")
+	for date: Array in [[12,1,true,false],[2,28,true,false],[3,1,false,false],[11,30,false,false],[7,14,false,false],[12,26,true,false],[12,27,true,true],[1,6,true,true],[1,7,true,false]]:
+		season.forced_date = {"year":2027,"month":date[0],"day":date[1],"hour":12,"minute":0,"second":0}
+		season.mode = "auto"
+		check(season.winter() == date[2] and season.new_year() == date[3],"The season is wrong on %d/%d"%[date[1],date[0]])
+	season.forced_date = {"year":2026,"month":7,"day":14,"hour":12,"minute":0,"second":0}
+	game._travel("downtown")
+	await _wait(3)
+	check(not game.room.snowy and game.room.find_child("Snowfall",true,false) == null,"It snows in July")
+	# Switched on in the settings the city changes at once, and the choice is kept.
+	game.player.position = Vector3(3,0,9)
+	game.command("settings")
+	await _wait(2)
+	var button: Button = null
+	for one: Button in game.sheet.root.find_children("*","Button",true,false):
+		if one.text.begins_with("Snow in the city"):
+			button = one
+	if not check(button != null,"No switch for the snow"):
+		return
+	button.pressed.emit()
+	await _wait(2)
+	check(season.mode == "on","The switch does nothing")
+	game._leave_settings()
+	await _wait(3)
+	check(game.room.snowy and game.screen == "game" and game.player.position.distance_to(Vector3(3,0,9)) < .5,"The snow does not come")
+	season.mode = "auto"
+	var again = load("res://profile.gd").new()
+	again.restore()
+	check(season.mode == "on","The choice of season was not saved")
+	season.mode = "auto"
+	season.forced_date = {"year":2026,"month":12,"day":31,"hour":12,"minute":0,"second":0}
+	game._travel("downtown")
+	await _wait(3)
+	check(game.room.snowy,"No New Year's city")
+	season.forced_date = {}
+	print("Seasons passed")

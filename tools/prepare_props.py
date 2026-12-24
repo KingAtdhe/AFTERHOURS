@@ -174,10 +174,13 @@ PROPS |= {
     "pavilion": ("x", 5.4, 0, .5), "willow": ("z", 7.2, 0, .7), "park_oak": ("z", 7.4, 0, .75), "blossom_tree": ("z", 5.2, 0, .7), "rowing_boat": ("y", 3.3, 0, .45),
     "picnic_set": ("x", .95, 0, .4), "flower_bed": ("x", 1.9, 0, .65), "duck": ("y", .52, 0, .5), "running_dog": ("y", .92, 0, .75), "spar_dummy": ("z", 1.75, 0, .5),
     "punch_bag": ("z", 2.2, None, .4), "water_lilies": ("x", 1.7, 0, .45), "reeds": ("z", 1.5, 0, .65), "rose_arch": ("z", 2.7, 0, .55), "swan": ("y", 1.15, 0, .5),
-    "park_figure": ("z", 2.6, None, .35), "park_kiosk": ("z", 3.3, 0, .5)}
+    "park_figure": ("z", 2.6, None, .35), "park_kiosk": ("z", 3.3, 0, .5),
+    "ice_foxes": ("z", 2.2, 0, .18), "winter_arch": ("z", 3.6, 0, .5), "punch_cart": ("z", 2.2, 0, .5),
+    "giant_fern": ("z", 3.4, 0, .6), "glow_shrooms": ("z", 1.1, 0, .45), "bell_flower": ("z", 2.3, 0, .45), "lily_throne": ("x", 2.4, 0, .5), "moss_rocks": ("x", 1.8, 0, .85),
+    "lantern_vine": ("z", 2.6, 0, .5), "orchid_tree": ("z", 3.8, 0, .5)}
 # Lamps, windows and fairy lights painted on a model really shine: the picture parts that are
 # this bright and this warm go into a second picture, which the places turn up at dusk.
-SHINE = {"chalet_a": (.72, .22), "chalet_b": (.72, .22), "town_tree": (.80, .30), "clock_tower": (.72, .25), "village_lamp": (.72, .22), "light_deer": (.86, .30), "fair_lamp": (.86, .30), "lighthouse": (.86, .35)}
+SHINE = {"chalet_a": (.72, .22), "chalet_b": (.72, .22), "town_tree": (.80, .30), "clock_tower": (.72, .25), "village_lamp": (.72, .22), "light_deer": (.86, .30), "fair_lamp": (.86, .30), "lighthouse": (.86, .35), "winter_arch": (.84, .32), "punch_cart": (.9, .4)}
 # Invented lettering and emblems go: boxes (x0, x1, y0, y1, z0, z1) in finished metres, y < 0 is the front.
 PLAIN = {"piano": ((-.30, .30, -1, .30, .02, .14),)}
 # Woven panels with holes get a sheet between their two faces, seen from these sides.
@@ -302,7 +305,28 @@ def drift(obj, places):
             for l in face.loops: l[layer].uv = t
     bm.to_mesh(me); bm.free(); me.update()
 
+# Loose bits the generator left beside a model: everything with its middle in this box goes.
+LOOSE = {"punch_cart": (.72, 9, -9, 9, -1, 1.0)}
+def drop_loose(obj, box):
+    bm = bmesh.new(); bm.from_mesh(obj.data); at = {}; near = {}
+    for v in bm.verts: near.setdefault(tuple(round(c, 3) for c in v.co), []).append(v)
+    root = {v: v for v in bm.verts}
+    def find(v):
+        while root[v] is not v: root[v] = root[root[v]]; v = root[v]
+        return v
+    for group in near.values():
+        for v in group[1:]: root[find(v)] = find(group[0])
+    for e in bm.edges: root[find(e.verts[0])] = find(e.verts[1])
+    for f in bm.faces: at.setdefault(find(f.verts[0]), []).append(f)
+    x0, x1, y0, y1, z0, z1 = box; gone = []
+    for faces in at.values():
+        c = sum((f.calc_center_median() for f in faces), Vector()) / len(faces)
+        if x0 < c.x < x1 and y0 < c.y < y1 and z0 < c.z < z1 and len(faces) < len(bm.faces) / 4: gone += faces
+    bmesh.ops.delete(bm, geom=gone, context="FACES"); bm.to_mesh(obj.data); bm.free(); obj.data.update(); co = np.array([v.co for v in obj.data.vertices]); mid = (co.min(0) + co.max(0)) / 2
+    obj.data.transform(Matrix.Translation((-mid[0], -mid[1], 0))); print("  plain: dropped", len(gone), "loose faces")
+
 def finish_furniture(name, obj):
+    if name in LOOSE: drop_loose(obj, LOOSE[name])
     if name in DRIFT and "--gaps" not in sys.argv: drift(obj, DRIFT[name])
     if name in SHINE: shine(obj, name, *SHINE[name])
     if name == "guitar": mahogany(obj)

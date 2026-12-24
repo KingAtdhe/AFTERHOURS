@@ -15,6 +15,8 @@ var low := false
 var quality := "auto"
 var auto_level := ""
 var fps := 60
+## Snow in the city: "auto" follows the calendar, "on", "off". See world/season.gd.
+const Season := preload("res://world/season.gd")
 const Accessories := preload("res://actor/accessories.gd")
 var worn := Accessories.EMPTY.duplicate()
 const Garments := preload("res://actor/garments.gd")
@@ -85,6 +87,8 @@ func restore() -> void:
 		auto_level=found if found is String and found in ["low","medium","high"] else ""
 		var rate:Variant=data.get("fps",30 if low else 60)
 		fps=30 if typeof(rate) in [TYPE_INT,TYPE_FLOAT] and int(rate)==30 else 60
+		var snow:Variant=data.get("winter","auto")
+		Season.mode=snow if snow is String and snow in Season.MODES else "auto"
 		audio=Audio.sanitize(data.get("audio"))
 		emotes=Emotes.sanitize(data.get("emotes"))
 		worn=Accessories.sanitize(data.get("worn"))
@@ -115,7 +119,7 @@ func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"homes":homes,"audio":audio,"emotes":emotes,"stamps":stamps,"low":low,"quality":quality,"auto_level":auto_level,"fps":fps,"model_id":model_id,"worn":worn,"clothes":clothes,"dyes":dyes,"looks":looks,"person":person,"me":me,"name":name,"life":life.pack()}))
+	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"homes":homes,"audio":audio,"emotes":emotes,"stamps":stamps,"low":low,"quality":quality,"auto_level":auto_level,"fps":fps,"winter":Season.mode,"model_id":model_id,"worn":worn,"clothes":clothes,"dyes":dyes,"looks":looks,"person":person,"me":me,"name":name,"life":life.pack()}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()

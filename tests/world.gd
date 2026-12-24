@@ -21,6 +21,15 @@ func _run() -> void:
 		return _fail("Set AFTERHOURS_TEST=1 with an isolated XDG_DATA_HOME")
 	# The newer places take their turn alone (tests/check.sh), each in a run of its own.
 	var only := OS.get_environment("WORLD_PLACE")
+	# The city is tested in the dress of the day; WORLD_SEASON=on or off chooses.
+	if OS.has_environment("WORLD_SEASON"):
+		load("res://world/season.gd").mode = OS.get_environment("WORLD_SEASON")
+	if only == "downtown":
+		await _place(only,load("res://main.gd").get_script_constant_map().SPOTS)
+		if not failed:
+			print("WORLD PASS "+only)
+			quit()
+		return
 	if only:
 		var places := load("res://world/places.gd")
 		await _place(only,places.LIST[only].stops,places.LIST[only].scene)
