@@ -59,7 +59,7 @@ const ITEMS := {
 	"vanity": {"title":"Dressing table","price":480,"level":3,"kind":"table","stack":true,"footprint":Vector2(1.06,.52),"height":1.4,"model":"props/vanity","knees":true},
 	"kitchen_island": {"title":"Marble kitchen island","price":720,"level":4,"kind":"table","stack":true,"footprint":Vector2(1.8,.8),"height":.905,"model":"home/kitchen_island","top":[.905,1.7,.7]},
 	"table_trolley": {"title":"Factory trolley table","price":280,"level":2,"kind":"table","set":"industrial","stack":true,"footprint":Vector2(1.2,.76),"height":.36,"model":"home/table_trolley","top":[.366,.8,.6]},
-	"bar_cart": {"title":"Brass bar cart","price":340,"level":3,"kind":"table","set":"glam","stack":true,"footprint":Vector2(.88,.44),"height":1.02,"model":"home/bar_cart"},
+	"bar_cart": {"title":"Brass bar cart","price":340,"level":3,"kind":"table","set":"glam","stack":true,"footprint":Vector2(.88,.44),"height":1.02,"model":"home/bar_cart","food":3},
 	"table_lounge": {"title":"Round lounge table","price":170,"kind":"table","set":"terrace","stack":true,"footprint":Vector2(.84,.84),"height":.52,"model":"props/lounge_table"},
 	# Storage
 	"console_record": {"title":"Record console","price":440,"kind":"storage","stack":true,"starter":true,"footprint":Vector2(2,.6),"height":.85,"model":"props/record_console","use":"tune"},
@@ -108,7 +108,7 @@ const ITEMS := {
 	"gifts": {"title":"Wrapped gifts","price":60,"kind":"fun","set":"festive","stack":true,"footprint":Vector2(.88,.64),"height":.42,"model":"home/gifts"},
 	"parasol": {"title":"Parasol","price":190,"level":2,"kind":"fun","set":"terrace","stack":true,"footprint":Vector2(.7,.7),"height":2.77,"model":"props/parasol","wide":true},
 	"surfboard": {"title":"Surfboard","price":210,"level":2,"kind":"fun","set":"lodge","stack":true,"footprint":Vector2(.56,.3),"height":2.1,"model":"props/surfboard"},
-	"cocktail_bar": {"title":"Cocktail bar","price":1150,"level":7,"kind":"fun","set":"glam","stack":true,"footprint":Vector2(3,.82),"height":1.35,"model":"props/cocktail_bar"},
+	"cocktail_bar": {"title":"Cocktail bar","price":1150,"level":7,"kind":"fun","set":"glam","stack":true,"footprint":Vector2(3,.82),"height":1.35,"model":"props/cocktail_bar","food":6},
 	"scooter": {"title":"City scooter","price":1400,"level":8,"kind":"fun","set":"industrial","stack":true,"footprint":Vector2(.92,1.86),"height":1.31,"model":"props/scooter"},
 	# Kitchen and bathroom
 	"fridge_mint": {"title":"Mint fridge","price":560,"level":3,"kind":"kitchen","set":"kitchen","stack":true,"footprint":Vector2(.8,.8),"height":1.82,"boards":[[1.815,.6,.62,-.03]],"model":"props/fridge"},
@@ -132,7 +132,49 @@ const ITEMS := {
 	# Small things, for any free table top
 	"books_stack": {"title":"Books and cup","price":30,"kind":"small","stack":true,"starter":true,"footprint":Vector2(.3,.24),"height":.18,"model":"home/books_stack"},
 	"vase_olive": {"title":"Olive branches","price":50,"kind":"small","stack":true,"footprint":Vector2(.28,.28),"height":.6,"model":"home/vase_olive"},
-	"coffee_machine": {"title":"Espresso machine","price":360,"level":3,"kind":"small","stack":true,"footprint":Vector2(.5,.58),"height":.54,"model":"props/coffee_machine","scale":.75},
+	"coffee_machine": {"title":"Espresso machine","price":360,"level":3,"kind":"small","stack":true,"footprint":Vector2(.5,.58),"height":.54,"model":"props/coffee_machine","scale":.75,"food":2},
+	# Nordic
+	"sofa_nordic": {"title":"Nordic sofa","price":480,"level":2,"kind":"seat","set":"nordic","stack":true,"footprint":Vector2(1.62,.86),"height":.8,"model":"props/nordic_sofa","seats":[[-.38,.47,.12],[.38,.47,.12]]},
+	"stove_wood": {"title":"Cast iron stove","price":620,"level":3,"kind":"light","set":"nordic","stack":true,"footprint":Vector2(.78,.82),"height":2.25,"model":"props/wood_stove","use":"fire","flame":[.30,.34,Vector3(0,.70,.33)],"light":[0,.85,.75]},
+	"chair_rocking": {"title":"Rocking chair, sheepskin","price":290,"level":2,"kind":"seat","set":"nordic","stack":true,"footprint":Vector2(.68,.82),"height":1.1,"model":"props/rocking_chair","seats":[[0,.47,.06]]},
+	# Winter
+	"reindeer": {"title":"Willow reindeer","price":170,"kind":"fun","set":"festive","stack":true,"footprint":Vector2(.62,.84),"height":1.25,"model":"props/reindeer"},
+	"wreath_fir": {"title":"Fir and orange wreath","price":70,"kind":"wallart","set":"festive","stack":true,"footprint":Vector2(.6,.16),"height":.62,"mount":1.65,"model":"props/wreath"},
+	# Parties and dinners
+	"buffet": {"title":"Party buffet","price":520,"level":2,"kind":"table","set":"party","stack":true,"footprint":Vector2(1.9,1.14),"height":1.0,"model":"props/buffet","food":10},
+	"party_cake": {"title":"Celebration cake","price":80,"kind":"small","set":"party","stack":true,"footprint":Vector2(.32,.32),"height":.34,"model":"props/party_cake","food":3,"use":"act","words":["A slice for you, a big one","Strawberry first, always","There is enough for everybody"],"sound":"crunch"},
+	"dance_floor": {"title":"Light-up dance floor","price":680,"level":3,"kind":"rug","set":"party","stack":true,"footprint":Vector2(2.4,2.4),"height":.03,"tiles":6,"dance":true},
+	"string_lights": {"title":"String of lights","price":120,"kind":"wallart","set":"party","stack":true,"footprint":Vector2(3.0,.05),"height":.32,"mount":2.55,"model":"home/string_lights","light":[0,-.05,.25],"glow":"ffd9a0"},
+	"dinner_two": {"title":"Dinner for two","price":390,"level":2,"kind":"table","set":"romantic","stack":true,"footprint":Vector2(.92,.92),"height":.95,"model":"props/dinner_two","knees":true,"food":3},
+	"roses": {"title":"Crimson roses","price":85,"kind":"small","set":"romantic","stack":true,"footprint":Vector2(.34,.34),"height":.38,"model":"props/roses"},
+	"candelabra": {"title":"Brass candelabra","price":110,"level":2,"kind":"small","set":"romantic","stack":true,"footprint":Vector2(.32,.2),"height":.46,"model":"props/candelabra","light":[0,.55,.0],"glow":"ffb066"},
+	"champagne": {"title":"Sparkling wine on ice","price":95,"level":2,"kind":"small","set":"romantic","stack":true,"footprint":Vector2(.4,.3),"height":.34,"model":"props/champagne","food":2,"use":"act","words":["The cork hits the ceiling, nobody minds","A small glass for you","To whoever is here"],"sound":"cork"},
+	"gramophone": {"title":"Walnut gramophone","price":420,"level":3,"kind":"small","set":"romantic","stack":true,"footprint":Vector2(.44,.43),"height":.58,"model":"props/gramophone","use":"tune"},
+	# Garden and balcony
+	"bench_garden": {"title":"Teak garden bench","price":310,"kind":"seat","set":"garden","stack":true,"footprint":Vector2(1.36,.74),"height":1.05,"model":"props/garden_bench","seats":[[-.30,.565,.12],[.30,.565,.12]]},
+	"raised_bed": {"title":"Raised garden bed","price":260,"kind":"plant","set":"garden","stack":true,"footprint":Vector2(1.5,.9),"height":.7,"model":"props/raised_bed","use":"plant","soil":[.60,Vector3(-.46,0,0),Vector3(0,0,0),Vector3(.46,0,0)]},
+	"potting_bench": {"title":"Potting bench","price":320,"level":2,"kind":"storage","set":"garden","stack":true,"footprint":Vector2(1.64,.84),"height":1.45,"model":"props/potting_bench","use":"act","words":["You press a seed into dark soil","Labels first. You always forget the labels","It smells of rain and basil"],"sound":"water_can"},
+	"barbecue": {"title":"Kettle barbecue","price":290,"level":2,"kind":"fun","set":"garden","stack":true,"footprint":Vector2(.66,.92),"height":1.12,"model":"props/barbecue","food":5,"use":"act","words":["The corn is nearly there","You turn the peppers","Smoke and rosemary. It smells like August"],"sound":"crunch"},
+	"bird_bath": {"title":"Stone bird bath","price":180,"kind":"fun","set":"garden","stack":true,"footprint":Vector2(.94,.94),"height":.92,"model":"props/bird_bath","use":"act","words":["Two sparrows, not impressed by you","Fresh water. They noticed","One of them takes a bath"],"sound":"water_can"},
+	# Sport
+	"treadmill": {"title":"Treadmill","price":560,"level":3,"kind":"fun","set":"sport","stack":true,"footprint":Vector2(.82,1.64),"height":1.32,"model":"props/treadmill","use":"act","words":["Two easy kilometres","The view does not move, you do","A brisk walk counts"],"sound":"step_wood_1"},
+	"punching_bag": {"title":"Standing punch bag","price":240,"level":2,"kind":"fun","set":"sport","stack":true,"footprint":Vector2(.73,.73),"height":1.76,"model":"props/punching_bag","use":"act","words":["Left, right, breathe","It had that coming","Good form, softer shoulders"],"sound":"punch"},
+	"dumbbell_rack": {"title":"Dumbbell rack","price":320,"level":2,"kind":"fun","set":"sport","stack":true,"footprint":Vector2(1.12,.62),"height":1.01,"model":"props/dumbbell_rack","use":"act","words":["Ten slow ones","The green ones today","Back where it belongs"],"sound":"tap"},
+	"yoga_set": {"title":"Yoga mat and cushion","price":110,"kind":"rug","set":"sport","stack":true,"footprint":Vector2(.86,1.74),"height":.19,"model":"props/yoga_set","use":"act","words":["A long breath in, a longer one out","Child's pose is a real exercise","Your shoulders come down"],"sound":"cloth"},
+	# Hobbies
+	"sewing_table": {"title":"Sewing table","price":360,"level":2,"kind":"fun","set":"hobby","stack":true,"footprint":Vector2(1.0,.72),"height":1.23,"model":"props/sewing_table","use":"act","words":["One straight seam, then another","The hem of something new","Blue thread, cream cloth, good light"],"sound":"sewing"},
+	"workbench": {"title":"Model maker's bench","price":440,"level":3,"kind":"fun","set":"hobby","stack":true,"footprint":Vector2(1.52,.76),"height":1.16,"boards":[[.782,1.3,.36,.10],[1.153,.75,.22,-.235,-.33]],"model":"props/workbench","use":"act","words":["The mast stands straight at last","A little sanding, a little glue","This one will never touch water"],"sound":"tap"},
+	"easel": {"title":"Painter's easel","price":280,"level":2,"kind":"fun","set":"hobby","stack":true,"footprint":Vector2(.64,.68),"height":1.78,"model":"props/easel","use":"act","words":["You add a little more sky","One brushstroke, then a step back","The sea needed that blue"],"sound":"cloth"},
+	# Aquarium
+	"aquarium": {"title":"Planted aquarium","price":980,"level":4,"kind":"fun","set":"aquarium","stack":true,"footprint":Vector2(1.28,.54),"height":1.32,"model":"home/aquarium","tank":[1.20,.475,.56,.705],"use":"act","words":["The fish come up for a flake","A small orange one follows your finger","Bubbles rise. Nothing else has to happen"],"sound":"water_can"},
+	"terrarium": {"title":"Moss garden","price":120,"kind":"small","set":"plants","stack":true,"footprint":Vector2(.42,.31),"height":.24,"model":"props/terrarium"},
+	"plant_fig": {"title":"Fiddle leaf fig","price":240,"level":2,"kind":"plant","set":"plants","stack":true,"footprint":Vector2(.8,.8),"height":1.75,"model":"props/fiddle_leaf"},
+	"plant_cacti": {"title":"Three cacti","price":65,"kind":"small","set":"plants","stack":true,"footprint":Vector2(.49,.18),"height":.36,"model":"props/cactus_trio"},
+	"plant_orchid": {"title":"White orchid","price":75,"kind":"small","set":"plants","stack":true,"footprint":Vector2(.46,.2),"height":.52,"model":"props/orchid"},
+	# Room for things, and the player's own pictures
+	"ledge_oak": {"title":"Open wall shelf","price":90,"kind":"wallart","stack":true,"footprint":Vector2(1.2,.22),"height":.16,"mount":1.45,"model":"home/ledge","boards":[[.016,1.16,.20,.11]]},
+	"photo_wide": {"title":"Photo frame","price":60,"kind":"wallart","stack":true,"footprint":Vector2(1.24,.04),"height":.75,"mount":1.75,"model":"home/frame_wide","picture":"home/art_bay","shows":Vector2(1.13,.636)},
+	"photo_small": {"title":"Little photo frame","price":25,"kind":"small","stack":true,"footprint":Vector2(.24,.09),"height":.155,"model":"home/frame_stand","picture":"home/art_bay","shows":Vector2(.206,.116),"shows_at":Vector3(0,.078,.0035)},
 	# Room finishes: texture, metres per repeat, roughness, colour
 	"wall_sand": {"title":"Sand plaster","price":0,"kind":"wall","finish":["plaster",Vector2(3,3),.9,"f7eadc"]},
 	"wall_chalk": {"title":"Chalk plaster","price":0,"kind":"wall","finish":["plaster",Vector2(3,3),.9,"f4efe6"]},
@@ -181,10 +223,12 @@ const ITEMS := {
 	"view_canal": {"title":"Brick canal","price":600,"level":3,"kind":"view"},
 	"view_sea": {"title":"Open sea","price":750,"level":4,"kind":"view"},
 	"view_peaks": {"title":"Mountain valley","price":750,"level":4,"kind":"view"},
+	"view_garden": {"title":"Orchard garden","price":650,"level":3,"kind":"view"},
 	# Homes
 	"home_atelier": {"title":"Atelier 06","price":0,"kind":"home","home":"atelier"},
 	"home_beach": {"title":"Tide House","price":4500,"level":6,"kind":"home","home":"beach"},
 	"home_lodge": {"title":"Pine Lodge","price":6500,"level":8,"kind":"home","home":"lodge"},
+	"home_garden": {"title":"Orchard House","price":8000,"level":9,"kind":"home","home":"garden"},
 	"home_foundry": {"title":"Foundry Loft","price":9500,"level":10,"kind":"home","home":"foundry"},
 }
 
@@ -415,6 +459,81 @@ static func _flames(data: Array) -> Node3D:
 		fire.add_child(sheet)
 	return fire
 
+## A box of coloured light under glass; the tiles change with the beat.
+static func _dance_floor(entry: Dictionary) -> MeshInstance3D:
+	var slab := BoxMesh.new()
+	slab.size = Vector3(entry.footprint.x,entry.height,entry.footprint.y)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/dance_floor.gdshader")
+	mat.set_shader_parameter("tiles",float(entry.tiles))
+	mat.set_shader_parameter("size",entry.footprint)
+	slab.material = mat
+	var node := MeshInstance3D.new()
+	node.mesh = slab
+	node.position.y = entry.height*.5
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_to_group("dance_floor")
+	return node
+
+## Glass, water, plants and a small shoal; data: [width, depth, height, foot].
+static func _tank(data: Array) -> Node3D:
+	var tank := Node3D.new()
+	tank.name = "Tank"
+	tank.position.y = data[3]
+	var scape := _mesh_of("props/aquascape")
+	scape.scale = Vector3(1.02,.68,1.10)
+	scape.position.y = .012
+	tank.add_child(scape)
+	# One fish is a body, a tail and two fins; the shader lets all of them swim.
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := [[-.5,.0,.0],[-.36,.13,.07],[-.10,.20,.10],[.16,.15,.075],[.34,.05,.03]]
+	for r in rings.size()-1:
+		for k in 8:
+			var q := []
+			for c: Array in [[r,k],[r+1,k],[r+1,k+1],[r,k+1]]:
+				var ring: Array = rings[c[0]]
+				q.append(Vector3(sin(TAU*c[1]/8)*ring[2],cos(TAU*c[1]/8)*ring[1],ring[0]))
+			for n in [0,1,2,0,2,3]:
+				tool.add_vertex(q[n])
+	for flat: Array in [[Vector3(0,.0,.30),Vector3(0,.17,.56),Vector3(0,-.17,.56)],[Vector3(0,.18,-.12),Vector3(0,.30,.14),Vector3(0,.15,.18)]]:
+		for v: Vector3 in flat:
+			tool.add_vertex(v)
+		for v: Vector3 in [flat[0],flat[2],flat[1]]:
+			tool.add_vertex(v)
+	tool.generate_normals()
+	var swim := ShaderMaterial.new()
+	swim.shader = preload("res://world/fish.gdshader")
+	swim.set_shader_parameter("room",Vector3(data[0]-.16,data[2]-.20,data[1]-.14))
+	tool.set_material(swim)
+	var shoal := MultiMesh.new()
+	shoal.transform_format = MultiMesh.TRANSFORM_3D
+	shoal.use_colors = true
+	shoal.use_custom_data = true
+	shoal.mesh = tool.commit()
+	shoal.instance_count = 11
+	shoal.custom_aabb = AABB(Vector3(-data[0]*.5,0,-data[1]*.5),Vector3(data[0],data[2],data[1]))
+	for i in 11:
+		var size: float = [.085,.045,.045,.05,.07,.045,.045,.045,.075,.045,.05][i]
+		shoal.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ONE*size),Vector3.ZERO))
+		shoal.set_instance_color(i,Color(["ff8a3c","5ad0ff","5ad0ff","f4d14b","e9e4da","5ad0ff","5ad0ff","5ad0ff","ff7a4a","5ad0ff","f4d14b"][i]))
+		shoal.set_instance_custom_data(i,Color(fmod(i*.381,1.0),.25+.6*fmod(i*.618,1.0),fmod(i*.755,1.0),.6+.6*fmod(i*.27,1.0)))
+	var fish := MultiMeshInstance3D.new()
+	fish.multimesh = shoal
+	fish.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tank.add_child(fish)
+	var pane := BoxMesh.new()
+	pane.size = Vector3(data[0]-.01,data[2]-.03,data[1]-.01)
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://world/tank.gdshader")
+	pane.material = glass
+	var water := MeshInstance3D.new()
+	water.mesh = pane
+	water.position.y = (data[2]-.03)*.5+.012
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tank.add_child(water)
+	return tank
+
 ## The surface of a filled bath: [width, depth, height].
 static func _water(data: Array) -> MeshInstance3D:
 	var disc := CylinderMesh.new()
@@ -447,7 +566,7 @@ static func use_of(id: String) -> String:
 
 ## How many states a piece has.
 static func states(use: String) -> int:
-	return CHANNELS.size() if use == "screen" else 1 if use in ["","tune","piano","pet"] else 2
+	return CHANNELS.size() if use == "screen" else 1 if use in ["","tune","piano","pet","act","plant"] else 2
 
 ## Shows a piece in the given state. 0 is on.
 static func show_state(piece: Node3D, use: String, state: int) -> void:
@@ -510,6 +629,9 @@ static func build(id: String) -> Node3D:
 	if entry.has("rug"):
 		root.add_child(_rug(entry))
 		return root
+	if entry.has("tiles"):
+		root.add_child(_dance_floor(entry))
+		return root
 	if entry.model == "sofa":
 		var fitted := SofaVisual.load_visual(SOFA_ASSET)
 		if not fitted.is_empty():
@@ -533,7 +655,7 @@ static func build(id: String) -> Node3D:
 	if entry.has("picture"):
 		var art := _quad(entry.get("shows",PICTURE),load("res://assets/%s.jpg"%entry.picture),true)
 		art.name = "Picture"
-		art.position.z = .014
+		art.position = entry.get("shows_at",Vector3(0,0,.014))
 		root.add_child(art)
 	if entry.has("screen"):
 		var show := MeshInstance3D.new()
@@ -547,6 +669,8 @@ static func build(id: String) -> Node3D:
 		mat.set_shader_parameter("shape",entry.screen[0]/entry.screen[1])
 		show.material_override = mat
 		root.add_child(show)
+	if entry.has("tank"):
+		root.add_child(_tank(entry.tank))
 	if entry.has("flame"):
 		root.add_child(_flames(entry.flame))
 	if entry.has("water"):

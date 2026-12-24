@@ -21,6 +21,7 @@ const Furniture := preload("res://world/furniture.gd")
 const City := preload("res://world/city.gd")
 const Paint := preload("res://world/paint.gd")
 const Style := preload("res://world/style.gd")
+const Garden := preload("res://world/garden.gd")
 const SAFE_AREA = Rect2(-5.9,-4.9,11.8,13.3)
 const SPAWN = Rect2(-.8,3.2,1.6,1.6)
 const KITCHEN = Rect2(-6,-1.2,1.05,5.4)
@@ -32,7 +33,10 @@ const HOMES := {
 	"atelier": {"title":"Atelier 06","x":[-6.0,6.0],"z":[-5.0,8.5],"height":4.0,"safe":SAFE_AREA,"kitchen":KITCHEN,"kitchen_z":1.5,"walls":[1,2,3],"wall":"wall_sand","floor":"floor_oak"},
 	"beach": {"title":"Tide House","x":[-7.0,7.0],"z":[-5.0,7.0],"height":3.5,"safe":Rect2(-6.9,-4.9,13.8,11.8),"kitchen":Rect2(-7,-1.7,1.05,5.4),"kitchen_z":1.0,"walls":[1,2],"wall":"wall_chalk","floor":"floor_stone"},
 	"lodge": {"title":"Pine Lodge","x":[-6.5,6.5],"z":[-5.0,7.5],"height":3.7,"safe":Rect2(-6.4,-4.9,12.8,12.3),"kitchen":Rect2(-6.5,-1.2,1.05,5.4),"kitchen_z":1.5,"walls":[1,2,3],"wall":"wall_log","floor":"floor_walnut","ceiling":"wall_log","beams":["6b4a30",5,.26],"view":"_mountains"},
-	"foundry": {"title":"Foundry Loft","x":[-8.0,8.0],"z":[-6.0,9.0],"height":5.0,"safe":Rect2(-7.9,-5.9,15.8,14.8),"kitchen":Rect2(-8,-.7,1.05,5.4),"kitchen_z":2.0,"walls":[1,2,3],"wall":"wall_brick","floor":"floor_concrete","beams":["2c2d33",6,.34],"view":"_canal"}}
+	"foundry": {"title":"Foundry Loft","x":[-8.0,8.0],"z":[-6.0,9.0],"height":5.0,"safe":Rect2(-7.9,-5.9,15.8,14.8),"kitchen":Rect2(-8,-.7,1.05,5.4),"kitchen_z":2.0,"walls":[1,2,3],"wall":"wall_brick","floor":"floor_concrete","beams":["2c2d33",6,.34],"view":"_canal"},
+	# yard: the garden begins at z[0] and ends here; safe covers both. fixed: walls in between.
+	"garden": {"title":"Orchard House","x":[-6.0,6.0],"z":[-3.0,7.5],"height":3.2,"safe":Rect2(-5.9,-11.9,11.8,19.3),"kitchen":Rect2(-6,-.7,1.05,5.4),"kitchen_z":2.0,"walls":[1,2,3],"wall":"wall_chalk","floor":"floor_terracotta","beams":["7a5434",5,.2],"view":"_orchard",
+		"yard":-12.0,"door":1.55,"with":[["raised_bed",-7,-11,0],["raised_bed",-7,-15,0]],"fixed":[Rect2(-6,-3.25,4.45,.5),Rect2(1.55,-3.25,4.45,.5),Rect2(-1.1,-3.9,2.2,1.8)]}}
 const MAX_PIECES := 140
 const MAX_PLANS := 5
 const STEP := .1                    ## finest place, in half-metre cells
@@ -73,6 +77,7 @@ var last_tap := Vector2.ZERO
 ## Something in front of the furniture that takes the tap: func(point) -> bool.
 var guard := Callable()
 var _camera := Camera3D.new()
+var garden := Garden.new()          ## what grows in the raised beds
 var _marker := MeshInstance3D.new()
 var _contacts := MultiMeshInstance3D.new()
 var _sides := {}                    ## wall turn -> Node3D (0 is the glass front)
@@ -109,7 +114,7 @@ func open(profile: RefCounted) -> void:
 	for other: String in HOMES:
 		if other != home_id and saved.get(other) is Dictionary and saved[other].get("items") is Array:
 			for row: Variant in saved[other].items:
-				if row is Array and row.size() == 4 and row[0] is String:
+				if row is Array and row.size() in [4,5] and row[0] is String:
 					elsewhere[row[0]] = int(elsewhere.get(row[0],0))+1
 	var mine: Variant = saved.get(home_id)
 	if mine is Dictionary:
@@ -124,11 +129,25 @@ func open(profile: RefCounted) -> void:
 			for plan: Variant in mine.plans.slice(0,MAX_PLANS):
 				if plan is Dictionary and plan.get("items") is Array and plan.get("name") is String:
 					plans.append(plan)
+		garden.beds = Garden.sanitize(mine.get("beds"))
+		book = []
+		if mine.get("book") is Array:
+			for line: Variant in mine.book.slice(0,40):
+				if line is Dictionary and line.get("who") is String and line.get("words") is String and line.get("day") is String:
+					book.append({"who":line.who.left(24),"words":line.words.left(160),"day":line.day.left(10),"score":clampi(int(line.get("score",0)),0,100) if typeof(line.get("score")) in [TYPE_INT,TYPE_FLOAT] and is_finite(line.score) else 0})
 		_restore_states(mine)
 	elif home_id == "atelier" and (profile.layout.is_empty() or not load_layout(profile.layout)):
 		restore_layout(starter_layout())
 	elif home_id != "atelier":
 		_layout = []
+		_spec = HOMES[home_id]
+		if _spec.has("with") and life: # what comes with the house, once
+			for row: Array in _spec.with:
+				life.stats["have_"+row[0]] = int(life.stats.get("have_"+row[0],0))+1
+			restore_layout(_spec.with.duplicate(true))
+			wall_finish = _spec.wall
+			floor_finish = _spec.floor
+			store(profile)
 
 func store(profile: RefCounted) -> void:
 	profile.homes[home_id] = {"items":save_layout(),"wall":wall_finish if _owns_finish(wall_finish,"wall") else _spec.wall,"floor":floor_finish if _owns_finish(floor_finish,"floor") else _spec.floor,"tune":tune,"switched":_states()}
@@ -137,6 +156,10 @@ func store(profile: RefCounted) -> void:
 		profile.homes[home_id].style = kept
 	if plans:
 		profile.homes[home_id].plans = plans
+	if book:
+		profile.homes[home_id].book = book
+	if garden.beds.any(func(bed: Array) -> bool: return bed.any(func(one: Dictionary) -> bool: return not one.is_empty())):
+		profile.homes[home_id].beds = garden.beds.duplicate(true)
 	profile.homes["now"] = home_id
 
 # Lamps, screens and fires keep their state as long as the piece stays where it is.
@@ -177,7 +200,7 @@ func use_piece(index: int) -> String:
 				at = (i+1)%Furniture.TUNES.size()
 		tune = Furniture.TUNES[at][0]
 		message = "Now playing: "+Furniture.TUNES[at][1] if tune else "Music off"
-	elif use == "pet":
+	elif use in ["pet","act"]:
 		message = (Furniture.ITEMS[id].words as Array).pick_random()
 	elif use == "piano":
 		message = "You play a few bars"
@@ -219,6 +242,8 @@ func _ready() -> void:
 	_envelope()
 	_flush()
 	_fixtures()
+	if _spec.has("yard"):
+		_garden()
 	apply_style()
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
@@ -231,6 +256,8 @@ func _ready() -> void:
 	_marker.hide()
 	add_child(_marker)
 	add_child(_contacts)
+	garden.room = self
+	add_child(garden)
 	add_child(_camera)
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_studio = _env.duplicate()
@@ -243,6 +270,8 @@ func _ready() -> void:
 	set_hour(hour)
 
 func _process(delta: float) -> void:
+	for tiles in get_tree().get_nodes_in_group("dance_floor"):
+		((tiles as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("beat",preload("res://actor/emotes.gd").beat)
 	if not cycling or editing:
 		return
 	_tick += delta
@@ -484,6 +513,14 @@ static func _meet(a: Array, b: Array) -> bool:
 static func _along(plot: Array, axis: Vector2) -> float:
 	return plot[1].x*absf(Vector2.RIGHT.rotated(-plot[2]).dot(axis))+plot[1].y*absf(Vector2.DOWN.rotated(-plot[2]).dot(axis))
 
+## Ground that belongs to the building: the kitchen, and the walls of a garden house.
+static func _built(home: String) -> Array:
+	var result := [_plot(HOMES[home].kitchen)]
+	for fixed: Rect2 in HOMES[home].get("fixed",[]):
+		if fixed.size.y < 1.0:
+			result.append(_plot(fixed))
+	return result
+
 static func _inside(rect: Rect2, plot: Array) -> bool:
 	var half := Vector2(_along(plot,Vector2.RIGHT),_along(plot,Vector2.DOWN))
 	return rect.grow(.002).encloses(Rect2(plot[0]-half,half*2.0))
@@ -568,7 +605,13 @@ func _misfit(rows: Array, i: int, plots: Array, count := -1) -> String:
 	if not _inside(spec.safe,plot):
 		return "That is outside the room"
 	if entry.kind == "rug":
+		for fixed: Rect2 in spec.get("fixed",[]):
+			if fixed.size.y < 1.0 and _meet(plot,_plot(fixed)):
+				return "The garden wall is in the way"
 		return "The kitchen is in the way" if _meet(plot,_plot(spec.kitchen)) else ""
+	for fixed: Rect2 in spec.get("fixed",[]):
+		if _meet(plot,_plot(fixed)):
+			return "Keep the garden door free" if fixed.size.y > 1.0 else "The garden wall is in the way"
 	if entry.kind != "small" and _meet(plot,_plot(SPAWN)):
 		return "Keep the entrance free"
 	if _meet(plot,_plot(spec.kitchen)):
@@ -629,7 +672,7 @@ func _door_open(rows: Array) -> bool:
 	var deep := int(area.size.y*4)+1
 	var shut := PackedByteArray()
 	shut.resize(wide*deep)
-	var blocked := [_plot(spec.kitchen)]
+	var blocked := _built(home_id)
 	for row: Array in rows:
 		if not _loose(Furniture.ITEMS[row[0]].kind):
 			blocked.append(_ground(row))
@@ -1218,6 +1261,8 @@ func _build_curtains(id: String, paint: String) -> void:
 		var wide: float = _spec.x[1]-_spec.x[0]
 		var count := int(wide/1.12)
 		ends = range(count).map(func(i: int) -> Vector3: return Vector3(_spec.x[0]+wide*(i+.5)/count,0,_spec.z[0]+.20))
+	if _spec.has("door"): # nothing hangs in the open garden door
+		ends = ends.filter(func(at: Vector3) -> bool: return absf(at.x) > _spec.door+.5)
 	var source := Furniture._mesh_of("home/curtain")
 	var spots := []
 	for i in ends.size():
@@ -1250,14 +1295,29 @@ func _build_frames(color: String) -> void:
 				_parts["frame%d"%side].free()
 			_parts["frame%d"%side] = node
 		var bars := roundi(along/1.5)
+		var door: float = _spec.get("door",0.0) if side == 0 else 0.0
 		for i in bars+1:
-			_box(node,at+run*(i*along/bars-along*.5)+Vector3.UP*h*.5,flat.call(.06,h,.12),color)
+			var x: float = i*along/bars-along*.5
+			if absf(x) > door-.05:
+				_box(node,at+run*x+Vector3.UP*h*.5,flat.call(.06,h,.12),color)
+			else:
+				_box(node,at+run*x+Vector3.UP*(h-.31),flat.call(.06,.62,.12),color)
 		for y in [.05,h-.62,h-.05]:
-			_box(node,at+Vector3.UP*y,flat.call(along,.10 if y < 1 else .07,.13),color)
+			if y < 1 and door:
+				for s in [-1,1]:
+					_box(node,at+run*s*(door+along*.5)*.5+Vector3.UP*y,flat.call(along*.5-door,.10,.13),color)
+			else:
+				_box(node,at+Vector3.UP*y,flat.call(along,.10 if y < 1 else .07,.13),color)
+		if door: # both leaves folded outwards
+			for s in [-1,1]:
+				for x: float in [0.0,1.0]:
+					_box(node,at+Vector3(s*door,(h-.62)*.5,-.10-x*1.42),Vector3(.05,h-.62,.07),color)
+				for y in [.10,1.0,h-.67]:
+					_box(node,at+Vector3(s*door,y,-.81),Vector3(.045,.08 if y < .5 or y > 2.0 else .04,1.42),color)
 	_flush()
 
 func view_id() -> String:
-	return style.get("view","view_own")
+	return "view_own" if _spec.has("yard") else style.get("view","view_own")
 
 ## The own view of the home, or a bought one, in the chosen season.
 func _build_view() -> void:
@@ -1267,6 +1327,11 @@ func _build_view() -> void:
 	_peaks = null
 	_towers = null
 	_season = style.get("season","")
+	if _lawn: # grass, or snow on it
+		var tones := {"spring":"5c8038","autumn":"6d6a3c","winter":"eef2fa"}
+		_lawn.material_override = Style.finish(["plaster" if _season == "winter" else "lawn",Vector2(2.2,2.2),1.0,"ffffff"],"")
+		(_lawn.material_override as ShaderMaterial).set_shader_parameter("paint",Color(tones.get(_season,"4c6c30")))
+		(_lawn.material_override as ShaderMaterial).set_shader_parameter("cover",1.0)
 	call(Style.VIEWS.get(view_id(),_spec.get("view","_shore" if home_id == "beach" else "_skyline")))
 	_flush()
 	var air := Style.weather(_season,low)
@@ -1478,16 +1543,16 @@ func zoom(factor: float) -> void:
 
 func pan(from: Vector2, to: Vector2) -> void:
 	_pan += _floor_point(from)-_floor_point(to)
-	_pan = _pan.clamp(Vector3(-6,0,-6),Vector3(6,0,6))
+	_pan = _pan.clamp(Vector3(-6,0,-9),Vector3(6,0,9))
 	_aim()
 
 func _aim() -> void:
 	if _spec.is_empty():
 		return
-	var center := Vector3((_spec.x[0]+_spec.x[1])*.5,0,(_spec.z[0]+_spec.z[1])*.5)+_pan
+	var center := Vector3((_spec.x[0]+_spec.x[1])*.5,0,(_spec.get("yard",_spec.z[0])+_spec.z[1])*.5)+_pan
 	var yaw := PI*.25+_view*PI*.5
 	var eye := Vector3(sin(yaw)*.72,.80,cos(yaw)*.72).normalized()
-	_camera.size = 23.5*_zoom
+	_camera.size = (23.5 if not _spec.has("yard") else 30.0)*_zoom
 	_camera.near = .1
 	_camera.far = 80
 	_camera.position = center+eye*30
@@ -1617,6 +1682,104 @@ func seat_camera(piece := -1, seat := 0) -> Transform3D:
 			eye = from.origin+direction*reach+Vector3.UP*1.41
 	return Transform3D(Basis.IDENTITY,eye).looking_at(focus)
 
+# ---- for guests: the same words as city.gd ------------------------------------
+
+## Metres from here to the nearest piece of this kind, INF without one; for game/audio.gd.
+func nearest(id: String, from: Vector3) -> float:
+	var best := INF
+	for row: Array in _layout:
+		if row[0] == id:
+			best = minf(best,_placed(row).origin.distance_to(Vector3(from.x,0,from.z)))
+	return best
+
+## Beat of the record while it is the club track; people dance to it.
+var club_beat := -1.0
+var book: Array = []                ## guest book: {"who", "day", "words", "score"}
+var _seats: Array[Dictionary] = []
+var _seats_for := ""
+
+## Every free cushion: {"at", "yaw", "title", "exit", "piece", "seat"}.
+var seats: Array[Dictionary]:
+	get:
+		if str(_layout) != _seats_for:
+			_seats_for = str(_layout)
+			_seats.clear()
+			for i in _layout.size():
+				var entry: Dictionary = Furniture.ITEMS[_layout[i][0]]
+				if entry.kind != "seat":
+					continue
+				for seat in entry.seats.size():
+					if not seat_open(i,seat):
+						continue
+					var pose := seat_transform(i,seat)
+					var out := pose.origin-pose.basis.z*.78
+					_seats.append({"at":pose.origin+Vector3.UP*.409,"yaw":pose.basis.get_euler().y,"title":entry.title,"exit":Vector3(out.x,0,out.z),"piece":i,"seat":seat})
+		return _seats
+
+func seat_pose(index: int) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP,seats[index].yaw),seats[index].at-Vector3.UP*.409)
+
+## Crops that are ripe here, for party.gd.
+func ripe() -> Array:
+	return garden.ripe()
+
+func seat_exit(index: int) -> Vector3:
+	return seats[index].exit
+
+## The walkable ground, for the grid in residents.gd.
+func ground() -> Rect2:
+	return HOMES[home_id].safe
+
+## Where guests come in.
+func threshold() -> Vector3:
+	return Vector3(0,0,HOMES[home_id].z[1]-.75)
+
+## Places where guests like to spend the evening, from what really stands here:
+## every free seat, the dance floor, food and drinks, the window, music and games.
+func hangouts() -> Array:
+	var spec: Dictionary = HOMES[home_id]
+	var result := []
+	var plots := _layout.map(_ground)
+	var add := func(at: Vector3, look: Vector3, act: String, tag: String) -> void:
+		var plot := [Vector2(at.x,at.z),Vector2(.25,.25),0.0,.36]
+		if not _inside(spec.safe,plot) or _meet(plot,_plot(spec.kitchen)):
+			return
+		for i in _layout.size():
+			if not _loose(Furniture.ITEMS[_layout[i][0]].kind) and _meet(plot,plots[i]):
+				return
+		if result.any(func(other: Dictionary) -> bool: return other.act != "sit" and other.at.distance_to(at) < .8):
+			return
+		var to := look-at
+		result.append({"at":at,"yaw":atan2(-to.x,-to.z),"act":act,"tag":tag})
+	var floor_found := false
+	for row: Array in _layout:
+		var entry: Dictionary = Furniture.ITEMS[row[0]]
+		var there := _placed(row)
+		if entry.has("dance"):
+			floor_found = true
+			for spot: Vector2 in [Vector2(-.75,-.6),Vector2(.7,-.7),Vector2(0,.1),Vector2(-.8,.75),Vector2(.8,.7)]:
+				add.call(there*Vector3(spot.x,0,spot.y)*Vector3(1,0,1),there.origin,"dance","dance")
+			continue
+		var tag: String = "food" if entry.has("food") else "music" if entry.get("use","") in ["tune","piano"] else "games" if entry.has("play") else "art" if row[0] == "easel" else ""
+		if tag == "" or entry.kind in ["small","wallart"]:
+			continue
+		var half: Vector2 = entry.footprint*_size(row)*.5
+		for side: Vector3 in [Vector3(0,0,half.y+.48),Vector3(half.x*.6,0,half.y+.48),Vector3(-half.x*.6,0,half.y+.48),Vector3(half.x+.48,0,0),Vector3(-half.x-.48,0,0),Vector3(0,0,-half.y-.48)]:
+			add.call(there*side,there.origin,"idle",tag)
+	# By the window, and in the free middle of the room.
+	for x: float in [spec.x[0]+2.2,(spec.x[0]+spec.x[1])*.5,spec.x[1]-1.6]:
+		add.call(Vector3(x,0,spec.z[0]+.75),Vector3(x,0,spec.z[0]-9),"idle","view")
+	for x in [-3.0,-1.4,.4,1.9,3.4]:
+		for z in [-1.6,.2,1.9,3.0,5.2]:
+			if Vector2(x,z-4.0).length() > 1.2 and (floor_found or result.filter(func(s: Dictionary) -> bool: return s.act == "dance").size() >= 3 or absf(x) > 2.5):
+				if result.filter(func(s: Dictionary) -> bool: return s.tag == "room").size() < 6:
+					add.call(Vector3(x,0,z),Vector3(0,0,1.5),"idle","room")
+			elif Vector2(x,z-4.0).length() > 1.2:
+				add.call(Vector3(x,0,z),Vector3(.4,0,.6),"dance","dance")
+	for i in seats.size():
+		result.append({"at":seat_exit(i),"yaw":seats[i].yaw,"act":"sit","tag":"sofa","seat":i})
+	return result
+
 # ---- building ---------------------------------------------------------------
 
 func _sync() -> void:
@@ -1656,6 +1819,7 @@ func _sync() -> void:
 		mark.set_shader_parameter("size",size)
 		mark.set_shader_parameter("tint",Color("d5ff61") if _drag.is_empty() or _misfit(rows,_index,rows.map(_ground)) == "" else Color("ffb347"))
 	_shadows(rows)
+	garden.sync()
 
 func _make(id: String) -> Node3D:
 	var entry: Dictionary = Furniture.ITEMS[id]
@@ -1824,7 +1988,12 @@ func _envelope() -> void:
 		var at := Vector3(mid.x,0,z0-.1) if side == 0 else Vector3(mid.x,0,z1+.1) if side == 2 else Vector3(x0-.1 if side == 1 else x1+.1,0,mid.y)
 		var inward := Vector3.BACK if side == 0 else Vector3.FORWARD if side == 2 else Vector3.RIGHT if side == 1 else Vector3.LEFT
 		var flat := func(length: float, tall: float, deep: float) -> Vector3: return Vector3(length,tall,deep) if side in [0,2] else Vector3(deep,tall,length)
-		_collision(_solid,at+Vector3.UP*h*.5,flat.call(along,h,.2))
+		if side == 0 and _spec.has("yard"): # the garden door stands open
+			var wing: float = along*.5-_spec.door
+			for s in [-1,1]:
+				_collision(_solid,at+Vector3(s*(_spec.door+wing*.5),h*.5,0),Vector3(wing,h,.2))
+		else:
+			_collision(_solid,at+Vector3.UP*h*.5,flat.call(along,h,.2))
 		var run := Vector3.RIGHT if side in [0,2] else Vector3.BACK
 		if side in _spec.walls:
 			_wall_of[side] = (_slab(node,at+Vector3.UP*h*.5,flat.call(along+(.4 if side == 2 else 0.0),h,.2)))
@@ -2056,6 +2225,32 @@ func _canal() -> void:
 		_box(_outside,Vector3(x,-2.3,-29.4),Vector3(.12,3.6,.12),DARK)
 		_box(_outside,Vector3(x,-.4,-29.4),Vector3(.42,.42,.42),"ffdcae",true)
 
+## The walled garden of Orchard House: lawn, a path of flags, brick walls, two trees.
+func _garden() -> void:
+	var x0: float = _spec.x[0]
+	var x1: float = _spec.x[1]
+	var z0: float = _spec.yard
+	var z1: float = _spec.z[0]
+	var yard := Node3D.new()
+	yard.name = "Yard"
+	add_child(yard)
+	_lawn = _slab(yard,Vector3((x0+x1)*.5,-.1,(z0+z1)*.5-.05),Vector3(x1-x0+.4,.2,z1-z0-.1))
+	_collision(_solid,Vector3((x0+x1)*.5,-.1,(z0+z1)*.5),Vector3(x1-x0+.4,.2,z1-z0))
+	var flags := _slab(yard,Vector3(0,-.09,z1-1.3),Vector3(5.6,.2,2.6))
+	flags.material_override = Style.finish(["slate",Vector2(2.0,2.0),.8,"d8d2c6"])
+	var path := _slab(yard,Vector3(.0,-.092,(z0+z1)*.5-1.0),Vector3(1.1,.2,z1-z0-3.4))
+	path.material_override = flags.material_override
+	var brick := Style.finish(["brick",Vector2(1.9,1.0),.92,"e9d9cc"])
+	for wall: Array in [[Vector3(x0-.1,.8,(z0+z1)*.5),Vector3(.22,1.6,z1-z0)],[Vector3(x1+.1,.8,(z0+z1)*.5),Vector3(.22,1.6,z1-z0)],[Vector3((x0+x1)*.5,.55,z0-.1),Vector3(x1-x0+.42,1.1,.22)]]:
+		var node := _slab(yard,wall[0],wall[1])
+		node.material_override = brick
+		_collision(_solid,Vector3(wall[0].x,1.4,wall[0].z),Vector3(wall[1].x,2.8,wall[1].z))
+		var size: Vector3 = wall[1]
+		_box(yard,Vector3(wall[0].x,size.y+.03,wall[0].z),Vector3(size.x+.10,.06,size.z+.06),"cfc4b2")
+	_flush()
+
+var _lawn: MeshInstance3D
+
 ## An old orchard behind a low fence, with fields and wooded hills.
 func _orchard() -> void:
 	var tones := {"spring":["93b25f","7f9f63"],"autumn":["a99a55","a8743f"],"winter":["e4e9f2","c3cddb"]}.get(_season,["7d9c50","64864f"]) as Array
@@ -2137,3 +2332,7 @@ func _soft_shadow() -> PlaneMesh:
 	plane.size = Vector2.ONE
 	plane.material = mat
 	return plane
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(garden) and not garden.get_parent():
+		garden.free()     # a home that never entered the tree

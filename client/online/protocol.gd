@@ -9,7 +9,7 @@ const MINIMUM_AGE := 16
 const MODELS := ["", "female", "male", "street"]
 ## x0, z0, x1, z1 of the walkable ground. A map place without an entry gets OPEN.
 const OPEN := [-60, -60, 60, 60]
-const BOUNDS := {"downtown": [-20, -24, 20, 16], "coast": [-20, -36, 20, 16], "roof": [-14, -12, 14, 13], "home": [-8, -6, 8, 10]}
+const BOUNDS := {"downtown": [-20, -24, 20, 16], "coast": [-20, -36, 20, 16], "roof": [-14, -12, 14, 13], "home": [-8, -13, 8, 10]}
 ## Format of a shared home, see home_of().
 const HOME_VERSION := 3
 ## Version 2 had no colours, sizes and styles; it is still understood.
@@ -107,7 +107,7 @@ static func catalogue() -> Dictionary:
 		districts[id] = {"title": places()[id], "bounds": BOUNDS.get(id, OPEN)}
 	var homes := {}
 	for id: String in Home.HOMES:
-		homes[id] = {"x": Home.HOMES[id].x, "z": Home.HOMES[id].z}
+		homes[id] = {"x": Home.HOMES[id].x, "z": [Home.HOMES[id].get("yard", Home.HOMES[id].z[0]), Home.HOMES[id].z[1]]}
 	var duets := {}
 	for id: String in Duets.ITEMS:
 		duets[id] = {"way": Duets.ITEMS[id].way, "gap": Duets.ITEMS[id].gap, "loop": Duets.ITEMS[id].loop, "length": Duets.ITEMS[id].length}

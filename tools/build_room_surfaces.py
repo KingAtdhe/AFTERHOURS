@@ -124,4 +124,14 @@ def mural():
         m = np.clip((yy - ridge) * H / 2, 0, 1); mist = np.clip((yy - ridge) / .17, 0, 1); tone = rgb(tone); col = tone * (1 - mist[..., None] * .55) + rgb("f0e2d4") * mist[..., None] * .55; img = img * (1 - m[..., None]) + col * m[..., None]
     save("mural", img * (1 + .012 * np.random.default_rng(1).normal(size=(H, W, 1))), np.zeros((H, W)), 1.)
 
-for make in (stripe, fans, meadow, subway, hexes, checker, terracotta, carpet, grasscloth, slate, mural): make()
+def lawn():
+    S = 512; g = np.random.default_rng(21); im = Image.new("L", (S, S), 70); d = ImageDraw.Draw(im)      # short blades, each a stroke
+    for tone in range(6):
+        for _ in range(5200):
+            x, y = g.uniform(0, S, 2); a = g.normal(-1.57, .5); L = g.uniform(6, 15)
+            for ox in (-S, 0, S):
+                for oy in (-S, 0, S):
+                    if -20 < x + ox < S + 20 and -20 < y + oy < S + 20: d.line([(x + ox, y + oy), (x + ox + np.cos(a) * L, y + oy + np.sin(a) * L)], fill=int(80 + tone * 26 + g.uniform(-12, 12)), width=1 + (tone > 3))
+    h = np.asarray(im).astype(np.float32) / 255; img = (rgb("6d8a45") * (1 - h[..., None]) + rgb("a8c070") * h[..., None]) * (.72 + .5 * h[..., None]) * (1 + .08 * smooth(S, 40, 5)[..., None]); save("lawn", img, h, 2.2)
+
+for make in (lawn, stripe, fans, meadow, subway, hexes, checker, terracotta, carpet, grasscloth, slate, mural): make()

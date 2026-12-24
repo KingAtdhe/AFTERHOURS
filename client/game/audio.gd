@@ -29,7 +29,7 @@ const SOUNDS := {
 ## Loops of whole four-beat bars; the first beat is FIRST_BEAT seconds in.
 const MUSIC := {"menu":112.0, "downtown":108.0, "night":92.0, "coast":100.0, "home":80.0, "club":120.0}
 const FIRST_BEAT := .018
-const AMBIENCE := ["city", "night", "waves", "cafe", "crowd"]
+const AMBIENCE := ["city", "night", "waves", "cafe", "crowd", "aquarium"]
 const DEFAULTS := {"music":.8, "ambience":.8, "effects":.9, "mute":false}
 const BUSES := {"music":"Music", "ambience":"Ambience", "effects":"Effects"}
 const Emotes := preload("res://actor/emotes.gd")
@@ -269,6 +269,9 @@ func follow(game: Node, delta: float) -> void:
 		want.music = {game.room.tune:1.0} if game.room.tune else {}
 		if want.tune == "club":
 			want.cutoff = 20000.0
+		var near: float = game.room.nearest("aquarium",p) if game.room.has_method("nearest") else INF
+		if near < 5.0:
+			want.ambience["aquarium"] = 1.0-near/5.0
 	var party: Dictionary = game.link.party()
 	if party and game.screen != "rhythm":
 		want.tune = party.music

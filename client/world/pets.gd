@@ -245,7 +245,7 @@ func _chart() -> void:
 	_map.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_map.update()
 	var slim: float = {"dog":.17,"cat":.10,"rabbit":.10,"ferret":.08,"tortoise":.12}[entry.kind]
-	var plots := [room._plot(spec.kitchen)]
+	var plots: Array = room._built(room.home_id)
 	for row: Array in room.save_layout():
 		var kind: String = room.Furniture.ITEMS[row[0]].kind
 		if kind not in ["rug","wallart"] and row[0] not in ["dog_bed","dance_floor"] and not (kind == "small" and room._table_under(room.save_layout(),row) >= 0):

@@ -18,7 +18,7 @@ const WALLS := {"white":["Soft white","f3efe6"],"cream":["Cream","f1e4c8"],"line
 	"mist":["Mist blue","b9cad4"],"harbour":["Harbour blue","6f8ea6"],"night":["Night blue","37456a"],"petrol":["Petrol","2f5c66"],"mint":["Mint","bcd6c3"],"sage":["Sage","a5b397"],
 	"olive":["Olive","77805a"],"forest":["Forest","37543f"],"pebble":["Pebble","b3b0aa"],"slate":["Slate","666c78"],"coal":["Coal","34363e"],"cocoa":["Cocoa","5d443a"]}
 ## Mean lightness of the pictures, so that paint comes out in its own colour.
-const USUAL := {"plaster":.90,"brick":.54,"panel":.47,"paper":.34,"wood":.52,"herringbone":.49,"terrazzo":.78,"marble":.83,"stripe":.88,"fans":.87,"meadow":.92,"subway":.91,"hexes":.84,"checker":.63,"terracotta":.61,"carpet":.73,"grasscloth":.83,"slate":.53,"mural":.76}
+const USUAL := {"plaster":.90,"brick":.54,"panel":.47,"paper":.34,"wood":.52,"herringbone":.49,"terrazzo":.78,"marble":.83,"stripe":.88,"fans":.87,"meadow":.92,"subway":.91,"hexes":.84,"checker":.63,"terracotta":.61,"carpet":.73,"grasscloth":.83,"slate":.53,"mural":.76,"lawn":.62}
 const SEASONS := {"":["As it is",""],"spring":["Spring","petals"],"summer":["Summer",""],"autumn":["Autumn","leaves"],"winter":["Winter","snow"]}
 ## sun, sky: shares of the daylight; lamps: share of the ceiling lamps; own: their colour;
 ## air: colour of the room itself; spots: coloured lamps (party).

@@ -48,7 +48,8 @@ var _visit_left := 25.0
 var _dressing := false
 
 
-func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
+## guests: residents of any district, by id, instead of those who live here.
+func open(where: String, in_room: Node3D, who: Node3D = null, guests := []) -> void:
 	place = where
 	room = in_room
 	player = who
@@ -65,7 +66,8 @@ func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
 	await get_tree().physics_frame
 	if not is_inside_tree():
 		return
-	if not _grids.has(place):
+	# A home looks different every day: its ground is measured afresh.
+	if not _grids.has(place) or in_room.has_method("ground"):
 		var built := await _survey()
 		if not built:
 			return
@@ -79,7 +81,7 @@ func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
 			var stand := grid.get_point_position(cell)
 			s.stand = Vector3(stand.x,0,stand.y)
 			_spots.append(s)
-	for data: Dictionary in Cast.PLACES[place]:
+	for data: Dictionary in (guests.map(Cast.find).filter(func(one: Dictionary) -> bool: return not one.is_empty()) if guests else Cast.PLACES.get(place,[])):
 		var one := Resident.new()
 		add_child(one)
 		one.setup(data)
@@ -105,7 +107,7 @@ func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
 
 # ---------------------------------------------------------------- the ground
 func _survey() -> AStarGrid2D:
-	var area: Rect2 = BOUNDS[place]
+	var area: Rect2 = room.ground() if room.has_method("ground") else BOUNDS[place]
 	var made := AStarGrid2D.new()
 	made.region = Rect2i(0,0,int(area.size.x/CELL),int(area.size.y/CELL))
 	made.cell_size = Vector2.ONE*CELL

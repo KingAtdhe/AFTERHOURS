@@ -162,6 +162,14 @@ PROPS |= {
     "gaming_desk": ("x", 1.6, None, .4), "gaming_chair": ("z", 1.3, None, .5), "fridge": ("z", 1.82, None, .25), "stove": ("x", 1.0, None, .3),
     "ladder_shelf": ("z", 2.0, None, .5), "washstand": ("x", 1.1, None, .3), "shell_chair": ("x", .94, 0, .6), "fireplace": ("x", 1.5, 0, .6), "glam_bed": ("x", 1.9, 0, .6),
     "snow_fir": ("z", 6.5, 0, .7), "xmas_tree": ("z", 2.1, None, .35), "orange_sofa": ("x", 2.4, 0, .75), "drum_kit": ("x", 1.6, None, .3), "ball_chair": ("x", 1.0, 0, .3), "sleeping_dog": ("x", .62, 0, .8), "sleeping_cat": ("x", .42, 0, .8), "egg_chair": ("z", 1.95, 0, .6), "hammock": ("x", 2.6, 0, .7), "guitar": ("z", 1.12, None, .3), "monstera": ("z", 1.28, 0, .5), "bonsai": ("z", .46, 0, .6)}
+# ---- round four --------------------------------------------------------------
+PROPS |= {"nordic_sofa": ("x", 1.62, 0, .6), "wood_stove": ("z", 2.25, 0, .5), "buffet": ("x", 1.85, 0, .35), "raised_bed": ("x", 1.5, 0, .75), "garden_bench": ("x", 1.36, 0, .55), "easel": ("z", 1.78, 0, .5), "dinner_two": ("z", .95, 0, .3),
+    "treadmill": ("y", 1.62, 0, .4), "aquascape": ("x", 1.16, 0, .6), "apple_tree": ("z", 4.6, 0, .75), "tomato": ("z", .62, 0, .5), "sunflower": ("z", .95, 0, .6), "strawberry": ("x", .34, 0, .5), "pumpkin": ("x", .44, 0, .5),
+    "sewing_table": ("x", .98, None, .4), "workbench": ("x", 1.5, None, .45), "dumbbell_rack": ("x", 1.1, None, .4), "punching_bag": ("z", 2.30, 0, .45), "yoga_set": ("y", 1.72, 0, .8),
+    "terrarium": ("x", .42, 0, .3), "fiddle_leaf": ("z", 1.75, 0, .45), "cactus_trio": ("z", .36, 0, .6), "orchid": ("z", .52, 0, .45), "champagne": ("z", .36, .45, .30), "roses": ("z", .42, 0, .5),
+    "candelabra": ("z", .46, .4, .32), "barbecue": ("z", 1.12, None, .4), "bird_bath": ("z", .92, 0, .7), "potting_bench": ("x", 1.62, 0, .7), "reindeer": ("z", 1.25, 0, .7), "rocking_chair": ("x", .66, 0, .5), "wreath": ("z", .62, 0, .7), "party_cake": ("z", .30, 0, .5), "gramophone": ("z", .58, .4, .32)}
+TURN |= {"buffet": 90, "raised_bed": 90, "barbecue": -90, "rocking_chair": -90}
+DEPTH |= {"aquascape": .62, "terrarium": .95}
 # Invented lettering and emblems go: boxes (x0, x1, y0, y1, z0, z1) in finished metres, y < 0 is the front.
 PLAIN = {"piano": ((-.30, .30, -1, .30, .02, .14),)}
 # Woven panels with holes get a sheet between their two faces, seen from these sides.
@@ -261,7 +269,40 @@ def mahogany(obj):
     image = picture_of(obj); w, h = image.size; px = np.array(image.pixels[:], np.float32).reshape(h, w, 4); blue = px[..., 2] - px[..., 0]; k = np.clip((blue + .10) / .12, 0, 1)[..., None]; light = px[..., :3].max(-1, keepdims=True); yy, xx = np.mgrid[0:h, 0:w]; grain = .9 + .1 * np.sin(xx * .55 + 2.2 * np.sin(yy * .021) + np.sin(yy * .007) * 5)[..., None]
     px[..., :3] = px[..., :3] * (1 - k) + np.array([.42, .19, .10]) * (.62 + .45 * light) * grain * k; image.pixels[:] = px.ravel(); image.update(); image.pack()
 
+def no_pot(obj):
+    """The plant came in a white pot nobody asked for: its pale grey faces go, what is left stands on its lowest leaves."""
+    image = picture_of(obj); w, h = image.size; px = np.array(image.pixels[:], np.float32).reshape(h, w, 4)
+    bm = bmesh.new(); bm.from_mesh(obj.data); layer = bm.loops.layers.uv.active; drop = []
+    for f in bm.faces:
+        u = np.mean([l[layer].uv for l in f.loops], 0) % 1; c = px[int(u[1] * h) % h, int(u[0] * w) % w, :3]
+        if c.max() - c.min() < .22 and c.max() > .3: drop.append(f)
+    bmesh.ops.delete(bm, geom=drop, context="FACES"); print("  pot", len(drop), "faces"); z = sorted(v.co.z for v in bm.verts)[len(bm.verts) // 12]
+    for v in bm.verts: v.co.z -= z
+    bm.to_mesh(obj.data); bm.free()
+
+def greener(obj):
+    """Leaves that came almost black turn green again; veins and shade stay, trunk and pot too."""
+    from PIL import Image, ImageDraw
+    me = obj.data; image = picture_of(obj); w, h = image.size; m = Image.new("L", (w, h)); d = ImageDraw.Draw(m); layer = me.uv_layers.active.data
+    for f in me.polygons:
+        c = f.center
+        if c.z > .40 * max(v.co.z for v in me.vertices) and max(abs(c.x), abs(c.y)) > .05: d.polygon([(layer[i].uv[0] * w, layer[i].uv[1] * h) for i in f.loop_indices], fill=255, outline=255)
+    px = np.array(image.pixels[:], np.float32).reshape(h, w, 4); c = px[..., :3]; light = c.mean(-1, keepdims=True); k = np.clip((.62 - light) / .15, 0, 1) * (np.asarray(m)[..., None] > 0)
+    px[..., :3] = np.clip(c * (1 - k) + np.array([.80, 1.20, .50]) * (light * 1.15 + .03) * k, 0, 1); image.pixels[:] = px.ravel(); image.update(); image.pack()
+
+# Share of the triangles that stays, for dense little things.
+FEWER = {"roses": .62, "aquascape": .62}
+
 def finish_furniture(name, obj):
+    if name in FEWER:
+        fewer = obj.modifiers.new("fewer", "DECIMATE"); fewer.ratio = FEWER[name]
+        bpy.context.view_layer.objects.active = obj; bpy.ops.object.modifier_apply(modifier="fewer")
+    if name == "strawberry": no_pot(obj)
+    if name == "fiddle_leaf": greener(obj)
+    if name == "wreath":  # a wall piece: its middle, and the back on the wall
+        co = np.array([v.co for v in obj.data.vertices]); obj.data.transform(Matrix.Translation((0, -np.percentile(co[:, 1], 96), -co[:, 2].max() / 2)))
+    if name == "punching_bag":  # it stands on its foot: the chain that hangs from nothing goes
+        bm = bmesh.new(); bm.from_mesh(obj.data); top = max(v.co.z for v in bm.verts); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > .765 * top], context="VERTS"); bm.to_mesh(obj.data); bm.free()
     if name == "guitar": mahogany(obj)
     if name in HIGH: obj.data.transform(Matrix.Diagonal((1, 1, HIGH[name], 1)))
     if name == "drum_kit": round_rug(obj, .74)

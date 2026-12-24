@@ -107,7 +107,7 @@ func _run() -> void:
 		eye.free()
 		home.free()
 	# Homes: the real room at sunset.
-	for id: String in ["home_atelier","home_beach","home_lodge","home_foundry"]:
+	for id: String in ["home_atelier","home_beach","home_lodge","home_foundry","home_garden"]:
 		if only and id not in only:
 			continue
 		var home: Node3D = load("res://world/home.gd").new()
@@ -119,6 +119,8 @@ func _run() -> void:
 			home._layout = [["sofa_cognac",-1,-3,2],["table_trolley",-2,-6,0],["fireplace",11,-5,3],["rug_berber",-2,-6,0],["armchair_rust",-6,-6,1],["telescope",5,-8,2]]
 		if id == "home_foundry":
 			home._layout = [["sofa_orange",-2,-2,2],["table_coffee",-2,-6,0],["piano",9,-9,2],["shelf_pipe",15,-3,3],["drum_kit",4,-8,0],["rug_loom",-2,-6,0],["plant_palm",-9,-9,0]]
+		if id == "home_garden":
+			home._layout = [["sofa_nordic",-5,-3,1],["rug_berber",-2,-2,0],["table_coffee",-2,-2,0],["raised_bed",-7,-11,0],["raised_bed",-7,-16,0],["bench_garden",8,-18,3],["parasol",8,-13,0]]
 		root.add_child(home)
 		home.set_hour(17.2 if id == "home_beach" else 16.2)
 		var eye := Camera3D.new()

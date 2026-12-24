@@ -276,7 +276,7 @@
   ],
   "home_bounds": [
     -8,
-    -6,
+    -13,
     8,
     10
   ],
@@ -723,6 +723,16 @@
         9.0
       ]
     },
+    "garden": {
+      "x": [
+        -6.0,
+        6.0
+      ],
+      "z": [
+        -12.0,
+        7.5
+      ]
+    },
     "lodge": {
       "x": [
         -6.5,
@@ -842,6 +852,11 @@
       }
     },
     "furniture": {
+      "aquarium": {
+        "kind": "fun",
+        "price": 980,
+        "stack": true
+      },
       "arcade_machine": {
         "kind": "fun",
         "price": 900,
@@ -897,6 +912,11 @@
         "price": 980,
         "stack": true
       },
+      "barbecue": {
+        "kind": "fun",
+        "price": 290,
+        "stack": true
+      },
       "bathtub": {
         "kind": "bath",
         "price": 760,
@@ -922,9 +942,19 @@
         "price": 980,
         "stack": true
       },
+      "bench_garden": {
+        "kind": "seat",
+        "price": 310,
+        "stack": true
+      },
       "bench_oak": {
         "kind": "seat",
         "price": 160,
+        "stack": true
+      },
+      "bird_bath": {
+        "kind": "fun",
+        "price": 180,
         "stack": true
       },
       "blind_wood": {
@@ -939,6 +969,16 @@
       "bookshelf": {
         "kind": "storage",
         "price": 380,
+        "stack": true
+      },
+      "buffet": {
+        "kind": "table",
+        "price": 520,
+        "stack": true
+      },
+      "candelabra": {
+        "kind": "small",
+        "price": 110,
         "stack": true
       },
       "candles": {
@@ -1002,9 +1042,19 @@
         "price": 390,
         "stack": true
       },
+      "chair_rocking": {
+        "kind": "seat",
+        "price": 290,
+        "stack": true
+      },
       "chair_shell": {
         "kind": "seat",
         "price": 420,
+        "stack": true
+      },
+      "champagne": {
+        "kind": "small",
+        "price": 95,
         "stack": true
       },
       "clothes_rail": {
@@ -1048,6 +1098,11 @@
         "kind": "curtain",
         "price": 240
       },
+      "dance_floor": {
+        "kind": "rug",
+        "price": 680,
+        "stack": true
+      },
       "daybed_oak": {
         "kind": "seat",
         "price": 460,
@@ -1056,6 +1111,11 @@
       "desk_gaming": {
         "kind": "table",
         "price": 740,
+        "stack": true
+      },
+      "dinner_two": {
+        "kind": "table",
+        "price": 390,
         "stack": true
       },
       "dj_console": {
@@ -1076,6 +1136,16 @@
       "drum_kit": {
         "kind": "fun",
         "price": 820,
+        "stack": true
+      },
+      "dumbbell_rack": {
+        "kind": "fun",
+        "price": 320,
+        "stack": true
+      },
+      "easel": {
+        "kind": "fun",
+        "price": 280,
         "stack": true
       },
       "fire_bowl": {
@@ -1151,6 +1221,11 @@
         "price": 60,
         "stack": true
       },
+      "gramophone": {
+        "kind": "small",
+        "price": 420,
+        "stack": true
+      },
       "guitar": {
         "kind": "fun",
         "price": 270,
@@ -1175,6 +1250,11 @@
         "home": "foundry",
         "kind": "home",
         "price": 9500
+      },
+      "home_garden": {
+        "home": "garden",
+        "kind": "home",
+        "price": 8000
       },
       "home_lodge": {
         "home": "lodge",
@@ -1214,6 +1294,11 @@
       "lantern": {
         "kind": "light",
         "price": 70,
+        "stack": true
+      },
+      "ledge_oak": {
+        "kind": "wallart",
+        "price": 90,
         "stack": true
       },
       "lounger_teak": {
@@ -1271,9 +1356,34 @@
         "price": 190,
         "stack": true
       },
+      "party_cake": {
+        "kind": "small",
+        "price": 80,
+        "stack": true
+      },
+      "photo_small": {
+        "kind": "small",
+        "price": 25,
+        "stack": true
+      },
+      "photo_wide": {
+        "kind": "wallart",
+        "price": 60,
+        "stack": true
+      },
       "piano": {
         "kind": "fun",
         "price": 1250,
+        "stack": true
+      },
+      "plant_cacti": {
+        "kind": "small",
+        "price": 65,
+        "stack": true
+      },
+      "plant_fig": {
+        "kind": "plant",
+        "price": 240,
         "stack": true
       },
       "plant_grass": {
@@ -1284,6 +1394,11 @@
       "plant_monstera": {
         "kind": "plant",
         "price": 220,
+        "stack": true
+      },
+      "plant_orchid": {
+        "kind": "small",
+        "price": 75,
         "stack": true
       },
       "plant_palm": {
@@ -1306,14 +1421,39 @@
         "price": 150,
         "stack": true
       },
+      "potting_bench": {
+        "kind": "storage",
+        "price": 320,
+        "stack": true
+      },
       "pouf_sage": {
         "kind": "seat",
         "price": 80,
         "stack": true
       },
+      "punching_bag": {
+        "kind": "fun",
+        "price": 240,
+        "stack": true
+      },
       "rack_vinyl": {
         "kind": "storage",
         "price": 300,
+        "stack": true
+      },
+      "raised_bed": {
+        "kind": "plant",
+        "price": 260,
+        "stack": true
+      },
+      "reindeer": {
+        "kind": "fun",
+        "price": 170,
+        "stack": true
+      },
+      "roses": {
+        "kind": "small",
+        "price": 85,
         "stack": true
       },
       "rug_arcs": {
@@ -1339,6 +1479,11 @@
       "screen_paper": {
         "kind": "storage",
         "price": 220,
+        "stack": true
+      },
+      "sewing_table": {
+        "kind": "fun",
+        "price": 360,
         "stack": true
       },
       "shelf_pipe": {
@@ -1376,6 +1521,11 @@
         "price": 680,
         "stack": true
       },
+      "sofa_nordic": {
+        "kind": "seat",
+        "price": 480,
+        "stack": true
+      },
       "sofa_orange": {
         "kind": "seat",
         "price": 590,
@@ -1394,6 +1544,16 @@
       "stove_cream": {
         "kind": "kitchen",
         "price": 640,
+        "stack": true
+      },
+      "stove_wood": {
+        "kind": "light",
+        "price": 620,
+        "stack": true
+      },
+      "string_lights": {
+        "kind": "wallart",
+        "price": 120,
         "stack": true
       },
       "surfboard": {
@@ -1436,9 +1596,19 @@
         "price": 330,
         "stack": true
       },
+      "terrarium": {
+        "kind": "small",
+        "price": 120,
+        "stack": true
+      },
       "towel_rack": {
         "kind": "bath",
         "price": 90,
+        "stack": true
+      },
+      "treadmill": {
+        "kind": "fun",
+        "price": 560,
         "stack": true
       },
       "tree_festive": {
@@ -1463,6 +1633,10 @@
       "view_city": {
         "kind": "view",
         "price": 500
+      },
+      "view_garden": {
+        "kind": "view",
+        "price": 650
       },
       "view_own": {
         "kind": "view",
@@ -1544,6 +1718,21 @@
       "washstand": {
         "kind": "bath",
         "price": 390,
+        "stack": true
+      },
+      "workbench": {
+        "kind": "fun",
+        "price": 440,
+        "stack": true
+      },
+      "wreath_fir": {
+        "kind": "wallart",
+        "price": 70,
+        "stack": true
+      },
+      "yoga_set": {
+        "kind": "rug",
+        "price": 110,
         "stack": true
       }
     },
