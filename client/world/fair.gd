@@ -90,7 +90,7 @@ func _zone_boards(corner: Vector2, size: Vector2, across: bool) -> void:
 	for i in count:
 		var at := (i+.5)*(size.y if across else size.x)/count
 		var p := Vector3(corner.x+long*.5,-.03,corner.y+at) if across else Vector3(corner.x+at,-.03,corner.y+long*.5)
-		_box(p,Vector3(long-.03,.06,.285) if across else Vector3(.285,.06,long-.03),["a87859","b98a66","a98268","9c7a60"][_rng.randi()%4])
+		_box(p,Vector3(long-.03,.06,.285) if across else Vector3(.285,.06,long-.03),["b98a66","b98a66","a98268","9c7a60"][_rng.randi()%4])
 	_submit()
 	_batches = kept
 
@@ -581,7 +581,7 @@ func _do_teacups() -> void:
 	ride("Teacups",26.0,func(_t: float) -> Transform3D: return seat.call(1.0),func(t: float) -> Array:
 		var c := _cup_at(mine).origin
 		var out := ((c-SAUCER)*Vector3(1,0,1)).normalized().rotated(Vector3.UP,.45*sin(t*.4))
-		return [SAUCER+out*5.9+Vector3.UP*2.1,c+Vector3.UP*.75],"sit",func(_t: float) -> Transform3D: return seat.call(-1.0))
+		return [SAUCER+out*4.9+Vector3.UP*2.0,c+Vector3.UP*.72],"sit",func(_t: float) -> Transform3D: return seat.call(-1.0))
 
 
 const CUP_SEAT := Vector2(.42,.065)     # from the middle of a cup, and the height of the clip

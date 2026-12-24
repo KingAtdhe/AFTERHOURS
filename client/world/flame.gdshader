@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
+render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
 varying float shift;
 void vertex() { shift = MODEL_MATRIX[0].x * 7.0 + MODEL_MATRIX[3].x; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.5); }

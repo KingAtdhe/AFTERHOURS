@@ -43,8 +43,15 @@ func _finish() -> void:
 		for i in node.multimesh.instance_count:
 			var at := node.multimesh.get_instance_transform(i).origin
 			nearest = minf(nearest,Vector2(at.x,at.z).length())
+		var corners := 0
+		for i in node.multimesh.mesh.get_surface_count():
+			corners += (node.multimesh.mesh as ArrayMesh).surface_get_array_index_len(i) if node.multimesh.mesh is ArrayMesh else 0
+		if corners > 3000:
+			node.lod_bias = .5
+		if "_far" in node.multimesh.mesh.resource_path or nearest > 21.0:   # hedges and woods, tools/far_props.py
+			nearest = INF
 		if nearest > 23.0:
-			node.lod_bias = .22
+			node.lod_bias = .3
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	set_hour(hour)
 

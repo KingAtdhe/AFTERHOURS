@@ -408,13 +408,13 @@ func _trees() -> void:
 			continue
 		placed.append(p)
 		var kind: String = ["park_oak","park_oak","blossom_tree","park_oak"][placed.size()%4]
-		_prop(kind,Vector3(p.x,_height(p.x,p.y)-.2,p.y),_rng.randf()*TAU,_rng.randf_range(.75,1.2),"c3cda2" if kind == "park_oak" else "")
+		_prop(kind+"_far",Vector3(p.x,_height(p.x,p.y)-.2,p.y),_rng.randf()*TAU,_rng.randf_range(.75,1.2),"c3cda2" if kind == "park_oak" else "")
 	for i in 60:
 		var a := TAU*i/60.0
 		var p := Vector2(sin(a)*24.0,cos(a)*22.0).clamp(Vector2(-21.4,-19.8),Vector2(21.4,18.9))
 		if absf(p.x) < 3.2 and p.y > 10:
 			continue
-		_prop("shrub",Vector3(p.x,-.1,p.y),i*1.7,_rng.randf_range(.8,1.15))
+		_prop("shrub_far",Vector3(p.x,-.1,p.y),i*1.7,_rng.randf_range(.8,1.15))
 	# Tufts and small flowers in the grass, drawn as one.
 	for i in 260:
 		var p := Vector2(_rng.randf_range(-19,19),_rng.randf_range(-17.5,16.8))

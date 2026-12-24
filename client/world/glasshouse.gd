@@ -317,7 +317,7 @@ func _green() -> void:
 		var a := TAU*i/14.0+.2
 		if absf(angle_difference(a,0.0)) < .3:
 			continue
-		_prop("shrub",Vector3(sin(a)*17.2,-.05,cos(a)*17.2),i*1.3,.95,"7fc0ac")
+		_prop("shrub_far",Vector3(sin(a)*17.2,-.05,cos(a)*17.2),i*1.3,.95,"7fc0ac")
 	# Vines hang from the ribs, each with a few lights in it.
 	var drops := []
 	for i in 16:
@@ -342,7 +342,7 @@ func _green() -> void:
 		if absf(p.x) < 3 and p.z > 0:
 			continue
 		p.y = _height(p.x,p.z)-.3
-		_prop("park_oak",p,i*1.7,_rng.randf_range(.8,1.35),"6f9a86")
+		_prop("park_oak_far",p,i*1.7,_rng.randf_range(.8,1.35),"6f9a86")
 		placed += 1
 
 

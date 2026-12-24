@@ -225,7 +225,7 @@ func _houses() -> void:
 		_turned_block(house[1]+Vector3.UP*2.5,house[4],house[2])
 	# Neighbours up the slope, out of reach.
 	for house: Array in [["chalet_a",Vector3(-27,0,-4),1.9,1.0],["chalet_b",Vector3(-25,0,17),2.2,.95],["chalet_a",Vector3(-7,0,25),PI-.1,1.0],["chalet_b",Vector3(19,0,26),PI+.35,.9],["chalet_a",Vector3(28,0,9),-1.8,.95],["chalet_a",Vector3(27,0,-9),-1.4,.85]]:
-		_prop(house[0],house[1]+Vector3.UP*(_height(house[1].x,house[1].z)-.35),house[2],house[3])
+		_prop(house[0],house[1]+Vector3.UP*(_height(house[1].x,house[1].z)-1.15),house[2],house[3])
 	for p: Vector3 in [Vector3(-9.6,2.4,-9.2),Vector3(-10.2,2.4,5.4)]:
 		_lamp(p,"ffb968",1.5,5.5,.1)
 	_vapour(Vector3(-15.5,7.4,3.4),Vector3(.12,.1,.12),1.5,12,Color(.86,.89,.96,.34),.8,6.0)

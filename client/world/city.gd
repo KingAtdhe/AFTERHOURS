@@ -1142,8 +1142,8 @@ func _bulbs(points: Array, tints: Array, size := .085, speed := 1.0, into: Node3
 	var ball := SphereMesh.new()
 	ball.radius = .5
 	ball.height = 1.0
-	ball.radial_segments = 8
-	ball.rings = 4
+	ball.radial_segments = 6 if size < .14 else 10
+	ball.rings = 2 if size < .14 else 5
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://world/bulbs.gdshader")
 	mat.set_shader_parameter("speed",speed)
