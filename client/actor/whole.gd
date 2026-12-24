@@ -20,7 +20,7 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 	var mesh := load(file(id)) as ArrayMesh
 	var other := load(file(clothes)) as ArrayMesh
 	var key := "whole:"+clothes
-	Shape._data[key] = {"head":PackedFloat32Array([1,0,0,0]), "joints":other.get_meta("joints"), "raw":{}, "ways":{}}
+	Shape.know(key,other.get_meta("joints"))
 	take_off(root)
 	var parts := [["Whole",mesh]]
 	if clothes != id:

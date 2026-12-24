@@ -12,15 +12,6 @@ const ITEMS := {
 	"o_bea":{"title":"Linen shirt and trousers","slot":"outfit","for":["female"],"set":"everyday","price":140},
 	"o_celeste":{"title":"Velvet dress","slot":"outfit","for":["female"],"set":"elegant","price":340},
 	"o_ada":{"title":"Emerald sequin dress","slot":"outfit","for":["female"],"set":"party","price":340},
-	"o_freya":{"title":"Ice-blue ski jacket","slot":"outfit","for":["female"],"set":"winter","price":170},
-	"o_mei":{"title":"Jade silk jacket","slot":"outfit","for":["female"],"set":"festive","price":260},
-	"o_lucia":{"title":"Ivory satin jumpsuit","slot":"outfit","for":["female"],"set":"elegant","price":400},
-	"o_zuri":{"title":"Printed bomber and jeans","slot":"outfit","for":["female"],"set":"street","price":200},
-	"o_hana":{"title":"Lilac hoodie and cargos","slot":"outfit","for":["female"],"set":"street","price":140},
-	"o_ingrid":{"title":"White shirt and wool trousers","slot":"outfit","for":["female"],"set":"work","price":190},
-	"o_carmen":{"title":"Swimsuit and wrap skirt","slot":"outfit","for":["female"],"set":"beach","price":180},
-	"o_aisha":{"title":"Embroidered tunic","slot":"outfit","for":["female"],"set":"festive","price":240},
-	"o_tess":{"title":"Tennis whites","slot":"outfit","for":["female"],"set":"sport","price":150},
 	"o_dante":{"title":"Sleeveless hoodie and ripped jeans","slot":"outfit","for":["male"],"set":"street","price":0},
 	"o_malik":{"title":"White puffer with fur collar","slot":"outfit","for":["male"],"set":"winter","price":180},
 	"o_kai":{"title":"Night rider","slot":"outfit","for":["male"],"set":"street","price":220},
@@ -35,16 +26,7 @@ const ITEMS := {
 	"o_marcus":{"title":"Waistcoat and tie","slot":"outfit","for":["male"],"set":"work","price":240},
 	"o_dario":{"title":"Grey suit with turtleneck","slot":"outfit","for":["male"],"set":"elegant","price":360},
 	"o_owen":{"title":"Chef's jacket","slot":"outfit","for":["male"],"set":"work","price":130},
-	"o_ravi":{"title":"Velvet festive coat","slot":"outfit","for":["male"],"set":"festive","price":340},
-	"o_lars":{"title":"Star knit and padded vest","slot":"outfit","for":["male"],"set":"winter","price":190},
-	"o_jamal":{"title":"Basketball kit","slot":"outfit","for":["male"],"set":"sport","price":130},
-	"o_hiro":{"title":"Ivory dinner jacket","slot":"outfit","for":["male"],"set":"elegant","price":420},
-	"o_diego":{"title":"Palm shirt and swim shorts","slot":"outfit","for":["male"],"set":"beach","price":120},
-	"o_george":{"title":"Workshop denim and braces","slot":"outfit","for":["male"],"set":"work","price":150},
-	"o_noah":{"title":"Varsity jacket","slot":"outfit","for":["male"],"set":"street","price":170},
-	"o_samir":{"title":"Green three-piece suit","slot":"outfit","for":["male"],"set":"elegant","price":360},
-	"o_tane":{"title":"Black and gold party shirt","slot":"outfit","for":["male"],"set":"party","price":220},
-	"o_milo":{"title":"Silver bomber and boots","slot":"outfit","for":["male"],"set":"party","price":300}}
+	"o_ravi":{"title":"Velvet festive coat","slot":"outfit","for":["male"],"set":"festive","price":340}}
 
 static func fits(id: Variant, model: String) -> bool:
 	return id is String and ITEMS.has(id) and model in ITEMS[id]["for"]

@@ -1,12 +1,8 @@
 extends RefCounted
 ## Only local creative preferences. Never inventory, account privileges or funds.
 const FILE := "user://life.json"
-const DEFAULT := {"skin":0,"style":0,"hair":0,"top":0,"bottom":0,"eyes":0,"face":0}
-var look := DEFAULT.duplicate()
-## The authored character is a standalone local presentation, not an equipped outfit.
-## Old saves retain their existing editable avatar.
+## The body model of the player, "female" or "male", and who they are (actor/person.gd).
 var model_id := "female"
-var outfits := []
 var layout := []        # furniture of builds up to 0.4, read once
 var homes := {}         # "now" and one {items, wall, floor} per home, see world/home.gd
 var stamps := []
@@ -17,20 +13,19 @@ var auto_level := ""
 var fps := 60
 const Accessories := preload("res://actor/accessories.gd")
 var worn := Accessories.EMPTY.duplicate()
-const Garments := preload("res://actor/garments.gd")
-var clothes := Garments.EMPTY.duplicate()
-## Colour chosen per garment id, and "hair". Up to six complete outfits.
-var dyes := {}
+## Up to six complete looks: {"model","person","worn"}. favourites: ids of anything one buys.
 var looks := []
-## A person of one's own (actor/person.gd): the one worn now, {} for the Studio
-## characters, and the one last made, {"model","person"}, to go back to.
+var favourites := []
 const Person := preload("res://actor/person.gd")
+const Old := preload("res://actor/old_people.gd")
 var person := {}
-var me := {}
+## Credits that came back for garments no longer sold; the game says so once.
+var refunded := 0
 var name := ""
 var fresh := true # nothing was ever saved on this device
 ## Solo Credits, level and owned items.
-var life := preload("res://game/life.gd").new()
+const Life := preload("res://game/life.gd")
+var life := Life.new()
 var best_score:=0
 ## Volumes and mute, and the emotes used last.
 const Audio := preload("res://game/audio.gd")
@@ -38,35 +33,15 @@ var audio := Audio.DEFAULTS.duplicate()
 const Emotes := preload("res://actor/emotes.gd")
 var emotes := []
 
-func migrate(value:Variant):
-	if value is Dictionary:
-		value.merge({"eyes":0,"face":0})
-	return value
-
-func valid(value:Variant) -> bool:
-	if not value is Dictionary or value.size()!=DEFAULT.size():
-		return false
-	for key in DEFAULT:
-		if typeof(value.get(key)) not in [TYPE_FLOAT,TYPE_INT] or not int(value[key]) in range(4):
-			return false
-	return true
-
 func restore() -> void:
 	for path in [FILE,FILE+".old"]:
 		if not FileAccess.file_exists(path):
 			continue
 		var data = JSON.parse_string(FileAccess.get_file_as_string(path))
 		# Comparing two kinds of values stops the script, and with it the rest of the save.
-		if not data is Dictionary or typeof(data.get("schema")) not in [TYPE_FLOAT,TYPE_INT] or data.schema!=1 or not valid(migrate(data.get("look"))):
+		if not data is Dictionary or typeof(data.get("schema")) not in [TYPE_FLOAT,TYPE_INT] or data.schema!=1 or not (data.get("look") is Dictionary or data.get("person") is Dictionary):
 			continue
-		for k in DEFAULT:
-			look[k]=int(data.look[k])
-		# Builds before the merge stored Street 01 as a flag and showed it by default.
-		# Those saves move to the main character; older ones keep the editable avatar.
-		var saved_model:Variant=data.get("model_id", "female" if data.get("street") is bool and data.street else "")
-		model_id=saved_model if saved_model is String and saved_model in ["", "female", "male", "street"] else ""
-		if data.get("outfits") is Array:
-			outfits=data.outfits.map(migrate).filter(valid).slice(0,3)
+		_who(data)
 		if data.get("layout") is Array:
 			layout=data.layout
 		if data.get("homes") is Dictionary:
@@ -88,34 +63,70 @@ func restore() -> void:
 		audio=Audio.sanitize(data.get("audio"))
 		emotes=Emotes.sanitize(data.get("emotes"))
 		worn=Accessories.sanitize(data.get("worn"))
-		clothes=Garments.sanitize(data.get("clothes"))
-		dyes=Garments.sanitize_dyes(data.get("dyes"))
 		fresh=false
 		name=Person.clean_name(data.get("name"))
-		person=Person.sanitize(data.get("person"),model_id)
-		var made:Variant=data.get("me")
-		if made is Dictionary and made.get("model") is String and not Person.sanitize(made.get("person"),made.model).is_empty():
-			me={"model":made.model,"person":Person.sanitize(made.person,made.model)}
+		favourites=data.favourites.filter(func(id): return id is String and not Life.item(id).is_empty()).slice(0,200) if data.get("favourites") is Array else []
 		if data.get("looks") is Array:
 			looks=data.looks.map(clean_look).filter(func(entry): return not entry.is_empty()).slice(0,6)
 		life.unpack(data.get("life"))
+		if data.get("life") is Dictionary and not life.done.has("whole_people"):
+			refunded=Old.refund(life.owned)
+			life.credits=mini(life.credits+refunded,life.MAX_CREDITS)
+		life.done["whole_people"]=true
 		# Saves from before the shop keep what they were already wearing.
 		if not data.has("life"):
-			for id:String in worn.values()+clothes.values():
+			for id:String in worn.values():
 				if id:
 					life.owned[id]=true
+		# What is worn has to be one's own.
+		if not Person.Looks.ITEMS.has(person.face) or not life.owns(person.face):
+			person=Person.DEFAULT[model_id].duplicate()
+		if not owns_outfit(person.outfit):
+			person.outfit=""
 		return
+	life.done["whole_people"]=true
+	person=Person.DEFAULT[model_id].duplicate()
+
+## Who the player is. Until 0.9 it could also be somebody put together from parts, one of
+## two ready-made characters, a third one ("street") or the simple avatar of the first
+## builds (""); all of them become a whole person near to them.
+func _who(data:Dictionary) -> void:
+	var model:Variant=data.get("model_id","female" if data.get("street") is bool and data.street else "")
+	var found:={}
+	if model is String and model in ["female","male"]:
+		found=Person.sanitize(data.get("person"),model)
+	var made:Variant=data.get("me") # the person last made, when a ready-made one is worn
+	if found.is_empty() and made is Dictionary and made.get("model") is String and made.model in ["female","male"]:
+		model=made.model
+		found=Person.sanitize(made.get("person"),model)
+	if found.is_empty():
+		var first:Array=Old.first(model,data.get("look"))
+		model=first[0]
+		found=first[1]
+	model_id=model
+	person=found
+	# The colours of the clothes they wore, where such a colour exists.
+	if data.get("clothes") is Dictionary and data.get("dyes") is Dictionary:
+		for slot:String in ["top","bottom","shoes"]:
+			var colour:Variant=data.dyes.get(data.clothes.get(slot,""),"")
+			if colour is String and Person.Looks.Palette.CLOTH.has(colour) and person[slot]=="":
+				person[slot]=colour
+
+## Somebody's outfit is one's own when it was bought, or with the complete look it is from.
+func owns_outfit(id:String) -> bool:
+	return id=="" or life.owns(id) or life.owned.has("w_"+id.trim_prefix("o_")) or (Person.Looks.ITEMS.has("w_"+id.trim_prefix("o_")) and life.owns("w_"+id.trim_prefix("o_")))
 
 static func clean_look(value:Variant) -> Dictionary:
-	if not value is Dictionary or not value.get("model") is String or value.model not in ["female","male","street"]:
+	if not value is Dictionary or not value.get("model") is String or value.model not in ["female","male"]:
 		return {}
-	return {"model":value.model,"clothes":Garments.sanitize(value.get("clothes")),"worn":Accessories.sanitize(value.get("worn")),"dyes":Garments.sanitize_dyes(value.get("dyes"))}
+	var who:=Person.sanitize(value.get("person"),value.model)
+	return {} if who.is_empty() else {"model":value.model,"person":who,"worn":Accessories.sanitize(value.get("worn"))}
 
 func save() -> bool:
 	var file:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not file:
 		return false
-	file.store_string(JSON.stringify({"schema":1,"best":best_score,"look":look,"outfits":outfits,"layout":layout,"homes":homes,"audio":audio,"emotes":emotes,"stamps":stamps,"low":low,"quality":quality,"auto_level":auto_level,"fps":fps,"model_id":model_id,"worn":worn,"clothes":clothes,"dyes":dyes,"looks":looks,"person":person,"me":me,"name":name,"life":life.pack()}))
+	file.store_string(JSON.stringify({"schema":1,"best":best_score,"layout":layout,"homes":homes,"audio":audio,"emotes":emotes,"stamps":stamps,"low":low,"quality":quality,"auto_level":auto_level,"fps":fps,"model_id":model_id,"worn":worn,"looks":looks,"favourites":favourites,"person":person,"name":name,"life":life.pack()}))
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()

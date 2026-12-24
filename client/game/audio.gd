@@ -365,7 +365,7 @@ func _progress(game: Node) -> void:
 			play("coin")
 	_credits = _life.credits
 	_owned = _life.owned.size()
-	var wearing := hash([profile.clothes,profile.worn,profile.look])
+	var wearing := hash([profile.person,profile.worn])
 	if wearing != _wear and _wear != 0 and game.screen == "wardrobe":
 		play("cloth")
 	_wear = wearing

@@ -121,7 +121,7 @@ func _dress() -> void:
 		else:
 			Protocol.apply_look(avatar, _net.look)
 	else:
-		Protocol.apply_look(avatar, Protocol.look_of_dressed(_game.profile))
+		_game._sync_avatar_model()
 
 
 ## The owner's home as visitors see it. Called on arrival, after editing and on opening it.

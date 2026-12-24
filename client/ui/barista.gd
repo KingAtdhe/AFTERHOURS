@@ -22,7 +22,6 @@ const ACTIONS := {"grind": "Hold to grind", "tamp": "Tap to tamp", "pour": "Hold
 const TIPS := {"grind": "Let go inside the green band", "tamp": "Tap when the needle is in the green band",
 	"pour": "Let go when the coffee reaches the band", "milk": "Keep tapping to hold the heat in the band"}
 const WORDS := [[0.95, "Perfect"], [0.7, "Good"], [0.35, "Rough"], [0.0, "Spoiled"]]
-const REGULARS := ["female", "male", "street"]
 const PLACES := [Vector3(0.78, 0, 1.3), Vector3(-0.36, 0, 1.45), Vector3(-1.5, 0, 1.3)]
 
 var skill := 1
@@ -284,9 +283,6 @@ func _build_people() -> void:
 	for i in 3:
 		var person = LocalAvatar.new()
 		add_child(person)
-		person.dress({"skin": i, "style": i, "hair": i, "top": i, "bottom": i, "eyes": i, "face": i})
-		if person.model_available(REGULARS[i]):
-			person.set_model(REGULARS[i])
 		_people.append({"node": person, "coming": false, "wave": 0.0, "spot": counter + PLACES[i], "door": counter + Vector3(-0.1 + PLACES[i].x * 0.3, 0, 5.6)})
 		person.global_position = _people[i].door
 		_change_clothes(i)
@@ -297,16 +293,14 @@ func _free(i: int) -> bool:
 
 func _change_clothes(i: int) -> void:
 	var person = _people[i].node
-	var clothes := {}
-	for slot in ["top", "bottom"]:
-		var choices: Array = LocalAvatar.Garments.choices(slot, REGULARS[i])
-		clothes[slot] = choices[_dice.randi() % choices.size()]
-	person.dress_studio(clothes)
+	var who: Array = LocalAvatar.Person.Looks.stranger(_dice)
+	person.person = who[1]
 	var worn := {}
 	for slot: String in LocalAvatar.Accessories.SLOTS:
 		var choices: Array = LocalAvatar.Accessories.SLOTS[slot]
-		worn[slot] = choices[_dice.randi() % choices.size()] if _dice.randf() < 0.4 else ""
-	person.wear(worn)
+		worn[slot] = choices[_dice.randi() % choices.size()] if _dice.randf() < 0.3 else ""
+	person.worn = LocalAvatar.Accessories.sanitize(worn)
+	person.set_model(who[0])
 
 func _walk_people(delta: float) -> void:
 	for i in _people.size():

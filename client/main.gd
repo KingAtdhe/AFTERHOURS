@@ -1,9 +1,7 @@
 extends Node3D
 const City=preload("res://world/city.gd")
 const Home=preload("res://world/home.gd")
-const Avatar=preload("res://actor/avatar.gd")
 const Wearables=preload("res://actor/accessories.gd")
-const Garments:=preload("res://actor/garments.gd")
 const Emotes:=preload("res://actor/emotes.gd")
 const SPOTS={"Café Sol":Vector3(-9,0,-8),"Luma":Vector3(10,0,-8),"West Pier":Vector3(-11,0,6),"After Dark":Vector3(0,0,-14)}
 const BEACH={"Tide Club":Vector3(-10,0,-4),"Coral Beach":Vector3(10,0,-5),"Sun Deck":Vector3(0,0,-11)}
@@ -71,7 +69,6 @@ func _ready():
 	phone.setup(audio)
 	add_child(player)
 	player.add_child(avatar)
-	avatar.dress(profile.look)
 	add_child(stage)
 	add_child(hud)
 	add_child(sheet)
@@ -80,9 +77,6 @@ func _ready():
 	link.setup(self)
 	locals.game=self
 	add_child(locals)
-	avatar.wear(profile.worn)
-	avatar.dress_studio(profile.clothes,profile.dyes)
-	avatar.person=profile.person
 	_sync_avatar_model()
 	hud.command.connect(command)
 	net.notice.connect(sheet.flash)
@@ -98,9 +92,11 @@ func _ready():
 	add_child(company)
 	_travel("downtown")
 	command("menu")
-	# The creator opens behind the loading picture, so it is there when that fades.
+	# The dressing room opens behind the loading picture, so it is there when that fades.
 	if profile.fresh and OS.get_environment("AFTERHOURS_TEST")!="1":
 		_welcome()
+	elif profile.refunded>0:
+		_refund()
 	cover.ride(self,"")
 	if OS.has_feature("probe"): add_child(load("res://probe/probe.gd").new()) # only in the test build
 
@@ -182,8 +178,6 @@ func _play():
 	if social:
 		social.close()
 	_close_closet()
-	_close_creator()
-	_tidy()
 	if screen in ["wardrobe","edit"]:
 		_save()
 	screen="game"
@@ -416,117 +410,46 @@ func _score(points:int):
 		sheet.flash("Personal best   /   %d"%points)
 	_play()
 
-func _focus_face(value:bool):
-	portrait=value
-	turn=0
-	_wardrobe()
-
+## The person of the profile on the player's character.
 func _sync_avatar_model():
 	if net.connected:
 		return   # online/session.gd shows the appearance the server accepted
-	var desired: String = profile.model_id
-	if avatar.person!=profile.person:
-		avatar.person=profile.person.duplicate(true)
-		if avatar.get_model()==desired: avatar.set_model(desired)
-	if avatar.get_model()!=desired:
-		if not avatar.set_model(desired):
-			avatar.set_model("")
-	if screen=="wardrobe":
-		_wardrobe()
-
-## The person of one's own, see ui/creator.gd. On the very first start it comes
-## before the menu; later the wardrobe opens it.
-var creator
-func _create(first:=false):
-	if not first:
-		_close_closet()
-		sheet.clear()
-	screen="wardrobe"
-	player.active=false
-	hud.show_screen("hidden")
-	turn=0
-	creator=load("res://ui/creator.gd").new()
-	creator.setup(profile,avatar,stage,first)
-	creator.closed.connect(func():
-		_close_creator()
-		if first:
-			_save()
-			command("menu")
-		else: _wardrobe())
-	creator.done.connect(func(model,person,title):
-		profile.me={"model":model,"person":person}
-		profile.name=title
-		var first_clothes:Dictionary=creator.first_clothes()
-		for slot in first_clothes:
-			if not Garments.wearable(profile.clothes[slot],model,true) if profile.clothes[slot] else true:
-				if slot!="bottom" or not Garments.ITEMS.get(profile.clothes.top,{}).has("whole"):
-					profile.clothes[slot]=first_clothes[slot]
-		creator.queue_free()
-		creator=null
-		_select_model("me",first)
-		if first: command("menu"))
-	creator.turned.connect(func(amount):turn+=amount)
-	add_child(creator)
-
-func _close_creator():
-	if creator:
-		creator.queue_free()
-		creator=null
-		avatar.person=profile.person
-		avatar.clothes=profile.clothes.duplicate()
-		avatar.set_model(profile.model_id)
-
-## The very first start: choose who you want to be. Done leads into the city.
-func _welcome():
-	_be("w_bella")
-	sheet.flash("Who do you want to be?")
-
-## A complete look (actor/looks.gd): the player is this person from now on.
-func _be(id:String):
-	var Looks=load("res://actor/looks.gd")
-	profile.me={"model":Looks.ITEMS[id].model,"person":Looks.person(id)}
-	_select_model("me")
-
-func _select_model(id:String,quiet:=false):
-	var wanted:={}
-	if id=="me":
-		if profile.me.is_empty():
-			_create()
-			return
-		id=profile.me.model
-		wanted=profile.me.person.duplicate(true)
-	avatar.person=wanted
-	if id!="" and not avatar.model_available(id):
-		sheet.flash("This character is unavailable")
-		return
-	if not avatar.set_model(id):
+	avatar.person=profile.person.duplicate()
+	avatar.worn=profile.worn.duplicate()
+	if not avatar.set_model(profile.model_id):
 		sheet.flash("Character could not be loaded")
-		return
-	profile.model_id=id
-	profile.person=wanted
-	portrait=false
-	turn=0
-	if not quiet:
-		avatar.dress_studio(profile.clothes,profile.dyes)
-	_save()
-	if not quiet: _wardrobe()
 
-## The picture wardrobe. For the editable avatar it holds the accessories only.
-func _open_closet():
+## The very first start: choose who you want to be. Start leads to the menu.
+func _welcome():
+	_pause("wardrobe")
+	_wardrobe(true)
+
+## Garments of builds before 0.10 are no longer sold: their price came back.
+func _refund():
+	sheet.open("Everybody is new here")
+	sheet.label("People are made in one piece now: choose\nsomebody, then change hair, skin, make-up,\noutfit and colours in the Wardrobe.")
+	sheet.label("The single clothes you had bought are gone.\nTheir price is back in your purse:",17)
+	sheet.label("+%d Credits"%profile.refunded,26,Color("ffcf66"))
+	profile.refunded=0
+	_save()
+	sheet.button(sheet.column,"To the wardrobe",func(): command("wardrobe"),true)
+	sheet.button(sheet.column,"Later",func(): command("menu"))
+
+## The dressing room (ui/wardrobe.gd).
+func _wardrobe(first:=false):
 	sheet.clear()
 	if closet:
 		closet.refresh()
 		return
+	turn=0
 	closet=load("res://ui/wardrobe.gd").new()
-	closet.setup(profile,avatar,stage)
-	closet.closed.connect(_play)
-	closet.model_wanted.connect(_select_model)
-	closet.create_wanted.connect(func():
-		# From a complete look one starts afresh, with parts of one's own.
-		if avatar.Person.is_whole(profile.person,profile.model_id):
-			profile.me={"model":profile.model_id,"person":avatar.Person.random(profile.model_id)}
-		_create())
-	closet.look_wanted.connect(_be)
+	closet.setup(profile,avatar,stage,first)
+	closet.closed.connect(func():
+		if first:
+			_close_closet()
+			_save()
+			command("menu")
+		else: _play())
 	closet.turned.connect(func(amount):turn+=amount)
 	closet.saved.connect(_save)
 	closet.notice.connect(sheet.flash)
@@ -537,71 +460,6 @@ func _close_closet():
 		closet.revert()
 		closet.queue_free()
 		closet=null
-
-## Every combination tried on leaves meshes that were cut to fit each other. What is
-## worn stays in use by the people who wear it; the rest is made again when needed.
-func _tidy():
-	if Garments._bodies.size()>40:
-		Garments._bodies.clear()
-	if avatar.Person._meshes.size()>40:
-		avatar.Person._meshes.clear()
-	var shaped:Dictionary=preload("res://actor/shape.gd")._meshes
-	if shaped.size()>40:
-		shaped.clear()
-
-func _wardrobe():
-	if avatar.get_model()!="":
-		_open_closet()
-		return
-	_close_closet()
-	sheet.open("Personal style")
-	var model_row=sheet.row()
-	for choice in [["me","Me" if profile.me else "Create me"],["female","Woman"],["male","Man"],["street","Street 01"],["","Custom"]]:
-		if choice[0]=="me" or avatar.model_available(choice[0]):
-			sheet.button(model_row,choice[1],_select_model.bind(choice[0]),choice[0]=="")
-	sheet.button(sheet.column,"Glasses, hats, bags and more",_open_closet)
-	var tabs=sheet.row()
-	sheet.button(tabs,"Outfit",_focus_face.bind(false),not portrait)
-	sheet.button(tabs,"Face & hair",_focus_face.bind(true),portrait)
-	var base:=Vector3(0,0,2 if home else 4)
-	if portrait:
-		stage.position=base+Vector3(.51,1.66,1.15)
-		stage.fov=32
-		stage.look_at(base+Vector3(.39,1.59,0))
-	else:
-		stage.position=base+Vector3(0,1.42,2.85)
-		stage.fov=43
-		stage.look_at(base+Vector3(0,1,0))
-	for key in (["skin","face","eyes","style","hair"] if portrait else ["top","bottom"]):
-		var r=sheet.row()
-		sheet.button(r,"−",_change.bind(key,-1))
-		sheet.button(r,key.capitalize()+"   /   "+OPTIONS[key][int(profile.look[key])],_change.bind(key,1))
-		sheet.button(r,"+",_change.bind(key,1))
-	var rack=sheet.row()
-	for i in profile.outfits.size():
-		sheet.button(rack,"Look %d"%(i+1),_wear.bind(i))
-	sheet.button(rack,"Save look",_store)
-	var row=sheet.row()
-	sheet.button(row,"Turn",func():turn+=PI/2)
-	sheet.button(row,"Done",_play,true)
-
-func _change(key:String,step:int):
-	profile.look[key]=posmod(int(profile.look[key])+step,4)
-	avatar.dress(profile.look)
-	_wardrobe()
-
-func _store():
-	if profile.outfits.size()==3:
-		profile.outfits.pop_front()
-		sheet.flash("Replaced oldest look")
-	profile.outfits.append(profile.look.duplicate())
-	_save()
-	_wardrobe()
-
-func _wear(index:int):
-	profile.look=profile.outfits[index].duplicate()
-	avatar.dress(profile.look)
-	_wardrobe()
 
 func _edit():
 	_pause("edit")
@@ -666,9 +524,6 @@ func _unhandled_input(event):
 
 func _back():
 	if cover.busy: return
-	if creator: # Back leaves the creator the way Skip and Cancel do
-		creator.closed.emit()
-		return
 	if picker:
 		_close_picker()
 		return

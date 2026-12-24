@@ -57,4 +57,3 @@ static func clip(id: String, role: int, partner: String, walking := false) -> St
 ## Show one moment, for pictures and tests.
 static func pose(avatar: Node3D, id: String, role: int, partner: String, at: float, walking := false) -> void:
 	avatar._imported.together(clip(id,role,partner,walking),at,0.0)
-	avatar._rig.hide()

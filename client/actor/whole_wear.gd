@@ -6,9 +6,6 @@ const Accessories := preload("res://actor/accessories.gd")
 const Shape := preload("res://actor/shape.gd")
 const Mix := preload("res://actor/whole_mix.gd")
 const UNIT := .5498          ## model units in a metre
-## What whole people can wear at all.
-const SLOTS := {"eyes":["","round_glasses","square_glasses","cat_eye","aviators","sunglasses"], "ears":["","hoops","pearl_studs","drop_earrings"],
-	"head":["","beanie","beret","cap","bucket_hat","fedora","sun_hat"], "back":["","backpack","crossbody_bag"]}
 ## Glasses, or a hat, are part of these people.
 const NOT := {"eyes":["nadia","priya","rafael","dario"], "head":["finn","tomas","selene","aisha"], "ears":["aisha","finn"]}
 ## Rim above the brows, size, how far back, pitch in degrees; then the room inside for the
@@ -20,14 +17,14 @@ static func fits(item: String, head: String) -> bool:
 	if item == "":
 		return true
 	var slot: String = Accessories.ITEMS[item].slot
-	if not SLOTS.has(slot) or not item in SLOTS[slot] or head in NOT.get(slot,[]):
+	if not Accessories.SLOTS.has(slot) or not item in Accessories.SLOTS[slot] or head in NOT.get(slot,[]):
 		return false
 	return slot != "ears" or not (load("res://assets/people/whole/%s.res"%head) as Mesh).get_meta("parts").ears.is_empty()
 
 ## All worn things that suit this person, the others left out.
 static func clean(worn: Dictionary, head: String) -> Dictionary:
 	var result := Accessories.EMPTY.duplicate()
-	for slot: String in SLOTS:
+	for slot: String in Accessories.SLOTS:
 		var item: String = worn.get(slot,"")
 		if item and fits(item,head):
 			result[slot] = item
@@ -40,7 +37,7 @@ static func put(rig: Skeleton3D, head: String, clothes: String, worn: Dictionary
 		return
 	var marks: PackedVector3Array = mesh.get_meta("face").marks
 	var shift: Vector3 = body.get_meta("joints").Head-mesh.get_meta("joints").Head
-	for slot: String in SLOTS:
+	for slot: String in Accessories.SLOTS:
 		var item: String = worn.get(slot,"")
 		if item == "" or not fits(item,head):
 			continue
@@ -72,7 +69,7 @@ static func put(rig: Skeleton3D, head: String, clothes: String, worn: Dictionary
 				shift = Vector3.ZERO
 				place = _bag(item,body)
 		place.origin += shift
-		var index := Accessories._find(rig,Accessories.BONES.head if bone == "Head" else Accessories.BONES.chest)
+		var index := Accessories.find(rig,Accessories.BONES.head if bone == "Head" else Accessories.BONES.chest)
 		var holder := BoneAttachment3D.new()
 		holder.name = "Worn_"+item
 		rig.add_child(holder)

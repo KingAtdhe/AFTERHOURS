@@ -1,7 +1,7 @@
 extends SkeletonModifier3D
-## The skeleton of a person of one's own (shape.gd). The clips belong to the Studio
-## skeletons; after every animation step the joints take the places they have in the
-## second body, and the hips rise or sink by just as much as keeps the lower foot at
+## The skeleton of a whole person (shape.gd). The clips belong to one shared skeleton
+## for women and one for men; after every animation step the joints take the places they
+## have in this body, and the hips rise or sink by just as much as keeps the lower foot at
 ## the height the clip gave it: standing, walking, on a chair or on the floor.
 var _moves := []     # [bone, its place under the parent]
 var _feet := []
@@ -55,7 +55,7 @@ func _measure(rig: Skeleton3D, model: String) -> void:
 			_hips = bone
 			_aside = shape.joint(rig,model,bone)-rig.get_bone_global_rest(bone).origin
 			_aside.y = 0.0
-		elif parent >= 0 and shape.data(model).joints.has(name.replace("mixamorig","").trim_prefix(":").trim_prefix("_")):
+		elif parent >= 0 and shape.has_joint(model,name.replace("mixamorig","").trim_prefix(":").trim_prefix("_")):
 			_moves.append([bone,rig.get_bone_global_rest(parent).basis.inverse()*(shape.joint(rig,model,bone)-shape.joint(rig,model,parent))])
 		if name.ends_with("Foot"):
 			_feet.append(bone)
@@ -65,7 +65,7 @@ func _measure(rig: Skeleton3D, model: String) -> void:
 		var row := PackedInt32Array([rig.find_bone("mixamorig_"+side+"UpLeg"),rig.find_bone("mixamorig_"+side+"Leg"),rig.find_bone("mixamorig_"+side+"Foot")])
 		if not -1 in row:
 			_legs.append(row)
-	if model.begins_with("whole:") and _legs.size() == 2:
+	if _legs.size() == 2:
 		for row: PackedInt32Array in _legs:
 			sole += .5*(shape.joint(rig,model,row[2]).y-rig.get_bone_global_rest(row[2]).origin.y)
 	var own := 0.0
@@ -89,8 +89,6 @@ func _measure_arms(rig: Skeleton3D, model: String, shape: Script) -> void:
 			_arms.clear()
 			return
 		_arms.append(row)
-	if not model.begins_with("whole:"):
-		return
 	var mesh := load("res://assets/people/whole/%s.res"%model.trim_prefix("whole:")) as Mesh
 	# How much further the chest or the belly reaches than on the clip's body.
 	for point: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:

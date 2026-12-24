@@ -6,6 +6,8 @@ const VERSION := 4
 ## Address of the public server. Empty: there is none, and the address field shows.
 const DEFAULT_SERVER := ""
 const MINIMUM_AGE := 16
+## "" and "street" were characters of builds before 0.10. The server still lets them in;
+## here they are shown as the whole person nearest to them.
 const MODELS := ["", "female", "male", "street"]
 ## x0, z0, x1, z1 of the walkable ground. A map place without an entry gets OPEN.
 const OPEN := [-60, -60, 60, 60]
@@ -22,8 +24,11 @@ const PARTY := {"title": {"house": "House party", "warming": "House warming", "d
 	"mood": {"lights": "Dance floor", "warm": "Warm and low", "day": "As it is"}}
 const BADGES := ["Café Sol", "Luma", "West Pier", "After Dark", "Tide Club", "Coral Beach", "Sun Deck", "Glass Pool", "Fire Lounge", "Lantern Garden"]
 const QUICK := ["Hi!", "Follow me", "Nice outfit!", "Want to dance?", "See you later"]
-const LOOK_KEYS := ["skin", "style", "hair", "top", "bottom", "eyes", "face"]
-const Garments := preload("res://actor/garments.gd")
+const Person := preload("res://actor/person.gd")
+const Looks := preload("res://actor/looks.gd")
+const Outfits := preload("res://actor/outfits.gd")
+const Data := preload("res://actor/whole_data.gd")
+const PLAIN := {"skin": 0, "style": 0, "hair": 0, "top": 0, "bottom": 0, "eyes": 0, "face": 0}
 const Accessories := preload("res://actor/accessories.gd")
 const Life := preload("res://game/life.gd")
 const Atlas := preload("res://ui/map.gd")
@@ -51,37 +56,22 @@ static func actions() -> Dictionary:
 	return result
 
 
-## What the body from the character creator (actor/person.gd) may hold, for the server:
-## {key: {"ids": [...] or {model: [...]}}} or {key: {"range": [low, high], "count": n}}.
+## What a changed person (actor/person.gd) may hold, for the server: {key: {"ids": [...] or
+## {model: [...]}}} or {key: {"range": [low, high]}}. The faces of the residents are theirs.
+## The outfit is not here: it is worn like a hat, so that the ledger can be asked.
 static func person_rules() -> Dictionary:
-	if not ResourceLoader.exists("res://actor/person.gd"):
-		return {}
-	var known := (load("res://actor/person.gd") as GDScript).get_script_constant_map()
-	var ids := func(name: String) -> Array:
-		var list: Variant = known.get(name, [])
-		return list.keys() if list is Dictionary else list
-	var faces: Dictionary = known.get("FACES", {})
-	var by_model := {}
-	for model: String in faces:
-		by_model[model] = faces[model].keys() if faces[model] is Dictionary else faces[model]
-	return {"face": {"ids": by_model}, "skin": {"range": [0, known.get("SKIN", range(10)).size() - 1]}, "eyes": {"ids": ids.call("EYES")}, "hair": {"ids": ids.call("HAIR")},
-		"tint": {"ids": ids.call("TINTS")}, "makeup": {"ids": ids.call("MAKEUP")}, "beard": {"ids": ids.call("BEARDS")},
-		"marks": {"ids": ids.call("MARKS")}, "ink": {"ids": ids.call("INK")}, "nails": {"ids": ids.call("NAILS")},
-		"shape": {"ids": ids.call("SHAPES")},
-		"height": {"range": [-3, 3]}, "tune": {"range": [-5, 5], "count": known.get("TUNES", range(6)).size()}}
+	var faces := {}
+	for model: String in Person.FACES:
+		faces[model] = Person.FACES[model].keys().filter(func(id: String) -> bool: return Looks.ITEMS.has(id))
+	var rules := {"face": {"ids": faces}, "build": {"ids": Looks.BUILDS.keys()}, "height": {"range": [-3, 3]}}
+	for key: String in Looks.COLOURS:
+		rules[key] = {"ids": [""] + Looks.COLOURS[key].keys()}
+	return rules
 
 
 static func clean_person(value: Variant, model: String) -> Dictionary:
-	if not value is Dictionary or value.is_empty() or not ResourceLoader.exists("res://actor/person.gd"):
-		return {}
-	return load("res://actor/person.gd").sanitize(value, model)
-
-
-## Colour names by item id, and for "hair".
-static func palette(id: String) -> Array:
-	var constants := (Garments as GDScript).get_script_constant_map()
-	var colors: Variant = constants.get("HAIR", {}) if id == "hair" else Life.item(id).get("colors", {})
-	return colors.keys() if colors is Dictionary else []
+	var result := Person.sanitize(value, model)
+	return result if not result.is_empty() and Looks.ITEMS.has(result.face) else {}
 
 
 static func catalogue() -> Dictionary:
@@ -96,8 +86,6 @@ static func catalogue() -> Dictionary:
 			for key: String in ["slot", "for", "kind", "stack", "home"]:
 				if entries[id].has(key):
 					entry[key] = entries[id][key]
-			if not palette(id).is_empty():
-				entry["colors"] = palette(id)
 			kind[id] = entry
 		kinds[path.get_file().get_basename()] = kind
 	var districts := {}
@@ -111,7 +99,7 @@ static func catalogue() -> Dictionary:
 		duets[id] = {"way": Duets.ITEMS[id].way, "gap": Duets.ITEMS[id].gap, "loop": Duets.ITEMS[id].loop, "length": Duets.ITEMS[id].length}
 		if Duets.ITEMS[id].has("walk"):
 			duets[id]["walk"] = true
-	return {"protocol": VERSION, "duets": duets, "duet_models": Duets.MODELS, "party": PARTY, "statuses": STATUSES, "badges": BADGES, "person": person_rules(), "models": MODELS, "actions": actions(), "districts": districts, "hair": palette("hair"),
+	return {"protocol": VERSION, "duets": duets, "duet_models": Duets.MODELS, "party": PARTY, "statuses": STATUSES, "badges": BADGES, "person": person_rules(), "models": MODELS, "actions": actions(), "districts": districts, "hair": [],
 		"home_bounds": BOUNDS.home, "homes": homes, "home_version": HOME_VERSION, "home_pieces": Home.MAX_PIECES,
 		"home_copies": Furniture.MAX_COPIES, "kinds": kinds}
 
@@ -148,20 +136,17 @@ static func furnish(room: Node3D, value: Dictionary, low: bool) -> void:
 	room.restore_layout(data["items"])
 
 
-## The solo profile as an appearance message.
+## The solo profile as an appearance message. "look" and "colors" are empty places kept
+## for builds before 0.10.
 static func look_of(profile) -> Dictionary:
-	var colors: Variant = profile.get("dyes")
-	var person: Variant = profile.get("person")
-	return {"model": profile.model_id, "look": profile.look.duplicate(), "person": person.duplicate(true) if person is Dictionary else {},
-		"wear": {"garments": filled(profile.clothes), "accessories": filled(profile.worn)},
-		"colors": colors.duplicate() if colors is Dictionary else {}}
+	return look_from(profile.model_id, profile.person, profile.worn)
 
 
-## The same with every slot present, for apply_look().
-static func look_of_dressed(profile) -> Dictionary:
-	var result := look_of(profile)
-	result.wear = {"garments": profile.clothes, "accessories": profile.worn}
-	return result
+static func look_from(model: String, person: Dictionary, worn: Dictionary) -> Dictionary:
+	var sent := person.duplicate()
+	sent.erase("outfit")
+	return {"model": model, "look": PLAIN.duplicate(), "person": sent, "colors": {},
+		"wear": {"outfits": filled({"outfit": person.get("outfit", "")}), "accessories": filled(worn)}}
 
 
 ## Without the empty slots, as the server expects it.
@@ -175,26 +160,18 @@ static func filled(slots: Dictionary) -> Dictionary:
 
 ## A received appearance reduced to what this build can show, or {} if malformed.
 static func clean_look(value: Variant) -> Dictionary:
-	if not value is Dictionary or not value.get("model") is String or value.model not in MODELS:
+	if not value is Dictionary or not value.get("model") is String or value.model not in MODELS or not value.get("wear") is Dictionary:
 		return {}
-	var look: Variant = value.get("look")
-	var wear: Variant = value.get("wear")
-	var colors: Variant = value.get("colors")
-	if not look is Dictionary or look.size() != LOOK_KEYS.size() or not wear is Dictionary or not colors is Dictionary:
-		return {}
-	var result := {"model": value.model, "look": {}, "wear": {}, "colors": {}}
-	for key: String in LOOK_KEYS:
-		if not is_whole(look.get(key), 0, 3):
-			return {}
-		result.look[key] = int(look[key])
-	result.wear["garments"] = Garments.sanitize(wear.get("garments"))
-	result.wear["accessories"] = Accessories.sanitize(wear.get("accessories"))
-	if colors.size() > 16:
-		return {}
-	for key: Variant in colors:
-		if key is String and colors[key] is String and colors[key] in palette(key):
-			result.colors[key] = colors[key]
-	result["person"] = clean_person(value.get("person"), value.model)
+	var model: String = value.model
+	var person := clean_person(value.get("person"), model)
+	if person.is_empty():
+		var first: Array = preload("res://actor/old_people.gd").first(model, value.get("look"))
+		model = first[0]
+		person = first[1]
+	var clothes: Variant = value.wear.get("outfits")
+	var outfit: Variant = clothes.get("outfit", "") if clothes is Dictionary else ""
+	person.outfit = outfit if Outfits.fits(outfit, model) and outfit.substr(2) != String(person.face).substr(2) else ""
+	var result := look_from(model, person, Accessories.sanitize(value.wear.get("accessories")))
 	return result
 
 
@@ -202,43 +179,33 @@ static func is_whole(value: Variant, low: int, high: int) -> bool:
 	return typeof(value) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(value)) and float(value) == floorf(float(value)) and value >= low and value <= high
 
 
-## Show an appearance on any actor/local_avatar.gd. light: skip building the modular
-## body when a Studio character covers it.
-static func apply_look(avatar: Node3D, value: Dictionary, light := false) -> void:
-	if "dyes" in avatar:   # colour name per garment id, and "hair"
-		avatar.set("dyes", value.colors.duplicate())
-	if not light or value.model not in ["female", "male"]:
-		avatar.dress(value.look)
-	avatar.worn = Accessories.sanitize(value.wear.accessories)
-	avatar.clothes = Garments.sanitize(value.wear.garments)
-	var own := "person" in avatar     # before the model, so that only one body is built
-	if own:
-		avatar.set("person", value.get("person", {}).duplicate(true))
-	if avatar.get_model() == value.model and not own:
-		avatar._apply_worn()
-	elif not avatar.set_model(value.model):
-		avatar.set_model("")
+## The changed person of an appearance, with the outfit in its place.
+static func person_of(value: Dictionary) -> Dictionary:
+	var person: Dictionary = value.get("person", {}).duplicate()
+	person.outfit = value.wear.get("outfits", {}).get("outfit", "")
+	return person
+
+
+## Show an appearance on any actor/local_avatar.gd.
+static func apply_look(avatar: Node3D, value: Dictionary) -> void:
+	avatar.person = person_of(value)
+	avatar.worn = Accessories.sanitize(value.wear.get("accessories"))
+	avatar.set_model(value.model)
 
 
 ## Every file an appearance needs, for loading in the background.
 static func files_of(value: Dictionary) -> PackedStringArray:
 	var result := PackedStringArray()
-	if value.model == "street":
-		result.append("res://actor/street.glb")
-	elif value.model:
-		result.append("res://assets/avatars/%s-avatar-mobile.glb" % value.model)
-		result.append(Emotes.LIBRARY % value.model)
-		result.append(Duets.LIBRARY % value.model)
-		if value.get("person", {}):
-			for file: String in [value.model + ".glb", "people.res", "hair.res", "covers.res"]:
-				result.append("res://assets/people/" + file)
-		if value.get("colors", {}).has("hair"):
-			result.append("res://assets/avatars/%s-hair.png" % value.model)
-		for id: String in value.wear.garments.values():
-			if id:
-				result.append("res://assets/garments/%s_%s.glb" % [value.model, id])
-				result.append("res://assets/garments/%s_%s_mask.png" % [value.model, id])
-	for id: String in value.wear.accessories.values():
+	result.append("res://assets/people/%s.glb" % value.model)
+	result.append(Emotes.LIBRARY % value.model)
+	result.append(Duets.LIBRARY % value.model)
+	var person := person_of(value)
+	if person.get("face", ""):
+		var head := Person.model_of(person, value.model)
+		for id: String in [head] if person.outfit == "" else [head, String(person.outfit).trim_prefix("o_")]:
+			for end: String in [".res", ".jpg", "_n.jpg", "_m.png"]:
+				result.append("res://assets/people/whole/" + id + end)
+	for id: String in value.wear.get("accessories", {}).values():
 		if id:
 			result.append("res://assets/props/%s.glb" % id)
 	return result

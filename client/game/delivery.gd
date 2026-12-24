@@ -166,10 +166,9 @@ func _next() -> void:
 	_mark.aim(goal, "Parcel %d" % (index + 1))
 	_count.text = "Parcel %d of %d" % [index + 1, total]
 	_title.text = place_name(goal)
-	var who: String = ["female", "male", "street"][index % 3]
-	_guest.dress({})
-	if _guest.model_available(who):
-		_guest.set_model(who)
+	var who: Array = LocalAvatar.Person.Looks.stranger(_dice)
+	_guest.person = who[1]
+	_guest.set_model(who[0])
 	_guest.show()
 	_guest.position = goal
 	_guest.rotation.y = _dice.randf() * TAU

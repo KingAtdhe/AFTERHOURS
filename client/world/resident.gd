@@ -1,5 +1,5 @@
 extends Node3D
-## One resident: a Studio character with their own clothes and colours, who
+## One resident: a whole person of their own (actor/whole.gd), who
 ## walks a given path, stays at a hangout, sits, dances and waves.
 
 const Avatar := preload("res://actor/local_avatar.gd")
@@ -56,12 +56,10 @@ func setup(data: Dictionary) -> void:
 	person = data
 	name = data.name
 	add_child(avatar)
-	avatar.person = Cast.PEOPLE.get(data.id,{})
-	if preload("res://actor/whole.gd").has(data.id) and Avatar.Person.FACES[data.model].has("r_"+data.id): # made in one piece (actor/whole.gd)
-		var tall: int = avatar.person.get("height",0)
-		avatar.person = Avatar.Person.DEFAULT[data.model].merged({"face":"r_"+data.id,"height":tall},true)
+	avatar.person = Avatar.Person.Looks.person("r_"+data.id).merged({"height":Cast.HEIGHT.get(data.id,0)},true)
 	avatar.set_model(data.model)
-	_dress()
+	var rooms := avatar.find_children("ArmRoom","SkeletonModifier3D",true,false)
+	_room = rooms[0] if rooms else null
 	_take_player()
 	var hull := CapsuleShape3D.new()
 	hull.radius = .27
@@ -105,54 +103,6 @@ func _take_player() -> void:
 	for player: AnimationPlayer in avatar.find_children("*","AnimationPlayer",true,false):
 		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		_player = player
-
-
-func _dress() -> void:
-	if avatar.Person.is_whole(avatar.person,person.model):
-		return
-	var items := {}
-	var own: bool = not avatar.person.is_empty()
-	var wears: Dictionary = avatar.person.get("wears",{})
-	for slot: String in ["top","bottom"]:
-		var wanted: String = wears.get(slot,person[slot])
-		items[slot] = wanted if wanted in Avatar.Garments.choices(slot,person.model,own) else ""
-	if own:
-		var first: Dictionary = {"female":{"top":"white_tee","bottom":"black_jeans"},"male":{"top":"teal_tee","bottom":"indigo_jeans"}}[person.model]
-		if items.top == "":
-			items.top = first.top
-		if items.bottom == "" and not Avatar.Garments.ITEMS[items.top].has("whole"):
-			items.bottom = first.bottom
-		var shoes: Array = Avatar.Garments.choices("shoes",person.model,true).slice(1)
-		items.shoes = wears.shoes if wears.get("shoes","-") in shoes+[""] else shoes[posmod(hash(person.id+"shoes"),shoes.size())]
-	# Colourways, once garments offer them; the same person always picks the same.
-	var dyes := {}
-	for id: String in items.values():
-		var colors: Dictionary = Avatar.Garments.ITEMS.get(id,{}).get("colors",{})
-		if colors:
-			dyes[id] = person.get("dye","") if person.get("dye","") in colors else colors.keys()[posmod(hash(person.id+id),colors.size())]
-	if dyes:
-		avatar.callv("dress_studio",[items,dyes])
-	else:
-		avatar.dress_studio(items)
-	avatar.wear(avatar.person.get("worn",person.worn))
-	var rooms := avatar.find_children("ArmRoom","SkeletonModifier3D",true,false)
-	_room = rooms[0] if rooms else null
-	if own:
-		return # no repainting: they have their own skin, hair and clothes
-	for mesh: MeshInstance3D in avatar.get_node("ImportedAvatar").find_children("*","MeshInstance3D",true,false):
-		if mesh.skin and not mesh.has_meta("garment") and not mesh.has_meta("strap"):
-			var original := mesh.mesh.surface_get_material(0) as BaseMaterial3D
-			var tint := ShaderMaterial.new()
-			tint.shader = preload("res://actor/region_tint.gdshader")
-			tint.set_shader_parameter("albedo",original.albedo_texture)
-			tint.set_shader_parameter("surface",original.roughness_texture)
-			tint.set_shader_parameter("relief",original.normal_texture)
-			tint.set_shader_parameter("regions",load("res://assets/avatars/%s_regions.png"%person.model))
-			tint.set_shader_parameter("usual",USUAL[person.model])
-			tint.set_shader_parameter("skin",person.skin)
-			for part: String in person.paint:
-				tint.set_shader_parameter(part,Color(person.paint[part]))
-			mesh.material_override = tint
 
 
 func _shadow() -> void:
