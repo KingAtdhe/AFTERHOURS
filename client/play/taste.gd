@@ -1,8 +1,9 @@
 extends RefCounted
 ## What somebody is wearing, in words that are true: every piece with its colour and what
-## it is made for. The fashion show judges with it. Clothes are read from the wardrobe
-## lists; whole people (actor/whole.gd) are described once, by hand, below.
-const Garments := preload("res://actor/garments.gd")
+## it is made for. The fashion show judges with it. The outfits are described once, by hand,
+## below; their colours come from the measured regions or from what the player chose.
+const Data := preload("res://actor/whole_data.gd")
+const Palette := preload("res://actor/palette.gd")
 const Accessories := preload("res://actor/accessories.gd")
 const Looks := preload("res://actor/looks.gd")
 
@@ -16,50 +17,69 @@ const THEMES := {
 	"mono":{"title":"Black and white","for":[],"words":""},
 	"colour":{"title":"One strong colour","for":[],"words":""}}
 
-## What older pieces without a "set" are made for.
-const KINDS := {"oxford_shirt":["work"],"hoodie":["sport","everyday"],"knit_sweater":["winter","everyday"],"denim_jacket":["everyday"],"biker_jacket":["party"],"varsity_jacket":["sport"],
-	"long_coat":["winter","work"],"trench_coat":["work"],"blazer":["work","party"],"puffer_jacket":["winter"],"turtleneck":["winter","work"],"leather_trousers":["party"],"ankle_boots":["winter","party"],
-	"wide_trousers":["work"],"joggers":["sport","home"],"cargo_trousers":["everyday"],"white_sneakers":["everyday","sport"],"court_sneakers":["sport","everyday"],"loafers":["work"],"runners":["sport"],"oxfords":["work","party"],
-	"hiking_boots":["winter"],"ballet_flats":["work","summer"],"knee_boots":["winter","party"],"ribbed_top":["summer","sport"],"denim_shorts":["summer"],"chino_shorts":["summer"],"pleated_skirt":["work","party"],"summer_dress":["summer"],"pyjama_trousers":["home"],"pyjama_shirt":["home"],"dressing_gown":["home"],
-	"sun_hat":["summer"],"beanie":["winter"],"cap":["sport"],"headphones":["everyday"],"sport_watch":["sport"],"watch":["work","party"],"sunglasses":["summer"],"backpack":["everyday","sport"],"wedding_gown":["party"],"long_tunic":["party"]}
+## What an accessory is made for.
+const KINDS := {"sun_hat":["summer"],"beanie":["winter"],"cap":["sport"],"headphones":["everyday"],"sport_watch":["sport"],"watch":["work","party"],"sunglasses":["summer"],"backpack":["everyday","sport"],"beret":["winter","work"],"fedora":["party"],"straw_hat":["summer"]}
 
-## The complete looks: [piece, colour, what for].
-const WHOLE := {
-	"w_bella":[["off-shoulder top","151517",["party"]],["blue jeans","4a78b0",["everyday"]],["heeled boots","1c1a1a",["party","winter"]]],
-	"w_dante":[["sleeveless hoodie","3a3a3e",["sport"]],["white T-shirt","ecebe8",["everyday"]],["ripped jeans","5f7ea6",["everyday"]],["leather boots","2a221e",["winter"]]],
-	"w_amara":[["satin wrap dress","d9b48c",["party","summer"]],["strappy heels","c99a72",["party"]]],
-	"w_malik":[["white puffer jacket","f0f0f0",["winter"]],["black cargo trousers","202022",["everyday"]],["white trainers","f2f2f2",["sport","everyday"]]],
-	"w_yuna":[["cropped cardigan","efe6d8",["everyday"]],["black corset top","18181a",["party"]],["wide black trousers","1f1f21",["everyday"]],["white trainers","f2f2f2",["sport","everyday"]]],
-	"w_kai":[["utility jacket","232326",["everyday"]],["black cargo trousers","232326",["everyday"]],["combat boots","1a1a1c",["winter"]]],
-	"w_nadia":[["long black coat","1c1c1e",["winter","work"]],["wool scarf","8d8d92",["winter"]],["dark jeans","2f4766",["everyday"]],["black boots","1a1a1c",["winter"]]],
-	"w_rio":[["white tank top","f0f0ee",["summer","sport"]],["olive shorts","6d7358",["summer","sport"]],["white trainers","f2f2f2",["sport","everyday"]]],
-	"w_scarlet":[["leather jacket","1e1c1d",["party"]],["white T-shirt","ecebe8",["everyday"]],["red leather trousers","7c2426",["party"]],["heeled boots","1a1718",["party"]]],
-	"w_leon":[["navy suit","232c4c",["work","party"]],["white shirt","f2f2f2",["work"]],["dress shoes","191a20",["work","party"]]],
-	"w_selene":[["velvet coat dress","1f4a4c",["party"]],["knee-high boots","1a1a1c",["party","winter"]]],
-	"w_finn":[["axolotl suit","9fd8b8",["home"]],["padded feet","f08a78",["home"]]]}
+## The outfits by the name of who they were made on: [piece, region that has its colour, what for].
+const OUTFITS := {
+	"bella":[["off-shoulder top","top",["party"]],["jeans","bottom",["everyday"]],["heeled boots","shoes",["party","winter"]]],
+	"dante":[["sleeveless hoodie","top",["sport"]],["ripped jeans","bottom",["everyday"]],["leather boots","shoes",["winter"]]],
+	"amara":[["satin wrap dress","top",["party","summer"]],["strappy heels","shoes",["party"]]],
+	"malik":[["puffer jacket","top",["winter"]],["cargo trousers","bottom",["everyday"]],["trainers","shoes",["sport","everyday"]]],
+	"yuna":[["bomber jacket","top",["everyday"]],["wide trousers","bottom",["everyday"]],["trainers","shoes",["sport","everyday"]]],
+	"kai":[["utility jacket","top",["everyday"]],["cargo trousers","bottom",["everyday"]],["combat boots","shoes",["winter"]]],
+	"nadia":[["long coat","top",["winter","work"]],["jeans","bottom",["everyday"]],["boots","shoes",["winter"]]],
+	"rio":[["tank top","top",["summer","sport"]],["shorts","bottom",["summer","sport"]],["trainers","shoes",["sport","everyday"]]],
+	"scarlet":[["leather jacket","top",["party"]],["leather trousers","bottom",["party"]],["heeled boots","shoes",["party"]]],
+	"leon":[["velvet blazer","top",["work","party"]],["trousers","bottom",["work","party"]],["dress shoes","shoes",["work","party"]]],
+	"selene":[["velvet coat dress","top",["party"]],["knee-high boots","shoes",["party","winter"]]],
+	"finn":[["axolotl suit","top",["home"]]],
+	"mei":[["silk jacket","top",["party"]],["wide trousers","bottom",["party","work"]]],
+	"lucia":[["satin jumpsuit","top",["party","summer"]]],
+	"ada":[["sequin dress","top",["party"]],["heels","shoes",["party"]]],
+	"freya":[["ski jacket","top",["winter","sport"]],["winter trousers","bottom",["winter"]],["snow boots","shoes",["winter"]]],
+	"ravi":[["velvet festive coat","top",["party"]],["trousers","bottom",["party","work"]]],
+	"lars":[["star knit and vest","top",["winter"]],["trousers","bottom",["everyday","winter"]],["boots","shoes",["winter"]]],
+	"jamal":[["basketball shirt","top",["sport","summer"]],["shorts","bottom",["sport","summer"]],["high-tops","shoes",["sport"]]],
+	"hiro":[["dinner jacket","top",["party"]],["trousers","bottom",["party","work"]],["dress shoes","shoes",["party","work"]]],
+	"noor":[["satin blouse","top",["work","party"]],["trousers","bottom",["work"]]],
+	"mara":[["apron","top",["work"]],["wide trousers","bottom",["work","everyday"]]],
+	"lena":[["hoodie","top",["everyday","home","sport"]],["jeans","bottom",["everyday"]],["trainers","shoes",["sport","everyday"]]],
+	"ines":[["camel blazer","top",["work"]],["trousers","bottom",["work"]],["ankle boots","shoes",["work","winter"]]],
+	"yuki":[["surf top","top",["summer","sport"]],["denim shorts","bottom",["summer"]]],
+	"bea":[["linen shirt","top",["summer","everyday"]],["linen trousers","bottom",["summer","work"]]],
+	"celeste":[["velvet dress","top",["party"]],["heels","shoes",["party"]]],
+	"theo":[["big tee","top",["everyday","party"]],["trousers","bottom",["everyday"]],["trainers","shoes",["everyday","sport"]]],
+	"kofi":[["windbreaker","top",["sport"]],["trousers","bottom",["sport"]],["trainers","shoes",["sport"]]],
+	"rafael":[["knitted cardigan","top",["winter","home","everyday"]],["trousers","bottom",["everyday"]]],
+	"tomas":[["cable knit sweater","top",["winter","home"]],["trousers","bottom",["everyday"]]],
+	"andre":[["wave shirt","top",["summer","party"]],["summer trousers","bottom",["summer"]]],
+	"elio":[["open linen shirt","top",["summer"]],["trousers","bottom",["summer","everyday"]]],
+	"marcus":[["waistcoat and shirt","top",["work","party"]],["trousers","bottom",["work"]],["dress shoes","shoes",["work","party"]]],
+	"dario":[["suit jacket","top",["work","party"]],["trousers","bottom",["work","party"]],["dress shoes","shoes",["work"]]],
+	"owen":[["chef's jacket","top",["work"]],["jeans","bottom",["everyday"]]]}
 
 
 ## Every piece worn now: {title, tone (Color), colour (word), kinds, slot, id}.
-static func pieces(profile: RefCounted, model: String) -> Array:
+static func pieces(profile: RefCounted, _model: String) -> Array:
 	var result := []
-	var face: String = profile.person.get("face","")
-	if profile.Person.is_whole(profile.person,model):
-		for row: Array in WHOLE.get(face,[]):
-			result.append(_piece(row[0],Color(row[1]),row[2],"whole",row[0]))
-	else:
-		for slot: String in ["top","bottom","shoes"]:
-			var id: String = profile.clothes.get(slot,"")
-			if id == "" or not Garments.ITEMS.has(id): continue
-			if slot == "bottom" and Garments.ITEMS.get(profile.clothes.top,{}).has("whole"): continue
-			var item: Dictionary = Garments.ITEMS[id]
-			var tone := Color(item.get("cloth","888888"))
-			var dye: Variant = profile.dyes.get(id,"")
-			if dye is String and item.get("colors",{}).has(dye): tone = Color(item.colors[dye])
-			result.append(_piece(String(item.title).to_lower(),tone,KINDS.get(id,[item.get("set","everyday")]),slot,id))
-		for slot: String in profile.worn:
-			var id: String = profile.worn[slot]
-			if id and Accessories.ITEMS.has(id):
-				result.append(_piece(String(Accessories.ITEMS[id].title).to_lower(),Color.TRANSPARENT,KINDS.get(id,[]),"extra",id))
+	var who: Dictionary = profile.person
+	var made: String = String(who.get("outfit","") if who.get("outfit","") else who.get("face","")).get_slice("_",1)
+	var usual: Dictionary = Data.COLOURS.get(made,{})
+	for row: Array in OUTFITS.get(made,[]):
+		var chosen: String = who.get(row[1],"")
+		var tone := Color.GRAY
+		if Palette.CLOTH.has(chosen):
+			tone = Color(Palette.CLOTH[chosen])
+		elif usual.has(row[1]):
+			tone = Color(usual[row[1]][0],usual[row[1]][1],usual[row[1]][2])
+		else: # no region of its own: no colour that could be named truly
+			continue
+		result.append(_piece(row[0],tone,row[2],row[1],"o_"+made))
+	for slot: String in profile.worn:
+		var id: String = profile.worn[slot]
+		if id and Accessories.ITEMS.has(id):
+			result.append(_piece(String(Accessories.ITEMS[id].title).to_lower(),Color.TRANSPARENT,KINDS.get(id,[]),"extra",id))
 	return result
 
 

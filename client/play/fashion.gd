@@ -2,7 +2,6 @@ extends "res://play/round.gd"
 ## The fashion show: a theme, a walk, a pose, and three residents with cards. What they
 ## say is true for the clothes (taste.gd), and their taste follows their nature.
 const Taste := preload("res://play/taste.gd")
-const Garments := preload("res://actor/garments.gd")
 const POSES := [["stance","Classic"],["blow_kiss","Charming"],["flex","Strong"],["curtsy","Graceful"]]
 var stage := "theme"             # theme, walk, pose, judge, over
 var time := 0.0

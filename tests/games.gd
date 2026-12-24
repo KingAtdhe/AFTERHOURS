@@ -4,6 +4,7 @@ extends SceneTree
 ## back button end or keep a game as promised, and that nothing stays behind.
 const Bout := preload("res://play/bout.gd")
 const Fish := preload("res://play/fish.gd")
+const Profile := preload("res://profile.gd")
 const Taste := preload("res://play/taste.gd")
 const Trivia := preload("res://play/trivia.gd")
 const Four := preload("res://play/four.gd")
@@ -32,7 +33,10 @@ func _run() -> void:
 	await process_frame
 	games = game.games
 	games.over.connect(func(kind: String, with: String, result: Dictionary) -> void: last = {"kind":kind,"with":with,"result":result})
-	game._be("w_bella")
+	game.profile.model_id = "female"
+	game.profile.person = game.profile.Person.Looks.person("w_bella")
+	game.avatar.person = game.profile.person
+	game.avatar.set_model("female")
 	game._travel("downtown")
 	await _settle()
 	await _played()
@@ -128,8 +132,12 @@ func _rules() -> void:
 	print("five moves ahead: %d ms"%(Time.get_ticks_msec()-began))
 	# Judges only speak of what is there.
 	for theme: String in Taste.THEMES:
-		for who: String in Taste.WHOLE:
-			var worn: Array = Taste.WHOLE[who].map(func(row): return Taste._piece(row[0],Color(row[1]),row[2],"whole",row[0]))
+		for who: String in Taste.OUTFITS:
+			var other := Profile.new()
+			other.person = {"face":"w_bella","outfit":"o_"+who,"top":"Red"}
+			other.worn = {}
+			var worn: Array = Taste.pieces(other,"")
+			check(not worn.is_empty() and worn[0].colour == "red","The outfit of %s has no words"%who)
 			for id: String in ["ines","rafael","salome"]:
 				var verdict := Taste.judge(theme,worn,Mind.NATURE[id],"calm","stance",false,[])
 				check(verdict.score in range(1,11) and verdict.why != "" and not "%" in verdict.why,"A judge is speechless")

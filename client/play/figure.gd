@@ -137,8 +137,6 @@ func step(delta: float) -> void:
 			ended = true
 		var moving := rate if now > 0.0 and not ended else .001
 		avatar._imported.together(clip,at,moving,_fade)
-		if avatar._rig:
-			avatar._rig.hide()
 	else:
 		if clip:
 			at += now*rate
