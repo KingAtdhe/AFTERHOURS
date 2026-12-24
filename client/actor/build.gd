@@ -98,7 +98,9 @@ func _measure_arms(rig: Skeleton3D, model: String, shape: Script) -> void:
 		if absf(point.z) < .07 and point.y > .56 and point.y < .74:
 			room = maxf(room,point.x-.075)
 	room = clampf(room,0.0,.05)
+	var raised := 0.0
 	if _face_of:
+		raised = preload("res://actor/whole_mix.gd").lift(load("res://assets/people/whole/%s.res"%_face_of),mesh)
 		mesh = load("res://assets/people/whole/%s.res"%_face_of) as Mesh
 	if not mesh.has_meta("face"):
 		return
@@ -107,7 +109,7 @@ func _measure_arms(rig: Skeleton3D, model: String, shape: Script) -> void:
 	var turn := rig.get_bone_global_rest(_head).basis.orthonormalized().inverse()
 	for i in 5:
 		_marks0.append(turn*((FACE[who][i] as Vector3)-rig.get_bone_global_rest(_head).origin))
-		_marks1.append(turn*((mesh.get_meta("face").marks[i] as Vector3)-own))
+		_marks1.append(turn*((mesh.get_meta("face").marks[i] as Vector3)+Vector3(0,raised,0)-own))
 
 func _process_modification_with_delta(delta: float) -> void:
 	var rig := get_skeleton()

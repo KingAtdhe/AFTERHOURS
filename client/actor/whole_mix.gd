@@ -524,13 +524,26 @@ static func pressed(mesh: ArrayMesh, key: String, centre: Vector3, half: Vector3
 	_keep(key,result)
 	return result
 
+## The joint of a head lies at the ears of one person and at the chin of another. How much
+## higher the head has to sit than the joints say, so that the neck is as long as the
+## necks of both: measured from the chin.
+static func lift(head: ArrayMesh, clothes: ArrayMesh) -> float:
+	if head == clothes or not head.has_meta("face") or not clothes.has_meta("face"):
+		return 0.0
+	var one: Dictionary = head.get_meta("joints")
+	var two: Dictionary = clothes.get_meta("joints")
+	var mine: float = head.get_meta("face").marks[0].y
+	var theirs: float = clothes.get_meta("face").marks[0].y
+	return clampf(((mine-one.Neck.y)+(theirs-two.Neck.y))*.5-(two.Head.y-two.Neck.y)-(mine-one.Head.y),-.03,.03)
+
 ## For each bone in the order of the mesh: from its place in the one body to the other.
 static func _shifts(from: ArrayMesh, to: ArrayMesh) -> PackedVector3Array:
 	var result := PackedVector3Array()
 	var one: Dictionary = from.get_meta("joints")
 	var two: Dictionary = to.get_meta("joints")
 	for bone: String in from.get_meta("bones"):
-		result.append((two[bone]-one[bone]) if one.has(bone) and two.has(bone) else Vector3.ZERO)
+		var way: Vector3 = (two[bone]-one[bone]) if one.has(bone) and two.has(bone) else Vector3.ZERO
+		result.append(way+Vector3(0,lift(from,to),0) if bone.begins_with("Head") else way)
 	return result
 
 ## All levels of detail: [[edge length, triangles], ...], the finest first with 0.

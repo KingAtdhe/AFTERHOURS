@@ -21,9 +21,10 @@ const FACES := {
 	"male":{
 		"w_dante":{"title":"Dante","whole":"dante"}, "w_malik":{"title":"Malik","whole":"malik"}, "w_kai":{"title":"Kai","whole":"kai"}, "w_leon":{"title":"Leon","whole":"leon"},
 		"w_rio":{"title":"Rio","whole":"rio"}, "w_finn":{"title":"Finn","whole":"finn"}, "w_ravi":{"title":"Ravi","whole":"ravi"}, "w_lars":{"title":"Lars","whole":"lars"},
-		"w_jamal":{"title":"Jamal","whole":"jamal"}, "w_hiro":{"title":"Hiro","whole":"hiro"}, "w_noah":{"title":"Noah","whole":"noah"}, "r_theo":{"title":"Theo","whole":"theo"},
-		"r_kofi":{"title":"Kofi","whole":"kofi"}, "r_rafael":{"title":"Rafael","whole":"rafael"}, "r_tomas":{"title":"Tomas","whole":"tomas"}, "r_andre":{"title":"Andre","whole":"andre"},
-		"r_elio":{"title":"Elio","whole":"elio"}, "r_marcus":{"title":"Marcus","whole":"marcus"}, "r_dario":{"title":"Dario","whole":"dario"}, "r_owen":{"title":"Owen","whole":"owen"}}}
+		"w_jamal":{"title":"Jamal","whole":"jamal"}, "w_hiro":{"title":"Hiro","whole":"hiro"}, "w_diego":{"title":"Diego","whole":"diego"}, "w_noah":{"title":"Noah","whole":"noah"},
+		"r_theo":{"title":"Theo","whole":"theo"}, "r_kofi":{"title":"Kofi","whole":"kofi"}, "r_rafael":{"title":"Rafael","whole":"rafael"}, "r_tomas":{"title":"Tomas","whole":"tomas"},
+		"r_andre":{"title":"Andre","whole":"andre"}, "r_elio":{"title":"Elio","whole":"elio"}, "r_marcus":{"title":"Marcus","whole":"marcus"}, "r_dario":{"title":"Dario","whole":"dario"},
+		"r_owen":{"title":"Owen","whole":"owen"}}}
 const KEYS := ["face","outfit","build","height","skin","eyes","hair","lips","lids","cheeks","top","under","bottom","shoes"]
 ## Height of a figure in the units of the models, and how much one step of "height" is.
 const TALL := {"female":.97869873, "male":.92938232}

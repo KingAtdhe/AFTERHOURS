@@ -39,6 +39,7 @@ const ITEMS := {
 	"o_lars":{"title":"Star knit and padded vest","slot":"outfit","for":["male"],"set":"winter","price":190},
 	"o_jamal":{"title":"Basketball kit","slot":"outfit","for":["male"],"set":"sport","price":130},
 	"o_hiro":{"title":"Ivory dinner jacket","slot":"outfit","for":["male"],"set":"elegant","price":420},
+	"o_diego":{"title":"Palm shirt and swim shorts","slot":"outfit","for":["male"],"set":"beach","price":120},
 	"o_noah":{"title":"Varsity jacket","slot":"outfit","for":["male"],"set":"street","price":170}}
 
 ## Whose head cannot be without their own clothes: Finn's hood is all there is of his hair.

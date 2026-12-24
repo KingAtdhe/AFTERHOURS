@@ -24,6 +24,7 @@ const ITEMS := {
 	"w_lars":{"title":"Lars","model":"male","price":150},
 	"w_jamal":{"title":"Jamal","model":"male","price":190,"level":2},
 	"w_hiro":{"title":"Hiro","model":"male","price":420,"level":4},
+	"w_diego":{"title":"Diego","model":"male","price":150},
 	"w_noah":{"title":"Noah","model":"male","price":150}}
 const Palette := preload("res://actor/palette.gd")
 const Data := preload("res://actor/whole_data.gd")

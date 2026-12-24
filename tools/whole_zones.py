@@ -47,4 +47,5 @@ ZONES = dict(
     aisha=dict(scarf=1, lend=1, w=(.372, .392), l=.045, s=.055, a=1.0, n=.9, b=.9, h=.79, boxes=[["bottom", "all", .10, .36, 0, .3], ["top", "all", .41, .74, 0, .3], ["hair", "all", .895, .97, 0, .3, "maybe"], ["skin", "all", .70, .826, 0, .12, "not"], ["skin", "back", .70, .97, 0, .3, "not"], ["skin", "all", .80, .97, .039, .3, "not"]]),
     noah=dict(w=(.508, .528), l=.04, s=.045, a=1.0, sleeves="under", n=.775, b=.84, h=.845, under=1, boxes=[["under", "arm", .12, .9, 0, 1], ["top", "all", .55, .76, 0, .05], ["under", "front", .55, .68, .052, .11, "maybe"]]),
     carmen=dict(w=(.582, .605), l=.285, s=.055, a=0, n=.728, b=.665, h=.79, sandal=1, boxes=[["bottom", "all", .36, .55, 0, .3], ["skin", "front", .26, .36, 0, .08, "maybe"], ["top", "front", .63, .72, 0, .05], ["bottom", "all", .50, .585, 0, .12]]),
+    diego=dict(beard=1, w=(.448, .465), l=.32, s=.045, a=.38, n=.715, b=.83, h=.84, sandal=1, boxes=[["top", "front", .50, .69, 0, .06], ["bottom", "all", .35, .43, 0, .12], ["skin", "front", .745, .80, 0, .008]]),
 )

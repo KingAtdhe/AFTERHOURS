@@ -37,7 +37,7 @@ static func put(rig: Skeleton3D, head: String, clothes: String, worn: Dictionary
 	if not mesh.has_meta("face"):
 		return
 	var marks: PackedVector3Array = mesh.get_meta("face").marks
-	var shift: Vector3 = body.get_meta("joints").Head-mesh.get_meta("joints").Head
+	var shift: Vector3 = body.get_meta("joints").Head-mesh.get_meta("joints").Head+Vector3(0,Mix.lift(mesh,body),0)
 	for slot: String in Accessories.SLOTS:
 		var item: String = worn.get(slot,"")
 		if item == "" or not fits(item,head):
