@@ -11,7 +11,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var steps := [_data,_bodies,_wholes,_clothes,_figures,_together,_saves,_creator,_residents]
+	var steps := [_data,_bodies,_wholes,_alive,_clothes,_figures,_together,_saves,_creator,_residents]
 	for step: Callable in steps:
 		var problem: String = await step.call()
 		if problem:
@@ -100,14 +100,160 @@ func _wholes() -> String:
 				return "%s is not alone in the picture"%face
 			var mesh: ArrayMesh = shown[0].mesh
 			var box := mesh.get_aabb()
-			if mesh.get_faces().size()/3 > 21000 or absf(box.position.y) > .01 or box.size.y < .93 or box.size.y > .99 or not shown[0].material_override.albedo_texture or not shown[0].material_override.normal_texture:
+			if mesh.get_faces().size()/3 > 21000 or absf(box.position.y) > .01 or box.size.y < .93 or box.size.y > .99 or not shown[0].material_override.get_shader_parameter("albedo") or not shown[0].material_override.get_shader_parameter("relief"):
 				return "%s is too heavy, too tall or without a picture: %s"%[face,box]
 			for action: String in ["","sit","dance","wave","sit_ground"]:
 				actor.animate(0,action,.1)
+			var trouble := _face_of(mesh)
+			if trouble:
+				return "%s: %s"%[face,trouble]
 		actor.set_person(Person.DEFAULT[model])
 		if actor._imported.find_children("Whole*","MeshInstance3D",true,false) or not _parts(actor).body.visible:
 			return "The body in parts does not come back"
 		actor.free()
+	return ""
+
+## Eyes and mouth of a whole person: found, in the picture, and in the right order.
+func _face_of(mesh: ArrayMesh) -> String:
+	if not mesh.has_meta("face"):
+		return "no face was found (tools/whole_faces.py)"
+	var face: Dictionary = mesh.get_meta("face")
+	var arrays := mesh.surface_get_arrays(0)
+	var places: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var marks: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var shape: PackedVector4Array = face.shape
+	if shape.size() != 12 or places.size() != arrays[Mesh.ARRAY_VERTEX].size() or marks.size() != places.size():
+		return "the face is incomplete"
+	var picture := Image.new()
+	if picture.load_webp_from_buffer(face.picture) != OK or picture.get_width() < 256:
+		return "no picture of the face"
+	for i: int in [0,4]:
+		var eye := shape[i]
+		if eye.y < .05 or eye.y > .25 or shape[i+2].x-shape[i+1].x < .02 or shape[i+2].x-shape[i+1].x > .12 or shape[i+3].y > shape[i+1].x:
+			return "an eye is not where eyes are: %s"%[shape.slice(i,i+4)]
+		var near := 0
+		var far := 0
+		for k in places.size():
+			if places[k].distance_to(Vector2(eye.x,shape[i+1].x)) < eye.y*1.4:
+				near += 1 if marks[k].r > .5 else 0
+				far += 1 if marks[k].r < .5 and arrays[Mesh.ARRAY_VERTEX][k].x > face.marks[3].x-.004 else 0
+		if near < 4 or far*2 > near:
+			return "a lid would only half close: %d of %d points"%[near,near+far]
+	if shape[0].x >= shape[4].x or shape[9].x < shape[2].x or shape[8].z <= shape[10].x or shape[8].w >= shape[9].x:
+		return "the mouth is not where mouths are"
+	var chin := 0
+	for mark in marks:
+		chin += 1 if mark.g > .5 else 0
+	return "" if chin > 8 else "the chin stays when the mouth opens"
+
+## Blinking, talking, looking, listening: what other parts of the game may ask for.
+func _alive() -> String:
+	var eye := Camera3D.new()
+	eye.fov = 60.0
+	root.add_child(eye)
+	eye.make_current()
+	var one := _actor("female",Person.DEFAULT.female.merged({"face":"r_mara"},true))
+	var two := _actor("female",Person.DEFAULT.female.merged({"face":"r_noor"},true))
+	two.position.x = 1.0
+	eye.position = Vector3(0,1.5,-2.5)
+	eye.look_at(Vector3(0,1.4,0))
+	for actor: Node3D in [one,two]:
+		if not is_instance_valid(actor.life):
+			return "A whole person has no life"
+	var look: ShaderMaterial = one.life._item.material_override
+	var hold := BoneAttachment3D.new()
+	one._imported.find_children("*","Skeleton3D",true,false)[0].add_child(hold)
+	hold.bone_name = "mixamorig_Head"
+	var rest: Basis = one.life._rest
+	var blinks := 0
+	var open := 0.0
+	var shut := true
+	var stands := {}
+	for frame in 900: # 15 seconds of standing about
+		for actor: Node3D in [one,two]:
+			actor.animate(0.0,"",1.0/60)
+		await process_frame
+		var lids: float = (look.get_shader_parameter("lids") if look.get_shader_parameter("lids") != null else Vector4.ZERO).x
+		if lids > .9 and shut:
+			blinks += 1
+			shut = false
+		elif lids < .1:
+			shut = true
+		open = maxf(open,one.life.open)
+		stands[one._imported._standing] = true
+	if blinks < 2 or blinks > 14 or open > .05:
+		return "In 15 seconds %d blinks, mouth open %.2f"%[blinks,open]
+	if stands.size() < 2:
+		return "Always the same way to stand"
+	if absf(one._imported._player.current_animation_position-two._imported._player.current_animation_position) < .02 and one._imported._standing == two._imported._standing:
+		return "Two people breathe in step"
+	if look.get_shader_parameter("moves") != 1.0 or not look.get_shader_parameter("front"):
+		return "The face is not moving nearby"
+	# Talking.
+	one.speak(3.0)
+	two.listen(3.0)
+	var closed := 0
+	open = 0.0
+	for frame in 150:
+		for actor: Node3D in [one,two]:
+			actor.animate(0.0,"",1.0/60)
+		await process_frame
+		open = maxf(open,one.life.open)
+		closed += 1 if one.life.open < .08 else 0
+	if open < .2 or closed < 5 or not String(one._imported._standing).begins_with("talk") or one._imported.active_role() != "idle":
+		return "Talking: mouth %.2f, closed %d times, %s"%[open,closed,one._imported._standing]
+	if not two._imported._standing in ["listen","idle_b"] or two.life.open > .05:
+		return "Nobody listens"
+	one.hush()
+	for frame in 40:
+		one.animate(0.0,"",1.0/60)
+		await process_frame
+	if one.speaking() or one.life.open > .05 or String(one._imported._standing).begins_with("talk"):
+		return "She does not stop talking"
+	# Looking: forward is -Z, her left is -X.
+	var ways := []
+	for side: float in [-1.0,1.0]:
+		one.look_at_point(Vector3(side*3.0,1.6,-2.0))
+		for frame in 90:
+			one.animate(0.0,"",1.0/60)
+			await process_frame
+		ways.append(((hold.global_basis.orthonormalized()*rest)*Vector3.RIGHT).x)
+	if ways[0] > -.4 or ways[1] < .4:
+		return "The head does not follow: %s"%[ways]
+	one.look_away()
+	for kind: String in one.Life.REACTIONS:
+		if not one.react(kind):
+			return "No reaction "+kind
+		var before := hold.global_basis
+		var most := 0.0
+		var mouth := 0.0
+		for frame in 60:
+			one.animate(0.0,"sit",1.0/60)
+			await process_frame
+			most = maxf(most,(hold.global_basis.orthonormalized().inverse()*before.orthonormalized()).get_euler().length())
+			mouth = maxf(mouth,one.life.open)
+		if most < .03 or (kind == "laugh" and mouth < .25):
+			return "Nobody sees the reaction %s: %.3f"%[kind,most]
+	if one.react("juggle"):
+		return "An unknown reaction"
+	# Far away the face costs nothing.
+	eye.position = Vector3(0,1.5,-40.0)
+	for frame in 40:
+		one.animate(0.0,"",1.0/60)
+		await process_frame
+	if look.get_shader_parameter("moves") != 0.0:
+		return "A face forty metres away is still moving"
+	# On other models the same calls are harmless.
+	one.set_person({})
+	one.speak(1.0)
+	one.react("nod")
+	one.look_at_point(Vector3.ZERO)
+	one.animate(0.0,"",.1)
+	one.set_model("street")
+	one.speak(1.0)
+	one.animate(0.0,"",.1)
+	for node: Node in [one,two,eye]:
+		node.free()
 	return ""
 
 func _actor(model: String, person: Dictionary) -> Node3D:

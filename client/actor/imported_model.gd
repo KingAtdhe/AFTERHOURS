@@ -34,7 +34,8 @@ const SEAT_ADJUST := {"female": -0.07, "male": -0.04}
 # Ground speed of each clip's planted foot at normal playback (metres per second,
 # measured on both characters). Playback follows it, so the feet do not slide.
 const WALK_PACE := 1.18
-const RUN_PACE := 4.25
+const STEP := {"female":1.0, "male":.94} # his step in both clips is a little shorter
+const RUN_PACE := 4.05
 # Both clips hold two full strides. This is where a run stride lies in a walk stride.
 const RUN_PHASE := -0.35
 var _model: Node3D
@@ -56,6 +57,8 @@ const FREE := {"idle":1.0, "walk":1.0, "run":.6, "sit":1.0, "wave":.6, "clap":.5
 var manner := ""       # "", "talk" or "listen", from local_avatar.gd
 var leeway := 1.0        # how much life.gd may add to the clip now
 var paired := false     # an emote for two: the hands meet somebody else's
+var leaning := 0.0      # in a hug a fuller figure stands back (-1), back to back it stands forward
+var embracing := Vector3.ZERO # the hands lie on the other person: the way round these bodies
 var _standing := "idle"
 var _for := ""         # the manner that _standing belongs to
 var _spent := 0.0
@@ -218,6 +221,9 @@ func together(id: String, at: float, rate := 1.0) -> bool:
 	_hold_phone(false)
 	leeway = 0.0
 	paired = true
+	if _role != id:
+		embracing = Vector3(.022, 0, 0) if id.begins_with("hug") else Vector3(-.012, -.045, 0) if id.begins_with("dance_slow_b") else Vector3(-.012, -.025, 0) if id.begins_with("pose_friends") else Vector3.ZERO
+		leaning = -1.0 if id.begins_with("hug") or id.begins_with("dance_slow") else 1.0 if id.begins_with("pose_back") else 0.0
 	var clip := _player.get_animation(name)
 	at = fposmod(at, clip.length) if clip.loop_mode == Animation.LOOP_LINEAR else clampf(at, 0.0, clip.length)
 	if _role != id or _player.current_animation != name:
@@ -372,9 +378,9 @@ func drive(speed: float, action: String) -> bool:
 	show()
 	var playback := 1.0
 	if role == "walk":
-		playback = clampf(speed / (WALK_PACE * _legs), 0.5, 1.9)
+		playback = clampf(speed / (WALK_PACE * _legs * STEP.get(_asset_id, 1.0)), 0.5, 1.9)
 	elif role == "run":
-		playback = clampf(speed / (RUN_PACE * _legs), 0.68, 1.4)
+		playback = clampf(speed / (RUN_PACE * _legs * STEP.get(_asset_id, 1.0)), 0.68, 1.4)
 	elif role == "idle":
 		playback = _tempo
 	# Use an actual AnimationPlayer blend when switching clips; don't restart

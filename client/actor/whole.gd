@@ -43,6 +43,8 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 	item.skin = Shape._bound(rig,key,body.get_meta("plain"),"")
 	rig.remove_meta("shape")
 	preload("res://actor/arm_room.gd").fit(rig,item,[mesh]) # hands stay outside the coat and the dress
+	for room in rig.find_children("ArmRoom*","SkeletonModifier3D",false,false):
+		room.thighs = not id in SKIRTS
 	for other: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
 		if other != item and other.skin and other.visible:
 			other.visible = false

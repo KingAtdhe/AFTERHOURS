@@ -111,6 +111,9 @@ func _run() -> void:
 		if absf(off) > .1:
 			return _fail("The dance is %.2f beats off the music"%off)
 	actor.free()
+	var trouble: String = await _wholes()
+	if trouble:
+		return _fail(trouble)
 	# The picker.
 	if Emotes.ordered("female",["bow","clap"]).slice(0,2) != ["bow","clap"] or Emotes.ordered("",["bow"]) != ["wave","dance"] or Emotes.sanitize(["bow",3,"none","bow"]) != ["bow"]:
 		return _fail("Recent emotes are wrong")
@@ -139,3 +142,83 @@ func _run() -> void:
 	game.free()
 	print("Emotes passed")
 	quit()
+
+var _joints := {}   # joints after everything that build.gd and life.gd do, in the world
+
+func _keep(rig: Skeleton3D) -> void:
+	for bone in rig.get_bone_count():
+		_joints[String(rig.get_bone_name(bone)).trim_prefix("mixamorig_")] = rig.global_transform*rig.get_bone_global_pose(bone)
+
+## People in one piece have other proportions than the clips: their soles still stand on
+## the ground, steps cover the ground they should, and hands meet the face and each other.
+func _wholes() -> String:
+	for who: Array in [["female","w_bella"],["female","r_yuki"],["female","r_celeste"],["male","r_andre"],["male","w_kai"]]:
+		var actor := Avatar.new()
+		root.add_child(actor)
+		actor.person = Avatar.Person.DEFAULT[who[0]].merged({"face":who[1]},true)
+		actor.set_model(who[0])
+		var rig: Skeleton3D = actor._imported.find_children("*","Skeleton3D",true,false)[0]
+		var player: AnimationPlayer = actor._imported._player
+		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		var item: MeshInstance3D = actor._imported.find_children("Whole","MeshInstance3D",true,false)[0]
+		var face: Dictionary = item.mesh.get_meta("face")
+		rig.skeleton_updated.connect(_keep.bind(rig))
+		actor.life.amount = 0.0
+		# Standing: the lowest point of the shoes lies on the ground.
+		await _play(actor,player,0.0,"",.5)
+		var arrays := item.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var per: int = arrays[Mesh.ARRAY_BONES].size()/points.size()
+		var low := 9.0
+		for i in points.size():
+			if points[i].y > .03:
+				continue
+			var at := Vector3.ZERO
+			for q in per:
+				var bind: int = arrays[Mesh.ARRAY_BONES][i*per+q]
+				var bone := item.skin.get_bind_bone(bind)
+				var name := String(item.skin.get_bind_name(bind)) if bone < 0 else String(rig.get_bone_name(bone))
+				at += arrays[Mesh.ARRAY_WEIGHTS][i*per+q]*((_joints[name.trim_prefix("mixamorig_")] as Transform3D)*item.skin.get_bind_pose(bind)*points[i])
+			low = minf(low,at.y)
+		if absf(low) > .018:
+			return "%s stands %.3f m from the ground"%[who[1],low]
+		# Walking: the shoe on the ground travels back as fast as the body goes forward.
+		await _play(actor,player,1.12,"",.5)
+		var speeds := []
+		var last := {}
+		for frame in 60:
+			await _play(actor,player,1.12,"",1.0/60)
+			var side := "Left" if _joints.LeftToeBase.origin.y < _joints.RightToeBase.origin.y else "Right"
+			if last.has(side):
+				speeds.append((_joints[side+"ToeBase"].origin.z-last[side])*60.0)
+			last = {side:_joints[side+"ToeBase"].origin.z}
+		speeds.sort()
+		if absf(speeds[speeds.size()/2]-1.12) > .1:
+			return "%s slides: shoe %.2f m/s"%[who[1],speeds[speeds.size()/2]]
+		# A hand on the eyes, two hands clapping, on the seat.
+		await _play(actor,player,0.0,"",.4)
+		await _play(actor,player,0.0,"facepalm",1.4)
+		var head := rig.find_bone("mixamorig_Head")
+		var joint: Vector3 = item.mesh.get_meta("joints").Head
+		var eyes: Vector3 = (_joints.Head as Transform3D)*(rig.get_bone_global_rest(head).basis.inverse()*(face.marks[3]-joint))
+		var gap := minf(_joints.RightHandMiddle1.origin.distance_to(eyes),_joints.RightHandMiddle3.origin.distance_to(eyes))
+		if gap > .085:
+			return "%s holds the hand %.3f m from the eyes"%[who[1],gap]
+		await _play(actor,player,0.0,"",.6)
+		await _play(actor,player,0.0,"clap",.88)
+		gap = _joints.RightHandMiddle1.origin.distance_to(_joints.LeftHandMiddle1.origin)
+		if gap > .13:
+			return "%s claps with %.3f m between the hands"%[who[1],gap]
+		await _play(actor,player,0.0,"",.6)
+		await _play(actor,player,0.0,"sit",1.2)
+		if absf(_joints.Hips.origin.y-(rig.global_transform*rig.get_bone_pose_position(rig.find_bone("mixamorig_Hips"))).y) > .03:
+			return "%s does not sit on the seat"%who[1]
+		actor.free()
+		print("%s: ground %.3f m, shoe %.2f m/s"%[who[1],low,speeds[speeds.size()/2]])
+	return ""
+
+func _play(actor: Node3D, player: AnimationPlayer, speed: float, action: String, seconds: float) -> void:
+	for frame in maxi(1,roundi(seconds*60)):
+		actor.animate(speed,action,1.0/60)
+		player.advance(1.0/60)
+		await process_frame

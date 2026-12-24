@@ -72,6 +72,7 @@ func go() -> void:
 							last[side] = toe
 							last[side+"y"] = minf(toe.y,last.get(side+"y",toe.y))
 					check(worst < .052,"%s: a planted shoe slides %.3f m"%[mix,worst])
+	await _wholes()
 	# The clips follow a clock, so two phones show the same moment.
 	var one: Node3D = actors["0female"]
 	one._imported.together("dance_salsa_a_male",7.3)
@@ -81,3 +82,31 @@ func go() -> void:
 	check(absf(one._imported._player.current_animation_position-3.8) < .13 or one._imported._player.speed_scale != 1.0,"the clock is followed")
 	print("DUETS PASS" if failed == 0 else "DUETS FAILED %d"%failed)
 	quit(1 if failed else 0)
+
+## Whole people with quite different arms: their hands still find each other.
+func _wholes() -> void:
+	var people := []
+	var joints := [{},{}]
+	for who: Array in [["female","w_amara"],["male","r_andre"]]:
+		var avatar: Node3D = load("res://actor/local_avatar.gd").new()
+		root.add_child(avatar)
+		avatar.person = avatar.Person.DEFAULT[who[0]].merged({"face":who[1]},true)
+		avatar.set_model(who[0])
+		var rig: Skeleton3D = avatar._imported.find_children("*","Skeleton3D",true,false)[0]
+		var mine: Dictionary = joints[people.size()]
+		rig.skeleton_updated.connect(func():
+			for part: String in ["LeftHand","RightHand","LeftHandMiddle1","RightHandMiddle1"]:
+				mine[part] = rig.global_transform*rig.get_bone_global_pose(rig.find_bone("mixamorig_"+part)).origin)
+		people.append(avatar)
+	for id: String in MEET:
+		var want: Array = MEET[id]
+		for k in 40:
+			for role in 2:
+				people[role].transform = Duets.stand(id,role,"average")
+				Duets.pose(people[role],id,role,["male","female"][role],want[0])
+			await process_frame
+		var a: Vector3 = joints[0][want[1]+"Hand"].lerp(joints[0][want[1]+"HandMiddle1"],.8)
+		var b: Vector3 = joints[1][want[2]+"Hand"].lerp(joints[1][want[2]+"HandMiddle1"],.8)
+		check(a.distance_to(b) < want[3]+.035,"%s of two whole people: hands %.3f m apart"%[id,a.distance_to(b)])
+	for avatar: Node3D in people:
+		avatar.free()

@@ -109,7 +109,7 @@ def lay(name):
     head = h["joints"]["Head"]; tip = near[(np.abs(q[:, 0] - Q[152, 0]) < .05) & (np.abs(q[:, 1] - Q[152, 1]) < .05)].max(); lipY = np.polynomial.polynomial.polyval(np.clip((q[:, 0] - m) / half, -1, 1), shape[-2])
     s = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
     jaw = s(lipY + .01, Q[152, 1] - .06, q[:, 1]) * (1 - s(Q[152, 1] + .06, Q[152, 1] + .30, q[:, 1])) * s(head[0], tip, near) * (1 - s(half * 2.2, half * 3.2, np.abs(q[:, 0] - m)))
-    ids = h["names"].index("Head"); jaw *= np.where(d["j"] == ids, d["w"], 0).sum(1)
+    ids = h["names"].index("Head"); jaw *= np.where(d["j"] == ids, d["w"], 0).sum(1); jaw /= jaw.max()
     fix = np.where(inside & (near > worst - .02), mended[px[:, 1], px[:, 0]], 0)
     q[(np.abs(q - .5) > 2).any(1)] = 0; import io; picture = io.BytesIO(); Image.fromarray(big).save(picture, "WEBP", quality=88, method=6); picture = picture.getvalue()
     look = lambda i: [float(depth[int(np.clip(Q[i, 1], .01, .99) * PATCH), int(np.clip(Q[i, 0], .01, .99) * PATCH)]), float(P[i, 1]), float(P[i, 0])]; marks = [look(152), look(13), look(4), look(168), look(9)]   # chin, mouth, nose, between the eyes, brow: a hand on the face goes there

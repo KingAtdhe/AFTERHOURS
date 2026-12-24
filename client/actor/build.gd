@@ -15,6 +15,7 @@ const FACE := {"female":[Vector3(.047,.842,0),Vector3(.047,.861,0),Vector3(.047,
 	"male":[Vector3(.055,.797,0),Vector3(.055,.820,0),Vector3(.055,.842,0),Vector3(.055,.862,0),Vector3(.055,.886,0)]}
 ## 1 while two people do something together: their hands meet in the room, not on the body.
 var together := 0.0
+var room := 0.0
 var _driver: Node
 var _arms := []                       # per side: arm, forearm, hand, middle knuckle, last joint of the middle finger, shin
 var _head := -1
@@ -22,6 +23,10 @@ var _marks0 := PackedVector3Array()   # chin to brow under the head joint, of th
 var _marks1 := PackedVector3Array()
 var _palms := PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
 var _place := PackedVector3Array([Vector3.ZERO,Vector3.ZERO]) # the knuckles under the head joint
+## How much higher the ankle lies over the sole than in the clips: heels, bare feet.
+var sole := 0.0
+var _seated := 0.0
+var _legs := []       # per side: thigh, shin, foot
 ## Length of the legs, 1 is the skeleton of the clips.
 var legs := 1.0
 
@@ -53,6 +58,13 @@ func _measure(rig: Skeleton3D, model: String) -> void:
 			_feet.append(bone)
 
 	_measure_arms(rig,model,shape)
+	for side: String in ["Left","Right"]:
+		var row := PackedInt32Array([rig.find_bone("mixamorig_"+side+"UpLeg"),rig.find_bone("mixamorig_"+side+"Leg"),rig.find_bone("mixamorig_"+side+"Foot")])
+		if not -1 in row:
+			_legs.append(row)
+	if model.begins_with("whole:") and _legs.size() == 2:
+		for row: PackedInt32Array in _legs:
+			sole += .5*(shape.joint(rig,model,row[2]).y-rig.get_bone_global_rest(row[2]).origin.y)
 	var own := 0.0
 	var usual := 0.0
 	for pair: Array in [["LeftUpLeg","LeftLeg"],["LeftLeg","LeftFoot"]]:
@@ -77,6 +89,11 @@ func _measure_arms(rig: Skeleton3D, model: String, shape: Script) -> void:
 	if not model.begins_with("whole:"):
 		return
 	var mesh := load("res://assets/people/whole/%s.res"%model.trim_prefix("whole:")) as Mesh
+	# How much further the chest or the belly reaches than on the clip's body.
+	for point: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if absf(point.z) < .07 and point.y > .56 and point.y < .74:
+			room = maxf(room,point.x-.075)
+	room = clampf(room,0.0,.05)
 	if not mesh.has_meta("face"):
 		return
 	var who := "female" if rig.get_bone_global_rest(_head).origin.y > .844 else "male"
@@ -90,11 +107,22 @@ func _process_modification_with_delta(delta: float) -> void:
 	if not rig or _hips < 0:
 		return
 	var holding := false
+	if not _driver:
+		_driver = rig
+		while _driver and not _driver.has_method("active_role"):
+			_driver = _driver.get_parent()
 	if not _arms.is_empty():
 		holding = _touching(rig,delta)
 	var before := INF
 	for foot: int in _feet:
 		before = minf(before,rig.get_bone_global_pose(foot).origin.y)
+	# On a chair or on the ground the hips stay where the clip has them, on the seat,
+	# and the feet look for the floor.
+	var on: String = _driver.active_role() if _driver else ""
+	_seated = move_toward(_seated,1.0 if on == "sit" or on == "sit_ground" else 0.0,delta/.35)
+	if _seated > 0.0:
+		for i in _legs.size():
+			_soles[i] = rig.get_bone_global_pose(_legs[i][2]).origin.y
 	for move: Array in _moves:
 		rig.set_bone_pose_position(move[0],move[1])
 	if knees:
@@ -103,7 +131,12 @@ func _process_modification_with_delta(delta: float) -> void:
 	for foot: int in _feet:
 		after = minf(after,rig.get_bone_global_pose(foot).origin.y)
 	var above := Transform3D.IDENTITY if rig.get_bone_parent(_hips) < 0 else rig.get_bone_global_pose(rig.get_bone_parent(_hips))
-	rig.set_bone_pose_position(_hips,rig.get_bone_pose_position(_hips)+above.basis.inverse()*(Vector3(0,before-after,0)+_aside))
+	var up := lerpf(before-after+sole,0.0,smoothstep(0.0,1.0,_seated))
+	rig.set_bone_pose_position(_hips,rig.get_bone_pose_position(_hips)+above.basis.inverse()*(Vector3(room*together*(_driver.leaning if _driver else 0.0),up,0)+_aside))
+	if _seated > 0.0:
+		for i in _legs.size():
+			var foot := rig.get_bone_global_pose(_legs[i][2]).origin
+			_reach(rig,_legs[i],Vector3(foot.x,_soles[i]+sole,foot.z))
 	if holding:
 		_hold(rig)
 
@@ -113,13 +146,11 @@ var _on_face := PackedFloat32Array([0.0,0.0])
 var _on_knee := PackedFloat32Array([0.0,0.0])
 var _knee := PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
 var _on_hand := 0.0
+var _shoulders := PackedFloat32Array([0.0,0.0])
+var _soles := PackedFloat32Array([0.0,0.0])
 var _between := Vector3.ZERO
 
 func _touching(rig: Skeleton3D, delta: float) -> bool:
-	if not _driver:
-		_driver = rig
-		while _driver and not _driver.has_method("active_role"):
-			_driver = _driver.get_parent()
 	together = move_toward(together,1.0 if _driver and _driver.paired else 0.0,delta*3.5)
 	var head := rig.get_bone_global_pose(_head)
 	var any := together > 0.0
@@ -128,6 +159,7 @@ func _touching(rig: Skeleton3D, delta: float) -> bool:
 		var hand := rig.get_bone_global_pose(row[3]).origin # the knuckles, not the wrist: hands differ in length
 		_palms[i] = hand
 		_on_face[i] = 0.0
+		_shoulders[i] = rig.get_bone_global_pose(row[0]).origin.y
 		_place[i] = head.affine_inverse()*hand
 		if _marks0.size() == 5:
 			var palm := _place[i]
@@ -174,7 +206,10 @@ func _hold(rig: Skeleton3D) -> void:
 		if _on_face[i] > 0.0:
 			goal = goal.lerp(head*(_place[i]+_face[i]),_on_face[i])
 		if together > 0.0:
-			goal = goal.lerp(_palms[i],together)
+			var meet := _palms[i]
+			if _driver and _driver.embracing != Vector3.ZERO: # on the other's shoulder or back, which lies as low as one's own
+				meet += _driver.embracing+Vector3(0,clampf(rig.get_bone_global_pose(_arms[i][0]).origin.y-_shoulders[i],-.08,0.0),0)
+			goal = goal.lerp(meet,together)
 		if goal.distance_squared_to(hand) > .000001:
 			_reach(rig,_arms[i],rig.get_bone_global_pose(_arms[i][2]).origin+goal-hand)
 

@@ -13,6 +13,8 @@ const PADS := {"Hand":.015, "HandMiddle1":.012, "HandIndex1":.010, "HandPinky1":
 const DEEP := .11 # further inside than this it is not a hand lying on the cloth
 
 static var _profiles := {}
+## False for a dress: seated, its cloth lies on the thighs and is no wide ring round them.
+var thighs := true
 var _shape: Dictionary
 var _to_mesh := Transform3D.IDENTITY
 var _bones := {}
@@ -195,7 +197,7 @@ func _out(p: Vector3, pad: float, trunk: Dictionary, upright: Dictionary) -> Vec
 		sum += weight*(move.basis*_beyond(_shape.trunk,q,q-_shape.middle,pad))
 	var best := sum/share if share > 0.0 else Vector3.ZERO
 	for side: String in ["Left","Right"]:
-		if upright[side] > .99:
+		if not thighs or upright[side] > .99:
 			continue
 		var move: Transform3D = trunk[side+"UpLeg"]
 		var q := move.affine_inverse()*p
