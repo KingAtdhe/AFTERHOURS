@@ -19,6 +19,7 @@ var room := 0.0
 var _driver: Node
 var _arms := []                       # per side: arm, forearm, hand, middle knuckle, last joint of the middle finger, shin
 var _head := -1
+var _face_of := ""
 var _marks0 := PackedVector3Array()   # chin to brow under the head joint, of the clip and of this person
 var _marks1 := PackedVector3Array()
 var _palms := PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
@@ -30,15 +31,17 @@ var _legs := []       # per side: thigh, shin, foot
 ## Length of the legs, 1 is the skeleton of the clips.
 var legs := 1.0
 
-static func fit(rig: Skeleton3D, model: String) -> void:
+## head: whose face it is, when head and clothes are of two people.
+static func fit(rig: Skeleton3D, model: String, head := "") -> void:
 	for old in rig.find_children("Build*","SkeletonModifier3D",false,false):
-		if old.get_meta("model") == model:
+		if old.get_meta("model") == model+"|"+head:
 			return
 		rig.remove_child(old)
 		old.free()
 	var made: SkeletonModifier3D = load("res://actor/build.gd").new()
 	made.name = "Build"
-	made.set_meta("model",model)
+	made.set_meta("model",model+"|"+head)
+	made._face_of = head
 	made._measure(rig,model)
 	rig.add_child(made)
 	rig.move_child(made,0) # before the arms look for the clothes
@@ -94,13 +97,16 @@ func _measure_arms(rig: Skeleton3D, model: String, shape: Script) -> void:
 		if absf(point.z) < .07 and point.y > .56 and point.y < .74:
 			room = maxf(room,point.x-.075)
 	room = clampf(room,0.0,.05)
+	if _face_of:
+		mesh = load("res://assets/people/whole/%s.res"%_face_of) as Mesh
 	if not mesh.has_meta("face"):
 		return
+	var own: Vector3 = mesh.get_meta("joints").Head
 	var who := "female" if rig.get_bone_global_rest(_head).origin.y > .844 else "male"
 	var turn := rig.get_bone_global_rest(_head).basis.orthonormalized().inverse()
 	for i in 5:
 		_marks0.append(turn*((FACE[who][i] as Vector3)-rig.get_bone_global_rest(_head).origin))
-		_marks1.append(turn*((mesh.get_meta("face").marks[i] as Vector3)-(shape.joint(rig,model,_head) as Vector3)))
+		_marks1.append(turn*((mesh.get_meta("face").marks[i] as Vector3)-own))
 
 func _process_modification_with_delta(delta: float) -> void:
 	var rig := get_skeleton()

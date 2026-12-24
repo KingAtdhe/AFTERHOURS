@@ -14,10 +14,31 @@ uniform vec3 jaw = vec3(0.0); // where the chin goes, in the space of the mesh
 // lashes above and below; brow. Then the mouth: middle, half width, chin, nose; the
 // lines of both lips; closed lips in the picture, lower edge, gap, how far it may open.
 uniform vec4 shape[12];
+// Colours of one's own (whole.gd paint()). regions says what each place is: a corner of
+// the colour cube for skin, hair, top, bottom, shoes, second top; the last one, glasses
+// and jewellery, is never changed. turn holds for each of them how a colour becomes the
+// new one: three rows, red green blue and a constant, on colours as the screen has them.
+uniform float coloured = 0.0;
+uniform sampler2D regions : filter_linear_mipmap, repeat_enable;
+uniform vec4 turn[18];
+// In the front picture: lips, irises, brows; below them lids, cheeks and what is no skin.
+uniform float painted = 0.0;
+uniform sampler2D paints : filter_linear_mipmap, repeat_disable;
+uniform vec4 lipstick = vec4(0.0);  // colour and strength
+uniform vec4 iris = vec4(0.0);
+uniform vec4 brow = vec4(0.0);
+uniform vec4 shadow = vec4(0.0);
+uniform vec4 blush = vec4(0.0);
+uniform vec2 usual = vec2(.4);      // how bright lips and irises are in the picture
+// The neck of a head on another body (whole_mix.gd): both sides come to one colour.
+uniform float mended = 0.0;
+uniform int piece = 0;               // 1: only the head, 2: only the clothes and the body
+varying vec4 mend;
 varying vec4 place;
 
 void vertex() {
 	place = vec4(UV2, COLOR.r, COLOR.b);
+	mend = CUSTOM0;
 	VERTEX += jaw*COLOR.g;
 }
 
@@ -29,6 +50,36 @@ float line(vec4 c, float t) {
 float bell(float x) {
 	x = clamp(1.0-x*x,0.0,1.0);
 	return x*x;
+}
+
+float bright(vec3 v) {
+	return dot(v,vec3(.30,.59,.11));
+}
+
+// The regions are read finer than the distance asks for: coarse levels would mix pieces
+// that only lie side by side in the picture.
+// The new colour of a place of the body. bare: eyes and teeth keep theirs.
+vec3 recolour(vec3 v, vec2 at, float bare) {
+	vec3 k = smoothstep(.22,.78,texture(regions,at,-2.0).rgb);
+	vec3 o = 1.0-k;
+	float part[7];
+	part[0] = o.r*o.g*o.b*(1.0-bare);
+	part[1] = k.r*o.g*o.b;
+	part[2] = o.r*k.g*o.b;
+	part[3] = o.r*o.g*k.b;
+	part[4] = o.r*k.g*k.b;
+	part[5] = k.r*k.g*o.b;
+	part[6] = 1.0-part[0]-part[1]-part[2]-part[3]-part[4]-part[5];
+	vec4 a = vec4(part[6],0.0,0.0,0.0);
+	vec4 b = a.yxyy;
+	vec4 c = a.yyxy;
+	for (int i = 0; i < 6; i++) {
+		a += turn[i*3]*part[i];
+		b += turn[i*3+1]*part[i];
+		c += turn[i*3+2]*part[i];
+	}
+	vec4 w = vec4(v,1.0);
+	return max(vec3(dot(a,w),dot(b,w),dot(c,w)),vec3(.03));
 }
 
 // One eye. Returns where to look; shut is 1 on the lid that has come down.
@@ -67,17 +118,32 @@ vec2 eye(int i, vec2 p, float closed, float squint, inout float shut, inout floa
 void fragment() {
 	vec4 skin = texture(albedo,UV);
 	vec3 colour = skin.rgb;
+	if (piece > 0) { // hair belongs to the head, cloth to the body, skin to whose side of the line it is
+		vec3 k = smoothstep(.3,.7,texture(regions,UV,-2.0).rgb);
+		float hair = k.r*(1.0-k.g)*(1.0-k.b);
+		float bare = (1.0-k.r)*(1.0-k.g)*(1.0-k.b)+k.r*(1.0-k.g)*k.b;
+		float cloth = 1.0-hair-bare;
+		if (piece == 1 && mend.a < .92) { // near a collar the skin already has the collar's colour
+			for (int i = 0; i < 4; i++) {
+				vec3 b = texture(regions,UV+vec2(i < 2 ? 1.8 : -1.8,i%2 == 0 ? 1.8 : -1.8)/1024.0,-2.0).rgb;
+				bare *= 1.0-smoothstep(.35,.65,max(b.g,b.b*(1.0-b.r)));
+			}
+		}
+		float side = mend.a > .5 ? 1.0 : 0.0;
+		if ((piece == 1 ? hair+bare*side : cloth+bare*(1.0-side)) < .5)
+			discard;
+	}
 	float bumps = 1.0-.85*place.w;
 	float gloss = .35;
 	float rough = .72;
 	if (place.w > 0.0) // a flaw of the model is painted over in the front picture
 		colour = mix(colour,texture(front,place.xy).rgb,smoothstep(.0,.8,place.w));
+	vec2 q = place.xy;
+	float hole = 0.0;
 	if (moves > 0.0 && place.z > .5) {
 		vec2 p = place.xy;
-		vec2 q = p;
 		float shut = 0.0;
 		float wet = 0.0;
-		float hole = 0.0;
 		// Brows, and with them the forehead just above.
 		for (int k = 0; k < 2; k++) {
 			vec4 b = shape[k*4+3];
@@ -140,6 +206,33 @@ void fragment() {
 			bumps *= 1.0-.75*shut;
 		}
 	}
+	if (coloured > 0.0 && hole < .5) {
+		vec3 v = colour;
+		vec3 upper = vec3(0.0);
+		vec3 lower = vec3(0.0);
+		if (painted > 0.0 && place.z > .5 && clamp(q,vec2(.004),vec2(.996)) == q) {
+			float on = smoothstep(.5,.8,place.z);
+			upper = texture(paints,vec2(q.x,q.y*.5)).rgb*on;
+			lower = texture(paints,vec2(q.x,q.y*.5+.5)).rgb*on;
+		}
+		vec3 new = recolour(v,UV,lower.b);
+		float light = bright(v);
+		new = mix(new,iris.rgb*clamp(light/usual.y,.15,2.2),upper.g*iris.a);
+		new = mix(new,brow.rgb*(.55+.9*light),upper.b*brow.a);
+		new = mix(new,shadow.rgb*(.45+.8*light),lower.r*shadow.a);
+		new = mix(new,blush.rgb*(.35+1.0*bright(new)),lower.g*blush.a);
+		new = mix(new,lipstick.rgb*clamp(.35+.65*light/usual.x,.3,1.7),upper.r*lipstick.a);
+		gloss = mix(gloss,.6,upper.r*lipstick.a);
+		colour = new;
+	}
+	if (mended > 0.0) {
+		vec3 k = texture(regions,UV,-2.0).rgb;
+		colour *= mix(mend.rgb*2.0,vec3(1.0),smoothstep(.2,.6,max(k.r*(1.0-k.b),max(k.g,k.b*(1.0-k.r)))));
+	}
+#ifdef OPEN
+	if (!FRONT_FACING)
+		colour *= .42;
+#endif
 	ALBEDO = colour*.848; // white cloth keeps its folds in the sun
 	NORMAL_MAP = texture(relief,UV).rgb;
 	NORMAL_MAP_DEPTH = bumps;

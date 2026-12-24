@@ -13,12 +13,12 @@ const FACES := {
 	"female":{"f1":{"title":"Lucia","map":"lucia"}, "f2":{"title":"Ama","map":"afr"}, "f3":{"title":"Mei","map":"asi"},
 		"f4":{"title":"Farah","map":"farah"}, "f5":{"title":"Signe","map":"signe","freckles":.5},
 		"f6":{"title":"Priya","map":"priya"}, "f7":{"title":"Nilda","map":"nilda"}, "f8":{"title":"Ingrid","map":"ingrid","age":.3}, "f9":{"title":"Zola","map":"zola"}, "f10":{"title":"Vega","map":"vega","glam":true},
-		"w_bella":{"title":"Bella","whole":"bella"}, "w_amara":{"title":"Amara","whole":"amara"}, "w_yuna":{"title":"Yuna","whole":"yuna"}, "w_nadia":{"title":"Nadia","whole":"nadia"}, "w_scarlet":{"title":"Scarlet","whole":"scarlet"}, "w_selene":{"title":"Selene","whole":"selene"},
+		"w_bella":{"title":"Bella","whole":"bella"}, "w_amara":{"title":"Amara","whole":"amara"}, "w_yuna":{"title":"Yuna","whole":"yuna"}, "w_nadia":{"title":"Nadia","whole":"nadia"}, "w_scarlet":{"title":"Scarlet","whole":"scarlet"}, "w_selene":{"title":"Selene","whole":"selene"}, "w_ada":{"title":"Ada","whole":"ada"}, "w_freya":{"title":"Freya","whole":"freya"}, "w_mei":{"title":"Mei","whole":"mei"}, "w_lucia":{"title":"Lucia","whole":"lucia"}, "w_zuri":{"title":"Zuri","whole":"zuri"}, "w_hana":{"title":"Hana","whole":"hana"}, "w_ingrid":{"title":"Ingrid","whole":"ingrid"}, "w_carmen":{"title":"Carmen","whole":"carmen"}, "w_aisha":{"title":"Aisha","whole":"aisha"}, "w_tess":{"title":"Tess","whole":"tess"},
 		"r_mara":{"title":"Mara","whole":"mara"}, "r_ines":{"title":"Ines","whole":"ines"}, "r_lena":{"title":"Lena","whole":"lena"}, "r_noor":{"title":"Noor","whole":"noor"}, "r_yuki":{"title":"Yuki","whole":"yuki"}, "r_bea":{"title":"Bea","whole":"bea"}, "r_salome":{"title":"Salome","whole":"salome"}, "r_juno":{"title":"Juno","whole":"juno"}, "r_priya":{"title":"Priya","whole":"priya"}, "r_celeste":{"title":"Celeste","whole":"celeste"}},
 	"male":{"m1":{"title":"Marco","map":"marco"}, "m2":{"title":"Anton","map":"anton"}, "m3":{"title":"Kwame","map":"kwame"},
 		"m4":{"title":"Jun","map":"jun"}, "m5":{"title":"Rashid","map":"rashid","age":.35}, "m6":{"title":"Samuel","map":"samuel","age":.3}, "m7":{"title":"Arjun","map":"arjun"}, "m8":{"title":"Mateo","map":"mateo"},
 		"m9":{"title":"Elias","map":"elias","freckles":.6}, "m10":{"title":"Manu","map":"tomas"}, "m11":{"title":"Dario","map":"dario","glam":true},
-		"w_dante":{"title":"Dante","whole":"dante"}, "w_malik":{"title":"Malik","whole":"malik"}, "w_kai":{"title":"Kai","whole":"kai"}, "w_leon":{"title":"Leon","whole":"leon"}, "w_rio":{"title":"Rio","whole":"rio"}, "w_finn":{"title":"Finn","whole":"finn"},
+		"w_dante":{"title":"Dante","whole":"dante"}, "w_malik":{"title":"Malik","whole":"malik"}, "w_kai":{"title":"Kai","whole":"kai"}, "w_leon":{"title":"Leon","whole":"leon"}, "w_rio":{"title":"Rio","whole":"rio"}, "w_finn":{"title":"Finn","whole":"finn"}, "w_ravi":{"title":"Ravi","whole":"ravi"}, "w_lars":{"title":"Lars","whole":"lars"}, "w_jamal":{"title":"Jamal","whole":"jamal"}, "w_hiro":{"title":"Hiro","whole":"hiro"}, "w_diego":{"title":"Diego","whole":"diego"}, "w_george":{"title":"George","whole":"george"}, "w_noah":{"title":"Noah","whole":"noah"}, "w_samir":{"title":"Samir","whole":"samir"}, "w_tane":{"title":"Tane","whole":"tane"}, "w_milo":{"title":"Milo","whole":"milo"},
 		"r_theo":{"title":"Theo","whole":"theo"}, "r_kofi":{"title":"Kofi","whole":"kofi"}, "r_rafael":{"title":"Rafael","whole":"rafael"}, "r_tomas":{"title":"Tomas","whole":"tomas"}, "r_andre":{"title":"Andre","whole":"andre"}, "r_elio":{"title":"Elio","whole":"elio"}, "r_marcus":{"title":"Marcus","whole":"marcus"}, "r_dario":{"title":"Dario","whole":"dario"}, "r_owen":{"title":"Owen","whole":"owen"}}}
 ## tone, lips, cheeks, palms (display colours).
 const SKIN := [
@@ -46,7 +46,11 @@ const FIGURE := {
 	"slim":{"Hips":[.91,.90], "Spine":[.88,.86], "Spine1":[.89,.88], "Spine2":[.92,.91], "UpLeg":[.86,.86,.0,-.003], "Leg":[.88,.88], "Arm":[.83,.83], "ForeArm":[.86,.86], "Neck":[.93,.93]},
 	"athletic":{"Hips":[.97,.95], "Spine":[.94,.92], "Spine1":[1.03,1.03], "Spine2":[1.12,1.13], "Shoulder":[1.05,1.05], "UpLeg":[1.08,1.08], "Leg":[1.12,1.12], "Arm":[1.24,1.24], "ForeArm":[1.15,1.15], "Neck":[1.09,1.09], "arms":4.0},
 	"curvy":{"Hips":[1.13,1.15], "Spine":[1.03,1.01], "Spine1":[1.02,1.0], "Spine2":[1.11,1.05], "UpLeg":[1.13,1.13,.0,.005], "Leg":[1.06,1.06], "Arm":[1.06,1.06], "arms":3.0},
-	"plus":{"Hips":[1.18,1.17,.002,.0], "Spine":[1.30,1.23,.008,.0], "Spine1":[1.24,1.20,.005,.0], "Spine2":[1.18,1.11], "Shoulder":[1.08,1.02], "UpLeg":[1.21,1.21,.0,.009], "Leg":[1.15,1.15], "Arm":[1.23,1.23], "ForeArm":[1.13,1.13], "Neck":[1.07,1.07], "arms":8.0}}
+	"plus":{"Hips":[1.18,1.17,.002,.0], "Spine":[1.30,1.23,.008,.0], "Spine1":[1.24,1.20,.005,.0], "Spine2":[1.18,1.11], "Shoulder":[1.08,1.02], "UpLeg":[1.21,1.21,.0,.009], "Leg":[1.15,1.15], "Arm":[1.23,1.23], "ForeArm":[1.13,1.13], "Neck":[1.07,1.07], "arms":8.0},
+	# On whole people the clothes grow along, so it is much less.
+	"lean":{"Hips":[.95,.95], "Spine":[.94,.93], "Spine1":[.94,.94], "Spine2":[.955,.955], "UpLeg":[.93,.93,.0,-.002], "Leg":[.945,.945], "Arm":[.92,.92], "ForeArm":[.94,.94], "Neck":[.97,.97]},
+	"strong":{"Hips":[.99,.98], "Spine":[.98,.97], "Spine1":[1.02,1.025], "Spine2":[1.05,1.055], "Shoulder":[1.03,1.03], "UpLeg":[1.04,1.04], "Leg":[1.05,1.05], "Arm":[1.10,1.10], "ForeArm":[1.06,1.06], "Neck":[1.04,1.04], "arms":2.0},
+	"soft":{"Hips":[1.055,1.06], "Spine":[1.09,1.075], "Spine1":[1.07,1.055], "Spine2":[1.04,1.03], "UpLeg":[1.06,1.06,.0,.003], "Leg":[1.045,1.045], "Arm":[1.06,1.06], "ForeArm":[1.04,1.04], "Neck":[1.02,1.02], "arms":3.0}}
 const TUNES := ["Nose width","Nose length","Lips","Jaw","Eyes","Brows"]
 const KEYS := ["face","skin","eyes","hair","tint","makeup","beard","shape","height","tune","marks","ink","nails"]
 ## What lies on the skin, see tools/people_skin.py. patches: how far vitiligo reaches.
@@ -92,6 +96,8 @@ static func is_custom(person: Variant) -> bool:
 static func sanitize(value: Variant, model: String) -> Dictionary:
 	if not value is Dictionary or value.is_empty() or not DEFAULT.has(model) or not value.get("face") is String or not FACES[model].has(value.face):
 		return {}
+	if FACES[model][value.face].has("whole"):
+		return preload("res://actor/looks.gd").clean(value,model)
 	var result: Dictionary = DEFAULT[model].duplicate(true)
 	result.face = value.face
 	for pair: Array in [["eyes",EYES],["tint",TINTS],["makeup",MAKEUP],["beard",BEARDS],["shape",SHAPES],["hair",HAIR],["marks",MARKS],["ink",INK],["nails",NAILS]]:
@@ -638,7 +644,7 @@ static func apply(root: Node3D, model: String, person: Dictionary, worn: Array) 
 	root.scale = Vector3.ONE*(1.0+person.height*STEP)
 	Whole.take_off(root)
 	if is_whole(person,model):
-		Whole.wear(root,rig,body,FACES[model][person.face].whole)
+		Whole.wear(root,rig,body,FACES[model][person.face].whole,person)
 		return
 	preload("res://actor/build.gd").fit(rig,model)
 	body.skin = figure_skin(model,person.shape,body.get_meta("plain"),rig)

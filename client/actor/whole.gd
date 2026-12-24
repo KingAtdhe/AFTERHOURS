@@ -13,20 +13,67 @@ static func file(id: String) -> String:
 static func has(id: String) -> bool:
 	return id != "" and ResourceLoader.exists(file(id))
 
-static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String) -> void:
+static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String, person := {}) -> void:
+	var clothes := String(person.get("outfit","")).trim_prefix("o_")
+	if clothes == "" or clothes == id or not has(clothes):
+		clothes = id
 	var mesh := load(file(id)) as ArrayMesh
-	var key := "whole:"+id
-	Shape._data[key] = {"head":PackedFloat32Array([1,0,0,0]), "joints":mesh.get_meta("joints"), "raw":{}, "ways":{}}
-	var item := _item(root)
-	if not item:
-		item = MeshInstance3D.new()
-		item.name = "Whole"
+	var other := load(file(clothes)) as ArrayMesh
+	var key := "whole:"+clothes
+	Shape._data[key] = {"head":PackedFloat32Array([1,0,0,0]), "joints":other.get_meta("joints"), "raw":{}, "ways":{}}
+	take_off(root)
+	var parts := [["Whole",mesh]]
+	if clothes != id:
+		var pair := Mix.pair(id,clothes,mesh,other)
+		parts = [["Whole",pair.head],["Clothes",pair.body]]
+	var binding := Shape._bound(rig,key,body.get_meta("plain"),person.get("build","average"))
+	var worn: MeshInstance3D
+	for part: Array in parts:
+		var item := MeshInstance3D.new()
+		item.name = part[0]
 		item.set_meta("part","whole")
 		body.get_parent().add_child(item)
 		item.transform = body.transform
 		item.skeleton = body.skeleton
-	item.mesh = mesh
-	item.set_meta("whole",id)
+		item.mesh = part[1]
+		item.skin = binding
+		var of := id if part[0] == "Whole" else clothes
+		item.set_meta("whole",of)
+		var look := material(of,load(file(of)))
+		paint(look,of,person,id if of != id else "")
+		if parts.size() > 1:
+			look.shader = both_sides()
+			look.set_shader_parameter("piece",1 if part[0] == "Whole" else 2)
+			look.set_shader_parameter("mended",1.0)
+			look.set_shader_parameter("regions",load("res://assets/people/whole/%s_m.png"%of))
+		item.material_override = look
+		worn = item
+	preload("res://actor/build.gd").fit(rig,key,id if clothes != id else "")
+	for build in rig.find_children("Build*","SkeletonModifier3D",false,false):
+		build.knees = clothes in SKIRTS
+	rig.set_meta("joints",key)
+	rig.set_meta("shape",person.get("build","average"))
+	body.set_meta("plain_shape",Shape._bound(rig,key,body.get_meta("plain"),""))
+	worn.set_meta("plain_shape",body.get_meta("plain_shape"))
+	preload("res://actor/arm_room.gd").fit(rig,worn,[other]) # hands stay outside the coat and the dress
+	for room in rig.find_children("ArmRoom*","SkeletonModifier3D",false,false):
+		room.thighs = not clothes in SKIRTS
+	for item: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
+		if item.skin and item.visible and item.get_meta("part","") != "whole":
+			item.visible = false
+			item.set_meta("under_whole",true)
+
+const Mix := preload("res://actor/whole_mix.gd")
+
+## Hair and collars taken from their body are open below: there one sees their inside.
+static var _open: Shader
+static func both_sides() -> Shader:
+	if not _open:
+		_open = Shader.new()
+		_open.code = preload("res://actor/whole.gdshader").code.replace("shader_type spatial;","shader_type spatial;\nrender_mode cull_disabled;\n#define OPEN")
+	return _open
+
+static func material(id: String, mesh: Mesh) -> ShaderMaterial:
 	var look := ShaderMaterial.new()
 	look.shader = preload("res://actor/whole.gdshader")
 	look.set_shader_parameter("albedo",load("res://assets/people/whole/%s.jpg"%id))
@@ -34,43 +81,84 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 	if mesh.has_meta("face"):
 		look.set_shader_parameter("shape",mesh.get_meta("face").shape)
 		look.set_shader_parameter("front",front(id))
-	item.material_override = look
-	preload("res://actor/build.gd").fit(rig,key)
-	for build in rig.find_children("Build*","SkeletonModifier3D",false,false):
-		build.knees = id in SKIRTS
-	rig.set_meta("joints",key)
-	item.skin = Shape._bound(rig,key,body.get_meta("plain"),"")
-	rig.remove_meta("shape")
-	preload("res://actor/arm_room.gd").fit(rig,item,[mesh]) # hands stay outside the coat and the dress
-	for room in rig.find_children("ArmRoom*","SkeletonModifier3D",false,false):
-		room.thighs = not id in SKIRTS
-	for other: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
-		if other != item and other.skin and other.visible:
-			other.visible = false
-			other.set_meta("under_whole",true)
+	return look
+
+const Palette := preload("res://actor/palette.gd")
+const Data := preload("res://actor/whole_data.gd")
+## Regions in the order of the shader.
+const ORDER := ["skin","hair","top","bottom","shoes","under"]
+## Clothes whose print keeps its pattern when it gets another colour.
+const PRINTS := {"andre":["top"],"kofi":["top"]}
+
+## The colours somebody chose, on the material of this picture. Nothing chosen costs
+## nothing. skin_like: whose skin the body has when head and clothes are of two people.
+static func paint(look: ShaderMaterial, id: String, person: Dictionary, skin_like := "") -> void:
+	var own: Dictionary = Data.COLOURS.get(id,{})
+	var rows := []
+	var any := false
+	for region: String in ORDER:
+		var row := Palette.same()
+		var name: String = person.get(region,"")
+		if region == "skin":
+			var face_: Dictionary = own if skin_like == "" else Data.COLOURS[skin_like]
+			if name:
+				row = Palette.skin(Palette.vec(face_.face),Palette.root(Palette.SKIN[name]))
+				any = true
+			if skin_like: # the body takes the colour which the head's own arms would have
+				var arms := Mix.skin_of(skin_like,load(file(skin_like)))
+				if name:
+					arms = Mix._through(row,arms)
+				row = Palette.skin(Mix.skin_of(id,load(file(id))),arms)
+				any = true
+		elif name and own.has(region):
+			var mean := Palette.vec(own[region])
+			var to := Palette.root((Palette.HAIR if region == "hair" else Palette.CLOTH)[name])
+			row = Palette.turned(mean,to) if region in PRINTS.get(id,[]) else Palette.tint(mean,to,.22 if region == "hair" else .35)
+			any = true
+		rows.append_array(row)
+	var face := {}
+	for part: Array in [["lips","lipstick",Palette.LIPS,.82],["eyes","iris",Palette.EYES,.92],["lids","shadow",Palette.LIDS,.62],["cheeks","blush",Palette.CHEEKS,.42]]:
+		if person.get(part[0],""):
+			var c := Palette.root(part[2][person[part[0]]])
+			face[part[1]] = Vector4(c.x,c.y,c.z,part[3])
+	if person.get("hair",""): # brows go along with natural hair, under a bright one they stay dark
+		var c := Palette.root(Palette.HAIR[person.hair])
+		c = c*.66+Vector3(.03,.02,.015) if person.hair in Palette.NATURAL else Vector3(.24,.19,.17)
+		face.brow = Vector4(c.x,c.y,c.z,.75 if person.hair in Palette.NATURAL else .5)
+	any = any or not face.is_empty()
+	look.set_shader_parameter("coloured",1.0 if any else 0.0)
+	if not any:
+		return
+	look.set_shader_parameter("regions",load("res://assets/people/whole/%s_m.png"%id))
+	look.set_shader_parameter("turn",rows)
+	var mesh := load(file(id)) as Mesh
+	if mesh.has_meta("face") and skin_like == "":
+		look.set_shader_parameter("painted",1.0)
+		look.set_shader_parameter("paints",_picture(id,"paint"))
+		var light: Array = own.get("face_light",[.5,.3])
+		look.set_shader_parameter("usual",Vector2(light[0],light[1]))
+		for key: String in ["lipstick","iris","brow","shadow","blush"]:
+			look.set_shader_parameter(key,face.get(key,Vector4.ZERO))
 
 ## The front picture of the face; everybody who wears it shares one.
 static var _fronts := {}
 static func front(id: String) -> Texture2D:
-	if not _fronts.has(id):
+	return _picture(id,"picture")
+
+static func _picture(id: String, kind: String) -> Texture2D:
+	var key := id+":"+kind
+	if not _fronts.has(key):
 		var picture := Image.new()
-		picture.load_webp_from_buffer((load(file(id)) as Mesh).get_meta("face").picture)
+		picture.load_webp_from_buffer((load(file(id)) as Mesh).get_meta("face")[kind])
 		picture.generate_mipmaps()
-		_fronts[id] = ImageTexture.create_from_image(picture)
-	return _fronts[id]
+		_fronts[key] = ImageTexture.create_from_image(picture)
+	return _fronts[key]
 
 static func take_off(root: Node3D) -> void:
-	var item := _item(root)
-	if not item:
-		return
-	item.get_parent().remove_child(item)
-	item.free()
-	for other: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
-		if other.has_meta("under_whole"):
-			other.visible = true
-			other.remove_meta("under_whole")
-
-static func _item(root: Node3D) -> MeshInstance3D:
-	for item: MeshInstance3D in root.find_children("Whole*","MeshInstance3D",true,false):
-		return item
-	return null
+	for item: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
+		if item.get_meta("part","") == "whole":
+			item.get_parent().remove_child(item)
+			item.free()
+		elif item.has_meta("under_whole"):
+			item.visible = true
+			item.remove_meta("under_whole")

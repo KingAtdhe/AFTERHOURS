@@ -36,6 +36,7 @@ func footfall() -> Array:
 
 const Accessories = preload("res://actor/accessories.gd")
 const Garments = preload("res://actor/garments.gd")
+const Wear = preload("res://actor/whole_wear.gd")
 const Person = preload("res://actor/person.gd")
 ## Face, skin, hair and shape of a person of one's own; {} is the Studio character.
 var person := {}
@@ -98,6 +99,8 @@ func _apply_worn() -> void:
 			Person.apply(_imported,id,custom,Garments.worn_ids(id,clothes,true))
 			if Person.is_whole(custom,id):
 				_bag = null
+				var who: String = Person.FACES[id][custom.face].whole
+				Wear.put(rig,who,custom.outfit.trim_prefix("o_") if custom.outfit else who,worn)
 				life = Life.fit(rig,_imported)
 				return
 		_drapes = Garments.apply(_imported,id,clothes,dyes)

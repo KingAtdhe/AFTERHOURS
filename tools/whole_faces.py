@@ -86,6 +86,23 @@ def mirror(Q, big, side):
     both = np.clip((half + .035 - np.abs(bad)) / .03, 0, 1) * np.clip((y - Q[BROWS["L"], 1].min() + .05) / .04, 0, 1) * np.clip((Q[13, 1] - .035 - y) / .03, 0, 1)
     return new, np.clip(out, 0, 255).astype(np.uint8), both
 
+def paint(Q, big, own):
+    """Where lips, irises and brows are (upper half, red green blue), and lid shadow, cheeks
+    and what is no skin: eyes and teeth (lower half). whole.gdshader colours them."""
+    import cv2
+    grey = big.astype(np.float32).mean(2); y, x = (np.mgrid[0:PATCH, 0:PATCH] + .5) / PATCH; soft = lambda m, k: cv2.GaussianBlur(m.astype(np.float32), (0, 0), k)
+    def fill(points): m = np.zeros((PATCH * 4, PATCH * 4), np.uint8); cv2.fillPoly(m, [np.round(np.asarray(points) * PATCH * 4).astype(np.int32)], 255); return cv2.resize(m, (PATCH, PATCH), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    loop = lambda up, low: np.vstack([Q[up], Q[low[::-1]]]); mouth = fill(loop(*INNER)); gap = (Q[INNER[1], 1] - Q[INNER[0], 1]).max(); mouth = mouth if gap >= .022 and "shut" not in own else mouth * 0
+    lips = np.clip(soft(fill(loop(*OUTER)), 1.3) - soft(mouth, .8), 0, 1); iris = np.zeros_like(lips); brow = iris.copy(); shadow = iris.copy(); blush = iris.copy(); eyes = iris.copy(); wide = abs(Q[263, 0] - Q[33, 0])
+    for k, ring, cheek in (("R", range(468, 473), 50), ("L", range(473, 478), 280)):
+        up, low = EYES[k]; hole = fill(loop(up, low)); eyes = np.maximum(eyes, hole); c = Q[ring[0]]; r = np.linalg.norm(Q[list(ring[1:])] - c, axis=1).mean(); iris = np.maximum(iris, np.clip((r * 1.03 - np.hypot(x - c[0], y - c[1])) * PATCH / 1.6, 0, 1) * hole)
+        hull = cv2.convexHull(np.float32(Q[BROWS[k]]))[:, 0]; zone = soft(cv2.dilate(fill(hull), np.ones((5, 5))), 2.2); at = zone > .5; skin = np.percentile(grey[at], 92); dark = np.percentile(grey[at], 12); brow = np.maximum(brow, zone * np.clip((skin - grey) / max(skin - dark, 12) * 1.25 - .1, 0, 1))
+        a, b = Q[up[0]], Q[up[-1]]; mid, half = (a[0] + b[0]) / 2, abs(b[0] - a[0]) / 2; t = np.clip((x - mid) / half, -1.25, 1.25); line = np.polynomial.polynomial.polyval(np.clip(t, -1, 1), curve(Q[up, 0], Q[up, 1], mid, half)); top = Q[BROWS[k], 1].max(); room = np.maximum(line - top, .02); h = (line - y) / room
+        shadow = np.maximum(shadow, np.clip(1 - h / .95, 0, 1) ** .8 * np.clip((h + .06) / .06, 0, 1) * np.clip((1.22 - np.abs((x - mid) / half)) / .3, 0, 1) * (1 - hole))
+        q = Q[cheek]; out = -1 if k == "R" else 1; u, w = (x - q[0] - out * wide * .03) / (wide * .22), (y - q[1] - wide * .01) / (wide * .125); blush = np.maximum(blush, np.exp(-(((u * .94 + out * w * .34)) ** 2 + (w * .94 - out * u * .34) ** 2)))
+    no = np.maximum(soft(eyes, .7), soft(mouth, .7)); frames = np.clip((34 - grey) / 12, 0, 1); shadow *= 1 - frames; blush *= 1 - frames
+    return np.clip(np.vstack([np.dstack([lips, iris, brow]), np.dstack([soft(shadow, 1.5) * (1 - no), soft(blush, 3) * (1 - no), no])]) * 255 + .5, 0, 255).astype(np.uint8)
+
 def lay(name):
     P = np.array(json.loads(STORE.read_text())[name]); eyes = np.array(EYES["R"] + EYES["L"]).ravel(); brow = P[BROWS["R"] + BROWS["L"]]; chin = P[152]
     lo = np.array([P[eyes, 0].min() - .010, chin[1] - .004]); hi = np.array([P[eyes, 0].max() + .010, brow[:, 1].max() + .010]); side = (hi - lo).max(); mid = (lo[0] + hi[0]) / 2; box = [mid + side / 2, hi[1], side, side]
@@ -111,11 +128,11 @@ def lay(name):
     jaw = s(lipY + .01, Q[152, 1] - .06, q[:, 1]) * (1 - s(Q[152, 1] + .06, Q[152, 1] + .30, q[:, 1])) * s(head[0], tip, near) * (1 - s(half * 2.2, half * 3.2, np.abs(q[:, 0] - m)))
     ids = h["names"].index("Head"); jaw *= np.where(d["j"] == ids, d["w"], 0).sum(1); jaw /= jaw.max()
     fix = np.where(inside & (near > worst - .02), mended[px[:, 1], px[:, 0]], 0)
-    q[(np.abs(q - .5) > 2).any(1)] = 0; import io; picture = io.BytesIO(); Image.fromarray(big).save(picture, "WEBP", quality=88, method=6); picture = picture.getvalue()
+    q[(np.abs(q - .5) > 2).any(1)] = 0; import io; picture = io.BytesIO(); Image.fromarray(big).save(picture, "WEBP", quality=88, method=6); picture = picture.getvalue(); more = io.BytesIO(); where = paint(Q, big, own); Image.fromarray(where).save(more, "WEBP", quality=86, method=6); Image.fromarray(np.hstack([big, where[:PATCH], where[PATCH:]])).save(ROOT / f"paint_{name}.png"); more = more.getvalue()
     look = lambda i: [float(depth[int(np.clip(Q[i, 1], .01, .99) * PATCH), int(np.clip(Q[i, 0], .01, .99) * PATCH)]), float(P[i, 1]), float(P[i, 0])]; marks = [look(152), look(13), look(4), look(168), look(9)]   # chin, mouth, nose, between the eyes, brow: a hand on the face goes there
     marks[2][0] = marks[1][0]  # not the tip of the nose
-    head = json.dumps(dict(marks=marks, shape=np.array(shape, float).round(5).tolist(), picture=len(picture), points=len(v), across=float(side))).encode()
-    (ROOT / f"face_{name}.bin").write_bytes(struct.pack("<I", len(head)) + head + q.astype("<f4").tobytes() + np.column_stack([seen, jaw, fix]).astype("<f4").tobytes() + picture)
+    head = json.dumps(dict(marks=marks, shape=np.array(shape, float).round(5).tolist(), picture=len(picture), paint=len(more), points=len(v), across=float(side))).encode()
+    (ROOT / f"face_{name}.bin").write_bytes(struct.pack("<I", len(head)) + head + q.astype("<f4").tobytes() + np.column_stack([seen, jaw, fix]).astype("<f4").tobytes() + picture + more)
     print(f"{name:8s} side {side:.4f}, mouth {'shut' if shut else 'open %.3f' % gap}, lid room {shape[0][2]:.3f} {shape[4][2]:.3f}, eye {shape[3][3]:.3f}, {int(seen.sum())} points seen, picture {len(picture) // 1024} KB")
 
 # lid: how much of the skin between lashes and brow comes down in a blink (less where glasses begin); mouth: how far it opens
