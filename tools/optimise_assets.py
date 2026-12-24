@@ -3,13 +3,22 @@
 
 python tools/optimise_assets.py          then import the project in Godot
 python tools/optimise_assets.py --check  only reports, exit 1 if something is off
+python tools/optimise_assets.py --measure  finds colour pictures that are larger than what
+                                         they show (needs numpy and Pillow), then run it plain
 
 1. GLBs carry no pictures. They name the picture file beside them, so nothing is
    stored twice, and the woman's and the man's fit of a garment share one set.
 2. Pictures seen in 3D are compressed for the graphics chip (ETC2 on phones). A
    1024 texture then takes 0.7 instead of 5.6 MB of memory.
-3. Colour stays at full size. Relief, metal and roughness go down to 512; the
-   Studio characters keep 1024 relief for their faces.
+3. Relief goes down to 256, metal and roughness to 256, on garments to 128: beside
+   the painted colour nobody sees the difference. The Studio characters keep 1024
+   relief for their faces, the sofa 512.
+4. Colour gets the size in tools/picture_sizes.json. --measure writes it: a picture
+   shrinks where it has more than 800 pixels on a metre of the model (a phone shows
+   less, even close by), or where the smaller one looks the same, because the
+   generator had only blown it up. What is not in the list stays at full size.
+5. Whole people import at 1536: the 2048 of the generator holds nothing more.
+6. Pictures in the shop and the decorating list are stored lossy (WebP).
 """
 import json, re, struct, sys
 from pathlib import Path
@@ -18,6 +27,10 @@ CLIENT = Path(__file__).resolve().parent.parent / "client"
 SOLID = re.compile(r"assets/(props|garments|avatars|people|furniture|home|surfaces|generated)/|actor/street_")
 # Data read by scripts, interface pictures and masks keep their exact pixels.
 EXACT = re.compile(r"/icons/|-hair\.png|_regions\.png|_mask\.png|assets/ui/")
+
+SIZES = Path(__file__).with_name("picture_sizes.json")
+# Pixels on a metre that are enough, and the sameness (PSNR, dB) that counts as equal.
+ENOUGH, EQUAL, LEAST = 800, 39, 512
 
 def read(path):
     d = path.read_bytes(); n = struct.unpack_from("<I", d, 12)[0]; return json.loads(d[20:20 + n]), d[28 + n:]
@@ -75,15 +88,56 @@ def kinds():
 
 def settings(path, kind):
     name = path.relative_to(CLIENT).as_posix()
+    if "assets/home/icons/" in name: return {"compress/mode": 1, "compress/lossy_quality": 0.85}
     if not SOLID.search(name) or EXACT.search(name): return None
     size = longest(path)
     if size < 256: return None
     if kind is None: kind = "relief" if re.search(r"(_n|normal|relief)\.\w+$", path.name) else "rough" if re.search(r"_rm\.\w+$", path.name) else "colour"
-    limit = {"colour": 0, "relief": 1024 if "assets/avatars" in name else 512, "rough": 512}[kind]
+    if "assets/people/whole" in name: limit = {"colour": 1536, "relief": 256, "rough": 256}[kind]
+    elif re.search("assets/(garments|props)/", name): limit = {"colour": SMALLER.get(name, 0), "relief": 256, "rough": 128 if "garments" in name else 256}[kind]
+    elif "people/wig_" in name: limit = {"colour": 1024, "relief": 256, "rough": 256}[kind]
+    else: limit = {"colour": SMALLER.get(name, 0), "relief": 1024 if "assets/avatars" in name else 256 if "assets/people" in name else 512, "rough": 512}[kind]
     if "assets/surfaces" in name: limit = 0  # tiled over whole streets
     return {"compress/mode": 2, "compress/normal_map": 1 if kind == "relief" else 2, "process/size_limit": limit if limit and size > limit else 0, "detect_3d/compress_to": 0, "mipmaps/generate": "true"}
 
+def measure():
+    """Write the sizes of colour pictures that hold less than their pixels promise."""
+    import numpy as np
+    from PIL import Image
+    sys.path.insert(0, str(Path(__file__).parent)); from glb import Glb
+    dense = {}
+    for path in CLIENT.rglob("*.glb"):
+        if ".godot" in path.parts: continue
+        g = Glb(path); held = {n["mesh"]: n for n in g.j["nodes"] if "mesh" in n}
+        for number, mesh in enumerate(g.j["meshes"]):
+            for part in mesh["primitives"]:
+                tex = g.j["materials"][part["material"]].get("pbrMetallicRoughness", {}).get("baseColorTexture") if "material" in part else None
+                if not tex or "TEXCOORD_0" not in part["attributes"] or "indices" not in part: continue
+                uri = g.j["images"][g.j["textures"][tex["index"]]["source"]].get("uri")
+                if not uri: continue
+                node = held.get(number, {}); scale = 1.0 if "skin" in node else float(np.mean(node.get("scale", [1, 1, 1])))
+                at = g.acc(part["attributes"]["POSITION"])[:, :3].astype(float) * scale; uv = g.acc(part["attributes"]["TEXCOORD_0"]).astype(float); tri = g.acc(part["indices"]).reshape(-1, 3)
+                a, b = at[tri[:, 1]] - at[tri[:, 0]], at[tri[:, 2]] - at[tri[:, 0]]; c, d = uv[tri[:, 1]] - uv[tri[:, 0]], uv[tri[:, 2]] - uv[tri[:, 0]]
+                sums = dense.setdefault(path.parent / uri, [0.0, 0.0]); sums[0] += np.linalg.norm(np.cross(a, b), axis=1).sum(); sums[1] += np.abs(c[:, 0] * d[:, 1] - c[:, 1] * d[:, 0]).sum()
+    use, found = kinds(), {}
+    for meta in sorted(CLIENT.rglob("*.import")):
+        path = meta.with_suffix(""); name = path.relative_to(CLIENT).as_posix()
+        if ".godot" in meta.parts or not re.search("assets/(garments|props|furniture)/", name) or path.suffix not in (".jpg", ".png") or EXACT.search(name) or use.get(path, "colour") != "colour": continue
+        big = Image.open(path).convert("RGB"); size = max(big.size)
+        if size <= LEAST: continue
+        base = path.with_name(re.sub(r"_print_\w+", "_basecolor", path.stem) + path.suffix)  # patterns lie on the same garment
+        area, share = dense.get(path) or dense.get(base) or (0, 0); metre = size * (share / area) ** .5 if area else 0
+        full = np.asarray(big).astype(float)
+        for limit in (n for n in (512, 768, 1024, 1536) if LEAST <= n < size):
+            small = big.resize([round(n * limit / size) for n in big.size], Image.LANCZOS).resize(big.size, Image.BICUBIC)
+            same = 10 * np.log10(65025 / max(((np.asarray(small) - full) ** 2).mean(), 1e-3)); left = metre * limit / size
+            if left >= ENOUGH or same >= EQUAL and (not metre or left >= ENOUGH * .35): found[name] = limit; break
+    SIZES.write_text(json.dumps(found, indent=0, sort_keys=True) + "\n"); print(len(found), "colour pictures can be smaller")
+
+SMALLER = json.loads(SIZES.read_text()) if SIZES.exists() else {}
+
 def main():
+    if "--measure" in sys.argv: return measure()
     check = "--check" in sys.argv; bad = [p for p in sorted(CLIENT.rglob("*.glb"), key=lambda p: (not p.name.startswith("male_"), p)) if ".godot" not in p.parts and detach(p, check)]; use = kinds()
     for meta in sorted(CLIENT.rglob("*.import")):
         path = meta.with_suffix("")
