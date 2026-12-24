@@ -38,7 +38,7 @@ WIGS = {
  "curls": dict(file="afro", shell=.046, near=.0015),
  "coils": dict(file="afro", shell=.017, near=.0015),
  "waves": dict(file="long", s=.272, sx=.315, sy=.285, top=.979, front=.052, open=(.026, .047, .066, .073)),
- "glam": dict(file="glam", s=.345, sx=.42, sy=.345, top=.985, front=.060, line=.930, most=8000, gain=.85, room=.011),
+ "glam": dict(file="glam", s=.345, sx=.42, sy=.345, top=.985, front=.060, line=.930, most=5400, gain=.85, room=.011),
 }
 
 def shell(q, v, thick):

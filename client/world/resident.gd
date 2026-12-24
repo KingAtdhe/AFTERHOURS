@@ -56,6 +56,9 @@ func setup(data: Dictionary) -> void:
 	name = data.name
 	add_child(avatar)
 	avatar.person = Cast.PEOPLE.get(data.id,{})
+	if preload("res://actor/whole.gd").has(data.id) and Avatar.Person.FACES[data.model].has("r_"+data.id): # made in one piece (actor/whole.gd)
+		var tall: int = avatar.person.get("height",0)
+		avatar.person = Avatar.Person.DEFAULT[data.model].merged({"face":"r_"+data.id,"height":tall},true)
 	avatar.set_model(data.model)
 	_dress()
 	_take_player()
@@ -104,6 +107,8 @@ func _take_player() -> void:
 
 
 func _dress() -> void:
+	if avatar.Person.is_whole(avatar.person,person.model):
+		return
 	var items := {}
 	var own: bool = not avatar.person.is_empty()
 	var wears: Dictionary = avatar.person.get("wears",{})

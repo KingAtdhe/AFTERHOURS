@@ -110,7 +110,8 @@ static func _read() -> void:
 	if not FileAccess.file_exists(FILE):
 		return
 	var text := FileAccess.get_file_as_string(FILE)
-	var data: Variant = JSON.parse_string(text) if text.length() < 400000 else null
+	var reader := JSON.new() # says nothing about a broken file
+	var data: Variant = reader.data if text.length() < 400000 and reader.parse(text) == OK else null
 	if not data is Dictionary:
 		return
 	for who: String in NATURE:

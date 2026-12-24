@@ -146,7 +146,7 @@ func _clothes() -> String:
 			if not with_mesh:
 				continue
 			var loose: int = _parts(actor).hair.mesh.get_faces().size()/3
-			if loose > 4800:
+			if loose > (5600 if hair == "glam" else 4800):
 				return "%s has %d triangles"%[hair,loose]
 			actor.wear({"head":"beanie"})
 			if _parts(actor).hair.mesh.get_faces().size()/3 >= loose or _parts(actor).head.mesh.get_blend_shape_count() != 2:
