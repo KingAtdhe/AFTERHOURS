@@ -113,7 +113,7 @@ static func _make(over: ArrayMesh, under: ArrayMesh) -> ArrayMesh:
 		var turn := flat.angle()/TAU
 		var hem: float = _at(top.hem,turn)
 		if p.y > hem-.075:
-			var most := _inside(top,turn,maxf(p.y,hem+.006))-.0045
+			var most := _inside(top,turn,maxf(p.y,hem+.006))-.0045-clampf((p.y-hem)*.6,0.0,.03)
 			var held := smoothstep(hem-.075,hem-.004,p.y)
 			var far := flat.length()
 			flat = flat.normalized()*lerpf(far,minf(far,most),held)
@@ -155,7 +155,7 @@ static func _band(arrays: Array, lods: Array, top: Dictionary, own: Dictionary, 
 			var rim: float = own.rim[side]+up-.010
 			var hem: float = _at(top.hem,turn)
 			var y := lerpf(rim,maxf(hem+.022,rim+.004),row/float(ROWS-1))
-			var most := _inside(top,turn,maxf(y,hem+.006))-.0050
+			var most := _inside(top,turn,maxf(y,hem+.006))-.0050-clampf((y-hem)*.6,0.0,.03)
 			var r := lerpf(own.wide[side],minf(own.wide[side],most),smoothstep(hem-.075,hem-.004,y))-.0012
 			var way := Vector3(cos(turn*TAU),0,sin(turn*TAU))
 			points.append(Vector3(hips.x,y,0)+way*r)

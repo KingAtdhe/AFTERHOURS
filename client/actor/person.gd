@@ -14,11 +14,11 @@ const FACES := {
 	"female":{
 		"w_bella":{"title":"Bella","whole":"bella"}, "w_amara":{"title":"Amara","whole":"amara"}, "w_yuna":{"title":"Yuna","whole":"yuna"}, "w_nadia":{"title":"Nadia","whole":"nadia"},
 		"w_scarlet":{"title":"Scarlet","whole":"scarlet"}, "w_selene":{"title":"Selene","whole":"selene"}, "w_ada":{"title":"Ada","whole":"ada"}, "w_freya":{"title":"Freya","whole":"freya"},
-		"w_mei":{"title":"Mei","whole":"mei"}, "w_lucia":{"title":"Lucia","whole":"lucia"}, "w_hana":{"title":"Hana","whole":"hana"}, "w_ingrid":{"title":"Ingrid","whole":"ingrid"},
-		"w_carmen":{"title":"Carmen","whole":"carmen"}, "w_aisha":{"title":"Aisha","whole":"aisha"}, "w_tess":{"title":"Tess","whole":"tess"}, "r_mara":{"title":"Mara","whole":"mara"},
-		"r_ines":{"title":"Ines","whole":"ines"}, "r_lena":{"title":"Lena","whole":"lena"}, "r_noor":{"title":"Noor","whole":"noor"}, "r_yuki":{"title":"Yuki","whole":"yuki"},
-		"r_bea":{"title":"Bea","whole":"bea"}, "r_salome":{"title":"Salome","whole":"salome"}, "r_juno":{"title":"Juno","whole":"juno"}, "r_priya":{"title":"Priya","whole":"priya"},
-		"r_celeste":{"title":"Celeste","whole":"celeste"}},
+		"w_mei":{"title":"Mei","whole":"mei"}, "w_lucia":{"title":"Lucia","whole":"lucia"}, "w_zuri":{"title":"Zuri","whole":"zuri"}, "w_hana":{"title":"Hana","whole":"hana"},
+		"w_ingrid":{"title":"Ingrid","whole":"ingrid"}, "w_carmen":{"title":"Carmen","whole":"carmen"}, "w_aisha":{"title":"Aisha","whole":"aisha"}, "w_tess":{"title":"Tess","whole":"tess"},
+		"r_mara":{"title":"Mara","whole":"mara"}, "r_ines":{"title":"Ines","whole":"ines"}, "r_lena":{"title":"Lena","whole":"lena"}, "r_noor":{"title":"Noor","whole":"noor"},
+		"r_yuki":{"title":"Yuki","whole":"yuki"}, "r_bea":{"title":"Bea","whole":"bea"}, "r_salome":{"title":"Salome","whole":"salome"}, "r_juno":{"title":"Juno","whole":"juno"},
+		"r_priya":{"title":"Priya","whole":"priya"}, "r_celeste":{"title":"Celeste","whole":"celeste"}},
 	"male":{
 		"w_dante":{"title":"Dante","whole":"dante"}, "w_malik":{"title":"Malik","whole":"malik"}, "w_kai":{"title":"Kai","whole":"kai"}, "w_leon":{"title":"Leon","whole":"leon"},
 		"w_rio":{"title":"Rio","whole":"rio"}, "w_finn":{"title":"Finn","whole":"finn"}, "w_ravi":{"title":"Ravi","whole":"ravi"}, "w_lars":{"title":"Lars","whole":"lars"},

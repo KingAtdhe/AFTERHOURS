@@ -374,7 +374,7 @@ static func _sleeve(arrays: Array, lods: Array, a: Table, b: Table, made: Array,
 				r = minf(r,a.radius(turn,clampf(y,a.low,a.high))-.003) if made[1][side] == 0 or k == 0 else r-.003
 			if not bare and k > 0:
 				r *= .84 # only there in case the head turns far
-			r -= .0035
+			r -= .0035 if made[1][side] == 0 else .0060
 			var way := Vector3(cos(turn*TAU),0,sin(turn*TAU))
 			v.append(Vector3(b.middle(b.neck.y+y),b.neck.y+y,0)+way*r)
 			arrays[Mesh.ARRAY_NORMAL].append(way)
@@ -450,7 +450,7 @@ static func _body(mesh: ArrayMesh, a: Table, b: Table, made: Array, rows: Array)
 			if y > 0.0 and int(b.kind[clampi(int((y-b.low)/(b.high-b.low)*b.steps),0,b.steps-1)*b.sides+int(fposmod(turn,1.0)*b.sides)%b.sides]) == 3:
 				above = .06
 			# Bare shoulders beside a halter or a collar are the body's, however low the line is.
-			if y < .034 and absf(flat.angle()) > .8:
+			if y < .034 and absf(flat.angle()) > .8 and (absf(flat.y) > .050 or flat.x < 0.0):
 				above = minf(above,(b.slim[int(fposmod(turn,1.0)*b.sides)%b.sides]+.020-flat.length())*2.0)
 			var near := (1.0-smoothstep(0.0,.085,-above))*(1.0-smoothstep(.06,.13,flat.length()))
 			if near > 0.0 and made[1][int(fposmod(turn,1.0)*line.size())%line.size()] == 0:

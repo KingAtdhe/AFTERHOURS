@@ -31,7 +31,7 @@ ZONES = dict(
     kofi=dict(w=(.495, .52), l=.06, s=.065, a=1.0, n=.78, h=.87, under=1, boxes=[["under", "front", .55, .76, 0, .022], ["top", "front", .75, .82, 0, .02, "not"]]),
     rafael=dict(tall=1, beard=1, glasses=1, w=.475, l=.045, s=.05, a=1.0, n=.80, h=.86, high="under", under=1, boxes=[["under", "front", .71, .79, 0, .010], ["top", "front", .72, .83, 0, .008, "not"], ["hair", "front", .826, .842, 0, .016]]),
     tomas=dict(beard=1, w=.49, l=.045, s=.05, a=.7, n=.81, h=.86, boxes=[["other", "all", .905, .97, 0, .1], ["hair", "front", .824, .842, 0, .02]]),
-    andre=dict(beard=1, w=.475, l=.04, s=.045, a=.5, n=.72, h=.9, bald=1, boxes=[["hair", "front", .80, .872, 0, .05, "maybe"], ["hair", "front", .824, .838, 0, .016], ["top", "all", .795, .9, 0, .034, "not"], ["skin", "front", .79, .845, -.040, -.026, "not"]]),
+    andre=dict(beard=1, w=.475, l=.04, s=.045, a=.5, n=.72, h=.9, bald=1, boxes=[["bottom", "all", .480, .56, 0, .3, "not"], ["hair", "front", .80, .872, 0, .05, "maybe"], ["hair", "front", .824, .838, 0, .016], ["top", "all", .795, .9, 0, .034, "not"], ["skin", "front", .79, .845, -.040, -.026, "not"]]),
     elio=dict(beard=1, w=(.445, .52), l=.11, s=.0, a=.6, n=.76, h=.81, under=1, boxes=[["under", "front", .53, .72, 0, .014]]),
     marcus=dict(beard=1, w=(.525, .57), l=.055, s=.06, a=.6, sleeves="under", n=.9, h=.87, high="under", under=1, boxes=[["under", "front", .725, .81, 0, .012], ["under", "all", .70, .83, .08, .2, "maybe"]]),
     dario=dict(beard=1, glasses=1, w=(.46, .49), l=.055, s=.06, a=1.0, n=.9, h=.87, high="under", under=1, boxes=[["under", "front", .68, .80, 0, .012], ["top", "front", .78, .86, 0, .02, "not"]]),
@@ -51,4 +51,5 @@ ZONES = dict(
     hana=dict(w=(.512, .60), l=.045, s=.05, a=1.0, n=.9, b=.9, h=.84, high="under", under=1, boxes=[["top", "arm", .88, 1.10, 0, 1, "maybe"], ["under", "front", .61, .815, 0, .028], ["under", "all", .79, .84, 0, .05, "maybe"], ["bottom", "front", .50, .585, 0, .022], ["top", "back", .53, .78, 0, .09], ["bottom", "all", .40, .505, 0, .3]]),
     ingrid=dict(w=(.612, .635), l=.04, s=.05, a=1.0, n=.735, b=.85, h=.83, boxes=[["other", "all", .610, .632, 0, .15, "maybe"], ["top", "arm", .88, 1.1, 0, 1, "maybe"]]),
     tess=dict(w=(.562, .582), l=.43, s=.11, a=0, n=.75, b=.70, h=.80, boxes=[["other", "all", .065, .115, 0, .3, "maybe"], ["other", "all", .885, .945, 0, .2, "maybe"], ["top", "front", .60, .73, 0, .05], ["bottom", "all", .46, .55, 0, .3]]),
+    zuri=dict(w=(.565, .59), l=.05, s=.055, a=1.0, n=.765, b=.84, h=.865, boxes=[["top", "all", .60, .74, 0, .3], ["bottom", "all", .20, .55, 0, .3], ["top", "arm", .1, 1.08, 0, 1, "maybe"], ["skin", "arm", .1, .9, 0, 1, "not"]]),
 )
