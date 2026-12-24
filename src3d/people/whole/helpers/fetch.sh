@@ -1,0 +1,2 @@
+cd /tmp/glam; F=$(ls -t /root/.claude/projects/-home-claude-afterhours/*/tool-results/*.txt | head -1); jq -c '.status_counts' $F
+for p in "$@"; do i=${p%:*}; n=${p#*:}; [ $(stat -c %s look_$n.png 2>/dev/null || echo 0) -gt 100000 ] && continue; for k in download_url fallback_download_url; do u=$(jq -r --arg i $i --arg k $k '.generation_links[]|select(.generation_id==$i)|.[$k]' $F); [ -n "$u" ] && curl -sS -o look_$n.png "$u"; [ $(stat -c %s look_$n.png 2>/dev/null || echo 0) -gt 100000 ] && break; done; done; stat -c '%s %n' look_*.png

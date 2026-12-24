@@ -1,0 +1,6 @@
+# grabp.sh : new rigged people from the newest export list, laid out for the game
+L=$(ls -t /root/.claude/projects/-home-claude-afterhours/*/tool-results/*.txt | head -1); D=/home/claude/src3d/people/whole; cd /home/claude/wt/style; export PATH=/home/claude/godot:$PATH; new=""
+while read id n who; do [ -f $D/dec_$n.glb ] && continue; U=$(jq -r --arg i $id '[.exports[]|select(.source_model_id==$i)][0].download_url // empty' $L 2>/dev/null); [ -z "$U" ] && { echo "$n not listed"; continue; }
+curl -sSf -o $D/raw_$n.glb "$U" && /tmp/gt/node_modules/.bin/gltf-transform copy $D/raw_$n.glb /tmp/glam/d.glb >/dev/null 2>&1; /tmp/gt/node_modules/.bin/gltf-transform dequantize /tmp/glam/d.glb $D/dec_$n.glb >/dev/null 2>&1
+python3 -W ignore tools/whole_people.py $n:$who 2>&1 | tail -2; for x in "" _n; do sed "s#bella$x.jpg#$n$x.jpg#g; /^uid=/d" client/assets/people/whole/bella$x.jpg.import | sed 's/^dest_files=.*//; s/^path.*//' > client/assets/people/whole/$n$x.jpg.import; done; new="$new $n"; done < /tmp/glam/people.txt
+[ -n "$new" ] && { timeout 200 godot --headless --path client -s ../tools/pack_whole.gd -- $new 2>&1 | grep "res://"; timeout 300 godot --headless --path client --import 2>&1 | grep -E "ERROR|SCRIPT" | head -3; }
