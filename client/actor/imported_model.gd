@@ -355,6 +355,10 @@ func _collect_bounds(node: Node, parent_transform: Transform3D, boxes: Array[AAB
 func has_action(action: String) -> bool:
 	return _clips.has(action)
 
+## Whether the hands come near the clothes now; hanging arms do not need the check.
+func hands_close() -> bool:
+	return not (_role in ["walk", "run", ""] or _role == "idle" and _standing in ["idle", "idle_b"])
+
 func active_role() -> String:
 	return _role
 

@@ -356,3 +356,9 @@ One picture each (ElevenLabs flow fODlGuFwUEUQPdcW7AnZ, gpt-image-2.5-sunburst, 
 | malik | `01a2a502-0ead-7555-a283-d275eee0a62a` | `01a2a507-a142-71bb-b7fd-cbd63af963ee` |
 | bella | `01a2a4ef-c39c-7b29-9697-b61482f4dca9` | `01a2a4f5-eabf-72dc-a122-e16c7c156292` |
 | dante | `01a2a4ef-246d-7dd6-90c7-cc702387fcb3` | `01a2a4f5-8a3c-7821-bd91-09dff7658347` |
+
+### Living faces and manners of the whole people
+
+No generated models. After `tools/whole_people.py` (it now also turns palms that looked forward in the picture, and keeps sleeve, forearm and hand in one piece): `python tools/whole_faces.py draw <name>`, `find` (needs mediapipe 0.10.21 on Python 3.12, see the header; writes `tools/whole_faces.json`), `lay`, then `tools/pack_whole.gd`. Look at `build/marked_whole_<name>.png` before going on. OWN in whole_faces.py: glasses right over the lashes, closed lips taken for open ones, a badly painted half of a face. `client/actor/whole.gdshader` moves lids, lips and brows, `client/actor/life.gd` decides when.
+
+Standing, talking and listening: `tools/manner_moves.py`, `make_emotes.py ... manners`, `build_emotes.gd -- <folder> manners` make `client/assets/avatars/<who>-manners.res`.

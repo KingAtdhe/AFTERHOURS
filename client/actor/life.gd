@@ -7,6 +7,7 @@ const REACTIONS := {"nod":1.1, "shake":1.4, "tilt":2.0, "laugh":2.4, "smile":2.6
 ## Metres from the camera: up to here the face moves, and the body.
 const FACE_NEAR := 9.0
 const BODY_NEAR := 16.0
+const HANDS_NEAR := 7.0
 const TURN := 1.15   # radians to either side; further than GIVE_UP they do not look
 const GIVE_UP := 2.0
 ## The face that goes with an emote: smile, brows, squint, mouth open, lips narrow.
@@ -24,6 +25,8 @@ var smile := 0.0
 
 var _item: MeshInstance3D
 var _look: ShaderMaterial
+var _room: SkeletonModifier3D      # arm_room.gd, the dearest part: only close by, and only
+                                   # in poses that bring the hands near the body
 var _bones := PackedInt32Array()   # Spine1, Spine2, Neck, Head, both shoulders
 var _rest := Basis.IDENTITY
 var _across := .085
@@ -100,11 +103,16 @@ func _find_face(rig: Skeleton3D) -> void:
 	_item = null
 	_look = null
 	_shown = false
+	_room = null
 	for item: MeshInstance3D in rig.get_parent().find_children("Whole*","MeshInstance3D",true,false):
 		if item.mesh.has_meta("face"):
 			_item = item
 			_look = item.material_override
 			_across = item.mesh.get_meta("face").across
+			for room in rig.find_children("ArmRoom*","SkeletonModifier3D",false,false):
+				_room = room
+				_room.influence = 0.0
+				_room.active = false
 
 # ------------------------------------------------------------------- wishes
 
@@ -179,6 +187,11 @@ func _process_modification_with_delta(delta: float) -> void:
 			_hum = randf_range(2.4,5.5)
 			_kind = "nod" if randf() < .6 else ("agree" if randf() < .5 else "tilt")
 			_at = 0.0
+	if is_instance_valid(_room):
+		var wanted: float = 1.0 if _distance < HANDS_NEAR and driver and driver.hands_close() else 0.0
+		if _room.influence != wanted:
+			_room.influence = move_toward(_room.influence,wanted,delta*4.0)
+			_room.active = _room.influence > 0.0
 	if _distance > BODY_NEAR:
 		if _shown:
 			_shown = false
@@ -372,8 +385,6 @@ func _draw(rig: Skeleton3D) -> void:
 	var near := _distance < FACE_NEAR
 	if near != _shown:
 		_shown = near
-		if near:
-			_look.set_shader_parameter("front",preload("res://actor/whole.gd").front(_item.get_meta("whole")))
 		_look.set_shader_parameter("moves",1.0 if near else 0.0)
 	if not near:
 		return

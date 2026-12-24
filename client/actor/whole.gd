@@ -33,8 +33,7 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 	look.set_shader_parameter("relief",load("res://assets/people/whole/%s_n.jpg"%id))
 	if mesh.has_meta("face"):
 		look.set_shader_parameter("shape",mesh.get_meta("face").shape)
-		if mesh.get_meta("face").mended:
-			look.set_shader_parameter("front",front(id))
+		look.set_shader_parameter("front",front(id))
 	item.material_override = look
 	preload("res://actor/build.gd").fit(rig,key)
 	for build in rig.find_children("Build*","SkeletonModifier3D",false,false):
@@ -50,7 +49,7 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 			other.visible = false
 			other.set_meta("under_whole",true)
 
-## The front picture of the face, made when somebody first sees it move.
+## The front picture of the face; everybody who wears it shares one.
 static var _fronts := {}
 static func front(id: String) -> Texture2D:
 	if not _fronts.has(id):
