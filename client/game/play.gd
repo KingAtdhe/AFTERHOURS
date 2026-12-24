@@ -231,8 +231,8 @@ func _place(id: String) -> void:
 		return
 	main._edit()
 	var kind: String = Life.item(id).get("kind", "")
-	main.decorator.show_tab(kind if kind in ["wall", "floor"] else "all")
-	if main.room.spare(id) > 0 or kind in ["wall", "floor"]:
+	main.decorator.show_tab(kind if kind in main.Home.Style.KINDS else "all")
+	if main.room.spare(id) > 0 or kind in main.Home.Style.KINDS:
 		main.decorator._choose(id)
 
 func _wear(id: String) -> void:

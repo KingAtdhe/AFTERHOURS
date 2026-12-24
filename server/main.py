@@ -852,7 +852,7 @@ class Hub(Together):
         return None
 
     def listen(self, host, port):
-        return serve(self.handle, host, port, max_size=16384, max_queue=16, close_timeout=1,
+        return serve(self.handle, host, port, max_size=32768, max_queue=16, close_timeout=1,
                      ping_interval=15, ping_timeout=15, compression=None, origins=[None],
                      process_request=self.request)
 

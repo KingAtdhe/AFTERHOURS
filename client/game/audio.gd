@@ -17,8 +17,12 @@ const SOUNDS := {
 	"camera": {"files":["camera"], "duck":.4}, "door": {"files":["door"]}, "cloth": {"files":["cloth"], "vary":.06},
 	"espresso": {"files":["espresso"]}, "cheer": {"files":["cheer"], "duck":1.6}, "clap": {"files":["clap_1","clap_2","clap_3"], "vary":.05},
 	"purr": {"files":["purr"], "vary":.05},
+	# Pets and things at home, tools/build_home_sounds.py
+	"bark": {"files":["bark"], "vary":.06}, "meow": {"files":["meow"], "vary":.07}, "pant": {"files":["pant"], "vary":.05}, "dook": {"files":["dook"], "vary":.08},
+	"crunch": {"files":["crunch"], "vary":.06}, "kibble": {"files":["kibble"]}, "ball": {"files":["ball"], "vary":.10}, "cork": {"files":["cork"], "duck":.5}, "water_can": {"files":["water_can"], "vary":.05},
+	"pick": {"files":["pick"], "vary":.10}, "doorbell": {"files":["doorbell"], "duck":.8}, "punch": {"files":["punch"], "vary":.08}, "sewing": {"files":["sewing"]},
 	"piano": {"files":["piano_1","piano_2","piano_3"], "duck":5.5},
-	"firework": {"files":["firework"], "vary":.12}, "bell": {"files":["bell"], "duck":1.2}, "bark": {"files":["bark"], "vary":.05}, "win": {"files":["win"], "duck":.8},
+	"firework": {"files":["firework"], "vary":.12}, "bell": {"files":["bell"], "duck":1.2}, "win": {"files":["win"], "duck":.8},
 	"note_1": {"files":["note_1"]}, "note_2": {"files":["note_2"]}, "note_3": {"files":["note_3"]}, "note_4": {"files":["note_4"]}, "note_5": {"files":["note_5"]}, "note_6": {"files":["note_6"]}, "note_7": {"files":["note_7"]}, "note_8": {"files":["note_8"]},
 	"oar": {"files":["oar"], "vary":.08}, "log": {"files":["step_wood_2","step_wood_3"], "vary":.1},
 	"step": {"files":[]},
@@ -30,7 +34,7 @@ const SOUNDS := {
 ## Loops of whole four-beat bars; the first beat is FIRST_BEAT seconds in.
 const MUSIC := {"menu":112.0, "downtown":108.0, "night":92.0, "coast":100.0, "home":80.0, "club":120.0, "village":90.0, "fair":116.0, "park":84.0, "glasshouse":88.0}
 const FIRST_BEAT := .018
-const AMBIENCE := ["city", "night", "waves", "cafe", "crowd", "winter", "fair", "park", "fire", "skate", "glasshouse"]
+const AMBIENCE := ["city", "night", "waves", "cafe", "crowd", "winter", "fair", "park", "fire", "skate", "glasshouse", "aquarium"]
 const Places := preload("res://world/places.gd")
 const DEFAULTS := {"music":.8, "ambience":.8, "effects":.9, "mute":false}
 const BUSES := {"music":"Music", "ambience":"Ambience", "effects":"Effects"}
@@ -287,6 +291,9 @@ func follow(game: Node, delta: float) -> void:
 			want.cutoff = 20000.0
 	if "beds" in game.room:   # loops of what the player is doing there
 		want.ambience.merge(game.room.beds,true)
+		var near: float = game.room.nearest("aquarium",p) if game.room.has_method("nearest") else INF
+		if near < 5.0:
+			want.ambience["aquarium"] = 1.0-near/5.0
 	var party: Dictionary = game.link.party()
 	if party and game.screen != "rhythm":
 		want.tune = party.music

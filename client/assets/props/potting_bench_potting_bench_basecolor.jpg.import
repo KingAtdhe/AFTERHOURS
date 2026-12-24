@@ -2,12 +2,15 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8jvr1nd0a82a"
+uid="uid://b4cmj45wr4bhi"
 path.s3tc="res://.godot/imported/potting_bench_potting_bench_basecolor.jpg-a87b5d9d12d10f06de0659d89576118c.s3tc.ctex"
 path.etc2="res://.godot/imported/potting_bench_potting_bench_basecolor.jpg-a87b5d9d12d10f06de0659d89576118c.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
+}
+generator_parameters={
+"md5": "64b716785b1a38db7d0bc25fd74e87df"
 }
 
 [deps]
@@ -41,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=768
+process/size_limit=0
 detect_3d/compress_to=0

@@ -499,7 +499,42 @@ def bar_cart():
     for i in range(5): bottle(-.26 + i * .10, .04 - .03 * (i % 2), .27, .037, .27, ("ink", "leaf", "leather", "rust", "navy")[i])
     books_upright(.21, .02, .27, 3)
 
-PIECES = [table_coffee, lamp_reading, lamp_arc, lamp_table, table_dining, table_side, nightstand, media_tv, wardrobe, daybed, pouf, kitchen_island, shelf_wall, neon_moon, vase_olive, palm_pot, books_stack, dj_stand, planter, frame, kitchen, curtain, front_door,
+def aquarium():
+    """Cabinet and rims of the tank; glass, water, plants and fish are added in the game."""
+    box("oak", (1.24, .46, .62), (0, .01, .36), .006); box("black", (1.16, .40, .05), (0, .02, .025), .003); box("oak", (1.28, .52, .03), (0, 0, .685), .006)
+    for s in (-1, 1): box("oak", (.59, .018, .54), (s * .305, -.225, .365), .008); lathe("brass", [(.004, 0), (.004, .012), (.014, .018), (.013, .026), (0, .028)], (s * .05, -.234, .40), 16, rot=(math.pi / 2, 0, 0))
+    for z in (.705, 1.265):
+        for y in (-.235, .235): box("black", (1.22, .014, .022), (0, y, z + .011), .002, seg=1)
+        for x in (-.603, .603): box("black", (.014, .484, .022), (x, 0, z + .011), .002, seg=1)
+    for x in (-.603, .603):
+        for y in (-.235, .235): box("black", (.010, .010, .55), (x, y, .985), 0, seg=1)
+    box("black", (1.22, .16, .030), (0, .16, 1.302), .006); box("shade", (1.10, .07, .006), (0, .13, 1.283), 0, seg=1)
+
+def string_lights():
+    """Bulbs on a dark cable, three metres in four soft arcs."""
+    pins = [(-1.5 + i * .75) for i in range(5)]; cable = []
+    for a, b in zip(pins, pins[1:]):
+        for t in np.linspace(0, 1, 9)[:-1]: cable.append((a + (b - a) * t, -.02, .16 - .20 * math.sin(math.pi * t)))
+    cable.append((1.5, -.02, .16)); tube("black", cable, .004, 6)
+    for x in pins: tube("brass", [(x, .0, .17), (x, -.03, .17)], .005, 8)
+    for i in range(2, len(cable) - 1, 3): x, y, z = cable[i]; lathe("black", [(.010, 0), (.010, .026), (.006, .030)], (x, y, z - .034), 10); lathe("bulb", [(0, -.052), (.016, -.046), (.024, -.026), (.018, -.008), (.010, 0)], (x, y, z - .030), 12)
+
+def ledge():
+    """An open shelf for the wall, nothing on it yet."""
+    box("oak", (1.20, .22, .032), (0, -.11, 0), .006)
+    for s in (-.44, .44): box("black", (.03, .012, .15), (s, -.006, -.05), .002); box("black", (.03, .20, .010), (s, -.10, -.021), .002); tube("black", [(s, -.012, -.115), (s, -.17, -.024)], .006, 8)
+
+def frame_wide():
+    """For the player's own photos, opening 1.12 by .63 (16 by 9)."""
+    for s in (-1, 1): box("black", (.03, .03, .75), (s * .605, -.015, 0), .003); box("black", (1.24, .03, .03), (0, -.015, s * .36), .003)
+    box("page", (1.19, .008, .70), (0, -.006, 0), 0)
+
+def frame_stand():
+    """A small frame for the table; opening .20 by .1125."""
+    for s in (-1, 1): box("brass", (.012, .014, .150), (s * .112, 0, .078), .002); box("brass", (.236, .014, .012), (0, 0, .078 + s * .069), .002)
+    box("page", (.216, .004, .128), (0, .002, .078), 0); box("black", (.05, .004, .125), (0, .028, .060), .001, rot=(math.radians(18), 0, 0))
+
+PIECES = [aquarium, string_lights, ledge, frame_wide, frame_stand, table_coffee, lamp_reading, lamp_arc, lamp_table, table_dining, table_side, nightstand, media_tv, wardrobe, daybed, pouf, kitchen_island, shelf_wall, neon_moon, vase_olive, palm_pot, books_stack, dj_stand, planter, frame, kitchen, curtain, front_door,
     lamp_paper, lamp_mushroom, candles, stool_bar, table_trolley, bed_slat, bench_oak, sideboard_cane, screen_paper, towel_rack, sink_unit, rack_vinyl, fire_bowl, gifts, dog_bed, cat_tree, telescope, table_football, bar_cart]
 OUT.mkdir(parents=True, exist_ok=True)
 for make in PIECES:

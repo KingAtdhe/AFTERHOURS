@@ -40,6 +40,13 @@ def whole(value, low, high):
     return int(value)
 
 
+def tenth(value, limit):
+    """A place in the fine grid of a home: whole cells or tenths of them."""
+    number(value, limit)
+    fine = round(value * 10) / 10
+    return int(fine) if fine == int(fine) else fine
+
+
 def text_id(value):
     if not isinstance(value, str) or not IDENT.fullmatch(value):
         raise ValueError("Invalid id")
@@ -57,6 +64,9 @@ class Catalogue:
         self.hair = set(data["hair"])
         self.homes = data["homes"]
         self.home_version = data["home_version"]
+        self.home_known = set(data["home_known"])
+        self.home_more = data["home_more"]
+        self.home_style = data["home_style"]
         self.home_pieces = data["home_pieces"]
         self.home_copies = data["home_copies"]
         self.districts = data["districts"]
@@ -156,15 +166,17 @@ class Catalogue:
 
     def clean_layout(self, data):
         """(accepted home, ids left out). A home is {"v", "data": {home, wall, floor,
-        items: [[id, x, z, turn], ...]}} with half-metre cells and quarter turns.
+        items: [[id, x, z, turn], ...]}} with half-metre cells and quarter turns, and
+        since version 3 a "style" and a fifth entry in a row, {letter: value}: size,
+        angle, height, shelf and colours (tools/export_catalogue.gd "home_more").
 
         It is decoration: a player shows the home furnished in solo play, which this
         server cannot check, and nothing can be earned or bought with it. So only
         known pieces, in the room, in limited number, and no ledger."""
-        if not isinstance(data, dict) or set(data) != {"v", "data"} or data["v"] != self.home_version:
+        if not isinstance(data, dict) or set(data) != {"v", "data"} or type(data["v"]) not in (int, float) or data["v"] not in self.home_known:
             raise ValueError("Invalid home")
         home = data["data"]
-        if not isinstance(home, dict) or set(home) != {"home", "wall", "floor", "items"}:
+        if not isinstance(home, dict) or set(home) - {"style"} != {"home", "wall", "floor", "items"}:
             raise ValueError("Invalid home")
         shell, rows = home["home"], home["items"]
         if not isinstance(shell, str) or shell not in self.homes or not isinstance(rows, list) \
@@ -176,17 +188,58 @@ class Catalogue:
         (x0, x1), (z0, z1) = self.homes[shell]["x"], self.homes[shell]["z"]
         kept, denied, copies = [], [], {}
         for row in rows:
-            if not isinstance(row, list) or len(row) != 4:
+            if not isinstance(row, list) or len(row) not in (4, 5):
                 raise ValueError("Invalid furniture")
+            more = self.clean_more(row[4]) if len(row) == 5 else {}
             item = text_id(row[0])
-            x, z, turn = whole(row[1], -100, 100), whole(row[2], -100, 100), whole(row[3], 0, 3)
+            x, z, turn = tenth(row[1], 100), tenth(row[2], 100), whole(row[3], 0, 3)
             copies[item] = copies.get(item, 0) + 1
             if not self.kinds["furniture"].get(item, {}).get("stack") or copies[item] > self.home_copies \
                     or not (x0 <= x / 2 <= x1 and z0 <= z / 2 <= z1):
                 denied.append(item)
             else:
-                kept.append([item, x, z, turn])
-        return dict(v=self.home_version, data=dict(home=shell, wall=home["wall"], floor=home["floor"], items=kept)), denied
+                kept.append([item, x, z, turn, more] if more else [item, x, z, turn])
+        result = dict(home=shell, wall=home["wall"], floor=home["floor"], items=kept)
+        if style := self.clean_style(home.get("style", {})):
+            result["style"] = style
+        return dict(v=int(data["v"]), data=result), denied
+
+    @staticmethod
+    def _allowed(rule, value):
+        if "ids" in rule:
+            return isinstance(value, str) and value in rule["ids"]
+        low, high = rule["range"]
+        return type(value) in (int, float) and math.isfinite(value) and value == int(value) and low <= value <= high
+
+    def clean_more(self, data):
+        """Size, angle and colours of one piece. Anything else is left out, above all file
+        names of the player's own photos."""
+        if not isinstance(data, dict) or len(data) > 12:
+            raise ValueError("Invalid furniture")
+        return {key: int(value) if "range" in rule else value for key, rule in self.home_more.items()
+                if (value := data.get(key)) is not None and self._allowed(rule, value)}
+
+    def clean_style(self, data):
+        """Walls, panels, curtains, view, season and light, each from the catalogue."""
+        if not isinstance(data, dict) or len(data) > 24:
+            raise ValueError("Invalid style")
+        furniture, clean = self.kinds["furniture"], {}
+        for key, rule in self.home_style.items():
+            value = data.get(key)
+            if value is None:
+                continue
+            def fits(one):
+                if "kind" in rule:
+                    return isinstance(one, str) and furniture.get(one, {}).get("kind") == rule["kind"]
+                return self._allowed(rule, one)
+            if rule.get("sides"):
+                if not isinstance(value, dict) or len(value) > 3:
+                    raise ValueError("Invalid style")
+                if kept := {side: value[side] for side in ("1", "2", "3") if fits(value.get(side))}:
+                    clean[key] = kept
+            elif fits(value):
+                clean[key] = int(value) if "range" in rule else value
+        return clean
 
 
 class WordFilter:

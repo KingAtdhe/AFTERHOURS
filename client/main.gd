@@ -39,6 +39,10 @@ var play=preload("res://game/play.gd").new()
 ## Emotes for two, and the cards to ask, answer and give. See game/together.gd.
 var together=preload("res://game/together.gd").new()
 var company=preload("res://ui/company.gd").new()
+## Animals at home and outdoors. See world/pets.gd.
+var pets=preload("res://world/pets.gd").new()
+## An evening with guests at home. See world/party.gd.
+var party=preload("res://world/party.gd").new()
 var closet
 ## Phone matters: picture quality, safe edges, calls, loading cover.
 var quality=preload("res://game/quality.gd").new()
@@ -97,6 +101,10 @@ func _ready():
 	add_child(together)
 	company.game=self
 	add_child(company)
+	pets.game=self
+	add_child(pets)
+	party.game=self
+	add_child(party)
 	_travel("downtown")
 	command("menu")
 	# The creator opens behind the loading picture, so it is there when that fades.
@@ -152,6 +160,7 @@ func _travel(destination:String):
 			room.seat_tapped.connect(_tap_seat)
 			room.refused.connect(sheet.flash)
 			room.piece_tapped.connect(_use_piece)
+			room.guard=pets.hit
 		"coast": room=load("res://world/coast.gd").new()
 		"roof": room=load("res://world/roof.gd").new()
 		_: room=load(Places.LIST[district].scene).new() if Places.has(district) else City.new()
@@ -160,6 +169,7 @@ func _travel(destination:String):
 	_spawn()
 	locals.enter(district,room)
 	if room.has_method("enter"): room.enter(self)
+	pets.enter(district,room)
 	previous_hint=""
 	_play()
 	if home and not told_home:
@@ -330,6 +340,8 @@ func _journal():
 		if not room.has_meta("visited"):
 			sheet.button(sheet.column,"Decorate",_edit,true)
 			sheet.button(sheet.column,"My homes",_homes)
+			sheet.button(sheet.column,"My pets",_pets)
+			sheet.button(sheet.column,"Guests and guest book",party.page)
 	else:
 		sheet.label("Visit each stop to collect its stamp.")
 		for place in stops:
@@ -402,10 +414,13 @@ func _on_stick()->bool:
 	return stick.offset(room.last_tap).length()<=stick.RADIUS*1.48
 
 func _use_piece(piece:int):
+	if screen=="game" and not _on_stick() and room.use_at(piece)=="plant" and not room.has_meta("visited"):
+		load("res://ui/garden.gd").open(self,piece)
+		return
 	if screen=="sit" or screen=="game" and not _on_stick():
 		sheet.flash(room.use_piece(piece))
 		var use:String=room.use_at(piece)
-		audio.play("piano" if use=="piano" else ("purr" if room.save_layout()[piece][0]=="cat_sleeping" else ("cloth" if use=="pet" else "tap")))
+		audio.play("piano" if use=="piano" else ("purr" if room.save_layout()[piece][0]=="cat_sleeping" else ("cloth" if use=="pet" else room.Furniture.ITEMS[room.save_layout()[piece][0]].get("sound","tap"))))
 
 func _sit(piece:=-1,seat:=0):
 	if link.seat_taken(room.global_transform*room.seat_transform(piece,seat).origin): return
@@ -630,6 +645,9 @@ func _edit():
 	decorator.open(room,profile,sheet)
 	decorator.finished.connect(_play)
 	decorator.shop_wanted.connect(play.open_shop.bind("Furniture"))
+
+func _pets():
+	load("res://ui/pets.gd").list(self)
 
 func _homes():
 	load("res://ui/homes.gd").list(self,sheet,profile)

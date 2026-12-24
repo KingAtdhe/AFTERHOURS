@@ -24,7 +24,7 @@ import json, re, struct, sys
 from pathlib import Path
 
 CLIENT = Path(__file__).resolve().parent.parent / "client"
-SOLID = re.compile(r"assets/(props|garments|avatars|people|furniture|home|surfaces|generated)/|actor/street_")
+SOLID = re.compile(r"assets/(props|pets|garments|avatars|people|furniture|home|surfaces|generated)/|actor/street_")
 # Data read by scripts, interface pictures and masks keep their exact pixels.
 EXACT = re.compile(r"/icons/|-hair\.png|_regions\.png|_mask\.png|assets/ui/")
 
@@ -94,7 +94,7 @@ def settings(path, kind):
     if size < 256: return None
     if kind is None: kind = "relief" if re.search(r"(_n|normal|relief)\.\w+$", path.name) else "rough" if re.search(r"_rm\.\w+$", path.name) else "colour"
     if "assets/people/whole" in name: limit = {"colour": 1536, "relief": 256, "rough": 256}[kind]
-    elif re.search("assets/(garments|props)/", name): limit = {"colour": SMALLER.get(name, 0), "relief": 256, "rough": 128 if "garments" in name else 256}[kind]
+    elif re.search("assets/(garments|props|pets)/", name): limit = {"colour": SMALLER.get(name, 0), "relief": 256, "rough": 128 if "garments" in name else 256}[kind]
     elif "people/wig_" in name: limit = {"colour": 1024, "relief": 256, "rough": 256}[kind]
     else: limit = {"colour": SMALLER.get(name, 0), "relief": 1024 if "assets/avatars" in name else 256 if "assets/people" in name else 512, "rough": 512}[kind]
     if "assets/surfaces" in name: limit = 0  # tiled over whole streets
@@ -122,7 +122,7 @@ def measure():
     use, found = kinds(), {}
     for meta in sorted(CLIENT.rglob("*.import")):
         path = meta.with_suffix(""); name = path.relative_to(CLIENT).as_posix()
-        if ".godot" in meta.parts or not re.search("assets/(garments|props|furniture)/", name) or path.suffix not in (".jpg", ".png") or EXACT.search(name) or use.get(path, "colour") != "colour": continue
+        if ".godot" in meta.parts or not re.search("assets/(garments|props|pets|furniture)/", name) or path.suffix not in (".jpg", ".png") or EXACT.search(name) or use.get(path, "colour") != "colour": continue
         big = Image.open(path).convert("RGB"); size = max(big.size)
         if size <= LEAST: continue
         base = path.with_name(re.sub(r"_print_\w+", "_basecolor", path.stem) + path.suffix)  # patterns lie on the same garment

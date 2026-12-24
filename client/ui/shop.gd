@@ -451,7 +451,7 @@ func _show_preview() -> void:
 	var entry: Dictionary = Life.item(chosen)
 	if tab == "Furniture":
 		# Homes and finishes are shown by their picture, wall pieces from the front.
-		_thing = null if entry.get("kind", "") in ["home", "wall", "floor"] and _icon(chosen) else piece(chosen)
+		_thing = null if entry.get("kind", "") in ["home", "wall", "floor", "panel", "ceiling", "curtain", "view"] and _icon(chosen) else piece(chosen)
 		var solid: bool = _thing != null and (_thing is MeshInstance3D or not _thing.find_children("*", "MeshInstance3D", true, false).is_empty())
 		_flat.texture = null if solid else _icon(chosen)
 		if _thing and not solid:

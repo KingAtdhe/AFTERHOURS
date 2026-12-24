@@ -328,13 +328,422 @@
   ],
   "home_bounds": [
     -8,
-    -6,
+    -13,
     8,
     10
   ],
   "home_copies": 12,
-  "home_pieces": 60,
-  "home_version": 2,
+  "home_known": [
+    2,
+    3
+  ],
+  "home_more": {
+    "a": {
+      "range": [
+        0,
+        89
+      ]
+    },
+    "f": {
+      "ids": [
+        "ivory",
+        "sand",
+        "honey",
+        "rust",
+        "brick",
+        "rose",
+        "blush",
+        "plum",
+        "lilac",
+        "dusk",
+        "navy",
+        "sea",
+        "sage",
+        "forest",
+        "stone",
+        "coal"
+      ]
+    },
+    "h": {
+      "range": [
+        -90,
+        130
+      ]
+    },
+    "k": {
+      "ids": [
+        "velvet",
+        "leather",
+        "satin"
+      ]
+    },
+    "l": {
+      "range": [
+        0,
+        7
+      ]
+    },
+    "m": {
+      "ids": [
+        "brass",
+        "gold",
+        "copper",
+        "chrome",
+        "steel",
+        "black",
+        "white",
+        "bronze"
+      ]
+    },
+    "p": {
+      "ids": [
+        "white",
+        "cream",
+        "butter",
+        "coral",
+        "red",
+        "rose",
+        "lilac",
+        "sky",
+        "blue",
+        "mint",
+        "sage",
+        "green",
+        "clay",
+        "grey",
+        "slate",
+        "black"
+      ]
+    },
+    "s": {
+      "range": [
+        50,
+        160
+      ]
+    },
+    "w": {
+      "ids": [
+        "birch",
+        "oak",
+        "teak",
+        "walnut",
+        "cherry",
+        "ebony",
+        "white",
+        "grey",
+        "olive",
+        "blue"
+      ]
+    }
+  },
+  "home_pieces": 140,
+  "home_style": {
+    "ceiling": {
+      "kind": "ceiling"
+    },
+    "ceiling_paint": {
+      "ids": [
+        "white",
+        "cream",
+        "linen",
+        "mushroom",
+        "clay",
+        "terracotta",
+        "butter",
+        "ochre",
+        "blush",
+        "rose",
+        "berry",
+        "lilac",
+        "mist",
+        "harbour",
+        "night",
+        "petrol",
+        "mint",
+        "sage",
+        "olive",
+        "forest",
+        "pebble",
+        "slate",
+        "coal",
+        "cocoa"
+      ]
+    },
+    "curtain": {
+      "kind": "curtain"
+    },
+    "curtain_paint": {
+      "ids": [
+        "ivory",
+        "sand",
+        "honey",
+        "rust",
+        "brick",
+        "rose",
+        "blush",
+        "plum",
+        "lilac",
+        "dusk",
+        "navy",
+        "sea",
+        "sage",
+        "forest",
+        "stone",
+        "coal"
+      ]
+    },
+    "door": {
+      "ids": [
+        "p:white",
+        "p:cream",
+        "p:butter",
+        "p:coral",
+        "p:red",
+        "p:rose",
+        "p:lilac",
+        "p:sky",
+        "p:blue",
+        "p:mint",
+        "p:sage",
+        "p:green",
+        "p:clay",
+        "p:grey",
+        "p:slate",
+        "p:black",
+        "w:birch",
+        "w:oak",
+        "w:teak",
+        "w:walnut",
+        "w:cherry",
+        "w:ebony",
+        "w:white",
+        "w:grey",
+        "w:olive",
+        "w:blue",
+        "m:brass",
+        "m:gold",
+        "m:copper",
+        "m:chrome",
+        "m:steel",
+        "m:black",
+        "m:white",
+        "m:bronze"
+      ]
+    },
+    "floor_paint": {
+      "ids": [
+        "white",
+        "cream",
+        "linen",
+        "mushroom",
+        "clay",
+        "terracotta",
+        "butter",
+        "ochre",
+        "blush",
+        "rose",
+        "berry",
+        "lilac",
+        "mist",
+        "harbour",
+        "night",
+        "petrol",
+        "mint",
+        "sage",
+        "olive",
+        "forest",
+        "pebble",
+        "slate",
+        "coal",
+        "cocoa"
+      ]
+    },
+    "frame": {
+      "ids": [
+        "p:white",
+        "p:cream",
+        "p:butter",
+        "p:coral",
+        "p:red",
+        "p:rose",
+        "p:lilac",
+        "p:sky",
+        "p:blue",
+        "p:mint",
+        "p:sage",
+        "p:green",
+        "p:clay",
+        "p:grey",
+        "p:slate",
+        "p:black",
+        "w:birch",
+        "w:oak",
+        "w:teak",
+        "w:walnut",
+        "w:cherry",
+        "w:ebony",
+        "w:white",
+        "w:grey",
+        "w:olive",
+        "w:blue",
+        "m:brass",
+        "m:gold",
+        "m:copper",
+        "m:chrome",
+        "m:steel",
+        "m:black",
+        "m:white",
+        "m:bronze"
+      ]
+    },
+    "kitchen": {
+      "ids": [
+        "p:white",
+        "p:cream",
+        "p:butter",
+        "p:coral",
+        "p:red",
+        "p:rose",
+        "p:lilac",
+        "p:sky",
+        "p:blue",
+        "p:mint",
+        "p:sage",
+        "p:green",
+        "p:clay",
+        "p:grey",
+        "p:slate",
+        "p:black",
+        "w:birch",
+        "w:oak",
+        "w:teak",
+        "w:walnut",
+        "w:cherry",
+        "w:ebony",
+        "w:white",
+        "w:grey",
+        "w:olive",
+        "w:blue",
+        "m:brass",
+        "m:gold",
+        "m:copper",
+        "m:chrome",
+        "m:steel",
+        "m:black",
+        "m:white",
+        "m:bronze"
+      ]
+    },
+    "level": {
+      "range": [
+        30,
+        170
+      ]
+    },
+    "light": {
+      "ids": [
+        "",
+        "morning",
+        "cosy",
+        "candle",
+        "party",
+        "cinema",
+        "studio"
+      ]
+    },
+    "panel": {
+      "kind": "panel",
+      "sides": true
+    },
+    "panel_paint": {
+      "ids": [
+        "white",
+        "cream",
+        "linen",
+        "mushroom",
+        "clay",
+        "terracotta",
+        "butter",
+        "ochre",
+        "blush",
+        "rose",
+        "berry",
+        "lilac",
+        "mist",
+        "harbour",
+        "night",
+        "petrol",
+        "mint",
+        "sage",
+        "olive",
+        "forest",
+        "pebble",
+        "slate",
+        "coal",
+        "cocoa"
+      ],
+      "sides": true
+    },
+    "season": {
+      "ids": [
+        "",
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ]
+    },
+    "tone": {
+      "ids": [
+        "",
+        "amber",
+        "warm",
+        "neutral",
+        "cool",
+        "rose",
+        "violet",
+        "blue",
+        "mint"
+      ]
+    },
+    "view": {
+      "kind": "view"
+    },
+    "wall_paint": {
+      "ids": [
+        "white",
+        "cream",
+        "linen",
+        "mushroom",
+        "clay",
+        "terracotta",
+        "butter",
+        "ochre",
+        "blush",
+        "rose",
+        "berry",
+        "lilac",
+        "mist",
+        "harbour",
+        "night",
+        "petrol",
+        "mint",
+        "sage",
+        "olive",
+        "forest",
+        "pebble",
+        "slate",
+        "coal",
+        "cocoa"
+      ],
+      "sides": true
+    },
+    "walls": {
+      "kind": "wall",
+      "sides": true
+    }
+  },
+  "home_version": 3,
   "homes": {
     "atelier": {
       "x": [
@@ -364,6 +773,16 @@
       "z": [
         -6.0,
         9.0
+      ]
+    },
+    "garden": {
+      "x": [
+        -6.0,
+        6.0
+      ],
+      "z": [
+        -12.0,
+        7.5
       ]
     },
     "lodge": {
@@ -485,6 +904,11 @@
       }
     },
     "furniture": {
+      "aquarium": {
+        "kind": "fun",
+        "price": 980,
+        "stack": true
+      },
       "arcade_machine": {
         "kind": "fun",
         "price": 900,
@@ -540,6 +964,11 @@
         "price": 980,
         "stack": true
       },
+      "barbecue": {
+        "kind": "fun",
+        "price": 290,
+        "stack": true
+      },
       "bathtub": {
         "kind": "bath",
         "price": 760,
@@ -565,10 +994,24 @@
         "price": 980,
         "stack": true
       },
+      "bench_garden": {
+        "kind": "seat",
+        "price": 310,
+        "stack": true
+      },
       "bench_oak": {
         "kind": "seat",
         "price": 160,
         "stack": true
+      },
+      "bird_bath": {
+        "kind": "fun",
+        "price": 180,
+        "stack": true
+      },
+      "blind_wood": {
+        "kind": "curtain",
+        "price": 200
       },
       "books_stack": {
         "kind": "small",
@@ -578,6 +1021,16 @@
       "bookshelf": {
         "kind": "storage",
         "price": 380,
+        "stack": true
+      },
+      "buffet": {
+        "kind": "table",
+        "price": 520,
+        "stack": true
+      },
+      "candelabra": {
+        "kind": "small",
+        "price": 110,
         "stack": true
       },
       "candles": {
@@ -594,6 +1047,22 @@
         "kind": "fun",
         "price": 180,
         "stack": true
+      },
+      "ceiling_beams": {
+        "kind": "ceiling",
+        "price": 320
+      },
+      "ceiling_coffer": {
+        "kind": "ceiling",
+        "price": 420
+      },
+      "ceiling_plain": {
+        "kind": "ceiling",
+        "price": 0
+      },
+      "ceiling_wood": {
+        "kind": "ceiling",
+        "price": 240
       },
       "chair_ball": {
         "kind": "seat",
@@ -625,9 +1094,19 @@
         "price": 390,
         "stack": true
       },
+      "chair_rocking": {
+        "kind": "seat",
+        "price": 290,
+        "stack": true
+      },
       "chair_shell": {
         "kind": "seat",
         "price": 420,
+        "stack": true
+      },
+      "champagne": {
+        "kind": "small",
+        "price": 95,
         "stack": true
       },
       "clothes_rail": {
@@ -655,6 +1134,27 @@
         "price": 440,
         "stack": true
       },
+      "curtain_linen": {
+        "kind": "curtain",
+        "price": 0
+      },
+      "curtain_none": {
+        "kind": "curtain",
+        "price": 0
+      },
+      "curtain_sheer": {
+        "kind": "curtain",
+        "price": 140
+      },
+      "curtain_velvet": {
+        "kind": "curtain",
+        "price": 240
+      },
+      "dance_floor": {
+        "kind": "rug",
+        "price": 680,
+        "stack": true
+      },
       "daybed_oak": {
         "kind": "seat",
         "price": 460,
@@ -663,6 +1163,11 @@
       "desk_gaming": {
         "kind": "table",
         "price": 740,
+        "stack": true
+      },
+      "dinner_two": {
+        "kind": "table",
+        "price": 390,
         "stack": true
       },
       "dj_console": {
@@ -685,6 +1190,16 @@
         "price": 820,
         "stack": true
       },
+      "dumbbell_rack": {
+        "kind": "fun",
+        "price": 320,
+        "stack": true
+      },
+      "easel": {
+        "kind": "fun",
+        "price": 280,
+        "stack": true
+      },
       "fire_bowl": {
         "kind": "light",
         "price": 350,
@@ -695,6 +1210,14 @@
         "price": 890,
         "stack": true
       },
+      "floor_carpet": {
+        "kind": "floor",
+        "price": 240
+      },
+      "floor_checker": {
+        "kind": "floor",
+        "price": 460
+      },
       "floor_concrete": {
         "kind": "floor",
         "price": 260
@@ -702,6 +1225,10 @@
       "floor_herringbone": {
         "kind": "floor",
         "price": 320
+      },
+      "floor_hexes": {
+        "kind": "floor",
+        "price": 300
       },
       "floor_marble": {
         "kind": "floor",
@@ -711,9 +1238,17 @@
         "kind": "floor",
         "price": 0
       },
+      "floor_slate": {
+        "kind": "floor",
+        "price": 340
+      },
       "floor_stone": {
         "kind": "floor",
         "price": 160
+      },
+      "floor_terracotta": {
+        "kind": "floor",
+        "price": 280
       },
       "floor_terrazzo": {
         "kind": "floor",
@@ -736,6 +1271,11 @@
       "gifts": {
         "kind": "fun",
         "price": 60,
+        "stack": true
+      },
+      "gramophone": {
+        "kind": "small",
+        "price": 420,
         "stack": true
       },
       "guitar": {
@@ -762,6 +1302,11 @@
         "home": "foundry",
         "kind": "home",
         "price": 9500
+      },
+      "home_garden": {
+        "home": "garden",
+        "kind": "home",
+        "price": 8000
       },
       "home_lodge": {
         "home": "lodge",
@@ -803,6 +1348,11 @@
         "price": 70,
         "stack": true
       },
+      "ledge_oak": {
+        "kind": "wallart",
+        "price": 90,
+        "stack": true
+      },
       "lounger_teak": {
         "kind": "seat",
         "price": 240,
@@ -833,14 +1383,59 @@
         "price": 140,
         "stack": true
       },
+      "panel_frames": {
+        "kind": "panel",
+        "price": 380
+      },
+      "panel_low": {
+        "kind": "panel",
+        "price": 260
+      },
+      "panel_none": {
+        "kind": "panel",
+        "price": 0
+      },
+      "panel_oak": {
+        "kind": "panel",
+        "price": 340
+      },
+      "panel_slat": {
+        "kind": "panel",
+        "price": 480
+      },
       "parasol": {
         "kind": "fun",
         "price": 190,
         "stack": true
       },
+      "party_cake": {
+        "kind": "small",
+        "price": 80,
+        "stack": true
+      },
+      "photo_small": {
+        "kind": "small",
+        "price": 25,
+        "stack": true
+      },
+      "photo_wide": {
+        "kind": "wallart",
+        "price": 60,
+        "stack": true
+      },
       "piano": {
         "kind": "fun",
         "price": 1250,
+        "stack": true
+      },
+      "plant_cacti": {
+        "kind": "small",
+        "price": 65,
+        "stack": true
+      },
+      "plant_fig": {
+        "kind": "plant",
+        "price": 240,
         "stack": true
       },
       "plant_grass": {
@@ -851,6 +1446,11 @@
       "plant_monstera": {
         "kind": "plant",
         "price": 220,
+        "stack": true
+      },
+      "plant_orchid": {
+        "kind": "small",
+        "price": 75,
         "stack": true
       },
       "plant_palm": {
@@ -873,14 +1473,39 @@
         "price": 150,
         "stack": true
       },
+      "potting_bench": {
+        "kind": "storage",
+        "price": 320,
+        "stack": true
+      },
       "pouf_sage": {
         "kind": "seat",
         "price": 80,
         "stack": true
       },
+      "punching_bag": {
+        "kind": "fun",
+        "price": 240,
+        "stack": true
+      },
       "rack_vinyl": {
         "kind": "storage",
         "price": 300,
+        "stack": true
+      },
+      "raised_bed": {
+        "kind": "plant",
+        "price": 260,
+        "stack": true
+      },
+      "reindeer": {
+        "kind": "fun",
+        "price": 170,
+        "stack": true
+      },
+      "roses": {
+        "kind": "small",
+        "price": 85,
         "stack": true
       },
       "rug_arcs": {
@@ -906,6 +1531,11 @@
       "screen_paper": {
         "kind": "storage",
         "price": 220,
+        "stack": true
+      },
+      "sewing_table": {
+        "kind": "fun",
+        "price": 360,
         "stack": true
       },
       "shelf_pipe": {
@@ -943,6 +1573,11 @@
         "price": 680,
         "stack": true
       },
+      "sofa_nordic": {
+        "kind": "seat",
+        "price": 480,
+        "stack": true
+      },
       "sofa_orange": {
         "kind": "seat",
         "price": 590,
@@ -961,6 +1596,16 @@
       "stove_cream": {
         "kind": "kitchen",
         "price": 640,
+        "stack": true
+      },
+      "stove_wood": {
+        "kind": "light",
+        "price": 620,
+        "stack": true
+      },
+      "string_lights": {
+        "kind": "wallart",
+        "price": 120,
         "stack": true
       },
       "surfboard": {
@@ -1003,9 +1648,19 @@
         "price": 330,
         "stack": true
       },
+      "terrarium": {
+        "kind": "small",
+        "price": 120,
+        "stack": true
+      },
       "towel_rack": {
         "kind": "bath",
         "price": 90,
+        "stack": true
+      },
+      "treadmill": {
+        "kind": "fun",
+        "price": 560,
         "stack": true
       },
       "tree_festive": {
@@ -1023,6 +1678,30 @@
         "price": 50,
         "stack": true
       },
+      "view_canal": {
+        "kind": "view",
+        "price": 600
+      },
+      "view_city": {
+        "kind": "view",
+        "price": 500
+      },
+      "view_garden": {
+        "kind": "view",
+        "price": 650
+      },
+      "view_own": {
+        "kind": "view",
+        "price": 0
+      },
+      "view_peaks": {
+        "kind": "view",
+        "price": 750
+      },
+      "view_sea": {
+        "kind": "view",
+        "price": 750
+      },
       "wall_botanic": {
         "kind": "wall",
         "price": 360
@@ -1039,9 +1718,25 @@
         "kind": "wall",
         "price": 120
       },
+      "wall_fans": {
+        "kind": "wall",
+        "price": 380
+      },
+      "wall_grass": {
+        "kind": "wall",
+        "price": 180
+      },
+      "wall_hills": {
+        "kind": "wall",
+        "price": 450
+      },
       "wall_log": {
         "kind": "wall",
         "price": 300
+      },
+      "wall_meadow": {
+        "kind": "wall",
+        "price": 320
       },
       "wall_night": {
         "kind": "wall",
@@ -1059,6 +1754,14 @@
         "kind": "wall",
         "price": 0
       },
+      "wall_stripe": {
+        "kind": "wall",
+        "price": 220
+      },
+      "wall_tiles": {
+        "kind": "wall",
+        "price": 300
+      },
       "wardrobe_oak": {
         "kind": "storage",
         "price": 520,
@@ -1067,6 +1770,21 @@
       "washstand": {
         "kind": "bath",
         "price": 390,
+        "stack": true
+      },
+      "workbench": {
+        "kind": "fun",
+        "price": 440,
+        "stack": true
+      },
+      "wreath_fir": {
+        "kind": "wallart",
+        "price": 70,
+        "stack": true
+      },
+      "yoga_set": {
+        "kind": "rug",
+        "price": 110,
         "stack": true
       }
     },

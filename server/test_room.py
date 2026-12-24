@@ -615,8 +615,8 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
             deep = [deep]
         for forged in (None, [], dict(v=2), dict(v=1, data=[[0, 0, 0]] * 6), dict(shared(), v="2"), dict(shared(), path="x"),
                        dict(v=2, data=dict(shared()["data"], script="x")), shared("palace"), shared(["beach"]),
-                       shared(wall="floor_oak"), shared(wall="res://x"), shared(floor=5), shared(items=[chair] * 61),
-                       shared(items=[["chair_dining", 1e9, 0, 0]]), shared(items=[["chair_dining", .5, 0, 0]]),
+                       shared(wall="floor_oak"), shared(wall="res://x"), shared(floor=5), shared(items=[chair] * 141),
+                       shared(items=[["chair_dining", 1e9, 0, 0]]), shared(items=[["chair_dining", "1", 0, 0]]),
                        shared(items=[["chair_dining", 0, 0, 4]]), shared(items=[["chair_dining", 0, 0]]),
                        shared(items=[["res://main.gd", 0, 0, 0]]), shared(items=[[5, 0, 0, 0]]), shared(items=[deep]),
                        shared(items=[["y" * 41, 0, 0, 0]]), shared(items=[["chair_dining", True, 0, 0]])):
@@ -630,6 +630,26 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         with self.suppress_closed():
             await cheat.send("home", layout=shared(items=[["x" * 20000, 0, 0, 0]]))
         await cheat.until(lambda: cheat.closed)
+
+    async def test_styled_homes(self):
+        """Version 3: fine places, colours, sizes and the style of the room itself."""
+        clean = self.hub.catalogue.clean_layout
+        def styled(items=(), **style):
+            return dict(v=3, data=dict(shared(items=items)["data"], style=style))
+        rows = [["chair_dining", 1.3, 2, 3, {"a": 25, "s": 105, "w": "ebony", "k": "velvet"}], ["vase_olive", 0, 1, 0, {"l": 2}]]
+        look = dict(walls={"1": "wall_brick"}, wall_paint={"3": "sage"}, panel={"2": "panel_slat"}, curtain="curtain_velvet", curtain_paint="plum",
+                    door="p:green", view="view_sea", season="winter", light="cosy", level=130)
+        self.assertEqual(clean(styled(rows, **look)), (styled(rows, **look), []))
+        self.assertEqual(clean(shared(items=[["chair_dining", 1, 2, 3]]))[0]["v"], 2)   # an older game
+        # What is not in the catalogue is left out; the player's photos never travel.
+        odd = styled([["art_cafe", -12, 2, 1, {"photo": "Afterhours-1.png", "f": "res://x", "s": 9000, "h": 1.5, "x": 1}], ["chair_dining", 1.26, 2, 0]],
+                     walls={"1": "floor_oak", "9": "wall_brick"}, curtain=["x"], door="p:none", level=900, script="x", season=5)
+        self.assertEqual(clean(odd), (dict(v=3, data=shared(items=[["art_cafe", -12, 2, 1], ["chair_dining", 1.3, 2, 0]])["data"]), []))
+        for forged in (styled([["chair_dining", 0, 0, 0, 5]]), styled([["chair_dining", 0, 0, 0, {}, {}]]), styled([["chair_dining", 0, 0, 0, dict.fromkeys(map(str, range(20)), 1)]]),
+                       dict(v=3, data=dict(shared()["data"], style=[])), styled(walls=5), styled(**dict.fromkeys(map(str, range(30)), 1)),
+                       dict(v=[3], data=shared()["data"]), dict(v=4, data=shared()["data"])):
+            with self.assertRaises(ValueError, msg=str(forged)[:80]):
+                clean(forged)
 
     # Together
 

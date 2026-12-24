@@ -9,6 +9,7 @@ uniform vec3 haze : source_color = vec3(0.8, 0.6, 0.6);
 uniform float haze_amount = 0.35;
 uniform float night = 0.0;
 uniform float snow = 0.0;
+uniform vec3 roof = vec3(0.22); // brighter with snow on it
 varying vec3 world;
 varying vec3 facing;
 varying vec3 tint;
@@ -24,7 +25,7 @@ void fragment() {
 	vec3 a = abs(n);
 	vec3 col;
 	if (a.y > max(a.x, a.z)) {
-		col = mix(vec3(0.22), vec3(0.82, 0.87, 0.95), snow) * light;
+		col = mix(roof, vec3(0.82, 0.87, 0.95), snow) * light;
 	} else {
 		vec2 uv = (a.x > a.z ? vec2(world.z, -world.y) : vec2(world.x, -world.y)) / metres;
 		vec3 base = texture(surface, uv).rgb;

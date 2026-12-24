@@ -178,10 +178,18 @@ PROPS |= {
     "ice_foxes": ("z", 2.2, 0, .18), "winter_arch": ("z", 3.6, 0, .5), "punch_cart": ("z", 2.2, 0, .5),
     "giant_fern": ("z", 3.4, 0, .6), "glow_shrooms": ("z", 1.1, 0, .45), "bell_flower": ("z", 2.3, 0, .45), "lily_throne": ("x", 2.4, 0, .5), "moss_rocks": ("x", 1.8, 0, .85),
     "lantern_vine": ("z", 2.6, 0, .5), "high_striker": ("z", 3.6, 0, .4), "teacup": ("x", 1.95, 0, .3), "claw_machine": ("z", 2.0, 0, .35), "husky": ("z", .82, 0, .8),
-    "winter_table": ("x", 1.9, 0, .5), "chess_table": ("x", .95, 0, .55), "park_bicycle": ("y", 1.75, 0, .4), "moon_owl": ("z", .72, 0, .8), "potting_bench": ("x", 1.7, 0, .55)}
+    "winter_table": ("x", 1.9, 0, .5), "chess_table": ("x", .95, 0, .55), "park_bicycle": ("y", 1.75, 0, .4), "moon_owl": ("z", .72, 0, .8)}
 # Lamps, windows and fairy lights painted on a model really shine: the picture parts that are
 # this bright and this warm go into a second picture, which the places turn up at dusk.
 SHINE = {"chalet_a": (.72, .22), "chalet_b": (.72, .22), "town_tree": (.80, .30), "clock_tower": (.72, .25), "village_lamp": (.72, .22), "light_deer": (.86, .30), "fair_lamp": (.86, .30), "lighthouse": (.86, .35), "winter_arch": (.84, .32), "punch_cart": (.9, .4), "winter_table": (.93, .45), "lantern_vine": (.86, .35), "glow_shrooms": (0, 0), "bell_flower": (0, 0)}
+# ---- round four --------------------------------------------------------------
+PROPS |= {"nordic_sofa": ("x", 1.62, 0, .6), "wood_stove": ("z", 2.25, 0, .5), "buffet": ("x", 1.85, 0, .35), "raised_bed": ("x", 1.5, 0, .75), "garden_bench": ("x", 1.36, 0, .55), "easel": ("z", 1.78, 0, .5), "dinner_two": ("z", .95, 0, .3),
+    "treadmill": ("y", 1.62, 0, .4), "aquascape": ("x", 1.16, 0, .6), "apple_tree": ("z", 4.6, 0, .75), "tomato": ("z", .62, 0, .5), "sunflower": ("z", .95, 0, .6), "strawberry": ("x", .34, 0, .5), "pumpkin": ("x", .44, 0, .5),
+    "sewing_table": ("x", .98, None, .4), "workbench": ("x", 1.5, None, .45), "dumbbell_rack": ("x", 1.1, None, .4), "punching_bag": ("z", 2.30, 0, .45), "yoga_set": ("y", 1.72, 0, .8),
+    "terrarium": ("x", .42, 0, .3), "fiddle_leaf": ("z", 1.75, 0, .45), "cactus_trio": ("z", .36, 0, .6), "orchid": ("z", .52, 0, .45), "champagne": ("z", .36, .45, .30), "roses": ("z", .42, 0, .5),
+    "candelabra": ("z", .46, .4, .32), "barbecue": ("z", 1.12, None, .4), "bird_bath": ("z", .92, 0, .7), "potting_bench": ("x", 1.62, 0, .7), "reindeer": ("z", 1.25, 0, .7), "rocking_chair": ("x", .66, 0, .5), "wreath": ("z", .62, 0, .7), "party_cake": ("z", .30, 0, .5), "gramophone": ("z", .58, .4, .32)}
+TURN |= {"buffet": 90, "raised_bed": 90, "barbecue": -90, "rocking_chair": -90}
+DEPTH |= {"aquascape": .62, "terrarium": .95}
 # Invented lettering and emblems go: boxes (x0, x1, y0, y1, z0, z1) in finished metres, y < 0 is the front.
 PLAIN = {"piano": ((-.30, .30, -1, .30, .02, .14),)}
 # Woven panels with holes get a sheet between their two faces, seen from these sides.
@@ -335,11 +343,47 @@ def open_front(obj, box):
     gone = [f for f in bm.faces if all(x0 < v.co.x < x1 and y0 < v.co.y < y1 and z0 < v.co.z < z1 for v in f.verts) and not (f.normal.z > .85 and f.calc_center_median().z < .27)]
     bmesh.ops.delete(bm, geom=gone, context="FACES"); bm.to_mesh(obj.data); bm.free(); obj.data.update(); print("  plain: opened", len(gone), "faces")
 
-def finish_furniture(name, obj):
+def finish_places(name, obj):
     if name in OPEN: open_front(obj, OPEN[name])
     if name in LOOSE: drop_loose(obj, LOOSE[name])
     if name in DRIFT and "--gaps" not in sys.argv: drift(obj, DRIFT[name])
     if name in SHINE: shine(obj, name, *SHINE[name])
+
+def no_pot(obj):
+    """The plant came in a white pot nobody asked for: its pale grey faces go, what is left stands on its lowest leaves."""
+    image = picture_of(obj); w, h = image.size; px = np.array(image.pixels[:], np.float32).reshape(h, w, 4)
+    bm = bmesh.new(); bm.from_mesh(obj.data); layer = bm.loops.layers.uv.active; drop = []
+    for f in bm.faces:
+        u = np.mean([l[layer].uv for l in f.loops], 0) % 1; c = px[int(u[1] * h) % h, int(u[0] * w) % w, :3]
+        if c.max() - c.min() < .22 and c.max() > .3: drop.append(f)
+    bmesh.ops.delete(bm, geom=drop, context="FACES"); print("  pot", len(drop), "faces"); z = sorted(v.co.z for v in bm.verts)[len(bm.verts) // 12]
+    for v in bm.verts: v.co.z -= z
+    bm.to_mesh(obj.data); bm.free()
+
+def greener(obj):
+    """Leaves that came almost black turn green again; veins and shade stay, trunk and pot too."""
+    from PIL import Image, ImageDraw
+    me = obj.data; image = picture_of(obj); w, h = image.size; m = Image.new("L", (w, h)); d = ImageDraw.Draw(m); layer = me.uv_layers.active.data
+    for f in me.polygons:
+        c = f.center
+        if c.z > .40 * max(v.co.z for v in me.vertices) and max(abs(c.x), abs(c.y)) > .05: d.polygon([(layer[i].uv[0] * w, layer[i].uv[1] * h) for i in f.loop_indices], fill=255, outline=255)
+    px = np.array(image.pixels[:], np.float32).reshape(h, w, 4); c = px[..., :3]; light = c.mean(-1, keepdims=True); k = np.clip((.62 - light) / .15, 0, 1) * (np.asarray(m)[..., None] > 0)
+    px[..., :3] = np.clip(c * (1 - k) + np.array([.80, 1.20, .50]) * (light * 1.15 + .03) * k, 0, 1); image.pixels[:] = px.ravel(); image.update(); image.pack()
+
+# Share of the triangles that stays, for dense little things.
+FEWER = {"roses": .62, "aquascape": .62}
+
+def finish_furniture(name, obj):
+    finish_places(name, obj)
+    if name in FEWER:
+        fewer = obj.modifiers.new("fewer", "DECIMATE"); fewer.ratio = FEWER[name]
+        bpy.context.view_layer.objects.active = obj; bpy.ops.object.modifier_apply(modifier="fewer")
+    if name == "strawberry": no_pot(obj)
+    if name == "fiddle_leaf": greener(obj)
+    if name == "wreath":  # a wall piece: its middle, and the back on the wall
+        co = np.array([v.co for v in obj.data.vertices]); obj.data.transform(Matrix.Translation((0, -np.percentile(co[:, 1], 96), -co[:, 2].max() / 2)))
+    if name == "punching_bag":  # it stands on its foot: the chain that hangs from nothing goes
+        bm = bmesh.new(); bm.from_mesh(obj.data); top = max(v.co.z for v in bm.verts); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > .765 * top], context="VERTS"); bm.to_mesh(obj.data); bm.free()
     if name == "guitar": mahogany(obj)
     if name in HIGH: obj.data.transform(Matrix.Diagonal((1, 1, HIGH[name], 1)))
     if name == "drum_kit": round_rug(obj, .74)

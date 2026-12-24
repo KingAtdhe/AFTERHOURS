@@ -33,6 +33,12 @@ func _exercise() -> void:
 	await _check_seats()
 	await _check_homes()
 	await _check_use()
+	await _check_fine_rows()
+	await _check_dragging()
+	await _check_paint()
+	await _check_style()
+	await _check_plans()
+	_check_speed()
 	print("Home checks ", "failed" if failed else "passed")
 	quit(1 if failed else 0)
 
@@ -168,9 +174,14 @@ func _check_rules() -> void:
 	for good: Array in [[table,["vase_olive",4,4,0],["lamp_table",5,4,0]], [table,["chair_dining",4,6,2],["chair_dining",4,2,0]],
 			[["rug_loom",0,0,0],["sofa_cloud",0,-3,0]], [["art_bay",12,0,3],["console_record",11,0,3]], [["shelf_wall",-5,17,2]], [["neon_moon",-12,-6,1]]]:
 		_check(home.load_layout(good), "Should be allowed: %s, %s"%[good,home._problem(good)])
-	for bad: Array in [[["vase_olive",4,4,0]], [table,["vase_olive",4,4,0],["books_stack",4,4,0]], [table,["vase_olive",8,4,0]], [["rug_loom",0,0,0],["rug_berber",2,0,0]],
+	# Nobody is told "too close": a vase may stand on the floor, a rug on a rug, and a
+	# table right in front of an armchair, which then has no room for legs.
+	for free: Array in [[["vase_olive",4,4,0]], [table,["vase_olive",8,4,0]], [["rug_loom",0,0,0],["rug_berber",2,0,0]], [["armchair_rust",0,-5,0],["table_side",0,-3,0]]]:
+		_check(home.load_layout(free), "Should be allowed: %s, %s"%[free,home._problem(free)])
+	_check(not home.seat_open(0,0), "No legroom behind the table")
+	for bad: Array in [[table,["vase_olive",4,4,0],["books_stack",4,4,0]], [table,["vase_olive",6,5,0]],
 			[["art_bay",0,-10,0]], [["art_bay",0,17,2]], [["art_bay",-12,2,1]], [["art_bay",12,0,3],["art_cafe",12,1,3]], [["art_bay",12,0,3],["wardrobe_oak",11,0,3]],
-			[["bookshelf",0,8,0]], [["table_side",-11,2,0]], [["armchair_rust",0,-5,0],["table_side",0,-3,0]]]:
+			[["bookshelf",0,8,0]], [["table_side",-11,2,0]]]:
 		_check(not home.load_layout(bad), "Should be refused: %s"%[bad])
 	# Things on a table travel with it and go to the tray with it.
 	home.load_layout([table,["vase_olive",5,4,0]])
@@ -347,6 +358,167 @@ func _check_use() -> void:
 	home = _open(profile)
 	await process_frame
 	_check(home.home_id == "foundry" and home.wall_finish == "wall_brick" and not home.add_item("piano"), "The only piano is not in two places")
+	home.free()
+
+## Fine places, angles, sizes and shelves; the same words that old rows had still hold.
+func _check_fine_rows() -> void:
+	var home := _open(_stocked())
+	await process_frame
+	home.begin_edit()
+	_check(home.load_layout(JSON.parse_string(JSON.stringify([["armchair_rust",1.3,-2.7,1,{"a":30,"s":105,"f":"navy","k":"velvet"}],["art_bay",12,0,3,{"h":-20,"s":80}]]))), "A fine layout")
+	_check(home.save_layout() == [["armchair_rust",1.3,-2.7,1,{"a":30,"s":105,"f":"navy","k":"velvet"}],["art_bay",12,0,3,{"h":-20,"s":80}]], "comes back as it was: %s"%[home.save_layout()])
+	home.restore_layout([["armchair_rust",1.26,-2,1,{"a":900,"s":4,"f":"no such colour","w":["oak"],"photo":"../x.png","junk":1}],["art_bay",12,0,3,{"photo":"Afterhours-12.png","f":"navy"}],["vase_olive",0,9,0,5]])
+	_check(home.save_layout() == [["armchair_rust",1.3,-2,1,{"a":89,"s":92}],["art_bay",12,0,3,{"photo":"Afterhours-12.png"}],["vase_olive",0,9,0]], "Unknown words are left out: %s"%[home.save_layout()])
+	# Turned pieces: corners may pass each other where their boxes would not.
+	_check(home.load_layout([["bench_oak",0,0,0,{"a":45}],["bench_oak",1.6,1.6,0,{"a":45}]]), "Two slanted benches side by side: "+home._problem([["bench_oak",0,0,0,{"a":45}],["bench_oak",1.6,1.6,0,{"a":45}]]))
+	_check(not home.load_layout([["bench_oak",0,0,0,{"a":45}],["bench_oak",.8,-.8,0,{"a":45}]]), "not end in end")
+	# A small thing on every board of a shelf, and it moves, turns and grows with it.
+	_check(home.load_layout([["media_tv",0,0,0],["books_stack",1.6,0,0],["candles",-1.6,0,0,{"l":1}]]), "Both ends of the TV board")
+	home.select(0)
+	_check(home.turn_item(35) and absf(home._pieces[1].position.y-.465) < .01 and absf(home._pieces[2].position.y-.465) < .01, "They turn with the board: %s"%[home.save_layout()])
+	_check(home.item_degrees() == 35 and home.store_item() and home.save_layout().is_empty(), "and go away with it")
+	_check(home.load_layout([["shelf_wall",-5,17,2],["candles",-5.6,16.8,2]]) and home._pieces[1].position.y > 1.5, "Candles on a wall shelf: %s"%[home._pieces[1].position])
+	# Sizes stay within their limits and people still sit on the cushion.
+	_check(home.load_layout([["armchair_rust",0,0,0]]), "One armchair")
+	home.select(0)
+	home.size_item(400)
+	_check(home.save_layout()[0][4].s == 108 and absf(home.seat_transform(0,0).origin.y+.409-.485*1.08) < .001, "A larger seat is higher")
+	# A copy takes everything along.
+	home.paint_item("f","rose")
+	_check(home.double_item() and home.save_layout()[1][4] == home.save_layout()[0][4], "The copy looks the same")
+	home.paint_item("f","coal",true)
+	_check(home.save_layout().all(func(row: Array) -> bool: return row[4].f == "coal") and home.undo() and home.save_layout()[0][4].f == "rose", "All of a kind at once, and undone at once")
+	home.free()
+
+## Wherever a piece is dropped, it finds the nearest place instead of complaining.
+func _check_dragging() -> void:
+	var home := _open(_stocked())
+	await process_frame
+	home.begin_edit()
+	var said := []
+	home.refused.connect(func(reason: String) -> void: said.append(reason))
+	home.load_layout([["table_dining",0,0,0],["armchair_rust",7,6,0],["vase_olive",5,3,0]])
+	var drop := func(index: int, at: Vector3) -> void:
+		var from: Vector2 = home._camera.unproject_position(home._pieces[index].position+Vector3.UP*.1)
+		_check(home.begin_drag(from) and home.selected() == index, "Pick up %d"%index)
+		home.drag_to(home._camera.unproject_position(at))
+		home.end_drag()
+	drop.call(1,Vector3(.2,.1,.1))   # right into the table
+	var chair: Array = home.save_layout()[1]
+	_check(said.is_empty() and Vector2(chair[1],chair[2]).length() < 4.5 and home._problem(home.save_layout()) == "", "The armchair stands beside the table: %s %s"%[chair,said])
+	drop.call(1,Vector3(30,0,30))    # far outside
+	_check(said.is_empty() and home._problem(home.save_layout()) == "", "Outside the walls it stops at the wall: %s"%[home.save_layout()[1]])
+	drop.call(2,Vector3(.3,.74,.1))  # onto the table top
+	_check(absf(home._pieces[2].position.y-.74) < .01, "The vase stands on the table where the finger was: %s"%[home.save_layout()[2]])
+	home.grid = false
+	drop.call(0,Vector3(1.13,.1,1.07))
+	var table: Array = home.save_layout()[0]
+	_check(table[1] is float or table[2] is float, "Free placing: %s"%[table])
+	_check(absf(home._pieces[2].position.y-.74) < .01, "The vase came along")
+	home.free()
+
+func _check_paint() -> void:
+	var Paint = load("res://world/paint.gd")
+	var dyed := 0
+	for id: String in Furniture.ITEMS:
+		var parts: String = Furniture.parts(id)
+		for part in parts:
+			var list: Dictionary = Paint.colours(part)
+			var piece := Furniture.build(id)
+			Paint.dress(piece,id,{part:list.keys()[1]})
+			var mesh: MeshInstance3D = null
+			for one: MeshInstance3D in piece.find_children("*","MeshInstance3D",true,false):
+				if one.has_meta("plain"):
+					mesh = one
+			_check(mesh and mesh.material_override and mesh.material_override != mesh.get_meta("plain"), "%s takes no %s"%[id,part])
+			if mesh and mesh.material_override is ShaderMaterial:
+				var mask := (mesh.material_override as ShaderMaterial).get_shader_parameter("mask") as Texture2D
+				_check(mask != null, "No mask for "+id)
+			Paint.dress(piece,id,{})
+			_check(mesh and mesh.material_override == mesh.get_meta("plain"), id+" goes back to how it came")
+			dyed += 1
+			piece.free()
+	_check(dyed > 100, "Only %d parts can be painted"%dyed)
+
+func _check_style() -> void:
+	var profile = Profile.new()
+	profile.life.credits = 9000
+	profile.life.xp = 90000
+	var home := _open(profile)
+	await process_frame
+	home.set_style("walls","wall_brick","1")
+	home.set_style("wall_paint","sage")
+	home.set_style("panel","panel_slat","3")
+	home.set_style("curtain","curtain_velvet")
+	home.set_style("season","winter")
+	home.set_style("light","cosy")
+	home.set_style("door","p:green")
+	_check(home.wall_of(1) == "wall_brick" and home.wall_of(3) == "wall_sand" and home._parts.has("panel3") and home._placed(["art_cafe",12,-4,3]).origin.x < 5.97, "Each wall for itself, and pictures hang in front of the slats")
+	home.store(profile)
+	_check(profile.homes.atelier.style == {"wall_paint":{"1":"sage","2":"sage","3":"sage"},"season":"winter","light":"cosy","door":"p:green"}, "What was only tried is not kept: %s"%[profile.homes.atelier.get("style")])
+	for id: String in ["wall_brick","panel_slat","curtain_velvet"]:
+		_check(profile.life.buy(id) == "", "Buy "+id)
+	home.store(profile)
+	_check(profile.homes.atelier.style.has("walls") and profile.homes.atelier.style.panel == {"3":"panel_slat"}, "Bought ones are")
+	for i in 7:
+		_check(home.undo(), "Undo step %d"%i)
+	_check(home.style.is_empty() and not home.undo(), "Back to the beginning: %s"%[home.style])
+	home.free()
+	home = _open(profile)
+	await process_frame
+	_check(home.style.light == "cosy" and home.style.panel == {"3":"panel_slat"}, "The style comes back with the home")
+	for view: String in ["view_city","view_canal","view_sea","view_peaks"]:
+		for season: String in ["","winter","autumn"]:
+			home.set_style("view",view,"",false)
+			home.set_style("season",season,"",false)
+			_check(home._outside.get_child_count() > 0, "Nothing outside in %s, %s"%[view,season])
+	home.free()
+	for bad: Variant in [null,5,[],{"walls":5,"light":"x","level":"9","door":"res://x"},{"walls":{"1":"floor_oak","7":"wall_brick"},"level":9000,"view":["view_sea"]}]:
+		profile.homes.atelier.style = bad
+		home = _open(profile)
+		await process_frame
+		_check(home.style.is_empty() or home.style == {"level":170}, "A damaged style does no harm: %s"%[home.style])
+		home.free()
+
+func _check_plans() -> void:
+	var profile = Profile.new()
+	var home := _open(profile)
+	home.begin_edit()
+	var first = home.save_layout()
+	_check(home.save_plan("Everyday"), "Keep a layout")
+	home.load_layout([["sofa_cloud",0,0,0]])
+	home.set_style("light","party")
+	_check(home.save_plan("Party") and home.use_plan(0) == 0 and home.save_layout() == first and home.style.is_empty(), "The first one again")
+	_check(home.undo() and home.style.light == "party" and home.save_layout().size() == 1, "and undone in one step")
+	home.store(profile)
+	home.free()
+	profile.homes = JSON.parse_string(JSON.stringify(profile.homes))
+	home = _open(profile)
+	_check(home.plans.size() == 2 and home.use_plan(0) == 0 and home.save_layout() == first, "Layouts survive the save")
+	for i in 6:
+		home.save_plan("More")
+	_check(home.plans.size() == home.MAX_PLANS, "There is an end to it")
+	home.free()
+
+## A full home must still answer the finger at once.
+func _check_speed() -> void:
+	var profile = _stocked()
+	profile.life.stats["have_candles"] = 90
+	var home := _open(profile)
+	home.begin_edit()
+	home.load_layout([])
+	var i := 0
+	while home.save_layout().size() < home.MAX_PIECES and i < 400:
+		var id: String = ["candles","stool_bar","plant_pot","art_bay","chair_dining"][i%5]
+		if home.spare(id) > 0:
+			home.add_item(id)
+		i += 1
+	_check(home.save_layout().size() >= 60, "Only %d pieces found room"%home.save_layout().size())
+	home.select(0)
+	var from := Time.get_ticks_usec()
+	for k in 10:
+		home.move_item(.1 if k%2 else -.1,0)
+	print("A step in a home with %d pieces: %.1f ms"%[home.save_layout().size(),(Time.get_ticks_usec()-from)/10000.0])
 	home.free()
 
 func _mesh_fixture(parent:Node3D, size:Vector3, center:Vector3) -> void:
