@@ -112,7 +112,9 @@ def lay(name):
     ids = h["names"].index("Head"); jaw *= np.where(d["j"] == ids, d["w"], 0).sum(1)
     fix = np.where(inside & (near > worst - .02), mended[px[:, 1], px[:, 0]], 0)
     q[(np.abs(q - .5) > 2).any(1)] = 0; import io; picture = io.BytesIO(); Image.fromarray(big).save(picture, "WEBP", quality=88, method=6); picture = picture.getvalue()
-    head = json.dumps(dict(shape=np.array(shape, float).round(5).tolist(), picture=len(picture), points=len(v), across=float(side))).encode()
+    look = lambda i: [float(depth[int(np.clip(Q[i, 1], .01, .99) * PATCH), int(np.clip(Q[i, 0], .01, .99) * PATCH)]), float(P[i, 1]), float(P[i, 0])]; marks = [look(152), look(13), look(4), look(168), look(9)]   # chin, mouth, nose, between the eyes, brow: a hand on the face goes there
+    marks[2][0] = marks[1][0]  # not the tip of the nose
+    head = json.dumps(dict(marks=marks, shape=np.array(shape, float).round(5).tolist(), picture=len(picture), points=len(v), across=float(side))).encode()
     (ROOT / f"face_{name}.bin").write_bytes(struct.pack("<I", len(head)) + head + q.astype("<f4").tobytes() + np.column_stack([seen, jaw, fix]).astype("<f4").tobytes() + picture)
     print(f"{name:8s} side {side:.4f}, mouth {'shut' if shut else 'open %.3f' % gap}, lid room {shape[0][2]:.3f} {shape[4][2]:.3f}, eye {shape[3][3]:.3f}, {int(seen.sum())} points seen, picture {len(picture) // 1024} KB")
 

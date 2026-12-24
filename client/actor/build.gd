@@ -9,6 +9,19 @@ var _hips := -1
 var _aside := Vector3.ZERO
 ## People in a dress sit with their knees together.
 var knees := false
+## Hands that meet on the clip's body (at the face, at each other, on a knee) meet on
+## this one too, although arms, neck and legs have other lengths.
+const FACE := {"female":[Vector3(.047,.842,0),Vector3(.047,.861,0),Vector3(.047,.884,0),Vector3(.047,.898,0),Vector3(.047,.922,0)],
+	"male":[Vector3(.055,.797,0),Vector3(.055,.820,0),Vector3(.055,.842,0),Vector3(.055,.862,0),Vector3(.055,.886,0)]}
+## 1 while two people do something together: their hands meet in the room, not on the body.
+var together := 0.0
+var _driver: Node
+var _arms := []                       # per side: arm, forearm, hand, middle knuckle, last joint of the middle finger, shin
+var _head := -1
+var _marks0 := PackedVector3Array()   # chin to brow under the head joint, of the clip and of this person
+var _marks1 := PackedVector3Array()
+var _palms := PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
+var _place := PackedVector3Array([Vector3.ZERO,Vector3.ZERO]) # the knuckles under the head joint
 ## Length of the legs, 1 is the skeleton of the clips.
 var legs := 1.0
 
@@ -39,6 +52,7 @@ func _measure(rig: Skeleton3D, model: String) -> void:
 		if name.ends_with("Foot"):
 			_feet.append(bone)
 
+	_measure_arms(rig,model,shape)
 	var own := 0.0
 	var usual := 0.0
 	for pair: Array in [["LeftUpLeg","LeftLeg"],["LeftLeg","LeftFoot"]]:
@@ -50,10 +64,34 @@ func _measure(rig: Skeleton3D, model: String) -> void:
 	if usual > 0.0:
 		legs = own/usual
 
-func _process_modification_with_delta(_delta: float) -> void:
+func _measure_arms(rig: Skeleton3D, model: String, shape: Script) -> void:
+	_head = rig.find_bone("mixamorig_Head")
+	for side: String in ["Left","Right"]:
+		var row := PackedInt32Array()
+		for part: String in ["Arm","ForeArm","Hand","HandMiddle1","HandMiddle3","Leg"]:
+			row.append(rig.find_bone("mixamorig_"+side+part))
+		if -1 in row or _head < 0:
+			_arms.clear()
+			return
+		_arms.append(row)
+	if not model.begins_with("whole:"):
+		return
+	var mesh := load("res://assets/people/whole/%s.res"%model.trim_prefix("whole:")) as Mesh
+	if not mesh.has_meta("face"):
+		return
+	var who := "female" if rig.get_bone_global_rest(_head).origin.y > .844 else "male"
+	var turn := rig.get_bone_global_rest(_head).basis.orthonormalized().inverse()
+	for i in 5:
+		_marks0.append(turn*((FACE[who][i] as Vector3)-rig.get_bone_global_rest(_head).origin))
+		_marks1.append(turn*((mesh.get_meta("face").marks[i] as Vector3)-(shape.joint(rig,model,_head) as Vector3)))
+
+func _process_modification_with_delta(delta: float) -> void:
 	var rig := get_skeleton()
 	if not rig or _hips < 0:
 		return
+	var holding := false
+	if not _arms.is_empty():
+		holding = _touching(rig,delta)
 	var before := INF
 	for foot: int in _feet:
 		before = minf(before,rig.get_bone_global_pose(foot).origin.y)
@@ -66,6 +104,101 @@ func _process_modification_with_delta(_delta: float) -> void:
 		after = minf(after,rig.get_bone_global_pose(foot).origin.y)
 	var above := Transform3D.IDENTITY if rig.get_bone_parent(_hips) < 0 else rig.get_bone_global_pose(rig.get_bone_parent(_hips))
 	rig.set_bone_pose_position(_hips,rig.get_bone_pose_position(_hips)+above.basis.inverse()*(Vector3(0,before-after,0)+_aside))
+	if holding:
+		_hold(rig)
+
+# What the hands of the clip are near to, noted before the joints move. The strengths come and go with the distance, so nothing jumps.
+var _face := PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
+var _on_face := PackedFloat32Array([0.0,0.0])
+var _on_knee := PackedFloat32Array([0.0,0.0])
+var _knee := PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
+var _on_hand := 0.0
+var _between := Vector3.ZERO
+
+func _touching(rig: Skeleton3D, delta: float) -> bool:
+	if not _driver:
+		_driver = rig
+		while _driver and not _driver.has_method("active_role"):
+			_driver = _driver.get_parent()
+	together = move_toward(together,1.0 if _driver and _driver.paired else 0.0,delta*3.5)
+	var head := rig.get_bone_global_pose(_head)
+	var any := together > 0.0
+	for i in 2:
+		var row: PackedInt32Array = _arms[i]
+		var hand := rig.get_bone_global_pose(row[3]).origin # the knuckles, not the wrist: hands differ in length
+		_palms[i] = hand
+		_on_face[i] = 0.0
+		_place[i] = head.affine_inverse()*hand
+		if _marks0.size() == 5:
+			var palm := _place[i]
+			var tip := head.affine_inverse()*rig.get_bone_global_pose(row[4]).origin
+			# Which part of the hand, and which part of the face?
+			var best := INF
+			for k in 5:
+				for spot: Vector3 in [palm,tip]:
+					var far := spot.distance_to(_marks0[k])
+					if far < best:
+						best = far
+						_face[i] = _marks1[k]-_marks0[k]
+			_on_face[i] = 1.0-smoothstep(.055,.15,best)
+			if _on_face[i] > 0.0: # between two marks the way lies between theirs
+				var sum := Vector3.ZERO
+				var share := 0.0
+				for k in 5:
+					var near := minf(palm.distance_squared_to(_marks0[k]),tip.distance_squared_to(_marks0[k]))
+					var part := 1.0/(near*near+.0000004)
+					sum += (_marks1[k]-_marks0[k])*part
+					share += part
+				_face[i] = sum/share
+				any = true
+		var shin := rig.get_bone_global_pose(row[5]).origin
+		_knee[i] = hand-shin
+		_on_knee[i] = 1.0-smoothstep(.10,.18,_knee[i].length())
+		any = any or _on_knee[i] > 0.0
+	_between = _palms[1]-_palms[0]
+	_on_hand = 1.0-smoothstep(.09,.19,_between.length())
+	return any or _on_hand > 0.0
+
+func _hold(rig: Skeleton3D) -> void:
+	var head := rig.get_bone_global_pose(_head)
+	var now0 := rig.get_bone_global_pose(_arms[0][3]).origin
+	var now1 := rig.get_bone_global_pose(_arms[1][3]).origin
+	var middle := (now0+now1)*.5
+	for i in 2:
+		var hand := now0 if i == 0 else now1
+		var goal := hand
+		if _on_hand > 0.0:
+			goal = goal.lerp(middle+_between*(-.5 if i == 0 else .5),_on_hand*(1.0-_on_face[i]))
+		if _on_knee[i] > 0.0:
+			goal = goal.lerp(rig.get_bone_global_pose(_arms[i][5]).origin+_knee[i],_on_knee[i])
+		if _on_face[i] > 0.0:
+			goal = goal.lerp(head*(_place[i]+_face[i]),_on_face[i])
+		if together > 0.0:
+			goal = goal.lerp(_palms[i],together)
+		if goal.distance_squared_to(hand) > .000001:
+			_reach(rig,_arms[i],rig.get_bone_global_pose(_arms[i][2]).origin+goal-hand)
+
+## Shoulder and elbow turn so that the wrist comes to goal; the hand keeps its direction.
+func _reach(rig: Skeleton3D, row: PackedInt32Array, goal: Vector3) -> void:
+	var arm := rig.get_bone_global_pose(row[0])
+	var fore := rig.get_bone_global_pose(row[1])
+	var hand := rig.get_bone_global_pose(row[2])
+	var a := arm.origin.distance_to(fore.origin)
+	var b := fore.origin.distance_to(hand.origin)
+	var line := goal-arm.origin
+	var far := clampf(line.length(),absf(a-b)*1.15,(a+b)*.995)
+	line = line.normalized()
+	var out := fore.origin-arm.origin # the elbow stays on the side where it is
+	out -= line*out.dot(line)
+	if out.length_squared() < .0000001 or far < .0001:
+		return
+	out = out.normalized()
+	var along := (a*a+far*far-b*b)/(2.0*far)
+	var elbow := arm.origin+line*along+out*sqrt(maxf(a*a-along*along,0.0))
+	var wrist := arm.origin+line*far
+	_turn(rig,row[0],Basis(Quaternion((fore.origin-arm.origin).normalized(),(elbow-arm.origin).normalized()))*arm.basis.orthonormalized())
+	_turn(rig,row[1],Basis(Quaternion((hand.origin-fore.origin).normalized(),(wrist-elbow).normalized()))*fore.basis.orthonormalized())
+	_turn(rig,row[2],hand.basis)
 
 func _close_knees(rig: Skeleton3D) -> void:
 	for side: String in ["Left","Right"]:

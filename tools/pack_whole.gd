@@ -56,7 +56,7 @@ func _initialize() -> void:
 			joints[bone] = Vector3(head.joints[bone][0],head.joints[bone][1],head.joints[bone][2])
 		mesh.set_meta("joints",joints)
 		if face:
-			mesh.set_meta("face",{"shape":face.shape,"picture":face.picture,"across":face.across,"mended":face.mended})
+			mesh.set_meta("face",{"shape":face.shape,"picture":face.picture,"across":face.across,"mended":face.mended,"marks":face.marks_at})
 		var out := "res://assets/people/whole/%s.res"%id
 		assert(ResourceSaver.save(mesh,out,ResourceSaver.FLAG_COMPRESS) == OK)
 		print(out," ",FileAccess.get_file_as_bytes(out).size()/1024," KB, levels ",made.get_surface_lod_count(0))
@@ -81,7 +81,10 @@ func _face(file: String, points: int) -> Dictionary:
 	var shape := PackedVector4Array()
 	for row: Array in head.shape:
 		shape.append(Vector4(row[0],row[1],row[2],row[3]))
-	return {"places":places, "marks":marks, "shape":shape, "picture":data.get_buffer(int(head.picture)), "across":float(head.across), "mended":mended}
+	var at := PackedVector3Array()
+	for mark: Array in head.marks:
+		at.append(Vector3(mark[0],mark[1],mark[2]))
+	return {"places":places, "marks":marks, "shape":shape, "picture":data.get_buffer(int(head.picture)), "across":float(head.across), "mended":mended, "marks_at":at}
 
 func _plain(name: String) -> String:
 	return name.replace("mixamorig","").trim_prefix(":").trim_prefix("_")

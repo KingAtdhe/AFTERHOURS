@@ -55,6 +55,7 @@ const WAYS := {"":["idle","idle_b","idle_c"], "talk":["talk_a","talk_b"], "liste
 const FREE := {"idle":1.0, "walk":1.0, "run":.6, "sit":1.0, "wave":.6, "clap":.5, "cheer":.3, "thumbs_up":.5, "stance":.6, "sit_ground":.7, "dance_two_step":.3, "dance_hands_up":.3, "dance":.2}
 var manner := ""       # "", "talk" or "listen", from local_avatar.gd
 var leeway := 1.0        # how much life.gd may add to the clip now
+var paired := false     # an emote for two: the hands meet somebody else's
 var _standing := "idle"
 var _for := ""         # the manner that _standing belongs to
 var _spent := 0.0
@@ -216,6 +217,7 @@ func together(id: String, at: float, rate := 1.0) -> bool:
 	show()
 	_hold_phone(false)
 	leeway = 0.0
+	paired = true
 	var clip := _player.get_animation(name)
 	at = fposmod(at, clip.length) if clip.loop_mode == Animation.LOOP_LINEAR else clampf(at, 0.0, clip.length)
 	if _role != id or _player.current_animation != name:
@@ -394,6 +396,7 @@ func drive(speed: float, action: String) -> bool:
 		_spent = 0.0
 		_seen = 0.0
 		leeway = FREE.get(role, 0.0)
+		paired = false
 		_legs = _leg_length()
 		_hold_phone(Emotes.ITEMS.get(role, {}).get("prop") == "phone")
 		if stride >= 0.0:
