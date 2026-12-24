@@ -52,7 +52,7 @@ const OUTFITS := {
 	"noah":[["varsity jacket","top",["everyday","sport"]],["jeans","bottom",["everyday"]],["trainers","shoes",["sport","everyday"]]],
 	"diego":[["palm shirt","top",["summer","party"]],["swim shorts","bottom",["summer"]],["sandals","shoes",["summer"]]],
 	"george":[["denim shirt and braces","top",["work"]],["work trousers","bottom",["work","everyday"]],["work boots","shoes",["work","winter"]]],
-	"salome":[["leggings","bottom",["sport"]],["trainers","shoes",["sport"]]],
+	"salome":[["running top","top",["sport"]],["leggings","bottom",["sport"]],["trainers","shoes",["sport"]]],
 	"mara":[["apron","top",["work"]],["wide trousers","bottom",["work","everyday"]]],
 	"lena":[["hoodie","top",["everyday","home","sport"]],["jeans","bottom",["everyday"]],["trainers","shoes",["sport","everyday"]]],
 	"ines":[["camel blazer","top",["work"]],["trousers","bottom",["work"]],["ankle boots","shoes",["work","winter"]]],

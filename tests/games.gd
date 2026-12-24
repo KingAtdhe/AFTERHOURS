@@ -131,6 +131,11 @@ func _rules() -> void:
 	Four.search(board,2,5)
 	print("five moves ahead: %d ms"%(Time.get_ticks_msec()-began))
 	# Judges only speak of what is there.
+	var mixed := Profile.new()
+	mixed.person = {"face":"w_bella","outfit":"o_lena","legs":"o_noor","bottom":"Red"}
+	mixed.worn = {}
+	var named: Array = Taste.pieces(mixed,"").map(func(one): return [one.title,one.colour,one.id])
+	check(named[0][0] == "hoodie" and named[1] == ["trousers","red","o_noor"],"The trousers of another outfit are not named: %s"%[named])
 	for theme: String in Taste.THEMES:
 		for who: String in Taste.OUTFITS:
 			var other := Profile.new()
