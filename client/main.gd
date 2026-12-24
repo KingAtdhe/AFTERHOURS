@@ -9,17 +9,8 @@ const ROOF={"Glass Pool":Vector3(0,0,-5.1),"Fire Lounge":Vector3(-6.4,0,1.2),"La
 var locals=preload("res://game/locals.gd").new()
 var district:="downtown"
 var atlas
-var portrait:=false
 var hour:=17.5
 var stops:=SPOTS
-const OPTIONS={
-	"face":["Oval","Heart","Round","Square"],
-	"eyes":["Cocoa","Jade","Glacier","Amber"],
-	"skin":["Honey","Porcelain","Bronze","Espresso"],
-	"style":["High bun","Bob","Ponytail","Curls"],
-	"hair":["Midnight","Copper","Platinum","Violet"],
-	"top":["Teal bomber","Ivory tank","Lilac hoodie","Varsity jacket"],
-	"bottom":["Cargo","Leggings","Pleats","Flared jeans"]}
 var profile=preload("res://profile.gd").new()
 var player=preload("res://control/player.gd").new()
 var avatar=preload("res://actor/local_avatar.gd").new()
@@ -210,7 +201,6 @@ func command(id:String):
 			_pause(id)
 			action=""
 			turn=0
-			portrait=false
 			var base:=Vector3(0,0,2 if home else 4)
 			avatar.global_position=base+Vector3(0.65,0,0)
 			stage.position=base+Vector3(0,1.42,2.85)

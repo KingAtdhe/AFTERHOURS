@@ -995,6 +995,9 @@
       "w_malik": {
         "price": 0
       },
+      "w_mei": {
+        "price": 260
+      },
       "w_nadia": {
         "price": 190
       },
@@ -1132,6 +1135,13 @@
           "male"
         ],
         "price": 240,
+        "slot": "outfit"
+      },
+      "o_mei": {
+        "for": [
+          "female"
+        ],
+        "price": 260,
         "slot": "outfit"
       },
       "o_nadia": {
@@ -1291,7 +1301,8 @@
           "w_scarlet",
           "w_selene",
           "w_ada",
-          "w_freya"
+          "w_freya",
+          "w_mei"
         ],
         "male": [
           "w_dante",

@@ -7,8 +7,6 @@ const Cast := preload("res://world/resident_cast.gd")
 const PACE := 1.12
 const Emotes := preload("res://actor/emotes.gd")
 const STEPS := ["dance_two_step","dance_hands_up","dance_two_step"]
-## Mean brightness of the model's own top, trousers and hair (tools/region_mask.py).
-const USUAL := {"female":Vector3(.757,.192,.147), "male":Vector3(.350,.155,.153)}
 
 var person: Dictionary
 var avatar := Avatar.new()

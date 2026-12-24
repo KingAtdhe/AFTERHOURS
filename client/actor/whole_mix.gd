@@ -14,12 +14,36 @@ static var _order := []
 
 static func pair(head: String, clothes: String, head_mesh: ArrayMesh, body_mesh: ArrayMesh) -> Dictionary:
 	var key := head+"+"+clothes
+	if _work.has(key):
+		_finish(key)
 	if not _pairs.has(key):
-		_pairs[key] = _make(head,clothes,head_mesh,body_mesh)
-		_order.append(key)
-		if _order.size() > KEEP:
-			_pairs.erase(_order.pop_front())
+		_keep(key,_make(head,clothes,head_mesh,body_mesh))
 	return _pairs[key]
+
+static func _keep(key: String, made: Variant) -> void:
+	_pairs[key] = made
+	_order.append(key)
+	if _order.size() > KEEP:
+		_pairs.erase(_order.pop_front())
+
+## Made beside the game while others come nearer: ask again until it is true.
+static var _work := {}
+static func soon(head: String, clothes: String, head_mesh: ArrayMesh, body_mesh: ArrayMesh) -> bool:
+	var key := head+"+"+clothes
+	if _pairs.has(key):
+		return true
+	if not _work.has(key):
+		var made := []
+		_work[key] = [WorkerThreadPool.add_task(func(): made.append(_make(head,clothes,head_mesh,body_mesh))),made]
+	if not WorkerThreadPool.is_task_completed(_work[key][0]):
+		return false
+	_finish(key)
+	return true
+
+static func _finish(key: String) -> void:
+	WorkerThreadPool.wait_for_task_completion(_work[key][0])
+	_keep(key,_work[key][1][0])
+	_work.erase(key)
 
 ## One table of a person, read between its cells.
 class Table:
@@ -398,10 +422,7 @@ static func pressed(mesh: ArrayMesh, key: String, centre: Vector3, half: Vector3
 				v[i] = v[i].lerp(centre+off,smoothstep(-.004,.006,v[i].y-centre.y))
 	arrays[Mesh.ARRAY_VERTEX] = v
 	var result := _built(arrays,lods,mesh.get_meta("face") if mesh.has_meta("face") else null,0)
-	_pairs[key] = result
-	_order.append(key)
-	if _order.size() > KEEP:
-		_pairs.erase(_order.pop_front())
+	_keep(key,result)
 	return result
 
 ## For each bone in the order of the mesh: from its place in the one body to the other.

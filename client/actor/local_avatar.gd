@@ -19,9 +19,6 @@ var _model := ""
 func get_model() -> String:
 	return _model
 
-func model_available(id: String) -> bool:
-	return id in MODELS
-
 ## The skeleton and clips of a woman or a man, dressed as `person`.
 func set_model(id: String) -> bool:
 	if not id in MODELS:

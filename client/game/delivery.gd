@@ -33,7 +33,6 @@ var _title: Label
 var _count: Label
 var _bar := Kit.Bar.new(8)
 var _guest
-var _guest_time := 0.0
 var _stay := 0.0
 var _last := Vector3.INF
 

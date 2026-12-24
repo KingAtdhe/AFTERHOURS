@@ -13,6 +13,12 @@ static func file(id: String) -> String:
 static func has(id: String) -> bool:
 	return id != "" and ResourceLoader.exists(file(id))
 
+## True as soon as putting on this person will not hold up the game; its files are loaded.
+static func soon(model: String, person: Dictionary) -> bool:
+	var clothes := String(person.get("outfit","")).trim_prefix("o_")
+	var id: String = preload("res://actor/person.gd").model_of(person,model)
+	return clothes == "" or clothes == id or not has(clothes) or Mix.soon(id,clothes,load(file(id)),load(file(clothes)))
+
 static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String, person := {}) -> void:
 	var clothes := String(person.get("outfit","")).trim_prefix("o_")
 	if clothes == "" or clothes == id or not has(clothes):

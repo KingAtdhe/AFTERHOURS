@@ -7,6 +7,7 @@ extends Node3D
 
 const Protocol := preload("res://online/protocol.gd")
 const Avatar := preload("res://actor/local_avatar.gd")
+const Whole := preload("res://actor/whole.gd")
 const DELAY := 220.0          # milliseconds
 const HOLD := 260.0           # a longer pause between samples means standing still
 const SNAP := 6.0             # metres; further apart is a jump, not a walk
@@ -249,7 +250,7 @@ func _build() -> void:
 	for tier in [2, 1]:
 		for id: String in people:
 			var person: Person = people[id]
-			if person.tier != tier or person.dressed or not _loaded(person):
+			if person.tier != tier or person.dressed or not _loaded(person) or not Whole.soon(person.look.model, Protocol.person_of(person.look)):
 				continue
 			if not person.avatar:
 				person.avatar = Avatar.new()
