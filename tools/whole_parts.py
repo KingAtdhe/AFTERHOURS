@@ -13,6 +13,7 @@ from scipy import ndimage as nd
 sys.path.insert(0, str(Path(__file__).parent))
 import whole_view as V
 from whole_regions import NAMES, MARKS
+from whole_zones import ZONES
 SIDES, STEPS = 32, 28            # neck: round and up
 LOW, HIGH = -.045, .075          # of the neck table, from the neck joint
 ROUND, UP = 64, 40               # trunk table: round, and from straight down to straight up
@@ -88,8 +89,25 @@ def measure(name):
     hair = np.zeros((UP, ROUND)); on = (r == L["hair"]) & (p[:, 1] < J["Head"][1]); np.add.at(hair, (ei[on], ai[on]), 1)
     Tf = nd.gaussian_filter(fill(T, T > 0, True), .7, mode=["nearest", "wrap"]); low = float(p[r == L["hair"], 1].min()) if (r == L["hair"]).any() else 1.0
     head = dict(sides=SIDES, steps=STEPS, low=LOW, high=HIGH, round=ROUND, up=UP, centre=P.tolist(), hair_low=low, tone=tone.round(3).tolist(), ears=ears if len(ears) == 2 else [], swatch=[round(float(x), 5) for x in swatch], throat=np.asarray(goal).round(3).tolist(), missing=int(((T == 0) & (hair > 20)).sum())); b = json.dumps(head).encode()
+    # What lies under their own long hair, for those whose clothes are lent although hair hangs over them:
+    # colour, and how much of it is skin and top; the rest is the second top or the trousers.
+    under = b""
+    if ZONES[name].get("lend"):
+        usual = json.loads((Path(__file__).parent / "whole_colours.json").read_text())[name]; c = c.copy()
+        for k in ("top", "under", "bottom"): # strands seen as cloth would leave their colour behind
+            if k in usual: at = r == L[k]; q = np.array(usual[k][:3]); odd = at & (np.linalg.norm(c - usual["hair"][:3], axis=1) < np.linalg.norm(c - q, axis=1)); c[odd] = q
+        bare = np.bincount(cell[body & (r == L["skin"])], minlength=UP * ROUND); dressed = np.bincount(cell[body & np.isin(r, [L["top"], L["under"], L["bottom"]])], minlength=UP * ROUND)
+        X = np.zeros((UP, ROUND, 5)); seen = body & (m > Tf.ravel()[cell] * .86) & (r != L["other"]) & ~((r == L["under"]) & (u[:, 0] < .02)) & np.where(r == L["skin"], (bare > 3 * dressed)[cell], (bare <= 3 * dressed)[cell]); r_ = np.bincount(r[seen], minlength=9); head["rest"] = int(L["under"] if r_[L["under"]] > r_[L["bottom"]] * .25 else L["bottom"])
+        X[..., :3] = np.stack([np.bincount(cell[seen], c[seen, i], UP * ROUND) for i in range(3)], -1).reshape(UP, ROUND, 3); X[..., 3] = np.bincount(cell[seen & (r == L["skin"])], minlength=UP * ROUND).reshape(UP, ROUND); X[..., 4] = np.bincount(cell[seen & (r == L["top"])], minlength=UP * ROUND).reshape(UP, ROUND)
+        count = np.bincount(cell[seen], minlength=UP * ROUND).reshape(UP, ROUND); X = fill(X / np.maximum(count, 1)[..., None], count > 12, True); X = nd.gaussian_filter(X, [.8, .8, 0], mode=["nearest", "wrap", "nearest"])
+        # where nothing was made under the hair, and one cell more; each cell hangs on the bones of the nearest clothes
+        way = np.stack([np.cos((np.arange(UP)[:, None] + .5) / UP * np.pi - np.pi / 2) * np.cos((np.arange(ROUND) + .5) / ROUND * 2 * np.pi), np.sin((np.arange(UP)[:, None] + .5) / UP * np.pi - np.pi / 2) * np.ones(ROUND), np.cos((np.arange(UP)[:, None] + .5) / UP * np.pi - np.pi / 2) * np.sin((np.arange(ROUND) + .5) / ROUND * 2 * np.pi)], -1); at = P + way * Tf[..., None]
+        whole = np.bincount(cell[body], minlength=UP * ROUND).reshape(UP, ROUND); gap = (whole < 12) & (nd.maximum_filter(hair, 3, mode=["nearest", "wrap"]) > 5); gap = nd.binary_closing(np.pad(gap, 4, "wrap"), iterations=2)[4:-4, 4:-4] | gap; gap = nd.binary_dilation(np.pad(gap, 4, "wrap"), np.ones((3, 3)), iterations=2)[4:-4, 4:-4] & (at[..., 1] < J["Neck"][1] + .004) & (np.abs(at[..., 2]) < .115)
+        d = V.load(name)[1]; own = flags(name) & 6 > 0; from scipy.spatial import cKDTree; near = np.nonzero(own)[0][cKDTree(d["v"][own]).query(at.reshape(-1, 3))[1]]
+        under = np.concatenate([np.clip(X * 255 + .5, 0, 255), gap[..., None] * 255, d["j"][near].reshape(UP, ROUND, 4), np.round(d["w"][near].reshape(UP, ROUND, 4) * 255)], -1).astype("u1").tobytes()
+    head["under"] = len(under); b = json.dumps(head).encode()
     np.savez(V.BUILD / f"parts_{name}.npz", R=R, K=K, C=C, Rf=Rf, Cf=Cf, T=T, Tf=Tf, hair=hair)
-    (V.BUILD / f"parts_{name}.bin").write_bytes(struct.pack("<I", len(b)) + b + Rf.astype("<f4").tobytes() + neck.astype("<f4").tobytes() + K.astype("u1").tobytes() + np.clip(Cf * 255 + .5, 0, 255).astype("u1").tobytes() + Tf.astype("<f4").tobytes() + flags(name).tobytes())
+    (V.BUILD / f"parts_{name}.bin").write_bytes(struct.pack("<I", len(b)) + b + Rf.astype("<f4").tobytes() + neck.astype("<f4").tobytes() + K.astype("u1").tobytes() + np.clip(Cf * 255 + .5, 0, 255).astype("u1").tobytes() + Tf.astype("<f4").tobytes() + flags(name).tobytes() + under)
     print(name, "neck skin cells", int((K == 1).sum()), "collar", int((K == 2).sum()), "hair down to %.3f, holes under it %d" % (low, head["missing"])); return K
 
 if __name__ == "__main__":

@@ -3,18 +3,18 @@ Heights in units of the mesh (feet 0, hair about .96). w: the top ends, l: trous
 dress end, s: shoes begin, a: the sleeve ends (0 shoulder, 1 wrist), n and b: lowest bare
 skin in front and behind, h: lowest hair. boxes: [region, side, y0, y1, z0, z1, how];
 z counts from the middle, negative z0 means her left is meant; how: "maybe", "not" or
-nothing (certainly). For side "arm" y is the way along the arm."""
+nothing (certainly). lend: the clothes are lent to others although long hair lies on them. For side "arm" y is the way along the arm."""
 ZONES = dict(
     bella=dict(loose=1, w=.635, l=.135, s=.137, a=1.0, a0=.35, n=.735, b=.66, h=.655),
-    amara=dict(dress=1, l=.33, s=.115, a=0, n=.70, b=.68, h=.66, sandal=1),
-    yuna=dict(w=.635, l=.05, s=.05, a=1.0, n=.745, b=.84, h=.66, midriff=1, under=1, boxes=[["under", "front", .65, .73, 0, .03], ["hair", "back", .70, .95, 0, .06], ["hair", "all", 0, .715, 0, .3, "not"]]),
+    amara=dict(lend=1, dress=1, l=.33, s=.115, a=0, n=.70, b=.68, h=.66, sandal=1),
+    yuna=dict(lend=1, w=.635, l=.05, s=.05, a=1.0, n=.745, b=.84, h=.66, midriff=1, under=1, boxes=[["under", "front", .65, .73, 0, .03], ["hair", "back", .70, .95, 0, .06], ["hair", "all", 0, .715, 0, .3, "not"]]),
     nadia=dict(glasses=1, w=(.385, .54), l=.115, s=.115, a=1.0, n=.80, h=.76, under=1, boxes=[["under", "front", .56, .73, 0, .035], ["under", "all", .745, .83, 0, .055, "maybe"], ["skin", "all", .74, .825, 0, .1, "not"]]),
-    scarlet=dict(loose=1, w=(.60, .64), l=.135, s=.14, a=1.0, n=.765, h=.67, under=1, boxes=[["under", "front", .66, .755, 0, .035]]),
-    selene=dict(loose=1, dress=1, l=.445, s=.335, a=1.0, n=.71, h=.58, tights="other", boxes=[["other", "all", .62, .66, 0, .08, "maybe"], ["other", "all", .942, .98, .033, .1], ["other", "all", .92, .942, .045, .1]]),
+    scarlet=dict(loose=1, w=(.60, .64), l=.135, s=.14, a=1.0, n=.765, h=.61, under=1, boxes=[["under", "front", .66, .755, 0, .035]]),
+    selene=dict(lend=1, loose=1, dress=1, l=.445, s=.335, a=1.0, n=.71, h=.58, tights="other", boxes=[["other", "all", .62, .66, 0, .08, "maybe"], ["other", "all", .942, .98, .033, .1], ["other", "all", .92, .942, .045, .1]]),
     mara=dict(w=.625, l=.035, s=.045, a=.25, n=.735, h=.70, under=1, boxes=[["under", "all", .47, .61, 0, .2], ["top", "all", .455, .62, 0, .2, "not"], ["bottom", "all", .47, .62, 0, .2, "not"]]),
     ines=dict(w=(.495, .53), l=.11, s=.11, a=1.0, n=.9, h=.86, high="under", under=1, boxes=[["under", "front", .72, .80, 0, .02], ["top", "front", .80, .86, 0, .02, "not"]]),
     lena=dict(w=.565, l=.065, s=.075, a=.95, n=.775, h=.825),
-    noor=dict(w=.64, l=.115, s=.115, a=1.0, n=.70, h=.67),
+    noor=dict(lend=1, w=.64, l=.115, s=.115, a=1.0, n=.70, h=.67),
     yuki=dict(w=.545, l=.335, s=.0, a=1.0, n=.775, h=.82, boxes=[["other", "front", .78, .82, 0, .04, "maybe"]]),
     bea=dict(w=.60, l=.03, s=.04, a=.6, n=.69, h=.83, sandal=1, boxes=[["other", "all", .582, .612, 0, .1, "maybe"]]),
     salome=dict(w=(.545, .60), l=.095, s=.085, a=0, n=.75, b=.75, h=.70, boxes=[["top", "front", .57, .72, 0, .04], ["hair", "all", .60, .81, .082, .3, "not"]]),

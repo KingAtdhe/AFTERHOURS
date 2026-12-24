@@ -44,7 +44,7 @@ func _data() -> String:
 	var wild := Person.sanitize({"face":"w_yuna","outfit":"o_dante","skin":99,"eyes":"../../x","hair":{},"lips":"Mud","top":4,"build":"cube","height":-1e300,"more":"x"},"female")
 	if wild.keys() != Person.KEYS or wild != Looks.person("w_yuna").merged({"height":-3},true):
 		return "Wild data was not tamed: %s"%[wild]
-	if Person.sanitize({"face":"w_yuna","outfit":"o_bella"},"female").outfit != "" or Person.sanitize({"face":"w_finn","outfit":"o_malik"},"male").outfit != "":
+	if Person.sanitize({"face":"w_yuna","outfit":"o_scarlet"},"female").outfit != "" or Person.sanitize({"face":"w_finn","outfit":"o_malik"},"male").outfit != "":
 		return "An outfit that is not offered was put on"
 	if Person.clean_name("  <b>Zoë\n  Anne-Marie of the Hills</b>") != "bZoë Anne-Marie" or Person.clean_name(4) != "" or Person.clean_name("{}[]") != "":
 		return "Names are not cleaned: "+Person.clean_name("  <b>Zoë\n  Anne-Marie of the Hills</b>")
@@ -60,7 +60,7 @@ func _wholes() -> String:
 		women += 1 if Looks.ITEMS[id].model == "female" else 0
 		if Person.sanitize(Looks.person(id),Looks.ITEMS[id].model) != Looks.person(id):
 			return "The look %s is not valid"%id
-	if women < 8 or Looks.ITEMS.size()-women < 8:
+	if women < 10 or Looks.ITEMS.size()-women < 10:
 		return "Too few people: %d women of %d"%[women,Looks.ITEMS.size()]
 	for model: String in ["female","male"]:
 		var actor := _actor(model,Person.DEFAULT[model])

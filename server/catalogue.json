@@ -983,6 +983,9 @@
       "w_freya": {
         "price": 150
       },
+      "w_hiro": {
+        "price": 420
+      },
       "w_jamal": {
         "price": 190
       },
@@ -1029,6 +1032,13 @@
           "female"
         ],
         "price": 340,
+        "slot": "outfit"
+      },
+      "o_amara": {
+        "for": [
+          "female"
+        ],
+        "price": 0,
         "slot": "outfit"
       },
       "o_andre": {
@@ -1078,6 +1088,13 @@
           "female"
         ],
         "price": 170,
+        "slot": "outfit"
+      },
+      "o_hiro": {
+        "for": [
+          "male"
+        ],
+        "price": 420,
         "slot": "outfit"
       },
       "o_ines": {
@@ -1171,6 +1188,13 @@
         "price": 260,
         "slot": "outfit"
       },
+      "o_noor": {
+        "for": [
+          "female"
+        ],
+        "price": 160,
+        "slot": "outfit"
+      },
       "o_owen": {
         "for": [
           "male"
@@ -1199,6 +1223,13 @@
         "price": 80,
         "slot": "outfit"
       },
+      "o_selene": {
+        "for": [
+          "female"
+        ],
+        "price": 340,
+        "slot": "outfit"
+      },
       "o_theo": {
         "for": [
           "male"
@@ -1218,6 +1249,13 @@
           "female"
         ],
         "price": 110,
+        "slot": "outfit"
+      },
+      "o_yuna": {
+        "for": [
+          "female"
+        ],
+        "price": 100,
         "slot": "outfit"
       }
     }
@@ -1334,7 +1372,8 @@
           "w_finn",
           "w_ravi",
           "w_lars",
-          "w_jamal"
+          "w_jamal",
+          "w_hiro"
         ]
       }
     },

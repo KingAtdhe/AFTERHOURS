@@ -4,6 +4,10 @@ extends RefCounted
 ## (looks.gd) has its clothes as well. set: where the shop and the wardrobe show it.
 const SETS := {"everyday":"Everyday","street":"Street","work":"At work","elegant":"Elegant","party":"Party","winter":"Winter","beach":"Beach","sport":"Sport","festive":"Festive"}
 const ITEMS := {
+	"o_amara":{"title":"Champagne wrap dress","slot":"outfit","for":["female"],"set":"elegant","price":0},
+	"o_yuna":{"title":"Cream bomber and wide trousers","slot":"outfit","for":["female"],"set":"street","price":100},
+	"o_selene":{"title":"Embroidered velvet coat","slot":"outfit","for":["female"],"set":"party","price":340},
+	"o_noor":{"title":"Satin blouse and dark trousers","slot":"outfit","for":["female"],"set":"work","price":160},
 	"o_mara":{"title":"Café apron","slot":"outfit","for":["female"],"set":"work","price":90},
 	"o_lena":{"title":"Blue hoodie and jeans","slot":"outfit","for":["female"],"set":"everyday","price":80},
 	"o_ines":{"title":"Camel blazer","slot":"outfit","for":["female"],"set":"work","price":210},

@@ -59,6 +59,7 @@ class Table:
 	var trunk: PackedFloat32Array
 	var slim: PackedFloat32Array   # the bare neck, whatever stands round it
 	var bare: Vector3              # its colour, zero if there is none
+	var under: PackedByteArray     # what lies under their own long hair (whole_parts.py), or empty
 	var centre: Vector3
 	var neck: Vector3
 	var head: Vector3
@@ -67,6 +68,7 @@ class Table:
 		for key: String in ["sides","steps","low","high","far","kind","colour","up","trunk","centre"]:
 			set(key,own[key])
 		around = own.round
+		under = own.get("under",under)
 		slim = own.neck
 		bare = own.tone
 		var joints: Dictionary = mesh.get_meta("joints")
@@ -104,6 +106,28 @@ class Table:
 		var x := posmod(i,around)
 		var z := posmod(i+1,around)
 		return lerpf(lerpf(trunk[k*around+x],trunk[k*around+z],a-i),lerpf(trunk[(k+1)*around+x],trunk[(k+1)*around+z],a-i),b-k)
+
+	## under holds for each cell: colour, skin, top, whether something is missing, bones, weights.
+	const CELL := 14
+	## Colour under the hair in a direction, how much of it is skin, and how much top.
+	func below(way: Vector3) -> PackedFloat32Array:
+		var a := fposmod(atan2(way.z,way.x)/TAU,1.0)*around-.5
+		var b := clampf((asin(clampf(way.y,-1.0,1.0))/PI+.5)*up-.5,0.0,up-1.001)
+		var i := floori(a)
+		var k := int(b)
+		var result := PackedFloat32Array()
+		for n in 5:
+			var one := lerpf(under[(k*around+posmod(i,around))*CELL+n],under[(k*around+posmod(i+1,around))*CELL+n],a-i)
+			var two := lerpf(under[((k+1)*around+posmod(i,around))*CELL+n],under[((k+1)*around+posmod(i+1,around))*CELL+n],a-i)
+			result.append(lerpf(one,two,b-k)/255.0)
+		return result
+	func facing(way: Vector3) -> Vector3:
+		var one := (way+Vector3(-way.z,0,way.x)*.08).normalized()
+		var two := (way-Vector3(-way.z,0,way.x)*.08).normalized()
+		var three := (way+Vector3(0,.08,0)).normalized()
+		var four := (way-Vector3(0,.08,0)).normalized()
+		var out := (one*surface(one)-two*surface(two)).cross(three*surface(three)-four*surface(four)).normalized()
+		return out if out.dot(way) > 0.0 else -out
 
 static func _make(head: String, clothes: String, a_mesh: ArrayMesh, b_mesh: ArrayMesh) -> Dictionary:
 	var a := Table.new(a_mesh)
@@ -375,6 +399,9 @@ static func _body(mesh: ArrayMesh, a: Table, b: Table, made: Array, rows: Array)
 	var needed := PackedByteArray()
 	needed.resize(v.size())
 	var most := b.neck.y+.055
+	var lent := not b.under.is_empty()
+	var patch := PackedByteArray()
+	var share: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
 	for i in v.size():
 		var flag := int(colour[i].a*255.0/16.0+.5)
 		needed[i] = 1 if flag & 4 or (flag & 10 and v[i].y < most) else 0
@@ -383,6 +410,20 @@ static func _body(mesh: ArrayMesh, a: Table, b: Table, made: Array, rows: Array)
 	var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var extra := PackedByteArray()
 	extra.resize(v.size()*4)
+	if lent:
+		# On the back, next to their own hair: which colour the clothes have round about, to tell strands.
+		share = arrays[Mesh.ARRAY_TEX_UV2]
+		patch.resize(v.size()*4)
+		for i in v.size():
+			if v[i].x > b.centre.x-.012 or v[i].y > b.neck.y+.02 or v[i].y < b.centre.y-.25 or absf(v[i].z) > .108:
+				continue
+			var below := b.below((v[i]-b.centre).normalized())
+			for k in 3:
+				patch[i*4+k] = int(below[k]*255.0)
+			patch[i*4+3] = 128
+			share[i] = Vector2(below[3],below[4])
+		arrays[Mesh.ARRAY_TEX_UV2] = share
+		arrays[Mesh.ARRAY_CUSTOM1] = patch
 	for i in v.size():
 		var p := v[i]
 		var y := p.y-b.neck.y
@@ -410,7 +451,45 @@ static func _body(mesh: ArrayMesh, a: Table, b: Table, made: Array, rows: Array)
 			extra[i*4+k] = code[k]
 	arrays[Mesh.ARRAY_NORMAL] = n
 	arrays[Mesh.ARRAY_CUSTOM0] = extra
+	if lent:
+		_plate(arrays,lods,b)
 	return _built(arrays,lods,null,0)
+
+## Nobody saw what lies under long hair, so nothing was made there: a smooth piece in the
+## colours round about, just under the cloth at its edges.
+static func _plate(arrays: Array, lods: Array, b: Table) -> void:
+	var first: int = arrays[Mesh.ARRAY_VERTEX].size()
+	var place := {}
+	var faces := PackedInt32Array()
+	for k in b.up-1:
+		for side in b.around:
+			var four := [k*b.around+side,k*b.around+(side+1)%b.around,(k+1)*b.around+side,(k+1)*b.around+(side+1)%b.around]
+			if not four.all(func(cell: int) -> bool: return b.under[cell*Table.CELL+5] > 0):
+				continue
+			for cell: int in four:
+				if place.has(cell):
+					continue
+				place[cell] = first+place.size()
+				var turn := (cell%b.around+.5)/b.around*TAU
+				var rise := ((cell/b.around+.5)/b.up-.5)*PI
+				var way := Vector3(cos(rise)*cos(turn),sin(rise),cos(rise)*sin(turn))
+				var from := cell*Table.CELL
+				arrays[Mesh.ARRAY_VERTEX].append(b.centre+way*(b.trunk[cell]-.003))
+				arrays[Mesh.ARRAY_NORMAL].append(b.facing(way))
+				arrays[Mesh.ARRAY_TANGENT].append_array(PackedFloat32Array([0,1,0,1]))
+				arrays[Mesh.ARRAY_COLOR].append(Color(0,0,0,64.0/255.0))
+				arrays[Mesh.ARRAY_TEX_UV].append(Vector2.ZERO)
+				arrays[Mesh.ARRAY_TEX_UV2].append(Vector2(b.under[from+3],b.under[from+4])/255.0)
+				arrays[Mesh.ARRAY_CUSTOM0].append_array(PackedByteArray([128,128,128,0]))
+				arrays[Mesh.ARRAY_CUSTOM1].append_array(PackedByteArray([b.under[from],b.under[from+1],b.under[from+2],255]))
+				var all := float(b.under[from+10]+b.under[from+11]+b.under[from+12]+b.under[from+13])
+				for q in 4:
+					arrays[Mesh.ARRAY_BONES].append(b.under[from+6+q])
+					arrays[Mesh.ARRAY_WEIGHTS].append(b.under[from+10+q]/all)
+			var p: Array = four.map(func(cell: int) -> int: return place[cell])
+			faces.append_array([p[0],p[1],p[2],p[1],p[3],p[2]])
+	for level: Array in lods:
+		level[1].append_array(faces)
 
 ## The same head with its hair pressed flat above the rim of a hat: nothing reaches further
 ## out than the hat is wide inside. centre and half are in the space of the mesh.
@@ -499,7 +578,7 @@ static func _built(arrays: Array, lods: Array, face: Variant, _count: int) -> Ar
 		if not level[1].is_empty():
 			more[level[0]] = level[1]
 	var result := ArrayMesh.new()
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],more,(Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) if arrays[Mesh.ARRAY_CUSTOM0] != null else 0)
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],more,((Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) if arrays[Mesh.ARRAY_CUSTOM0] != null else 0)|((Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) if arrays[Mesh.ARRAY_CUSTOM1] != null else 0))
 	if face != null:
 		result.set_meta("face",face)
 	return result

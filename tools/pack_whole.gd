@@ -106,7 +106,7 @@ func _parts(file: String, points: int) -> Dictionary:
 	var cells := int(head.sides)*int(head.steps)
 	return {"ears":head.ears, "sides":int(head.sides), "steps":int(head.steps), "low":head.low, "high":head.high, "round":int(head.round), "up":int(head.up), "hair_low":head.hair_low,
 		"centre":Vector3(head.centre[0],head.centre[1],head.centre[2]), "swatch":head.swatch, "throat":Vector3(head.throat[0],head.throat[1],head.throat[2]), "tone":Vector3(head.tone[0],head.tone[1],head.tone[2]), "far":data.get_buffer(cells*4).to_float32_array(), "neck":data.get_buffer(int(head.sides)*4).to_float32_array(), "kind":data.get_buffer(cells), "colour":data.get_buffer(cells*3),
-		"trunk":data.get_buffer(int(head.round)*int(head.up)*4).to_float32_array(), "flags":data.get_buffer(points)}
+		"trunk":data.get_buffer(int(head.round)*int(head.up)*4).to_float32_array(), "flags":data.get_buffer(points), "under":data.get_buffer(int(head.get("under",0))), "rest":int(head.get("rest",0))}
 
 func _plain(name: String) -> String:
 	return name.replace("mixamorig","").trim_prefix(":").trim_prefix("_")

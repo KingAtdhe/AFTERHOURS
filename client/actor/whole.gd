@@ -7,6 +7,9 @@ const Shape := preload("res://actor/shape.gd")
 
 const SKIRTS := ["amara","selene","priya","celeste","ada"]
 
+## Whose long hair is so unlike the clothes that stray strands can be told by their colour.
+const STRANDS := ["yuna"]
+
 static func file(id: String) -> String:
 	return "res://assets/people/whole/%s.res"%id
 
@@ -50,6 +53,13 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 		if parts.size() > 1:
 			look.set_shader_parameter("piece",1 if part[0] == "Whole" else 2)
 			look.set_shader_parameter("mended",1.0)
+			var tables: Dictionary = other.get_meta("parts")
+			if part[0] == "Clothes" and tables.get("under"):
+				look.set_shader_parameter("lent",1.0)
+				look.set_shader_parameter("rest",tables.rest)
+				if clothes in STRANDS:
+					var hair := Palette.vec(Data.COLOURS[clothes].hair)
+					look.set_shader_parameter("strands",Vector4(hair.x,hair.y,hair.z,1))
 			look.set_shader_parameter("regions",load("res://assets/people/whole/%s_m.png"%of))
 		item.material_override = look
 		worn = item

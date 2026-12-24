@@ -34,12 +34,18 @@ uniform vec2 usual = vec2(.4);      // how bright lips and irises are in the pic
 uniform float mended = 0.0;
 uniform vec3 throat = vec3(.6,.45,.36); // round the line both sides are simply this colour
 uniform int piece = 0;               // 1: only the head, 2: only the clothes and the body
+uniform float lent = 0.0;            // clothes that lay under long hair: gaps take the colour round about
+uniform int rest = 5;
+// Cloth that nobody could see under the hair is black in the picture and counts as a gap.
+uniform vec4 strands = vec4(0.0);     // their colour, if single strands were taken for cloth
 varying vec4 mend;
+varying vec4 below;
 varying vec4 place;
 
 void vertex() {
 	place = vec4(UV2, COLOR.r, COLOR.b);
 	mend = CUSTOM0;
+	below = CUSTOM1;
 	VERTEX += jaw*COLOR.g;
 }
 
@@ -119,6 +125,7 @@ vec2 eye(int i, vec2 p, float closed, float squint, inout float shut, inout floa
 void fragment() {
 	vec4 skin = texture(albedo,UV);
 	vec3 colour = skin.rgb;
+	bool gap = false;
 	if (piece > 0) { // hair belongs to the head, cloth to the body, skin to whose side of the line it is
 		vec3 k = smoothstep(.3,.7,texture(regions,UV,-2.0).rgb);
 		float hair = k.r*(1.0-k.g)*(1.0-k.b);
@@ -131,7 +138,11 @@ void fragment() {
 			}
 		}
 		float side = mend.a > .5 ? 1.0 : 0.0;
-		if ((piece == 1 ? hair+bare*side : cloth+bare*(1.0-side)) < .5)
+		if (lent > 0.0 && below.a > .75)
+			gap = true;
+		else if (lent > 0.0 && below.a > .4 && side < .5 && cloth > .5)
+			gap = bright(colour) < .32*bright(below.rgb) || (strands.a > 0.0 && distance(colour,strands.rgb) < distance(colour,below.rgb));
+		if (!gap && (piece == 1 ? hair+bare*side : cloth+bare*(1.0-side)) < .5)
 			discard;
 	}
 	float bumps = 1.0-.85*place.w;
@@ -207,7 +218,16 @@ void fragment() {
 			bumps *= 1.0-.75*shut;
 		}
 	}
-	if (coloured > 0.0 && hole < .5) {
+	if (gap) {
+		vec4 v = vec4(below.rgb,1.0);
+		vec3 a = vec3(dot(turn[0],v),dot(turn[1],v),dot(turn[2],v));
+		vec3 b = vec3(dot(turn[6],v),dot(turn[7],v),dot(turn[8],v));
+		vec3 c = vec3(dot(turn[rest*3],v),dot(turn[rest*3+1],v),dot(turn[rest*3+2],v));
+		float s = place.x;
+		float t = min(place.y,1.0-s);
+		colour = max(a*s+b*t+c*(1.0-s-t),vec3(.03));
+		bumps = 0.0;
+	} else if (coloured > 0.0 && hole < .5) {
 		vec3 v = colour;
 		vec3 upper = vec3(0.0);
 		vec3 lower = vec3(0.0);
@@ -229,7 +249,7 @@ void fragment() {
 	float plain = 0.0;
 	if (mended > 0.0) {
 		vec3 k = texture(regions,UV,-2.0).rgb;
-		float bare = 1.0-smoothstep(.2,.6,max(k.r*(1.0-k.b),max(k.g,k.b*(1.0-k.r))));
+		float bare = gap ? 0.0 : 1.0-smoothstep(.2,.6,max(k.r*(1.0-k.b),max(k.g,k.b*(1.0-k.r))));
 		colour *= mix(vec3(1.0),mend.rgb*2.0,bare);
 		float away = (mend.a-.5)*.125;
 		plain = bare*(piece == 1 ? 1.0-smoothstep(.007,.024,away) : 1.0-smoothstep(.006,.048,-away));
@@ -239,8 +259,10 @@ void fragment() {
 	}
 #ifdef OPEN
 	if (!FRONT_FACING)
-		colour *= mix(.42,1.0,plain);
+		colour *= gap ? 1.0 : mix(.42,1.0,plain);
 #endif
+	if (gap && !FRONT_FACING)
+		NORMAL = -NORMAL;
 	ALBEDO = colour*.848; // white cloth keeps its folds in the sun
 	NORMAL_MAP = texture(relief,UV).rgb;
 	NORMAL_MAP_DEPTH = bumps;
