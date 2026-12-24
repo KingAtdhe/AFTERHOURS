@@ -72,7 +72,7 @@ def main(folder, out, only):
                 done = perform(bodies, name, duet, {"a": a, "b": b})
                 for role, me, other in (("a", a, b), ("b", b, a)):
                     if duet.get("same") and role == "b": continue   # both do the same: one clip
-                    t, q, p = done[role]; body = bodies[me]; tracks = []
+                    t, q, p = done[role]; by = 2 if duet.get("coarse") else 1; t = t[::by]; q = {i: q[i][::by] for i in q}; p = {i: p[i][::by] for i in p}; body = bodies[me]; tracks = []
                     for n, i in body.id.items():
                         full = body.nodes[i].get("name", "")
                         if not full.startswith("mixamorig:") or n.endswith(("4", "_End")): continue
@@ -81,7 +81,7 @@ def main(folder, out, only):
                             if v[k] @ v[k - 1] < 0: v[k] *= -1
                         tracks.append([full, "r"]); blobs[me] += v.astype("<f4").tobytes()
                     tracks.append(["mixamorig:Hips", "p"]); blobs[me] += p[body.id["Hips"]].astype("<f4").tobytes()
-                    heads[me].append(dict(name=f"{name}_{role}_{other}", frames=len(t), fps=FPS, loop=bool(duet.get("loop", False)), tracks=tracks))
+                    heads[me].append(dict(name=f"{name}_{role}_{other}", frames=len(t), fps=FPS // by, loop=bool(duet.get("loop", False)), tracks=tracks))
         print(name, f"{duet['length']:.2f} s", flush=True)
     for w in SIZE:
         j = json.dumps(heads[w]).encode(); Path(out, w + ".bin").write_bytes(struct.pack("<I", len(j)) + j + bytes(blobs[w]))

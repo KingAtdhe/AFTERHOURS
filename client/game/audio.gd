@@ -18,6 +18,12 @@ const SOUNDS := {
 	"espresso": {"files":["espresso"]}, "cheer": {"files":["cheer"], "duck":1.6}, "clap": {"files":["clap_1","clap_2","clap_3"], "vary":.05},
 	"purr": {"files":["purr"], "vary":.05},
 	"piano": {"files":["piano_1","piano_2","piano_3"], "duck":5.5},
+	# The games (client/play), cut by tools/build_play_sounds.py.
+	"punch": {"files":["punch_1","punch_2"], "vary":.08}, "punch_heavy": {"files":["punch_heavy"], "vary":.04}, "block": {"files":["block"], "vary":.08},
+	"whoosh": {"files":["whoosh"], "vary":.12}, "whoosh_heavy": {"files":["whoosh_heavy"], "vary":.06}, "mat_fall": {"files":["mat_fall"]}, "bell": {"files":["bell"]},
+	"crowd_ooh": {"files":["crowd_ooh"], "vary":.04}, "crowd_cheer": {"files":["crowd_cheer"], "duck":1.4}, "cast": {"files":["cast"]}, "reel": {"files":["reel"]},
+	"fish_splash": {"files":["fish_splash"], "vary":.06}, "snow_hit": {"files":["snow_hit"], "vary":.10}, "snow_pack": {"files":["snow_pack"], "vary":.06},
+	"whistle": {"files":["whistle"]}, "piece": {"files":["piece"], "vary":.06}, "chest": {"files":["chest"], "duck":1.2}, "clink": {"files":["clink"], "vary":.04}, "creak": {"files":["creak"], "vary":.10},
 	"step": {"files":[]},
 	"step_stone": {"files":["step_stone_1","step_stone_2","step_stone_3","step_stone_4"], "vary":.06},
 	"step_wood": {"files":["step_wood_1","step_wood_2","step_wood_3","step_wood_4"], "vary":.06},

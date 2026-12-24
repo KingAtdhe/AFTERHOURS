@@ -9,6 +9,7 @@ const Duets := preload("res://actor/duets.gd")
 const Emotes := preload("res://actor/emotes.gd")
 const Kit := preload("res://ui/kit.gd")
 const Residents := preload("res://world/residents.gd")
+const Props := preload("res://play/props.gd")
 const STROLL := 1.45          # metres per second hand in hand
 const WALK_PACE := 1.18       # of the walk clip, see imported_model.gd
 
@@ -188,6 +189,7 @@ func end(number: int) -> void:
 	pairs.erase(number)
 	for one: Dictionary in pair.people:
 		_hold(one,false)
+		if is_instance_valid(one.avatar): Props.drop(one.avatar)
 		if one.avatar and is_instance_valid(one.avatar) and one.avatar._imported:
 			one.avatar._imported.scale = Vector3.ONE*own_size(one.avatar)
 	if mine != pair:
@@ -238,6 +240,7 @@ func clear() -> void:
 			_buttons()
 		for one: Dictionary in pairs[number].people:
 			_hold(one,false)
+			if is_instance_valid(one.avatar): Props.drop(one.avatar)
 		pairs.erase(number)
 
 
@@ -379,6 +382,7 @@ func _play_clip(pair: Dictionary, role: int, at: float, delta: float) -> void:
 		rate = pair.walk/WALK_PACE
 	if one.avatar._rig:
 		one.avatar._rig.hide()
+	Props.duet(one.avatar,item,role,at)
 	body.together(Duets.clip(pair.kind,role,pair.people[1-role].model,stroll),at,rate)
 	_advance(one,delta)
 

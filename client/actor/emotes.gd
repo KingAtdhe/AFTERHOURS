@@ -25,7 +25,32 @@ const ITEMS := {
 	"sit_ground": {"title":"Sit down", "loop":true, "length":5.0, "sounds":[[1.2,"cloth"]]},
 	"dance": {"title":"Dance", "loop":true, "length":23.2, "steps":true},
 	"dance_two_step": {"title":"Two-step", "loop":true, "length":4.0, "bpm":120.0, "steps":true},
-	"dance_hands_up": {"title":"Hands up", "loop":true, "length":4.0, "bpm":120.0}}
+	"dance_hands_up": {"title":"Hands up", "loop":true, "length":4.0, "bpm":120.0},
+	"celebrate": {"title":"Celebrate", "loop":false, "length":2.9, "sounds":[[.5,"cloth"],[.9,"cloth"]]},
+	"arms_crossed": {"title":"Arms crossed", "loop":true, "length":7.0},
+	"sulk": {"title":"Sulk", "loop":true, "length":8.0, "steps":true},
+	"beckon": {"title":"Come here", "loop":false, "length":2.5},
+	"salute": {"title":"Salute", "loop":false, "length":2.3},
+	"flex": {"title":"Strong", "loop":false, "length":3.0},
+	"finger_wag": {"title":"No, no", "loop":false, "length":2.6},
+	"mind_blown": {"title":"Wow", "loop":false, "length":3.0},
+	"yawn": {"title":"Yawn", "loop":false, "length":3.8},
+	"curtsy": {"title":"Curtsy", "loop":false, "length":3.0, "steps":true},
+	"plead": {"title":"Please", "loop":false, "length":3.0},
+	"look_out": {"title":"Look out", "loop":false, "length":4.0},
+	"shiver": {"title":"Cold", "loop":false, "length":3.4},
+	"dance_disco": {"title":"Disco", "loop":true, "length":4.0, "bpm":120.0},
+	"dance_robot": {"title":"Robot", "loop":true, "length":4.0, "bpm":120.0},
+	"dance_wave": {"title":"Arm wave", "loop":true, "length":4.0, "bpm":120.0},
+	"dance_stomp": {"title":"Stomp", "loop":true, "length":4.0, "bpm":120.0, "steps":true, "sounds":[[.5,"clap"],[1.5,"clap"],[2.5,"clap"],[3.5,"clap"]]},
+	"lean_rail": {"title":"Lean on the railing", "loop":true, "length":8.0, "near":"rail"}}
+## Emotes that need a thing beside them; the picker leaves them out, client/play/games.gd offers them.
+const PLACED := ["lean_rail"]
+## Other ways to walk and to sit, on the same feet and the same seat: {clip: [title, what it replaces]}.
+const STYLES := {
+	"walk_proud": ["Upright", "walk"], "walk_easy": ["Hands in pockets", "walk"], "walk_model": ["Runway", "walk"],
+	"walk_bouncy": ["Bouncy", "walk"], "walk_tired": ["Tired", "walk"],
+	"sit_back": ["Leaning back", "sit"], "sit_forward": ["Leaning forward", "sit"], "sit_crossed": ["Arms crossed", "sit"]}
 ## The editable avatar and Street 01 are posed in code and know only these.
 const BASIC := ["wave", "dance"]
 const LIBRARY := "res://assets/avatars/%s-emotes.res"
@@ -34,7 +59,7 @@ static var beat := -1.0
 static var tempo := 120.0
 
 static func available(model: String) -> Array:
-	return ITEMS.keys() if model in ["female","male"] else BASIC.duplicate()
+	return ITEMS.keys().filter(func(id): return id not in PLACED) if model in ["female","male"] else BASIC.duplicate()
 
 ## Most recent first, then the rest in catalogue order.
 static func ordered(model: String, recent: Array) -> Array:

@@ -213,7 +213,8 @@ func _add_emotes(factor: float) -> void:
 
 ## One clip of an emote for two, at a given moment of it: both characters are driven
 ## by the same clock (see actor/duets.gd). rate is the usual playback speed.
-func together(id: String, at: float, rate := 1.0) -> bool:
+## fade: how long the change from the clip before takes.
+func together(id: String, at: float, rate := 1.0, fade := CROSSFADE) -> bool:
 	var name := StringName("duets/" + id)
 	if not _player or not _player.has_animation(name):
 		return false
@@ -228,7 +229,7 @@ func together(id: String, at: float, rate := 1.0) -> bool:
 	at = fposmod(at, clip.length) if clip.loop_mode == Animation.LOOP_LINEAR else clampf(at, 0.0, clip.length)
 	if _role != id or _player.current_animation != name:
 		_player.clear_queue()
-		_player.play(name, CROSSFADE if rate > 0.0 else 0.0)
+		_player.play(name, fade if rate > 0.0 else 0.0)
 		_player.seek(at, rate == 0.0)
 		_role = id
 	var late := at - _player.current_animation_position

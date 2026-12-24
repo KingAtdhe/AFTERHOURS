@@ -38,6 +38,8 @@ var play=preload("res://game/play.gd").new()
 ## Emotes for two, and the cards to ask, answer and give. See game/together.gd.
 var together=preload("res://game/together.gd").new()
 var company=preload("res://ui/company.gd").new()
+## Everything that is played, alone or with a resident. See play/games.gd.
+var games=preload("res://play/games.gd").new()
 var closet
 ## Phone matters: picture quality, safe edges, calls, loading cover.
 var quality=preload("res://game/quality.gd").new()
@@ -96,6 +98,8 @@ func _ready():
 	add_child(together)
 	company.game=self
 	add_child(company)
+	games.game=self
+	add_child(games)
 	_travel("downtown")
 	command("menu")
 	# The creator opens behind the loading picture, so it is there when that fades.
@@ -134,6 +138,7 @@ func _travel(destination:String):
 	if link.travel(destination):
 		return
 	together.clear()
+	games.clear()
 	if room: audio.play("door")
 	sheet.toast.hide()
 	if room:
@@ -166,6 +171,7 @@ func _travel(destination:String):
 
 func _play():
 	together.leave_screen()
+	games.leave_screen()
 	_close_picker()
 	play.leave_screen()
 	if is_instance_valid(atlas):
@@ -203,7 +209,7 @@ func _pause(id:String):
 	sheet.clear()
 
 func command(id:String):
-	if play.command(id): return
+	if games.command(id) or play.command(id): return
 	match id:
 		"play": _play()
 		"map": _map()
@@ -644,9 +650,10 @@ func _process(delta):
 	wave_time-=delta
 	if speed>0.15 or (wave_time<0 and action!="" and not Emotes.ITEMS.get(action,{"loop":true}).loop):
 		action=""
-	if screen!="sit" and not together.holds():
+	var led:bool=together.holds() or games.holds()
+	if screen!="sit" and not led:
 		avatar.rotation.y=PI+turn-0.18 if screen in ["wardrobe","menu","fitting"] else player.facing
-	if not together.holds(): avatar.animate(speed,action,delta)
+	if not led: avatar.animate(speed,action,delta)
 	audio.follow(self,delta)
 	link.step()
 
@@ -675,7 +682,7 @@ func _back():
 	if screen=="settings":
 		_leave_settings()
 		return
-	if play.back(): return
+	if games.back() or play.back(): return
 	if screen=="rhythm":
 		rhythm._exit()
 		return
