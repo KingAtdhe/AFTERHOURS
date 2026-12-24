@@ -85,6 +85,9 @@ func _run() -> void:
 		game.room.set_style("season",season)
 	game.queue_free()
 	await process_frame
+	for path in ["user://life.json","user://life.json.old"]: # nothing stays for the next test
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	if not failed:
 		print("PASS garden")
 	quit(1 if failed else 0)
