@@ -579,6 +579,20 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         await friend.until(lambda: friend.room["place"] == "downtown")
         self.assertEqual(self.hub.homes, {})
 
+    async def test_owner_finds_home_full(self):
+        owner, friend = await self.join("Owner"), await self.join("Friend")
+        await self.befriend(owner, friend)
+        await owner.send("home", access="friends")
+        await owner.until(lambda: owner.id in self.hub.homes)
+        self.hub.homes[owner.id].size = 1
+        await friend.send("visit", id=owner.id, home=True)
+        await friend.until(lambda: friend.room["place"] == "home")
+        await owner.stop()
+        owner = await self.join("Owner", token=owner.token, place="home")
+        self.assertEqual(owner.room["place"], "downtown")
+        await owner.send("say", text="Hello there")
+        self.assertEqual((await owner.get("chat"))["text"], "Hello there")
+
     async def test_forged_layouts(self):
         clean = self.hub.catalogue.clean_layout
         chair, art = ["chair_dining", 1, 2, 3], ["art_cafe", 14, -2, 3]

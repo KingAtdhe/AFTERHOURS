@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/dj_console.png-5ba45072af20b390d6b112ff1d4d37
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -231,27 +231,49 @@ func _submit_props() -> void:
 			while up is Node3D:
 				within = up.transform*within
 				up = up.get_parent()
-			var batch := MultiMesh.new()
-			batch.transform_format = MultiMesh.TRANSFORM_3D
-			batch.mesh = source.mesh
-			batch.instance_count = _props[asset].size()
-			for i in batch.instance_count:
-				batch.set_instance_transform(i,_props[asset][i]*within)
-			var node := MultiMeshInstance3D.new()
-			node.multimesh = batch
-			node.layers = _layer(parts[1])
-			if parts[1]:
-				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				# Seen from outside, only what fills the doorway matters.
-				node.visibility_range_end = 20.0 if parts[0] in LARGE else 13.5
-				node.visibility_range_end_margin = .6
-			if parts[2]:
-				var paint := source.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-				paint.albedo_color = Color(parts[2])
-				node.material_override = paint
-			add_child(node)
+			for places: Array in _groups(source.mesh,_props[asset],parts[1] != ""):
+				var batch := MultiMesh.new()
+				batch.transform_format = MultiMesh.TRANSFORM_3D
+				batch.mesh = source.mesh
+				batch.instance_count = places.size()
+				for i in batch.instance_count:
+					batch.set_instance_transform(i,places[i]*within)
+				var node := MultiMeshInstance3D.new()
+				node.multimesh = batch
+				node.layers = _layer(parts[1])
+				if parts[1]:
+					node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					# Seen from outside, only what fills the doorway matters.
+					node.visibility_range_end = 20.0 if parts[0] in LARGE else 13.5
+					node.visibility_range_end_margin = .6
+				if parts[2]:
+					var paint := source.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+					paint.albedo_color = Color(parts[2])
+					node.material_override = paint
+				add_child(node)
 		scene.free()
 	_props.clear()
+
+
+## A batch is drawn whole, in the detail of its nearest copy. Heavy props outside are
+## therefore batched by neighbourhood: what is behind the camera is left out, and what is
+## far away uses its coarse version. That costs a few draw calls more.
+const HEAVY := 12000 # triangles of all copies together
+const BLOCK := 12.0  # metres
+
+func _groups(mesh: Mesh, places: Array, inside: bool) -> Array:
+	var corners := 0
+	for i in mesh.get_surface_count():
+		corners += (mesh as ArrayMesh).surface_get_array_index_len(i) if mesh is ArrayMesh else 0
+	if inside or corners/3*places.size() < HEAVY:
+		return [places]
+	var blocks := {}
+	for at: Transform3D in places:
+		var key := Vector2i((Vector2(at.origin.x,at.origin.z)/BLOCK).floor())
+		if not blocks.has(key):
+			blocks[key] = []
+		blocks[key].append(at)
+	return blocks.values()
 
 
 func _layer(zone: String) -> int:

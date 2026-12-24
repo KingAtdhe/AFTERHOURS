@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/guitar.png-fcb175b5f1c5f25f99846890f4e310d2.c
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

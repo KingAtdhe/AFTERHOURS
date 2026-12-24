@@ -735,7 +735,9 @@ class Hub(Together):
             user.send(type="wearing", look=user.look, denied=[])
             user.send(type="mycard", card=user.card)
             self.deliver(user)
-            self.enter(user, self.home_of(user) if place == "home" else self.open_district(place, user))
+            # Guests may have filled the home while its owner was away: then the city.
+            if place != "home" or not self.enter(user, self.home_of(user)):
+                self.enter(user, self.open_district("downtown" if place == "home" else place, user))
             if user.uid in self.homes:
                 self.homes[user.uid].expires = 0.0
                 user.send(type="home", room=self.room_info(self.homes[user.uid], user))

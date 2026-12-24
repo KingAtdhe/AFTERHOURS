@@ -20,7 +20,7 @@ You own one git worktree, given in your task, on its own branch. Work ONLY there
 - Look: ink 242239, ivory fff9eb, lime d5ff61 accents; see hud.gd/sheet.gd. Touch targets at least 56 px high at 1280x720, text at least 16 px.
 
 ## Phone budget
-A view stays under about 200 draw calls and 350k triangles. Props at most 6,500 triangles, one mesh, one material, 1024 textures, metal/roughness import at 512. Repeated props go through MultiMesh (city.gd `_prop`).
+A view stays under about 200 draw calls and 350k triangles. Props at most 6,500 triangles, one mesh, one material, 1024 textures; tools/optimise_assets.py decides how large they are imported. Repeated props go through MultiMesh (city.gd `_prop`), heavy ones by neighbourhood.
 
 ## Tripo pipeline (only if your task gives you a quota)
 Load tools with ToolSearch ("select:mcp__Tripo3d_MCP__tripo_text_to_model,mcp__Tripo3d_MCP__tripo_get_model_task,mcp__Tripo3d_MCP__tripo_smart_low_poly_model,mcp__Tripo3d_MCP__tripo_export_model,mcp__Tripo3d_MCP__tripo_list_model_exports").
