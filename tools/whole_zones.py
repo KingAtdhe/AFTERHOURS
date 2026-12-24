@@ -40,4 +40,5 @@ ZONES = dict(
     ravi=dict(beard=1, w=.375, l=.045, s=.05, a=1.0, n=.81, b=.82, h=.87),
     freya=dict(w=.525, l=.14, s=.14, a=1.0, n=.745, b=.85, h=.86, under=1, tall="under", boxes=[["under", "all", .775, .85, 0, .1, "maybe"], ["under", "front", .69, .73, 0, .012]]),
     lars=dict(beard=1, w=(.495, .525), l=.085, s=.115, a=1.0, sleeves="under", n=.795, b=.84, h=.87, high="under", under=1, boxes=[["under", "front", .53, .78, 0, .035], ["under", "all", .77, .83, 0, .07, "maybe"], ["under", "arm", .32, 1.0, 0, 1]]),
+    mei=dict(w=(.50, .555), l=.05, s=.06, a=.95, n=.755, b=.82, h=.83, boxes=[["other", "all", .640, .662, 0, .12], ["other", "front", .46, .645, -.035, .005, "maybe"], ["skin", "front", .70, .79, .03, .3, "not"]]),
 )

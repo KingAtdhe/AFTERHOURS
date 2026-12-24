@@ -345,10 +345,6 @@
         "price": 75,
         "slot": "eyes"
       },
-      "crossbody_bag": {
-        "price": 210,
-        "slot": "back"
-      },
       "drop_earrings": {
         "price": 85,
         "slot": "ears"
@@ -984,7 +980,13 @@
       "w_finn": {
         "price": 480
       },
+      "w_freya": {
+        "price": 150
+      },
       "w_kai": {
+        "price": 150
+      },
+      "w_lars": {
         "price": 150
       },
       "w_leon": {
@@ -1062,6 +1064,13 @@
         "price": 120,
         "slot": "outfit"
       },
+      "o_freya": {
+        "for": [
+          "female"
+        ],
+        "price": 170,
+        "slot": "outfit"
+      },
       "o_ines": {
         "for": [
           "female"
@@ -1081,6 +1090,13 @@
           "male"
         ],
         "price": 130,
+        "slot": "outfit"
+      },
+      "o_lars": {
+        "for": [
+          "male"
+        ],
+        "price": 190,
         "slot": "outfit"
       },
       "o_lena": {
@@ -1274,7 +1290,8 @@
           "w_nadia",
           "w_scarlet",
           "w_selene",
-          "w_ada"
+          "w_ada",
+          "w_freya"
         ],
         "male": [
           "w_dante",
@@ -1283,7 +1300,8 @@
           "w_leon",
           "w_rio",
           "w_finn",
-          "w_ravi"
+          "w_ravi",
+          "w_lars"
         ]
       }
     },
@@ -1462,6 +1480,7 @@
     "chunky_cardigan": 170,
     "corduroy_skirt": 150,
     "corduroy_trousers": 150,
+    "crossbody_bag": 210,
     "denim_jacket": 260,
     "denim_shorts": 80,
     "dressing_gown": 120,

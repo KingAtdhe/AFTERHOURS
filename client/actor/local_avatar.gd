@@ -48,6 +48,17 @@ func set_person(value: Variant) -> void:
 	if _model:
 		_dress()
 
+## The changed person (person.gd, one dictionary) and what they carry, in one go. The
+## body follows the face: a man's face makes a man.
+func dress(value: Dictionary, items := {}) -> void:
+	person = value.duplicate(true)
+	worn = Accessories.sanitize(items)
+	var body := "male" if Person.FACES.male.has(value.get("face","")) else "female"
+	if body == _model:
+		_dress()
+	else:
+		set_model(body)
+
 func wear(items: Dictionary) -> void:
 	worn = Accessories.sanitize(items)
 	if _model:

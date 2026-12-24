@@ -16,6 +16,7 @@ const ITEMS := {
 	"w_finn":{"title":"Finn","model":"male","price":480,"level":5},
 	"w_ada":{"title":"Ada","model":"female","price":320,"level":3},
 	"w_freya":{"title":"Freya","model":"female","price":150},
+	"w_mei":{"title":"Mei","model":"female","price":260,"level":2},
 	"w_ravi":{"title":"Ravi","model":"male","price":320,"level":3},
 	"w_lars":{"title":"Lars","model":"male","price":150}}
 const Palette := preload("res://actor/palette.gd")

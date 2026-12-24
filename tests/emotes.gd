@@ -1,7 +1,7 @@
 extends SceneTree
-## Every emote on both Studio characters: finite poses, shoes that stay where
-## they are, no sinking into the floor, and a way back to the idle. The editable
-## avatar and Street 01 only offer what they can do.
+## Every emote on both bodies: finite poses, shoes that stay where they are, no sinking
+## into the floor, and a way back to the idle; and the same for whole people, also in
+## the outfit of somebody else.
 const Emotes := preload("res://actor/emotes.gd")
 const Avatar := preload("res://actor/local_avatar.gd")
 
@@ -18,13 +18,8 @@ func _point(rig: Skeleton3D, label: String) -> Vector3:
 func _run() -> void:
 	var actor := Avatar.new()
 	root.add_child(actor)
-	actor.dress({})
-	for model: String in ["","street"]:
-		actor.set_model(model)
-		if Emotes.available(model) != ["wave","dance"]:
-			return _fail("Unsupported emotes are offered to "+model)
-		for id: String in Emotes.ITEMS:
-			actor.animate(0.0,id,1.0/30)
+	for id: String in Emotes.ITEMS: # nobody yet: nothing happens
+		actor.animate(0.0,id,1.0/30)
 	for model: String in ["female","male"]:
 		if not actor.set_model(model):
 			return _fail("Missing "+model)
@@ -121,7 +116,6 @@ func _run() -> void:
 	root.add_child(game)
 	await process_frame
 	game.command("play")
-	game._select_model("female")
 	game._play()
 	game.command("emotes")
 	await process_frame
@@ -152,16 +146,16 @@ func _keep(rig: Skeleton3D) -> void:
 ## People in one piece have other proportions than the clips: their soles still stand on
 ## the ground, steps cover the ground they should, and hands meet the face and each other.
 func _wholes() -> String:
-	for who: Array in [["female","w_bella"],["female","r_yuki"],["female","r_celeste"],["male","r_andre"],["male","w_kai"]]:
+	for who: Array in [["female","w_bella"],["female","r_yuki"],["female","r_celeste"],["male","r_andre"],["male","w_kai"],["female","w_scarlet","o_celeste"],["male","w_malik","o_lars"]]:
 		var actor := Avatar.new()
 		root.add_child(actor)
-		actor.person = Avatar.Person.DEFAULT[who[0]].merged({"face":who[1]},true)
+		actor.person = Avatar.Person.DEFAULT[who[0]].merged({"face":who[1],"outfit":who[2] if who.size() > 2 else ""},true)
 		actor.set_model(who[0])
 		var rig: Skeleton3D = actor._imported.find_children("*","Skeleton3D",true,false)[0]
 		var player: AnimationPlayer = actor._imported._player
 		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-		var item: MeshInstance3D = actor._imported.find_children("Whole","MeshInstance3D",true,false)[0]
-		var face: Dictionary = item.mesh.get_meta("face")
+		var item: MeshInstance3D = actor._imported.find_children("Whole" if who.size() < 3 else "Clothes","MeshInstance3D",true,false)[0]
+		var face: Dictionary = actor._imported.find_children("Whole","MeshInstance3D",true,false)[0].mesh.get_meta("face")
 		rig.skeleton_updated.connect(_keep.bind(rig))
 		actor.life.amount = 0.0
 		# Standing: the lowest point of the shoes lies on the ground.
@@ -199,7 +193,7 @@ func _wholes() -> String:
 		await _play(actor,player,0.0,"",.4)
 		await _play(actor,player,0.0,"facepalm",1.4)
 		var head := rig.find_bone("mixamorig_Head")
-		var joint: Vector3 = item.mesh.get_meta("joints").Head
+		var joint: Vector3 = load(Avatar.Person.Whole.file(who[1].substr(2))).get_meta("joints").Head
 		var eyes: Vector3 = (_joints.Head as Transform3D)*(rig.get_bone_global_rest(head).basis.inverse()*(face.marks[3]-joint))
 		var gap := minf(_joints.RightHandMiddle1.origin.distance_to(eyes),_joints.RightHandMiddle3.origin.distance_to(eyes))
 		if gap > .085:

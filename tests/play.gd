@@ -42,9 +42,9 @@ func rules() -> void:
 	check(life.credits == Balance.START and life.xp == 0, "negative rewards must do nothing")
 	check(life.buy("cap") == "" and life.credits == Balance.START - 50, "buying takes the price once")
 	check(life.buy("cap") != "" and life.credits == Balance.START - 50, "an owned item cannot be bought again")
-	check(life.buy("hoodie").begins_with("You need") and not life.owns("hoodie"), "short of Credits")
+	check(life.buy("o_lena").begins_with("You need") and not life.owns("o_lena"), "short of Credits")
 	life.credits = 9000
-	check(life.buy("long_coat").begins_with("Reach level") and life.credits == 9000, "level lock")
+	check(life.buy("o_celeste").begins_with("Reach level") and life.credits == 9000, "level lock")
 	life.credits = Life.MAX_CREDITS
 	life.reward(500, 0)
 	check(life.credits == Life.MAX_CREDITS, "Credits stay under the cap")
@@ -292,18 +292,16 @@ func session() -> void:
 	check(play.intro_step() == 4, "opening the wardrobe finishes step 4")
 
 	# Trying on is free, keeping is not.
-	if game.avatar.model_available("female"):
-		game._select_model("female")
-		var tried := "hoodie"
-		game.closet.open_tab("top")
-		game.closet._pick(tried)
-		check(game.avatar.clothes.top == tried and game.profile.clothes.top == "", "clothes can be tried on")
-		var stored = load("res://profile.gd").new()
-		stored.restore()
-		check(stored.clothes.top == "", "a trial is not saved")
-		check(game.closet._tag(tried) == str(int(Life.item(tried).price)), "the trial shows its price")
-		game._play()
-		check(game.profile.clothes.top == "" and game.avatar.clothes.top == "", "unpaid clothes stay in the shop")
+	var tried := "o_lena"
+	game.closet.open_tab("outfit")
+	game.closet.choose_outfit(tried)
+	check(game.avatar.person.outfit == tried and game.profile.person.outfit == "", "an outfit can be tried on")
+	var stored = load("res://profile.gd").new()
+	stored.restore()
+	check(stored.person.outfit == "", "a trial is not saved")
+	check(game.closet.unpaid() == [tried], "the trial has to be paid")
+	game._play()
+	check(game.profile.person.outfit == "" and game.avatar.person.outfit == "", "unpaid clothes stay in the shop")
 	game._play()
 	await frames(2)
 
@@ -337,28 +335,30 @@ func session() -> void:
 	check(play.intro_step() == -1 and life.done.has("intro"), "opening the shop ends the first steps")
 	var shop = play.shop
 	check(shop._cards.size() >= 6 and root.disable_3d, "clothes are listed and the city rests")
-	life.credits = 130
-	shop.select("hoodie")
+	life.credits = int(Life.item("o_lena").price)-10
+	shop.open_tab("Outfits")
+	await frames(2)
+	shop.select("o_lena")
 	check(shop._buy.text == "Earn Credits" and shop._note.text.contains("10 more"), "the shop says how much is missing")
 	life.credits = 400
 	shop._refresh()
 	shop._buy.pressed.emit()
-	check(life.owns("hoodie") and life.credits == 260 and shop._buy.text in ["Wear now", "Owned"], "buying through the button")
+	check(life.owns("o_lena") and life.credits == 320 and shop._buy.text in ["Wear now", "Owned"], "buying through the button")
 	if shop._buy.text == "Wear now":
 		shop._buy.pressed.emit()
-		check(game.profile.clothes.top == "hoodie" and game.avatar.clothes.top == "hoodie", "new clothes go on")
+		check(game.profile.person.outfit == "o_lena" and game.avatar.person.outfit == "o_lena", "new clothes go on")
 	shop._pressed_buy()
-	check(life.credits == 260, "pressing again costs nothing")
+	check(life.credits == 320, "pressing again costs nothing")
 	life.credits = 5000
 	life.xp = 0
-	shop.select("long_coat")
+	shop.select("o_celeste")
 	shop._refresh()
-	check(shop._buy.disabled and not life.owns("long_coat"), "locked items cannot be bought")
-	life.xp = Balance.needed(Balance.lock(Life.item("long_coat")))
+	check(shop._buy.disabled and not life.owns("o_celeste"), "locked items cannot be bought")
+	life.xp = Balance.needed(Balance.lock(Life.item("o_celeste")))
 	life.changed.emit()
 	check(not shop._buy.disabled, "the lock opens with the level")
 	life.credits = 260
-	shop.open_tab("Accessories")
+	shop.open_tab("Extras")
 	await frames(2)
 	check(shop._cards.has("cap"), "accessories are listed")
 	shop.open_tab("Furniture")
@@ -491,7 +491,7 @@ func session() -> void:
 	for key: String in mine:
 		check(again.life.pack()[key] == mine[key], "%s changed in the save, %s, %s" % [key, again.life.pack()[key], mine[key]])
 	check(again.life.credits == life.credits, "everything survives a restart")
-	check(again.life.owns("hoodie") and again.life.done.has("goal_first_shift") and again.life.done.has("intro"), "owned items and claims are saved")
+	check(again.life.owns("o_lena") and again.life.done.has("goal_first_shift") and again.life.done.has("intro"), "owned items and claims are saved")
 	check(not load("res://game/progress.gd").new(again).roll(), "a restart on the same day must not clear today's counters")
 	game.queue_free()
 	await frames(2)

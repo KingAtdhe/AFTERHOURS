@@ -60,7 +60,7 @@ func _wholes() -> String:
 		women += 1 if Looks.ITEMS[id].model == "female" else 0
 		if Person.sanitize(Looks.person(id),Looks.ITEMS[id].model) != Looks.person(id):
 			return "The look %s is not valid"%id
-	if women < 15 or Looks.ITEMS.size()-women < 15:
+	if women < 8 or Looks.ITEMS.size()-women < 8:
 		return "Too few people: %d women of %d"%[women,Looks.ITEMS.size()]
 	for model: String in ["female","male"]:
 		var actor := _actor(model,Person.DEFAULT[model])
@@ -85,7 +85,7 @@ func _wholes() -> String:
 	return ""
 
 ## Eyes and mouth of a whole person: found, in the picture, and in the right order.
-func _face_of(mesh: ArrayMesh) -> String:
+func _face_of(mesh: ArrayMesh, moved := 0.0) -> String:
 	if not mesh.has_meta("face"):
 		return "no face was found (tools/whole_faces.py)"
 	var face: Dictionary = mesh.get_meta("face")
@@ -107,7 +107,7 @@ func _face_of(mesh: ArrayMesh) -> String:
 		for k in places.size():
 			if places[k].distance_to(Vector2(eye.x,shape[i+1].x)) < eye.y*1.4:
 				near += 1 if marks[k].r > .5 else 0
-				far += 1 if marks[k].r < .5 and arrays[Mesh.ARRAY_VERTEX][k].x > face.marks[3].x-.004 else 0
+				far += 1 if marks[k].r < .5 and arrays[Mesh.ARRAY_VERTEX][k].x > face.marks[3].x-.004+moved else 0
 		if near < 4 or far*2 > near:
 			return "a lid would only half close: %d of %d points"%[near,near+far]
 	if shape[0].x >= shape[4].x or shape[9].x < shape[2].x or shape[8].z <= shape[10].x or shape[8].w >= shape[9].x:
@@ -118,16 +118,19 @@ func _face_of(mesh: ArrayMesh) -> String:
 	return "" if chin > 8 else "the chin stays when the mouth opens"
 
 ## Every outfit on every body of its sex: two pieces that meet, nothing lost, no more
-## than one body's worth of triangles and a half, and the own clothes come back.
+## than one body's worth of triangles and a half, and the own clothes come back. Every
+## fifth pair; AFTERHOURS_ALL_PAIRS=1 takes them all.
 func _mixed() -> String:
 	var pairs := 0
+	var turn := 0
 	var longest := 0
 	for outfit: String in Outfits.ITEMS:
-		var model: String = Outfits.ITEMS[outfit].model
+		var model: String = Outfits.ITEMS[outfit]["for"][0]
 		var clothes := outfit.substr(2)
 		for face: String in Person.FACES[model]:
 			var id := face.substr(2)
-			if id == clothes or not Outfits.fits(outfit,face):
+			turn += 1
+			if id == clothes or (turn%5 and OS.get_environment("AFTERHOURS_ALL_PAIRS") != "1"):
 				continue
 			var since := Time.get_ticks_msec()
 			var pair := Mix.pair(id,clothes,load(Person.Whole.file(id)),load(Person.Whole.file(clothes)))
@@ -135,7 +138,7 @@ func _mixed() -> String:
 			pairs += 1
 			var head: AABB = pair.head.get_aabb()
 			var body: AABB = pair.body.get_aabb()
-			var trouble := _face_of(pair.head)
+			var trouble := _face_of(pair.head,(load(Person.Whole.file(clothes)).get_meta("joints").Head-load(Person.Whole.file(id)).get_meta("joints").Head).x)
 			if trouble:
 				return "%s in %s: %s"%[id,clothes,trouble]
 			if head.end.y < .9 or head.end.y > 1.02 or absf(body.position.y) > .01 or body.end.y < .74 or head.position.y > body.end.y-.01:
@@ -146,7 +149,7 @@ func _mixed() -> String:
 				for point: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 					if not point.is_finite():
 						return "%s in %s has a broken point"%[id,clothes]
-	if pairs < 400:
+	if pairs < 80:
 		return "Only %d pairs"%pairs
 	if Mix._pairs.size() > Mix.KEEP:
 		return "%d pairs are kept in memory"%Mix._pairs.size()

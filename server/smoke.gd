@@ -531,7 +531,7 @@ func go() -> void:
 	# Back to solo: nothing leaked into the save, the solo look returns.
 	game.net.leave()
 	check(not game.net.connected and game.avatar.get_model() == game.profile.model_id, "solo again")
-	check(worn_by(game.avatar, "biker_jacket") == one, "in the solo clothes")
+	check(worn_by(game.avatar, "celeste") == one, "in the solo clothes")
 	var after: Dictionary = game.profile.life.pack()
 	for key: String in after:
 		if after[key] != before[key]:
