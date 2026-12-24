@@ -66,7 +66,13 @@ static func pieces(profile: RefCounted, _model: String) -> Array:
 	var who: Dictionary = profile.person
 	var made: String = String(who.get("outfit","") if who.get("outfit","") else who.get("face","")).get_slice("_",1)
 	var usual: Dictionary = Data.COLOURS.get(made,{})
-	for row: Array in OUTFITS.get(made,[]):
+	var lower := String(who.get("legs","")).get_slice("_",1)
+	var rows: Array = OUTFITS.get(made,[]).filter(func(row: Array) -> bool: return lower == "" or not row[1] in ["bottom","shoes"])
+	if lower: # the trousers and shoes of another outfit
+		rows = rows+OUTFITS.get(lower,[]).filter(func(row: Array) -> bool: return row[1] in ["bottom","shoes"])
+	for row: Array in rows:
+		var from: String = lower if lower and row[1] in ["bottom","shoes"] else made
+		usual = Data.COLOURS.get(from,{})
 		var chosen: String = who.get(row[1],"")
 		var tone := Color.GRAY
 		if Palette.CLOTH.has(chosen):
@@ -75,7 +81,7 @@ static func pieces(profile: RefCounted, _model: String) -> Array:
 			tone = Color(usual[row[1]][0],usual[row[1]][1],usual[row[1]][2])
 		else: # no region of its own: no colour that could be named truly
 			continue
-		result.append(_piece(row[0],tone,row[2],row[1],"o_"+made))
+		result.append(_piece(row[0],tone,row[2],row[1],"o_"+from))
 	for slot: String in profile.worn:
 		var id: String = profile.worn[slot]
 		if id and Accessories.ITEMS.has(id):

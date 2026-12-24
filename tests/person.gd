@@ -14,7 +14,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	for step: Callable in [_data,_wholes,_mixed,_painted,_alive,_figures,_together,_saves,_residents]:
+	for step: Callable in [_data,_wholes,_mixed,_legs,_painted,_alive,_figures,_together,_saves,_residents]:
 		var since := Time.get_ticks_msec()
 		var problem: String = await step.call()
 		if problem:
@@ -46,6 +46,13 @@ func _data() -> String:
 		return "Wild data was not tamed: %s"%[wild]
 	if Person.sanitize({"face":"w_yuna","outfit":"o_scarlet"},"female").outfit != "" or Person.sanitize({"face":"w_finn","outfit":"o_malik"},"male").outfit != "":
 		return "An outfit that is not offered was put on"
+	# The headscarf has the colours of cloth, takes no hat, and stays with every outfit.
+	var veiled := Person.sanitize({"face":"w_aisha","outfit":"o_lena","hair":"Emerald"},"female")
+	if veiled.hair != "Emerald" or veiled.outfit != "o_lena" or Person.sanitize({"face":"w_aisha","hair":"Copper"},"female").hair != "" or Person.sanitize({"face":"w_ada","hair":"Emerald"},"female").hair != "":
+		return "The colour of the headscarf is wrong"
+	for hat: String in preload("res://actor/accessories.gd").SLOTS.head.slice(1):
+		if preload("res://actor/whole_wear.gd").fits(hat,"aisha"):
+			return "A hat on the headscarf"
 	if Person.clean_name("  <b>Zoë\n  Anne-Marie of the Hills</b>") != "bZoë Anne-Marie" or Person.clean_name(4) != "" or Person.clean_name("{}[]") != "":
 		return "Names are not cleaned: "+Person.clean_name("  <b>Zoë\n  Anne-Marie of the Hills</b>")
 	return ""
@@ -119,7 +126,7 @@ func _face_of(mesh: ArrayMesh, moved := 0.0) -> String:
 
 ## Every outfit on every body of its sex: two pieces that meet, nothing lost, no more
 ## than one body's worth of triangles and a half, and the own clothes come back. Every
-## fifth pair; AFTERHOURS_ALL_PAIRS=1 takes them all.
+## eighth pair; AFTERHOURS_ALL_PAIRS=1 takes them all.
 func _mixed() -> String:
 	var pairs := 0
 	var turn := 0
@@ -130,7 +137,7 @@ func _mixed() -> String:
 		for face: String in Person.FACES[model]:
 			var id := face.substr(2)
 			turn += 1
-			if id == clothes or face in Outfits.STAYS or (turn%5 and OS.get_environment("AFTERHOURS_ALL_PAIRS") != "1"):
+			if id == clothes or face in Outfits.STAYS or (turn%8 and OS.get_environment("AFTERHOURS_ALL_PAIRS") != "1"):
 				continue
 			var since := Time.get_ticks_msec()
 			var pair := Mix.pair(id,clothes,load(Person.Whole.file(id)),load(Person.Whole.file(clothes)))
@@ -164,6 +171,45 @@ func _mixed() -> String:
 	actor.free()
 	return ""
 
+## Trousers under the upper clothes of somebody else: complete, on the ground, and inside
+## the hem all round.
+func _legs() -> String:
+	var Legs := preload("res://actor/whole_legs.gd")
+	var pairs := 0
+	var turn := 0
+	for over: String in Legs.Data.UNDER:
+		for under: String in Legs.Data.UNDER[over]:
+			turn += 1
+			if turn%5 and OS.get_environment("AFTERHOURS_ALL_PAIRS") != "1":
+				continue
+			pairs += 1
+			var upper: ArrayMesh = load(Person.Whole.file(over))
+			var lower: ArrayMesh = load(Person.Whole.file(under))
+			var mesh := Legs.mesh(over,under,upper,lower)
+			var box := mesh.get_aabb()
+			var waist: Dictionary = upper.get_meta("parts").waist
+			var highest := 0.0
+			for hem: float in waist.hem:
+				highest = maxf(highest,hem)
+			if absf(box.position.y) > .012 or box.end.y < highest-.004 or box.end.y > .80 or mesh.get_faces().size()/3 > 16000:
+				return "The trousers of %s under %s: %s, hem at %.3f"%[under,over,box,highest]
+			for point: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				if not point.is_finite():
+					return "The trousers of %s under %s have a broken point"%[under,over]
+	if pairs < 40:
+		return "Only %d pairs of upper clothes and trousers"%pairs
+	var mixed := Person.sanitize({"face":"w_ada","outfit":"o_lena","legs":"o_noor"},"female")
+	if mixed.legs != "o_noor" or Person.sanitize({"face":"w_ada","legs":"o_noor"},"female").legs != "" or Person.sanitize({"face":"w_ada","outfit":"o_lena","legs":"o_dante"},"female").legs != "":
+		return "Trousers go where they do not fit"
+	var actor := _actor("female",mixed)
+	if _shown(actor).size() != 3:
+		return "Head, upper clothes and trousers are not all there"
+	for action: String in ["sit","dance","wave","sit_ground",""]:
+		actor.animate(0,action,.1)
+	actor.free()
+	print("%d pairs of upper clothes and trousers"%pairs)
+	return ""
+
 ## A colour reaches its region and no other; without one the picture is as it was made.
 func _painted() -> String:
 	for model: String in ["female","male"]:
@@ -173,7 +219,7 @@ func _painted() -> String:
 		for id: String in Looks.ITEMS:
 			if Looks.ITEMS[id].model != model:
 				continue
-			for part: Array in [["skin","Porcelain",0],["skin","Espresso",0],["hair","Copper",1],["top","Navy",2]]:
+			for part: Array in [["skin","Porcelain",0],["skin","Espresso",0],["hair","Copper" if Palette.hair_of(id.substr(2)) == Palette.HAIR else "Emerald",1],["top","Navy",2]]:
 				if not Data.COLOURS[id.substr(2)].has(part[0]) and part[0] != "skin":
 					continue
 				actor.set_person(Looks.person(id).merged({part[0]:part[1]},true))

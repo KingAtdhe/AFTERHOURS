@@ -13,7 +13,7 @@ func _run() -> void:
 	game.command("wardrobe")
 	var closet: CanvasLayer = game.closet
 	profile.life.credits = 600
-	if not closet or closet._model != "female" or closet.tabs().size() != 10:
+	if not closet or closet._model != "female" or closet.tabs().size() != 11:
 		return _fail("The dressing room did not open")
 	for tab: String in closet.tabs():
 		closet.open_tab(tab)
@@ -59,6 +59,20 @@ func _run() -> void:
 	closet.buy_picked()
 	if profile.person.outfit != "o_lena" or profile.person.top != "Red" or profile.life.credits != 370:
 		return _fail("Buying an outfit did not work: %s %d"%[profile.person,profile.life.credits])
+	# Trousers of somebody else under what hangs over the waist; only paid ones stay.
+	closet.open_tab("legs")
+	closet.choose_legs("o_noor")
+	if game.avatar.person.legs != "o_noor" or profile.person.legs != "" or closet.unpaid() != ["o_noor"]:
+		return _fail("Trying on trousers went wrong")
+	closet.choose_legs("o_bella")
+	closet.choose("Red","bottom")
+	if profile.person.legs != "o_bella" or profile.person.bottom != "Red" or game.avatar.find_children("Legs","MeshInstance3D",true,false).size() != 1:
+		return _fail("Her own jeans are not under the hoodie: %s"%[profile.person])
+	closet.choose_outfit("")
+	if profile.person.legs != "" or game.avatar.find_children("Legs","MeshInstance3D",true,false).size() != 0:
+		return _fail("The trousers stay under clothes that they do not fit")
+	closet.choose_outfit("o_lena")
+	closet.choose("Red","top")
 	# Too high a level leaves everything as it was.
 	closet.choose_outfit("o_celeste")
 	closet.buy_picked()

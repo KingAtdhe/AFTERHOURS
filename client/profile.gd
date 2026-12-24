@@ -93,6 +93,8 @@ func restore() -> void:
 			person=Person.DEFAULT[model_id].duplicate()
 		if not owns_outfit(person.outfit):
 			person.outfit=""
+		if not owns_outfit(person.legs) or not Person.Whole.Legs.fits(person.legs,person.face,person.outfit):
+			person.legs=""
 		return
 	life.done["whole_people"]=true
 	person=Person.DEFAULT[model_id].duplicate()

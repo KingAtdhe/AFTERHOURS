@@ -13,6 +13,7 @@ const Accessories := preload("res://actor/accessories.gd")
 const Wear := preload("res://actor/whole_wear.gd")
 const Looks := preload("res://actor/looks.gd")
 const Outfits := preload("res://actor/outfits.gd")
+const Legs := preload("res://actor/whole_legs.gd")
 const Palette := preload("res://actor/palette.gd")
 const Person := preload("res://actor/person.gd")
 const Data := preload("res://actor/whole_data.gd")
@@ -23,13 +24,13 @@ const LIME := Color("d5ff61")
 const MUTED := Color("bcbec9")
 const CARD := Color("272c3d")
 const CORAL := Color("ff9e74")
-const TABS := {"people":"People", "outfit":"Outfits", "colours":"Colours", "skin":"Skin & eyes", "hair":"Hair", "makeup":"Make-up", "build":"Build", "extras":"Extras", "looks":"My looks", "name":"Name"}
+const TABS := {"people":"People", "outfit":"Outfits", "legs":"Trousers", "colours":"Colours", "skin":"Skin & eyes", "hair":"Hair", "makeup":"Make-up", "build":"Build", "extras":"Extras", "looks":"My looks", "name":"Name"}
 const SLOTS := {"eyes":"Glasses", "ears":"Earrings", "head":"Hats", "back":"Bags"}
 const REGIONS := {"top":"Top", "under":"Second colour", "bottom":"Bottom", "shoes":"Shoes"}
 const LOOKS := 6
 const PANEL := 716.0
 ## tab -> [height the camera looks at, visible height] for somebody 1.78 m tall.
-const FRAMING := {"people":[.92,2.05], "outfit":[.92,2.05], "colours":[.92,2.05], "skin":[1.50,.80], "hair":[1.58,.70], "makeup":[1.60,.52], "build":[.92,2.05], "extras":[1.60,.66], "looks":[.92,2.05], "name":[1.30,1.15]}
+const FRAMING := {"people":[.92,2.05], "outfit":[.92,2.05], "legs":[.92,2.05], "colours":[.92,2.05], "skin":[1.50,.80], "hair":[1.58,.70], "makeup":[1.60,.52], "build":[.92,2.05], "extras":[1.60,.66], "looks":[.92,2.05], "name":[1.30,1.15]}
 
 var tab := "people"
 var first := false
@@ -359,7 +360,7 @@ func _show_page() -> void:
 			if _profile.favourites.any(func(id): return Outfits.fits(id,_model)):
 				sets["liked"] = "Favourites"
 			for id: String in Outfits.SETS:
-				if Outfits.ITEMS.values().any(func(one): return one.set == id and _model in one["for"]):
+				if Outfits.ITEMS.values().any(func(one): return one.set == id and one.slot == "outfit" and _model in one["for"]):
 					sets[id] = Outfits.SETS[id]
 			if not sets.has(_shelf):
 				_shelf = ""
@@ -377,13 +378,31 @@ func _show_page() -> void:
 				_item_bar(_person.outfit,entry(_person.outfit).title)
 			else:
 				_note("Own clothes",("%s never takes the hood off. Everybody else can change"%entry(_person.face).title) if _person.face in Outfits.STAYS else "What %s was made with"%entry(_person.face).title)
+		"legs":
+			var under: Array = _sorted(Legs.choices(_person.face,_person.outfit))
+			if under.is_empty():
+				_label(_page,"These clothes end at the waist, so other trousers would not fit.\nChoose something that hangs over it under Outfits: a hoodie, a sweater,\na jacket, a shirt or a tunic.",18)
+				_note("Trousers","For clothes that hang over the waist")
+			else:
+				var grid := _grid()
+				_card(grid,{"kind":"person","model":_model,"person":_with_legs(""),"frame":"outfit"},"As they came",_person.legs == "",choose_legs.bind(""))
+				for id: String in under:
+					_card(grid,{"kind":"person","model":_model,"person":_with_legs(id),"frame":"outfit"},_legs_title(id),_person.legs == id,choose_legs.bind(id),id)
+				if _person.legs:
+					_item_bar(_person.legs,_legs_title(_person.legs))
+				else:
+					_note("Trousers and shoes","Of all your outfits, under these clothes")
 		"colours":
 			var body := _clothes_of()
-			var own: Dictionary = Data.COLOURS.get(body,{})
+			var own: Dictionary = Data.COLOURS.get(body,{}).duplicate()
+			var lower: String = _person.legs.trim_prefix("o_")
+			for part: String in ["bottom","shoes"]:
+				if lower and Data.COLOURS[lower].has(part):
+					own[part] = Data.COLOURS[lower][part]
 			for part: String in REGIONS:
 				if own.has(part):
 					var title: String = "Dress" if part == "top" and not own.has("bottom") else REGIONS[part]
-					_dots(title,Palette.CLOTH,_person[part],choose.bind(part),Palette.shown(Palette.vec(own[part])),Palette.PRINT if part in Person.Whole.PRINTS.get(body,[]) else [])
+					_dots(title,Palette.CLOTH,_person[part],choose.bind(part),Palette.shown(Palette.vec(own[part])),Palette.PRINT if part in Person.Whole.PRINTS.get(lower if lower and part in ["bottom","shoes"] else body,[]) else [])
 			_note("Colours of the clothes","Free, change them whenever you like")
 			_button(_bar,"As made",func():
 				for part: String in REGIONS:
@@ -478,8 +497,24 @@ func _sorted(ids: Array) -> Array:
 		return int(entry(a).price) < int(entry(b).price) if entry(a).price != entry(b).price else ids.find(a) < ids.find(b))
 	return order
 
+func _with_legs(id: String) -> Dictionary:
+	var mixed := _person.duplicate()
+	mixed.legs = id
+	mixed.bottom = ""
+	mixed.shoes = ""
+	return mixed
+
+## Many outfits are named after their upper part: here the trousers are meant.
+func _legs_title(id: String) -> String:
+	return entry(id).get("lower",entry(id).title)
+
+func choose_legs(id: String) -> void:
+	_person = _with_legs(id)
+	_changed()
+
 func _plain_clothes(outfit: String) -> Dictionary:
 	var plain := _person.duplicate()
+	plain.legs = ""
 	plain.outfit = outfit
 	for part: String in REGIONS:
 		plain[part] = ""
@@ -568,6 +603,8 @@ func choose_person(id: String) -> void:
 		_person.outfit = before.outfit
 		for part: String in REGIONS:
 			_person[part] = before[part]
+	if Legs.fits(before.legs,id,_person.outfit):
+		_person.legs = before.legs
 	_worn = Wear.clean(_worn,id.substr(2))
 	_changed()
 
@@ -596,6 +633,9 @@ func random() -> void:
 	var clothes: Array = Outfits.ITEMS.keys().filter(func(o): return Outfits.fits(o,_model,id) and owns(o) and o.substr(2) != id.substr(2))
 	if clothes and randf() < .6:
 		_person.outfit = clothes.pick_random()
+	var under: Array = Legs.choices(id,_person.outfit).filter(func(o): return owns(o))
+	if under and randf() < .4:
+		_person.legs = under.pick_random()
 	if randf() < .7:
 		_person.hair = Palette.CLOTH.keys().pick_random() if id.substr(2) in Palette.SCARF else Palette.NATURAL.pick_random() if randf() < .75 else Palette.HAIR.keys().pick_random()
 	if randf() < .5:
@@ -634,6 +674,8 @@ func _keep() -> void:
 		kept.outfit = _profile.person.outfit if _profile.model_id == _model and _profile.person.outfit.substr(2) != kept.face.substr(2) else ""
 		for part: String in REGIONS:
 			kept[part] = _profile.person[part] if _profile.model_id == _model and _profile.person.outfit == kept.outfit and _profile.person.face == kept.face else ""
+	if not owns(kept.legs) or not Legs.fits(kept.legs,kept.face,kept.outfit):
+		kept.legs = ""
 	_profile.model_id = _model
 	_profile.person = kept
 	for slot: String in _worn:
@@ -642,7 +684,7 @@ func _keep() -> void:
 	saved.emit()
 
 func unpaid() -> Array:
-	return ([_person.face,_person.outfit]+_worn.values()).filter(func(id): return not owns(id))
+	return ([_person.face,_person.outfit,_person.legs]+_worn.values()).filter(func(id): return not owns(id))
 
 func buy_picked() -> void:
 	var problem: String = _profile.life.buy(_picked)

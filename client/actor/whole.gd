@@ -29,7 +29,7 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 	var mesh := load(file(id)) as ArrayMesh
 	var other := load(file(clothes)) as ArrayMesh
 	var legs := String(person.get("legs","")).trim_prefix("o_")
-	if legs == "" or legs == clothes or not has(legs) or not Legs.fits("o_"+legs,"w_"+clothes,""):
+	if legs == "" or legs == clothes or not has(legs) or not legs in Legs.Data.UNDER.get(clothes,[]):
 		legs = ""
 	var key := "whole:"+clothes+("+"+legs if legs else "")
 	var below: ArrayMesh = load(file(legs)) if legs else null

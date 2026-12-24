@@ -237,8 +237,12 @@ func _wear(id: String) -> void:
 	if entry.get("slot", "") == "outfit":
 		if profile.model_id in entry["for"]:
 			profile.person.outfit = id if id.substr(2) != String(profile.person.face).substr(2) else ""
+			profile.person.legs = ""
 			for part: String in ["top", "under", "bottom", "shoes"]:
 				profile.person[part] = ""
+	elif entry.get("slot", "") == "legs":
+		if profile.model_id in entry["for"]:
+			profile.person.merge({"legs": id, "bottom": "", "shoes": ""}, true)
 	elif profile.worn.has(entry.get("slot", "")):
 		profile.worn[entry.slot] = id
 	else: # a person

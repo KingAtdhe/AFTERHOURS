@@ -182,8 +182,9 @@ static func look_of(profile) -> Dictionary:
 static func look_from(model: String, person: Dictionary, worn: Dictionary) -> Dictionary:
 	var sent := person.duplicate()
 	sent.erase("outfit")
+	sent.erase("legs")
 	return {"model": model, "look": PLAIN.duplicate(), "person": sent, "colors": {},
-		"wear": {"outfits": filled({"outfit": person.get("outfit", "")}), "accessories": filled(worn)}}
+		"wear": {"outfits": filled({"outfit": person.get("outfit", ""), "legs": person.get("legs", "")}), "accessories": filled(worn)}}
 
 
 ## Without the empty slots, as the server expects it.
@@ -208,8 +209,10 @@ static func clean_look(value: Variant) -> Dictionary:
 	var clothes: Variant = value.wear.get("outfits")
 	var outfit: Variant = clothes.get("outfit", "") if clothes is Dictionary else ""
 	person.outfit = outfit if Outfits.fits(outfit, model, person.face) and outfit.substr(2) != String(person.face).substr(2) else ""
+	var legs: Variant = clothes.get("legs", "") if clothes is Dictionary else ""
+	person.legs = legs if Person.Whole.Legs.fits(legs, person.face, person.outfit) else ""
 	var result := look_from(model, person, {})
-	result.wear = {"outfits": {"outfit": person.outfit}, "accessories": Accessories.sanitize(value.wear.get("accessories"))}
+	result.wear = {"outfits": {"outfit": person.outfit, "legs": person.legs}, "accessories": Accessories.sanitize(value.wear.get("accessories"))}
 	return result
 
 
@@ -221,6 +224,7 @@ static func is_whole(value: Variant, low: int, high: int) -> bool:
 static func person_of(value: Dictionary) -> Dictionary:
 	var person: Dictionary = value.get("person", {}).duplicate()
 	person.outfit = value.wear.get("outfits", {}).get("outfit", "")
+	person.legs = value.wear.get("outfits", {}).get("legs", "")
 	return person
 
 
@@ -240,7 +244,9 @@ static func files_of(value: Dictionary) -> PackedStringArray:
 	var person := person_of(value)
 	if person.get("face", ""):
 		var head := Person.model_of(person, value.model)
-		for id: String in [head] if person.outfit == "" else [head, String(person.outfit).trim_prefix("o_")]:
+		for id: String in [head, String(person.outfit).trim_prefix("o_"), String(person.legs).trim_prefix("o_")]:
+			if id == "":
+				continue
 			for end: String in [".res", ".jpg", "_n.jpg", "_m.png"]:
 				result.append("res://assets/people/whole/" + id + end)
 	for id: String in value.wear.get("accessories", {}).values():

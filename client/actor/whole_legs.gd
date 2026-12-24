@@ -6,16 +6,21 @@ extends RefCounted
 ## together is measured by tools/whole_legs.py and listed in whole_legs_data.gd.
 const Mix := preload("res://actor/whole_mix.gd")
 const Data := preload("res://actor/whole_legs_data.gd")
+const Outfits := preload("res://actor/outfits.gd")
 const KEEP := 8
 static var _made := {}
 static var _order := []
 
 ## Do these trousers ("o_x") go under what this person ("w_x", outfit "" or "o_y") wears?
 static func fits(legs: Variant, face: String, outfit: String) -> bool:
-	return legs is String and legs.substr(2) in Data.UNDER.get((outfit if outfit else face).substr(2),[])
+	return legs is String and Outfits.ITEMS.has(legs) and legs.substr(2) in Data.UNDER.get((outfit if outfit else face).substr(2),[])
 
+## All that can be had for these upper clothes, empty if nothing goes under them.
 static func choices(face: String, outfit: String) -> Array:
-	return Data.UNDER.get((outfit if outfit else face).substr(2),[]).map(func(id: String) -> String: return "o_"+id)
+	return Data.UNDER.get((outfit if outfit else face).substr(2),[]).map(func(id: String) -> String: return "o_"+id).filter(func(id: String) -> bool: return Outfits.ITEMS.has(id))
+
+## Upper clothes to show trousers with.
+const SHOWN := {"female":"o_lena","male":"o_theo"}
 
 ## The joints of the mixed body: trunk, arms and hips of the upper one, the legs as long as
 ## they have to be between its hips and the ankles of the lower one.

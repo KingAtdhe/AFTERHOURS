@@ -4,6 +4,7 @@ extends Node
 signal ready_for(key: String)
 
 const Outfits := preload("res://actor/outfits.gd")
+const Legs := preload("res://actor/whole_legs.gd")
 const Accessories := preload("res://actor/accessories.gd")
 const Looks := preload("res://actor/looks.gd")
 const SIZE := 224
@@ -49,9 +50,14 @@ func _ready() -> void:
 static func request_for(id: String, model: String, person: Dictionary) -> Dictionary:
 	if Looks.ITEMS.has(id):
 		return {"kind":"person","model":Looks.ITEMS[id].model,"person":Looks.person(id),"frame":"people"}
+	if Outfits.ITEMS.has(id) and Outfits.ITEMS[id].slot == "legs":
+		var sex: String = Outfits.ITEMS[id]["for"][0]
+		var over: Dictionary = person.duplicate() if model == sex and not person.is_empty() and Legs.fits(id,person.face,person.outfit) else preload("res://actor/person.gd").DEFAULT[sex].merged({"outfit":Legs.SHOWN[sex]},true)
+		return {"kind":"person","model":sex,"person":over.merged({"legs":id,"bottom":"","shoes":""},true),"frame":"outfit"}
 	if Outfits.ITEMS.has(id):
 		var who: String = Outfits.ITEMS[id]["for"][0]
 		var on: Dictionary = person.duplicate() if Outfits.fits(id,model,person.get("face","")) and not person.is_empty() else preload("res://actor/person.gd").DEFAULT[who].duplicate()
+		on.legs = ""
 		on.outfit = id if id.substr(2) != String(on.face).substr(2) else ""
 		for part: String in Looks.CLOTHES: # as it is sold
 			on[part] = ""

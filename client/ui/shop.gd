@@ -265,6 +265,8 @@ func open_tab(id: String) -> void:
 
 ## Can the player's person of now use it? Another person of theirs perhaps can.
 func _fits(entry: Dictionary, id := "") -> bool:
+	if entry.get("slot", "") == "legs":
+		return model in entry["for"] and Thumbs.Legs.fits(id, profile.person.face, profile.person.outfit)
 	if entry.get("slot", "") in ["", "outfit"]:
 		return not entry.has("for") or model in entry["for"] and not (entry.slot == "outfit" and profile.person.face in Outfits.STAYS)
 	return id == "" or Wear.fits(id, String(profile.person.face).substr(2))
@@ -397,6 +399,8 @@ func _about(entry: Dictionary) -> String:
 	return ""
 
 func _why_not(entry: Dictionary) -> String:
+	if entry.get("slot", "") == "legs":
+		return "For clothes that hang over the waist: a hoodie, a sweater, a jacket."
 	if entry.get("slot", "") == "outfit":
 		if model in entry["for"]:
 			return "%s always keeps the hood on. Others can wear it." % Life.item(profile.person.face).title
@@ -404,7 +408,7 @@ func _why_not(entry: Dictionary) -> String:
 	return "%s cannot wear it, another person can." % Life.item(profile.person.face).title
 
 func _worn(id: String) -> bool:
-	return id in profile.worn.values() or profile.person.outfit == id or profile.person.face == id or (Outfits.ITEMS.has(id) and profile.person.outfit == "" and String(profile.person.face).substr(2) == id.substr(2))
+	return id in profile.worn.values() or profile.person.outfit == id or profile.person.legs == id or profile.person.face == id or (Outfits.ITEMS.has(id) and profile.person.outfit == "" and String(profile.person.face).substr(2) == id.substr(2))
 
 func _pressed_buy() -> void:
 	var life = profile.life

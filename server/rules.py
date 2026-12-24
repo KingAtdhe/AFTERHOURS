@@ -54,6 +54,11 @@ def text_id(value):
     return value
 
 
+def fitting(slot, made_for):
+    """Trousers are worn alone or taken from a whole outfit."""
+    return slot == made_for or (slot, made_for) == ("legs", "outfit")
+
+
 class Catalogue:
     """Items, places and actions exported from the client by tools/export_catalogue.gd."""
 
@@ -153,7 +158,7 @@ class Catalogue:
                 text_id(slot)
                 text_id(item)
                 known = self.kinds[kind].get(item)
-                if known is None or known.get("slot") != slot or not self.usable(item, owned):
+                if known is None or not fitting(slot, known.get("slot")) or not self.usable(item, owned):
                     denied.append(item)
                 elif model in known.get("for", [model]):
                     kept[slot] = item
