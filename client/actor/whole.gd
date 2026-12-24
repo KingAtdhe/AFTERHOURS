@@ -5,7 +5,7 @@ extends RefCounted
 ## packs it; build.gd brings the joints to the places of this body.
 const Shape := preload("res://actor/shape.gd")
 
-const SKIRTS := ["amara","selene","priya","celeste"]
+const SKIRTS := ["amara","selene","priya","celeste","ada"]
 
 static func file(id: String) -> String:
 	return "res://assets/people/whole/%s.res"%id
@@ -94,7 +94,7 @@ const Data := preload("res://actor/whole_data.gd")
 ## Regions in the order of the shader.
 const ORDER := ["skin","hair","top","bottom","shoes","under"]
 ## Clothes whose print keeps its pattern when it gets another colour.
-const PRINTS := {"andre":["top"],"kofi":["top"]}
+const PRINTS := {"andre":["top"],"kofi":["top"],"mei":["top"],"lars":["under"]}
 
 ## The colours somebody chose, on the material of this picture. Nothing chosen costs
 ## nothing. skin_like: whose skin the body has when head and clothes are of two people.

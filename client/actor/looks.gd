@@ -17,6 +17,7 @@ const ITEMS := {
 	"w_ada":{"title":"Ada","model":"female","price":320,"level":3},
 	"w_freya":{"title":"Freya","model":"female","price":150},
 	"w_mei":{"title":"Mei","model":"female","price":260,"level":2},
+	"w_lucia":{"title":"Lucia","model":"female","price":420,"level":4},
 	"w_ravi":{"title":"Ravi","model":"male","price":320,"level":3},
 	"w_lars":{"title":"Lars","model":"male","price":150},
 	"w_jamal":{"title":"Jamal","model":"male","price":190,"level":2}}

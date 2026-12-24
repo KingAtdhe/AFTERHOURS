@@ -396,6 +396,9 @@ static func _body(mesh: ArrayMesh, a: Table, b: Table, made: Array, rows: Array)
 			# The chin of the other one, hanging lower than the line.
 			if y > 0.0 and int(b.kind[clampi(int((y-b.low)/(b.high-b.low)*b.steps),0,b.steps-1)*b.sides+int(fposmod(turn,1.0)*b.sides)%b.sides]) == 3:
 				above = .06
+			# Bare shoulders beside a halter or a collar are the body's, however low the line is.
+			if y < .034 and absf(flat.angle()) > .8:
+				above = minf(above,(b.slim[int(fposmod(turn,1.0)*b.sides)%b.sides]+.020-flat.length())*2.0)
 			var near := (1.0-smoothstep(0.0,.085,-above))*(1.0-smoothstep(.06,.13,flat.length()))
 			if near > 0.0 and made[1][int(fposmod(turn,1.0)*line.size())%line.size()] == 0:
 				var theirs := _through(rows,b.tone(turn,seam))

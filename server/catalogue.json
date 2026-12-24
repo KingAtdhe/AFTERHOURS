@@ -983,6 +983,9 @@
       "w_freya": {
         "price": 150
       },
+      "w_jamal": {
+        "price": 190
+      },
       "w_kai": {
         "price": 150
       },
@@ -991,6 +994,9 @@
       },
       "w_leon": {
         "price": 320
+      },
+      "w_lucia": {
+        "price": 420
       },
       "w_malik": {
         "price": 0
@@ -1081,6 +1087,13 @@
         "price": 210,
         "slot": "outfit"
       },
+      "o_jamal": {
+        "for": [
+          "male"
+        ],
+        "price": 130,
+        "slot": "outfit"
+      },
       "o_kai": {
         "for": [
           "male"
@@ -1114,6 +1127,13 @@
           "male"
         ],
         "price": 320,
+        "slot": "outfit"
+      },
+      "o_lucia": {
+        "for": [
+          "female"
+        ],
+        "price": 400,
         "slot": "outfit"
       },
       "o_malik": {
@@ -1302,7 +1322,8 @@
           "w_selene",
           "w_ada",
           "w_freya",
-          "w_mei"
+          "w_mei",
+          "w_lucia"
         ],
         "male": [
           "w_dante",
@@ -1312,7 +1333,8 @@
           "w_rio",
           "w_finn",
           "w_ravi",
-          "w_lars"
+          "w_lars",
+          "w_jamal"
         ]
       }
     },
