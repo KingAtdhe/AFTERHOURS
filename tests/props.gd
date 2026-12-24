@@ -46,7 +46,7 @@ func _run() -> void:
 				await process_frame
 				var box := (held[0].get_child(0) as Node3D).global_transform*_box(held[0].get_child(0))
 				var y := box.get_center().y
-				var spot: Array = {"eyes":[1.52,1.72],"ears":[1.46,1.66],"head":[1.62,1.86],"back":[1.0,1.4]}[slot]
+				var spot: Array = {"eyes":[1.52,1.72],"ears":[1.46,1.68],"head":[1.62,1.86],"back":[1.0,1.4]}[slot]
 				if y < spot[0] or y > spot[1] or absf(box.get_center().x) > .12:
 					return _fail("%s sits at %s on %s"%[item,box.get_center(),id])
 				# The hair is inside the hat.

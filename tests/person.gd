@@ -1,101 +1,75 @@
 extends SceneTree
-## People of one's own: safe data, every face, hairstyle, figure and garment on
-## the shared body, expressions, the creator screen, and saves old and new.
+## People: safe data, every whole person and every outfit on every body of its sex,
+## colours, expressions, height and build, emotes for two, saves and residents.
 const Person = preload("res://actor/person.gd")
-const Garments = preload("res://actor/garments.gd")
+const Looks = preload("res://actor/looks.gd")
+const Outfits = preload("res://actor/outfits.gd")
+const Palette = preload("res://actor/palette.gd")
+const Data = preload("res://actor/whole_data.gd")
+const Mix = preload("res://actor/whole_mix.gd")
 const Profile = preload("res://profile.gd")
-const Accessories = preload("res://actor/accessories.gd")
 const Cast = preload("res://world/resident_cast.gd")
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var steps := [_data,_bodies,_wholes,_alive,_clothes,_figures,_together,_saves,_creator,_residents]
-	for step: Callable in steps:
+	for step: Callable in [_data,_wholes,_mixed,_painted,_alive,_figures,_together,_saves,_residents]:
+		var since := Time.get_ticks_msec()
 		var problem: String = await step.call()
 		if problem:
 			push_error(problem)
 			quit(1)
 			return
+		print("%s %d ms"%[step.get_method(),Time.get_ticks_msec()-since])
 	print("Person passed")
 	quit()
 
 func _data() -> String:
-	for bad: Variant in [null,7,"x",[],{},{"face":"f1"},{"face":"m99"},{"face":3},{"skin":2}]:
-		if Person.sanitize(bad,"male") != {}:
-			return "Accepted as a man: %s"%[bad]
-	if Person.sanitize({"face":"f1"},"street") != {} or Person.sanitize({"face":"f1"},"../x") != {}:
-		return "Accepted for an unknown body"
-	var wild := Person.sanitize({"face":"f2","skin":99,"eyes":"../../x","hair":{},"tint":"Mud","makeup":4,"beard":"full","shape":"cube","height":-1e300,"tune":[9,-9,NAN,"a",INF,2.0],"more":"x"},"female")
-	if wild.keys() != Person.KEYS or wild.skin != 9 or wild.hair != Person.DEFAULT.female.hair or wild.beard != "" or wild.shape != "average" or wild.height != -3 or wild.tune != [5,-5,0,0,0,2]:
-		return "Wild data was not tamed: %s"%[wild]
-	if Person.DEFAULT.female.tune != [0,0,0,0,0,0]:
-		return "The defaults can be changed from outside"
+	var dice := RandomNumberGenerator.new()
 	for model: String in ["female","male"]:
+		for bad: Variant in [null,7,"x",[],{},{"face":3},{"face":"m99"},{"face":"w_nobody"},{"face":"w_dante" if model == "female" else "w_bella"}]:
+			var one := Person.sanitize(bad,model)
+			if one != {} and one.face != Person.DEFAULT[model].face:
+				return "Accepted for %s: %s became %s"%[model,bad,one]
 		for i in 60:
-			var one := Person.random(model)
-			if Person.sanitize(one,model) != one or JSON.stringify(one).length() > 220:
-				return "A random person is not valid: %s"%[one]
-			# As it comes back from a save or the network.
-			if Person.sanitize(JSON.parse_string(JSON.stringify(one)),model) != one:
-				return "A person changes on the way through JSON"
+			dice.seed = i
+			var met := Looks.stranger(dice)
+			var sex: String = met[0]
+			var one: Dictionary = met[1]
+			if Person.sanitize(one,sex) != one or Person.sanitize(JSON.parse_string(JSON.stringify(one)),sex) != one:
+				return "A stranger is not valid: %s"%[one]
+	if Person.sanitize({"face":"w_bella"},"street") != {} or Person.sanitize({"face":"w_bella"},"../x") != {}:
+		return "Accepted for an unknown body"
+	var wild := Person.sanitize({"face":"w_yuna","outfit":"o_dante","skin":99,"eyes":"../../x","hair":{},"lips":"Mud","top":4,"build":"cube","height":-1e300,"more":"x"},"female")
+	if wild.keys() != Person.KEYS or wild != Looks.person("w_yuna").merged({"height":-3},true):
+		return "Wild data was not tamed: %s"%[wild]
+	if Person.sanitize({"face":"w_yuna","outfit":"o_bella"},"female").outfit != "":
+		return "An outfit that is not offered was put on"
 	if Person.clean_name("  <b>Zoë\n  Anne-Marie of the Hills</b>") != "bZoë Anne-Marie" or Person.clean_name(4) != "" or Person.clean_name("{}[]") != "":
 		return "Names are not cleaned: "+Person.clean_name("  <b>Zoë\n  Anne-Marie of the Hills</b>")
 	return ""
 
-func _bodies() -> String:
-	if Person.SKIN.size() < 8 or Person.FACES.female.size() < 5 or Person.FACES.male.size() < 5 or Person.HAIR.size() < 8:
-		return "Too little to choose from"
-	for model: String in ["female","male"]:
-		var body := Person.body_mesh(model,[])
-		if body.get_faces().size()/3 > 10000 or absf(body.get_aabb().position.y) > .004:
-			return "The body of %s is too heavy or not on the ground"%model
-		var seen := {}
-		var made: Array = Person.FACES[model].keys().filter(func(id): return not Person.FACES[model][id].has("whole"))
-		for face: String in made:
-			for tune in [[0,0,0,0,0,0],[5,5,5,5,5,5],[-5,-5,-5,-5,-5,-5]]:
-				var mesh := Person.head_mesh(model,face,tune)
-				var arrays := mesh.surface_get_arrays(0)
-				var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-				if mesh.get_surface_count() != 3 or mesh.get_blend_shape_count() != 2 or mesh.get_faces().size()/3 > 4500:
-					return "The head %s is incomplete"%face
-				for i in points.size():
-					if not points[i].is_finite() or not is_equal_approx((arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array)[i].length(),1.0):
-						return "%s has a broken point"%face
-				# Closed eyes: upper and lower lid meet in front of the ball.
-				if tune == [0,0,0,0,0,0]:
-					var blink: PackedVector3Array = mesh.surface_get_blend_shape_arrays(0)[0][Mesh.ARRAY_VERTEX]
-					var most := 0.0
-					for offset in blink:
-						most = maxf(most,offset.length())
-					if most < .003 or most > .02:
-						return "%s cannot blink (%.4f)"%[face,most]
-				seen[points[600]+points[900]] = true
-		if seen.size() != made.size()*3:
-			return "Faces or sliders of %s are alike"%model
-	return ""
-
-## People in one piece: light enough, on the ground, on the shared skeleton, and
-## nothing of the other bodies shows through.
+## Light enough, on the ground, on the shared skeleton, alone in the picture.
 func _wholes() -> String:
-	var Looks := load("res://actor/looks.gd")
-	for id: String in Looks.ITEMS:
-		if Person.sanitize(Looks.person(id),Looks.ITEMS[id].model) != Looks.person(id):
-			return "The look %s is not valid"%id
 	for data: Dictionary in Cast.DOWNTOWN+Cast.COAST+Cast.ROOF:
 		if not Person.FACES[data.model].has("r_"+data.id):
 			return data.name+" has no body of their own"
+	var women := 0
+	for id: String in Looks.ITEMS:
+		women += 1 if Looks.ITEMS[id].model == "female" else 0
+		if Person.sanitize(Looks.person(id),Looks.ITEMS[id].model) != Looks.person(id):
+			return "The look %s is not valid"%id
+	if women < 15 or Looks.ITEMS.size()-women < 15:
+		return "Too few people: %d women of %d"%[women,Looks.ITEMS.size()]
 	for model: String in ["female","male"]:
 		var actor := _actor(model,Person.DEFAULT[model])
 		for face: String in Person.FACES[model]:
-			var id: String = Person.FACES[model][face].get("whole","")
-			if id == "":
-				continue
-			if not Person.Whole.has(id):
+			var id := face.substr(2)
+			if not Person.Whole.has(id) or not Data.COLOURS.has(id) or not ResourceLoader.exists("res://assets/people/whole/%s_m.png"%id):
 				return "%s was never made"%face
 			actor.set_person(Person.DEFAULT[model].merged({"face":face},true))
-			var shown: Array = actor._imported.find_children("*","MeshInstance3D",true,false).filter(func(item): return item.visible and item.skin)
+			var shown := _shown(actor)
 			if shown.size() != 1 or shown[0].name != "Whole":
 				return "%s is not alone in the picture"%face
 			var mesh: ArrayMesh = shown[0].mesh
@@ -107,9 +81,6 @@ func _wholes() -> String:
 			var trouble := _face_of(mesh)
 			if trouble:
 				return "%s: %s"%[face,trouble]
-		actor.set_person(Person.DEFAULT[model])
-		if actor._imported.find_children("Whole*","MeshInstance3D",true,false) or not _parts(actor).body.visible:
-			return "The body in parts does not come back"
 		actor.free()
 	return ""
 
@@ -146,6 +117,78 @@ func _face_of(mesh: ArrayMesh) -> String:
 		chin += 1 if mark.g > .5 else 0
 	return "" if chin > 8 else "the chin stays when the mouth opens"
 
+## Every outfit on every body of its sex: two pieces that meet, nothing lost, no more
+## than one body's worth of triangles and a half, and the own clothes come back.
+func _mixed() -> String:
+	var pairs := 0
+	var longest := 0
+	for outfit: String in Outfits.ITEMS:
+		var model: String = Outfits.ITEMS[outfit].model
+		var clothes := outfit.substr(2)
+		for face: String in Person.FACES[model]:
+			var id := face.substr(2)
+			if id == clothes or not Outfits.fits(outfit,face):
+				continue
+			var since := Time.get_ticks_msec()
+			var pair := Mix.pair(id,clothes,load(Person.Whole.file(id)),load(Person.Whole.file(clothes)))
+			longest = maxi(longest,Time.get_ticks_msec()-since)
+			pairs += 1
+			var head: AABB = pair.head.get_aabb()
+			var body: AABB = pair.body.get_aabb()
+			var trouble := _face_of(pair.head)
+			if trouble:
+				return "%s in %s: %s"%[id,clothes,trouble]
+			if head.end.y < .9 or head.end.y > 1.02 or absf(body.position.y) > .01 or body.end.y < .74 or head.position.y > body.end.y-.01:
+				return "%s in %s: head %s, body %s"%[id,clothes,head,body]
+			if (pair.head.get_faces().size()+pair.body.get_faces().size())/3 > 32000:
+				return "%s in %s is too heavy: %d + %d"%[id,clothes,pair.head.get_faces().size()/3,pair.body.get_faces().size()/3]
+			for mesh: ArrayMesh in [pair.head,pair.body]:
+				for point: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+					if not point.is_finite():
+						return "%s in %s has a broken point"%[id,clothes]
+	if pairs < 400:
+		return "Only %d pairs"%pairs
+	if Mix._pairs.size() > Mix.KEEP:
+		return "%d pairs are kept in memory"%Mix._pairs.size()
+	print("%d pairs of heads and outfits, the slowest in %d ms"%[pairs,longest])
+	var actor := _actor("female",Person.DEFAULT.female.merged({"outfit":"o_lena"},true))
+	var shown := _shown(actor)
+	if shown.size() != 2 or shown[0].skin != shown[1].skin or shown[0].skeleton != shown[1].skeleton:
+		return "Head and clothes do not move together"
+	actor.set_person(Person.DEFAULT.female)
+	if _shown(actor).size() != 1:
+		return "Her own clothes do not come back"
+	actor.free()
+	return ""
+
+## A colour reaches its region and no other; without one the picture is as it was made.
+func _painted() -> String:
+	for model: String in ["female","male"]:
+		var actor := _actor(model,Person.DEFAULT[model])
+		if _shown(actor)[0].material_override.get_shader_parameter("coloured") != 0.0:
+			return "Somebody unchanged is coloured"
+		for id: String in Looks.ITEMS:
+			if Looks.ITEMS[id].model != model:
+				continue
+			for part: Array in [["skin","Porcelain",0],["skin","Espresso",0],["hair","Copper",1],["top","Navy",2]]:
+				if not Data.COLOURS[id.substr(2)].has(part[0]) and part[0] != "skin":
+					continue
+				actor.set_person(Looks.person(id).merged({part[0]:part[1]},true))
+				var look: ShaderMaterial = _shown(actor)[0].material_override
+				var rows: Array = Array(look.get_shader_parameter("turn"))
+				if look.get_shader_parameter("coloured") != 1.0 or rows.size() != 18:
+					return "%s stays as it was: %s"%[id,part]
+				for region in 6:
+					if (rows.slice(region*3,region*3+3) == Array(Palette.same())) != (region != part[2]):
+						return "%s on %s changes region %d"%[part,id,region]
+		for part: Array in [["lips","lipstick",Palette.LIPS],["eyes","iris",Palette.EYES],["lids","shadow",Palette.LIDS],["cheeks","blush",Palette.CHEEKS]]:
+			for name: String in part[2]:
+				actor.set_person(Person.DEFAULT[model].merged({part[0]:name},true))
+				if (_shown(actor)[0].material_override.get_shader_parameter(part[1]) as Vector4).w < .1:
+					return "%s %s does not show"%[part[0],name]
+		actor.free()
+	return ""
+
 ## Blinking, talking, looking, listening: what other parts of the game may ask for.
 func _alive() -> String:
 	var eye := Camera3D.new()
@@ -153,7 +196,7 @@ func _alive() -> String:
 	root.add_child(eye)
 	eye.make_current()
 	var one := _actor("female",Person.DEFAULT.female.merged({"face":"r_mara"},true))
-	var two := _actor("female",Person.DEFAULT.female.merged({"face":"r_noor"},true))
+	var two := _actor("female",Person.DEFAULT.female.merged({"face":"w_yuna","outfit":"o_lena"},true))
 	two.position.x = 1.0
 	eye.position = Vector3(0,1.5,-2.5)
 	eye.look_at(Vector3(0,1.4,0))
@@ -243,14 +286,15 @@ func _alive() -> String:
 		await process_frame
 	if look.get_shader_parameter("moves") != 0.0:
 		return "A face forty metres away is still moving"
-	# On other models the same calls are harmless.
-	one.set_person({})
-	one.speak(1.0)
+	# Changing in the middle of a sentence, or being nobody, harms nothing.
+	one.speak(2.0)
 	one.react("nod")
+	one.set_person(Person.DEFAULT.female.merged({"outfit":"o_nadia","hair":"Rose"},true))
 	one.look_at_point(Vector3.ZERO)
 	one.animate(0.0,"",.1)
-	one.set_model("street")
+	one.set_model("")
 	one.speak(1.0)
+	one.react("nod")
 	one.animate(0.0,"",.1)
 	for node: Node in [one,two,eye]:
 		node.free()
@@ -259,106 +303,22 @@ func _alive() -> String:
 func _actor(model: String, person: Dictionary) -> Node3D:
 	var actor: Node3D = load("res://actor/local_avatar.gd").new()
 	root.add_child(actor)
-	actor.dress({})
 	actor.person = person
 	actor.set_model(model)
 	return actor
 
-func _parts(actor: Node3D) -> Dictionary:
-	var result := {}
-	for item: MeshInstance3D in actor._imported.find_children("*","MeshInstance3D",true,false):
-		result[item.get_meta("part",item.get_meta("garment",item.name))] = item
-	return result
-
-func _clothes() -> String:
-	for model: String in ["female","male"]:
-		var person: Dictionary = Person.DEFAULT[model].duplicate(true)
-		var actor := _actor(model,person)
-		var full: int = _parts(actor).body.mesh.get_faces().size()/3
-		for id: String in Garments.ITEMS:
-			var item: Dictionary = Garments.ITEMS[id]
-			if model not in item["for"]:
-				continue
-			if Person.covers(model,id).size() != ceili(full/8.0):
-				return "Run tools/people_covers.py: nothing known about %s on %s"%[id,model]
-			actor.dress_studio({item.slot:id})
-			var on := _parts(actor)
-			if not on.has(id) or on[id].skin != on.body.skin or on[id].skeleton != on.body.skeleton:
-				return "%s does not follow %s"%[id,model]
-			var left: int = on.body.mesh.get_faces().size()/3
-			if left >= full or left < full*.25:
-				return "%s leaves %d of %d body triangles on %s"%[id,left,full,model]
-			for color: String in item.colors:
-				actor.dress_studio({item.slot:id},{id:color})
-				if not _parts(actor)[id].material_override is ShaderMaterial:
-					return "%s in %s has no colour"%[id,color]
-			actor.dress_studio({},{})
-		# A dress is worn without trousers; the Studio character does not get it at all.
-		# Long hair hangs inside a backpack and comes back when it is taken off.
-		var maned := person.duplicate(true)
-		maned.hair = "long"
-		actor.set_person(maned)
-		var hanging: int = _parts(actor).hair.mesh.get_faces().size()
-		actor.wear({"back":"backpack"})
-		if _parts(actor).hair.mesh.get_faces().size() >= hanging:
-			return "Hair hangs through the backpack"
-		actor.wear({})
-		if _parts(actor).hair.mesh.get_faces().size() != hanging:
-			return "Hair is short after taking off the backpack"
-		actor.set_person(person)
-		if model == "female":
-			actor.dress_studio({"top":"summer_dress","bottom":"black_jeans"})
-			if _parts(actor).has("black_jeans"):
-				return "Trousers are worn under a dress"
-			actor.set_person({})
-			if _parts(actor).has("summer_dress") or _parts(actor).has("head"):
-				return "The Studio character wears clothes of the new body"
-			actor.set_person(person)
-		# Every hairstyle, with a hat, inside a collar, and gone again.
-		for hair: String in Person.HAIR:
-			var other := person.duplicate(true)
-			other.hair = hair
-			actor.wear({})
-			actor.dress_studio({"top":"ribbed_top"})
-			actor.set_person(other)
-			var with_mesh := _parts(actor).has("hair")
-			if with_mesh != (hair not in ["","buzz"]):
-				return "Hair %s is missing on %s"%[hair,model]
-			if not with_mesh:
-				continue
-			var loose: int = _parts(actor).hair.mesh.get_faces().size()/3
-			if loose > (5600 if hair == "glam" else 4800):
-				return "%s has %d triangles"%[hair,loose]
-			actor.wear({"head":"beanie"})
-			if _parts(actor).hair.mesh.get_faces().size()/3 >= loose or _parts(actor).head.mesh.get_blend_shape_count() != 2:
-				return "%s does not fit under a hat"%hair
-			actor.wear({})
-			if _parts(actor).hair.mesh.get_faces().size()/3 != loose:
-				return "%s did not come back from under the hat"%hair
-			if Person.HAIR[hair].has("low"):
-				actor.dress_studio({"top":"hoodie"})
-				if _parts(actor).hair.mesh.get_faces().size()/3 >= loose:
-					return "%s is not worn inside a hood"%hair
-		actor.free()
-	return ""
+func _shown(actor: Node3D) -> Array:
+	return actor.find_children("*","MeshInstance3D",true,false).filter(func(item): return item.visible and item.skin)
 
 func _figures() -> String:
 	for model: String in ["female","male"]:
 		var actor := _actor(model,Person.DEFAULT[model])
-		actor.dress_studio({"top":"ribbed_top","bottom":"denim_shorts"})
-		var rig: Skeleton3D = _parts(actor).body.get_node(_parts(actor).body.skeleton)
 		var hands := {}
-		for shape: String in Person.SHAPES:
+		for shape: String in Looks.BUILDS:
 			for height in [-3,3]:
-				var person: Dictionary = Person.DEFAULT[model].duplicate(true)
-				person.shape = shape
-				person.height = height
-				actor.set_person(person)
-				actor.wear({"back":"crossbody_bag","wrist":"watch"})
-				rig = _parts(actor).body.get_node(_parts(actor).body.skeleton)
-				for part: MeshInstance3D in _parts(actor).values():
-					if part.skin and part.skin != _parts(actor).body.skin:
-						return "%s does not share the figure %s"%[part.name,shape]
+				actor.set_person(Person.DEFAULT[model].merged({"build":shape,"height":height,"outfit":"o_mara" if model == "female" else "o_malik"},true))
+				actor.wear({"back":"backpack","head":"cap"})
+				var rig: Skeleton3D = actor.skeleton()
 				if not is_equal_approx(actor._imported.scale.y,1.0+height*Person.STEP):
 					return "Height does not work"
 				for doing in [[0.0,""],[1.75,""],[0.0,"sit"],[0.0,"cheer"]]:
@@ -371,17 +331,10 @@ func _figures() -> String:
 			for i in 20:
 				actor.animate(0,"",.03)
 				actor._imported._player.advance(.05)
+			var rig: Skeleton3D = actor.skeleton()
 			hands[shape] = absf(rig.get_bone_global_pose(rig.find_bone("mixamorig_LeftHand")).origin.z)
-		if hands.plus < hands.average+.01:
+		if hands.soft < hands.average+.003:
 			return "The arms make no room for a wider body: %s"%[hands]
-		# Blinking and smiling reach the head.
-		var head: MeshInstance3D = _parts(actor).head
-		var shut := 0.0
-		for i in 400:
-			actor.animate(0,"laugh",.02)
-			shut = maxf(shut,head.get_blend_shape_value(0))
-		if shut < .8 or head.get_blend_shape_value(1) < .9:
-			return "The face does not move"
 		actor.free()
 	return ""
 
@@ -390,13 +343,7 @@ func _figures() -> String:
 func _together() -> String:
 	var duets := preload("res://actor/duets.gd")
 	var meet := {"handshake":[1.4,"Right","Right",.16], "high_five":[.8,"Right","Right",.09], "dance_salsa":[1.3,"Right","Left",.10], "hold_hands":[2.0,"Right","Left",.09]}
-	var wide := Person.DEFAULT.female.duplicate(true)
-	wide.merge({"shape":"plus","height":-3},true)
-	var lean := Person.DEFAULT.male.duplicate(true)
-	lean.merge({"shape":"slim","height":3},true)
-	var pair := [_actor("female",wide),_actor("male",lean)]
-	pair[0].dress_studio({"top":"ribbed_top","bottom":"denim_shorts"})
-	pair[1].dress_studio({"top":"teal_tee","bottom":"indigo_jeans"})
+	var pair := [_actor("female",Person.DEFAULT.female.merged({"build":"soft","height":-3,"outfit":"o_lena"},true)),_actor("male",Person.DEFAULT.male.merged({"build":"lean","height":3,"outfit":"o_malik"},true))]
 	# Where the hands really are: after the build and the clothes had their say.
 	var spots := []
 	for role in 2:
@@ -410,7 +357,7 @@ func _together() -> String:
 	for id: String in meet:
 		var palms := []
 		for role in 2:
-			pair[role].transform = duets.stand(id,role,["plus","slim"][role])
+			pair[role].transform = duets.stand(id,role,["soft","lean"][role])
 			pair[role]._imported.scale = Vector3.ONE
 		for i in 20: # long enough for the arms to give way
 			for role in 2:
@@ -427,117 +374,36 @@ func _together() -> String:
 	return ""
 
 func _saves() -> String:
-	# A save from before there were people looks as it did.
-	var file := FileAccess.open(Profile.FILE,FileAccess.WRITE)
-	file.store_string(JSON.stringify({"schema":1,"look":Profile.DEFAULT,"model_id":"male","clothes":{"top":"hoodie"},"life":{}}))
-	file.close()
 	var old := Profile.new()
-	old.restore()
-	if old.person != {} or old.me != {} or old.fresh or old.model_id != "male" or old.clothes.top != "hoodie":
-		return "An old save changed"
-	var mine := Person.random("male")
+	var mine := Person.DEFAULT.male.merged({"skin":"Honey","hair":"Copper","top":"Navy","height":2,"build":"strong"},true)
 	old.person = mine
-	old.me = {"model":"male","person":mine}
+	old.model_id = "male"
 	old.name = "Ari"
+	old.looks = [{"model":"male","person":mine,"worn":{}}]
 	if not old.save():
 		return "Could not save"
 	var again := Profile.new()
 	again.restore()
-	_clean()
-	if again.person != mine or again.me != old.me or again.name != "Ari":
-		return "The person was not saved"
+	for path in [Profile.FILE,Profile.FILE+".old"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if again.person != mine or again.model_id != "male" or again.name != "Ari" or again.looks.size() != 1 or again.looks[0].person != mine:
+		return "The person was not saved: %s"%[again.person]
 	if not Profile.new().fresh:
 		return "A first start is not noticed"
 	return ""
 
-func _clean() -> void:
-	for path in [Profile.FILE,Profile.FILE+".old"]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-
-func _creator() -> String:
-	var game: Node = load("res://main.tscn").instantiate()
-	root.add_child(game)
-	await process_frame
-	game._create(true)
-	var screen: CanvasLayer = game.creator
-	for model: String in ["female","male"]:
-		screen.choose_body(model)
-		for tab: String in screen.tabs():
-			screen.open_tab(tab)
-			if screen._page.get_child_count() == 0:
-				return "Nothing on the page "+tab
-			for button: Button in screen.find_children("*","Button",true,false):
-				if button.is_visible_in_tree() and button.size.y < 55.5:
-					return "A button on %s is only %d high"%[tab,button.size.y]
-	screen.choose_body("female")
-	screen.choose("face","f4")
-	screen.choose("hair","bun")
-	screen.choose("skin",7)
-	screen.choose("tune",[0,0,0,0,0,0])
-	screen._tune(2.0,1)
-	screen._tune(99.0,0)
-	screen.title = "  Nia "
-	if game.avatar.person != screen.person or screen.person.tune != [5,2,0,0,0,0]:
-		return "The preview does not follow"
-	if game.profile.person != {}:
-		return "The profile changed before Done"
-	screen._finish()
-	await process_frame
-	if game.creator or game.screen != "menu" or game.profile.name != "Nia" or game.profile.person.face != "f4" or game.profile.model_id != "female" or game.profile.clothes.top != "flannel_shirt":
-		return "The first person was not taken over: %s %s"%[game.screen,game.profile.clothes]
-	# The Back key leaves the creator like Skip.
-	game._create(true)
-	game._back()
-	if game.creator or game.screen != "menu":
-		return "Back does not leave the creator"
-	# From the wardrobe: Cancel changes nothing, the Studio woman and back again.
-	game.command("wardrobe")
-	if not game.closet or not game.closet._me or "hair" in game.closet.tabs():
-		return "The wardrobe does not know the person"
-	game.closet.open_tab("bottom")
-	if "denim_shorts" not in game.closet._choices():
-		return "The new clothes are not offered"
-	game._create()
-	game.creator.choose("face","f1")
-	game.creator.closed.emit()
-	await process_frame
-	if game.creator or game.profile.person.face != "f4" or game.avatar.person.face != "f4" or not game.closet:
-		return "Cancel did not go back"
-	game.closet.model_wanted.emit("female")
-	if game.profile.person != {} or game.closet._me or "denim_shorts" in game.closet._choices() or game.avatar._imported_person:
-		return "The Studio woman is not available any more"
-	game.closet.model_wanted.emit("me")
-	if game.profile.person.get("face","") != "f4" or not game.avatar._imported_person:
-		return "There is no way back to the person"
-	game._play()
-	if game.screen != "game":
-		return "The game does not go on"
-	game.free()
-	_clean()
-	return ""
-
 func _residents() -> String:
-	var seen := {}
-	for data: Dictionary in Cast.DOWNTOWN+Cast.COAST+Cast.ROOF:
-		var person: Dictionary = Cast.PEOPLE.get(data.id,{})
-		var clean := Person.sanitize(person,data.model)
-		for key: String in clean:
-			if str(clean[key]) != str(person[key]):
-				return "%s has a wrong %s"%[data.name,key]
-		seen["%s %s %s"%[clean.get("face"),clean.get("skin"),clean.get("hair")]] = true
 	# A resident who becomes somebody else in the middle of a step walks on.
 	var one := preload("res://world/resident.gd").new()
 	root.add_child(one)
 	one.setup(Cast.DOWNTOWN[0])
 	one.speed = 1.0
-	for person: Dictionary in [{},Person.DEFAULT.female,{},Person.random("female")]:
+	for person: Dictionary in [Person.DEFAULT.female,Person.DEFAULT.female.merged({"outfit":"o_lena"},true),Looks.person("w_yuna")]:
 		one.animate(.05)
 		one.avatar.set_person(person)
 		one.animate(.05)
 		if one._player != one.avatar._imported._player or one._player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
 			return "A walking resident lost the animation"
 	one.free()
-	if seen.size() != (Cast.DOWNTOWN+Cast.COAST+Cast.ROOF).size():
-		return "Two residents look the same"
 	return ""

@@ -27,6 +27,9 @@ var _place := PackedVector3Array([Vector3.ZERO,Vector3.ZERO]) # the knuckles und
 ## How much higher the ankle lies over the sole than in the clips: heels, bare feet.
 var sole := 0.0
 var _seated := 0.0
+## On a chair the clip of the women has its soles this much under the floor.
+const CHAIR := .038
+var _chair := 0.0
 var _legs := []       # per side: thigh, shin, foot
 ## Length of the legs, 1 is the skeleton of the clips.
 var legs := 1.0
@@ -124,6 +127,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	# and the feet look for the floor.
 	var on: String = _driver.active_role() if _driver else ""
 	_seated = move_toward(_seated,1.0 if on == "sit" or on == "sit_ground" else 0.0,delta/.35)
+	_chair = move_toward(_chair,CHAIR if on == "sit" and rig.get_bone_global_rest(_head).origin.y > .844 else 0.0,delta*CHAIR/.35)
 	if _seated > 0.0:
 		for i in _legs.size():
 			_soles[i] = rig.get_bone_global_pose(_legs[i][2]).origin.y
@@ -140,7 +144,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _seated > 0.0:
 		for i in _legs.size():
 			var foot := rig.get_bone_global_pose(_legs[i][2]).origin
-			_reach(rig,_legs[i],Vector3(foot.x,_soles[i]+sole,foot.z))
+			_reach(rig,_legs[i],Vector3(foot.x,_soles[i]+sole+_chair,foot.z))
 	if holding:
 		_hold(rig)
 

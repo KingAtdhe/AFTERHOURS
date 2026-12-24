@@ -41,7 +41,7 @@ var _model := "female"
 var _person := {}
 var _worn := {}
 var _side := ""       # whose people and outfits are listed
-var _set := ""        # which outfits: a set, "liked" or everything
+var _shelf := ""        # which outfits: a set, "liked" or everything
 var _slot := "eyes"
 var _picked := ""     # the item the bar below is about
 var _look := -1
@@ -361,16 +361,16 @@ func _show_page() -> void:
 			for id: String in Outfits.SETS:
 				if Outfits.ITEMS.values().any(func(one): return one.set == id and _model in one["for"]):
 					sets[id] = Outfits.SETS[id]
-			if not sets.has(_set):
-				_set = ""
-			_chips(sets,_set,func(id):
-				_set = id
+			if not sets.has(_shelf):
+				_shelf = ""
+			_chips(sets,_shelf,func(id):
+				_shelf = id
 				_show_page())
 			var grid := _grid()
-			if _set == "":
+			if _shelf == "":
 				_card(grid,{"kind":"person","model":_model,"person":_plain_clothes(""),"frame":"outfit"},"Own clothes",_person.outfit == "",choose_outfit.bind(""))
 			for id: String in _sorted(Outfits.ITEMS.keys().filter(func(id): return Outfits.fits(id,_model))):
-				if id.substr(2) == String(_person.face).substr(2) or (_set == "liked" and not id in _profile.favourites) or (_set and _set != "liked" and Outfits.ITEMS[id].set != _set):
+				if id.substr(2) == String(_person.face).substr(2) or (_shelf == "liked" and not id in _profile.favourites) or (_shelf and _shelf != "liked" and Outfits.ITEMS[id].set != _shelf):
 					continue
 				_card(grid,Thumbs.request_for(id,_model,_person),Outfits.ITEMS[id].title,_person.outfit == id,choose_outfit.bind(id),id)
 			if _person.outfit:

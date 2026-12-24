@@ -25,8 +25,8 @@ const SOFT := 0.34
 const SEAT_FADE := 0.35
 # Measurements from the two actual seated skin poses at gameplay scale. Lower
 # the female/male pelvis respectively to approach the apartment cushion while
-# preserving clearance at the shoes. These are visual, not player translations.
-const SEAT_ADJUST := {"female": -0.07, "male": -0.04}
+# preserving clearance at the shoes (build.gd CHAIR lifts the feet of the women again). These are visual, not player translations.
+const SEAT_ADJUST := {"female": -0.115, "male": -0.04}
 # Ground speed of each clip's planted foot at normal playback (metres per second,
 # measured on both characters). Playback follows it, so the feet do not slide.
 const WALK_PACE := 1.18

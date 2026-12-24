@@ -240,13 +240,15 @@ static func _head(mesh: ArrayMesh, body: ArrayMesh, a: Table, b: Table, made: Ar
 					flat = flat.normalized()*maxf(out,.012)
 					q.x = b.middle(q.y)+flat.x
 					q.z = flat.y
-					if not hair and not collar:
-						n[i] = n[i].lerp(_normal(b,turn,y),1.0-smoothstep(0.0,.014,above)).normalized()
+					if not hair:
+						n[i] = n[i].lerp(_normal(b,turn,y) if not collar else Vector3(cos(turn*TAU),0,sin(turn*TAU)),1.0-smoothstep(.004,.022,above)).normalized()
 				# Rests of the old collar beside the neck.
 				if not hair and absf(flat.angle()) > 1.1 and before.length() > a.slim[int(fposmod(here,1.0)*a.sides)%a.sides]+.016 and ya < .055:
 					above = -.06
 				# The slope to the shoulders, where the new clothes lie lower or closer.
 				if not hair and y < (.034 if absf(flat.angle()) > 1.0 else .006) and flat.length() > b.radius(turn,maxf(y,-.03))+.004:
+					above = -.06
+				if not hair and collar and above < .022 and absf(flat.angle()) > .9 and before.length() > a.slim[int(fposmod(here,1.0)*a.sides)%a.sides]+.018:
 					above = -.06
 				var near := 1.0-smoothstep(0.0,.045,above)
 				if near > 0.0 and not hair and not collar:
@@ -317,7 +319,7 @@ static func _sleeve(arrays: Array, lods: Array, a: Table, b: Table, made: Array,
 			colour.append(Color(0,0,0,32.0/255.0))
 			arrays[Mesh.ARRAY_BONES].append_array(bone[0])
 			arrays[Mesh.ARRAY_WEIGHTS].append_array(bone[1])
-			var code := _code(_divide(tone*[1.0,.97,.92,.86][k],base),.06)
+			var code := _code(_divide(tone,base),.002)
 			arrays[Mesh.ARRAY_CUSTOM0].append_array(PackedByteArray(code))
 	arrays[Mesh.ARRAY_VERTEX] = v
 	arrays[Mesh.ARRAY_COLOR] = colour
@@ -368,8 +370,8 @@ static func _body(mesh: ArrayMesh, a: Table, b: Table, made: Array, rows: Array)
 			if near > 0.0 and made[1][int(fposmod(turn,1.0)*line.size())%line.size()] == 0:
 				var theirs := _through(rows,b.tone(turn,seam))
 				mend = Vector3.ONE.lerp(_divide(theirs.lerp(a.tone(turn,seam),.7),theirs),near)
-				if absf(above) < .014:
-					n[i] = n[i].lerp(_normal(b,turn,y),1.0-smoothstep(0.0,.014,absf(above))).normalized()
+				if absf(above) < .030:
+					n[i] = n[i].lerp(_normal(b,turn,y),1.0-smoothstep(.004,.030,absf(above))).normalized()
 		var code := _code(mend,above)
 		for k in 4:
 			extra[i*4+k] = code[k]

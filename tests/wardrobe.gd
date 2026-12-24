@@ -94,7 +94,7 @@ func _run() -> void:
 	closet.favour("w_kai")
 	closet.favour("w_kai")
 	closet.open_tab("outfit")
-	closet._set = "liked"
+	closet._shelf = "liked"
 	closet._show_page()
 	if profile.favourites != ["o_mara"] or closet._cards.size() != 1:
 		return _fail("Favourites are not kept")

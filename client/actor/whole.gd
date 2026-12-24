@@ -42,7 +42,6 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 		var look := material(of,load(file(of)))
 		paint(look,of,person,id if of != id else "")
 		if parts.size() > 1:
-			look.shader = both_sides()
 			look.set_shader_parameter("piece",1 if part[0] == "Whole" else 2)
 			look.set_shader_parameter("mended",1.0)
 			look.set_shader_parameter("regions",load("res://assets/people/whole/%s_m.png"%of))
@@ -65,7 +64,8 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 
 const Mix := preload("res://actor/whole_mix.gd")
 
-## Hair and collars taken from their body are open below: there one sees their inside.
+## Hair has small gaps, and collars taken from their body are open below: there one
+## sees a dark inside and not the street behind.
 static var _open: Shader
 static func both_sides() -> Shader:
 	if not _open:
@@ -75,7 +75,7 @@ static func both_sides() -> Shader:
 
 static func material(id: String, mesh: Mesh) -> ShaderMaterial:
 	var look := ShaderMaterial.new()
-	look.shader = preload("res://actor/whole.gdshader")
+	look.shader = both_sides()
 	look.set_shader_parameter("albedo",load("res://assets/people/whole/%s.jpg"%id))
 	look.set_shader_parameter("relief",load("res://assets/people/whole/%s_n.jpg"%id))
 	if mesh.has_meta("face"):
@@ -125,6 +125,10 @@ static func paint(look: ShaderMaterial, id: String, person: Dictionary, skin_lik
 		var c := Palette.root(Palette.HAIR[person.hair])
 		c = c*.66+Vector3(.03,.02,.015) if person.hair in Palette.NATURAL else Vector3(.24,.19,.17)
 		face.brow = Vector4(c.x,c.y,c.z,.75 if person.hair in Palette.NATURAL else .5)
+	var tone: Vector3 = load(file(skin_like if skin_like else id)).get_meta("parts").throat
+	if person.get("skin",""):
+		tone = Mix._through(Palette.skin(Palette.vec(Data.COLOURS[skin_like if skin_like else id].face),Palette.root(Palette.SKIN[person.skin])),tone)
+	look.set_shader_parameter("throat",tone)
 	any = any or not face.is_empty()
 	look.set_shader_parameter("coloured",1.0 if any else 0.0)
 	if not any:

@@ -27,7 +27,8 @@ const ITEMS := {
 	"o_marcus":{"title":"Waistcoat and tie","slot":"outfit","for":["male"],"set":"work","price":240},
 	"o_dario":{"title":"Grey suit with turtleneck","slot":"outfit","for":["male"],"set":"elegant","price":360},
 	"o_owen":{"title":"Chef's jacket","slot":"outfit","for":["male"],"set":"work","price":130},
-	"o_ravi":{"title":"Velvet festive coat","slot":"outfit","for":["male"],"set":"festive","price":340}}
+	"o_ravi":{"title":"Velvet festive coat","slot":"outfit","for":["male"],"set":"festive","price":340},
+	"o_lars":{"title":"Star knit and padded vest","slot":"outfit","for":["male"],"set":"winter","price":190}}
 
 static func fits(id: Variant, model: String) -> bool:
 	return id is String and ITEMS.has(id) and model in ITEMS[id]["for"]

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Avatar = preload("res://actor/local_avatar.gd")
+const Person = preload("res://actor/person.gd")
 const Imported = preload("res://actor/imported_model.gd")
 
 func _bone_point(rig: Skeleton3D, label: String) -> Vector3:
@@ -10,12 +11,15 @@ func _bone_point(rig: Skeleton3D, label: String) -> Vector3:
 
 # Independent CPU skin evaluation of the actual imported mesh. Check contact
 # heights at the hip region, where the seated character meets the cushion.
+var _pose: Array[Transform3D] = []
 func _seated_vertices(imported: Node3D, rig: Skeleton3D) -> Vector2:
-	var hip := _bone_point(rig, "Hips")
+	var hip := rig.global_transform * _pose[rig.find_bone("mixamorig_Hips")].origin
 	var ground := INF
 	var cushion := INF
 	for node in imported.find_children("*", "MeshInstance3D", true, false):
 		var body := node as MeshInstance3D
+		if not body.visible or not body.skin:
+			continue
 		for surface in body.mesh.get_surface_count():
 			var arrays := body.mesh.surface_get_arrays(surface)
 			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -33,7 +37,7 @@ func _seated_vertices(imported: Node3D, rig: Skeleton3D) -> Vector2:
 					if index < 0:
 						index = rig.find_bone(body.skin.get_bind_name(bind))
 					assert(index >= 0)
-					vertex += (rig.get_bone_global_pose(index) * body.skin.get_bind_pose(bind) * verts[i]) * weights[k]
+					vertex += (_pose[index] * body.skin.get_bind_pose(bind) * verts[i]) * weights[k]
 				vertex = rig.global_transform * vertex
 				ground = minf(ground, vertex.y)
 				if absf(vertex.x - hip.x) < 0.22 and vertex.z >= hip.z - 0.06 and vertex.z <= hip.z + 0.19 and absf(vertex.y - hip.y) < 0.3:
@@ -134,6 +138,7 @@ func _check() -> void:
 		return _fail("Unknown model was accepted.")
 	var count := 0
 	for id: String in Avatar.MODELS:
+		actor.person = Person.DEFAULT[id]
 		if not actor.set_model(id) or actor.get_model() != id:
 			return _fail("Installed asset failed rig/animation validation: " + id)
 		count += 1
@@ -182,13 +187,27 @@ func _check() -> void:
 				# The current Cloud sofa uses 0.469m central cushion contact,
 				# 0.060m gameplay seat origin. Bounds accommodate slight soft
 				# furnishing overlap and shoe-floor clearance, not floating.
-				var contact := _seated_vertices(imported, imported_rig) + Vector2.ONE * 0.060
-				if contact.x < -0.045 or contact.x > 0.08 or not is_finite(contact.y) or absf(contact.y - 0.469) > 0.065:
-					return _fail("Sofa contact height/foot clearance out of bounds: %s %s" % [id, contact])
-				print(id, " seated ground/cushion height: ", contact)
+				for outfit: String in ["","o_nadia" if id == "female" else "o_kai","o_celeste" if id == "female" else "o_marcus"]:
+					actor.set_person(Person.DEFAULT[id].merged({"outfit":outfit},true))
+					var body_rig: Skeleton3D = actor.skeleton()
+					for frame in 30:
+						actor.animate(0.0, "sit", 1.0/30)
+						actor._imported._player.advance(1.0/30)
+						await process_frame
+					# After the build has moved the joints to those of this person.
+					body_rig.skeleton_updated.connect(func():
+						_pose.clear()
+						for bone in body_rig.get_bone_count():
+							_pose.append(body_rig.get_bone_global_pose(bone)), CONNECT_ONE_SHOT)
+					actor.animate(0.0, "sit", 1.0/30)
+					await process_frame
+					var contact := _seated_vertices(imported, body_rig) + Vector2.ONE * 0.060
+					print(id, outfit, " seated ground/cushion height: ", contact)
+					if contact.x < -0.045 or contact.x > 0.08 or not is_finite(contact.y) or absf(contact.y - 0.469) > 0.065:
+						return _fail("Sofa contact height/foot clearance out of bounds: %s %s %s" % [id, outfit, contact])
 	actor.free()
-	if OS.get_environment("AFTERHOURS_REQUIRE_STUDIO") == "1" and count != Avatar.MODEL_IDS.size():
-		return _fail("Release requires both real Studio avatars.")
+	if OS.get_environment("AFTERHOURS_REQUIRE_STUDIO") == "1" and count != Avatar.MODELS.size():
+		return _fail("Release requires both bodies.")
 	print("Imported avatar validation passed; real installed assets tested: ", count)
 	quit()
 

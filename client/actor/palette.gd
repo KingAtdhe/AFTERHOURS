@@ -44,7 +44,7 @@ static func tint(mean: Vector3, to: Vector3, keep := .35, floor_ := .30) -> Arra
 ## Skin: pores, shadows and make-up stay as they are in proportion.
 static func skin(mean: Vector3, to: Vector3) -> Array:
 	var lighter := to.dot(LUMA)/maxf(mean.dot(LUMA),.05)
-	var gain := lerpf(1.0,.62,clampf((lighter-1.0)/.7,0.0,1.0))
+	var gain := lerpf(1.0,.42,clampf((lighter-1.0)/.8,0.0,1.0))
 	var rows := []
 	for i in 3:
 		var row := Vector4.ZERO

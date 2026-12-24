@@ -32,6 +32,7 @@ uniform vec4 blush = vec4(0.0);
 uniform vec2 usual = vec2(.4);      // how bright lips and irises are in the picture
 // The neck of a head on another body (whole_mix.gd): both sides come to one colour.
 uniform float mended = 0.0;
+uniform vec3 throat = vec3(.6,.45,.36); // round the line both sides are simply this colour
 uniform int piece = 0;               // 1: only the head, 2: only the clothes and the body
 varying vec4 mend;
 varying vec4 place;
@@ -225,13 +226,20 @@ void fragment() {
 		gloss = mix(gloss,.6,upper.r*lipstick.a);
 		colour = new;
 	}
+	float plain = 0.0;
 	if (mended > 0.0) {
 		vec3 k = texture(regions,UV,-2.0).rgb;
-		colour *= mix(mend.rgb*2.0,vec3(1.0),smoothstep(.2,.6,max(k.r*(1.0-k.b),max(k.g,k.b*(1.0-k.r)))));
+		float bare = 1.0-smoothstep(.2,.6,max(k.r*(1.0-k.b),max(k.g,k.b*(1.0-k.r))));
+		colour *= mix(vec3(1.0),mend.rgb*2.0,bare);
+		float away = (mend.a-.5)*.125;
+		plain = bare*(piece == 1 ? 1.0-smoothstep(.007,.024,away) : 1.0-smoothstep(.006,.048,-away));
+		plain *= 1.0-smoothstep(0.0,.4,place.z)*step(.5,moves);
+		colour = mix(colour,throat,plain);
+		bumps *= 1.0-plain;
 	}
 #ifdef OPEN
 	if (!FRONT_FACING)
-		colour *= .42;
+		colour *= mix(.42,1.0,plain);
 #endif
 	ALBEDO = colour*.848; // white cloth keeps its folds in the sun
 	NORMAL_MAP = texture(relief,UV).rgb;
