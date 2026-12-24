@@ -395,8 +395,12 @@ func _show_page() -> void:
 			_note("Skin and eyes","Free, change them whenever you like")
 		"hair":
 			if data.has("hair"):
-				_dots("Hair",Palette.HAIR,_person.hair,choose.bind("hair"),Palette.shown(Palette.vec(data.hair)))
-			_note("Colour of the hair","Brows go along with natural colours")
+				var scarf: bool = _person.face.substr(2) in Palette.SCARF
+				_dots("Headscarf" if scarf else "Hair",Palette.hair_of(_person.face.substr(2)),_person.hair,choose.bind("hair"),Palette.shown(Palette.vec(data.hair)))
+			if _person.face.substr(2) in Palette.SCARF:
+				_note("Colour of the headscarf","It is worn with every outfit")
+			else:
+				_note("Colour of the hair","Brows go along with natural colours")
 		"makeup":
 			_dots("Lips",Palette.LIPS,_person.lips,choose.bind("lips"),Color("b98276"))
 			_dots("Eyelids",Palette.LIDS,_person.lids,choose.bind("lids"),Color("c9a58e"))
@@ -593,7 +597,7 @@ func random() -> void:
 	if clothes and randf() < .6:
 		_person.outfit = clothes.pick_random()
 	if randf() < .7:
-		_person.hair = Palette.NATURAL.pick_random() if randf() < .75 else Palette.HAIR.keys().pick_random()
+		_person.hair = Palette.CLOTH.keys().pick_random() if id.substr(2) in Palette.SCARF else Palette.NATURAL.pick_random() if randf() < .75 else Palette.HAIR.keys().pick_random()
 	if randf() < .5:
 		_person.eyes = Palette.EYES.keys().pick_random()
 	if randf() < .5:

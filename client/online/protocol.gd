@@ -69,6 +69,9 @@ static func person_rules() -> Dictionary:
 	var rules := {"face": {"ids": faces}, "build": {"ids": Looks.BUILDS.keys()}, "height": {"range": [-3, 3]}}
 	for key: String in Looks.COLOURS:
 		rules[key] = {"ids": [""] + Looks.COLOURS[key].keys()}
+	for name: String in Looks.Palette.CLOTH: # a headscarf has the colours of cloth
+		if not name in rules.hair.ids:
+			rules.hair.ids.append(name)
 	return rules
 
 

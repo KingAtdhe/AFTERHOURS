@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbgay68xnsuhr"
-path.s3tc="res://.godot/imported/rio_m.png-1ddb6f9a921a8cb2caf316dbe65aa1a1.s3tc.ctex"
-path.etc2="res://.godot/imported/rio_m.png-1ddb6f9a921a8cb2caf316dbe65aa1a1.etc2.ctex"
+path.bptc="res://.godot/imported/rio_m.png-1ddb6f9a921a8cb2caf316dbe65aa1a1.bptc.ctex"
+path.astc="res://.godot/imported/rio_m.png-1ddb6f9a921a8cb2caf316dbe65aa1a1.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/people/whole/rio_m.png"
-dest_files=["res://.godot/imported/rio_m.png-1ddb6f9a921a8cb2caf316dbe65aa1a1.s3tc.ctex", "res://.godot/imported/rio_m.png-1ddb6f9a921a8cb2caf316dbe65aa1a1.etc2.ctex"]
+dest_files=["res://.godot/imported/rio_m.png-1ddb6f9a921a8cb2caf316dbe65aa1a1.bptc.ctex", "res://.godot/imported/rio_m.png-1ddb6f9a921a8cb2caf316dbe65aa1a1.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

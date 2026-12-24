@@ -41,6 +41,12 @@ static func tint(mean: Vector3, to: Vector3, keep := .35, floor_ := .30) -> Arra
 		rows.append(row)
 	return rows
 
+## Who wears a headscarf: "hair" is the colour of the scarf, one of the cloths. The scarf
+## stays on with every outfit.
+const SCARF := ["aisha"]
+static func hair_of(id: String) -> Dictionary:
+	return CLOTH if id in SCARF else HAIR
+
 ## Skin: pores, shadows and make-up stay as they are in proportion.
 static func skin(mean: Vector3, to: Vector3) -> Array:
 	var lighter := to.dot(LUMA)/maxf(mean.dot(LUMA),.05)

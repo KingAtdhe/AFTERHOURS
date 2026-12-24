@@ -126,10 +126,10 @@ static func paint(look: ShaderMaterial, id: String, person: Dictionary, skin_lik
 					arms = Mix._through(row,arms)
 				row = Palette.skin(Mix.skin_of(id,load(file(id))),arms)
 				any = true
-		elif name and own.has(region):
+		elif name and own.has(region) and (region != "hair" or skin_like == ""):
 			var mean := Palette.vec(own[region])
-			var to := Palette.root((Palette.HAIR if region == "hair" else Palette.CLOTH)[name])
-			row = Palette.turned(mean,to) if region in PRINTS.get(id,[]) else Palette.tint(mean,to,.22 if region == "hair" else .35)
+			var to := Palette.root((Palette.hair_of(id) if region == "hair" else Palette.CLOTH)[name])
+			row = Palette.turned(mean,to) if region in PRINTS.get(id,[]) else Palette.tint(mean,to,.22 if region == "hair" and not id in Palette.SCARF else .35)
 			any = true
 		rows.append_array(row)
 	var face := {}
@@ -137,7 +137,7 @@ static func paint(look: ShaderMaterial, id: String, person: Dictionary, skin_lik
 		if person.get(part[0],""):
 			var c := Palette.root(part[2][person[part[0]]])
 			face[part[1]] = Vector4(c.x,c.y,c.z,part[3])
-	if person.get("hair",""): # brows go along with natural hair, under a bright one they stay dark
+	if person.get("hair","") and skin_like == "" and not id in Palette.SCARF: # brows go along with natural hair, under a bright one they stay dark
 		var c := Palette.root(Palette.HAIR[person.hair])
 		c = c*.66+Vector3(.03,.02,.015) if person.hair in Palette.NATURAL else Vector3(.24,.19,.17)
 		face.brow = Vector4(c.x,c.y,c.z,.75 if person.hair in Palette.NATURAL else .5)

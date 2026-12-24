@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cpnmral7sarpi"
-path.s3tc="res://.godot/imported/juno_m.png-a74a7868bfb41f4a77fde8221dde287f.s3tc.ctex"
-path.etc2="res://.godot/imported/juno_m.png-a74a7868bfb41f4a77fde8221dde287f.etc2.ctex"
+path.bptc="res://.godot/imported/juno_m.png-a74a7868bfb41f4a77fde8221dde287f.bptc.ctex"
+path.astc="res://.godot/imported/juno_m.png-a74a7868bfb41f4a77fde8221dde287f.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/people/whole/juno_m.png"
-dest_files=["res://.godot/imported/juno_m.png-a74a7868bfb41f4a77fde8221dde287f.s3tc.ctex", "res://.godot/imported/juno_m.png-a74a7868bfb41f4a77fde8221dde287f.etc2.ctex"]
+dest_files=["res://.godot/imported/juno_m.png-a74a7868bfb41f4a77fde8221dde287f.bptc.ctex", "res://.godot/imported/juno_m.png-a74a7868bfb41f4a77fde8221dde287f.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

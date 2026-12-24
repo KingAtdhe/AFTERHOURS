@@ -18,10 +18,12 @@ const ITEMS := {
 	"w_freya":{"title":"Freya","model":"female","price":150},
 	"w_mei":{"title":"Mei","model":"female","price":260,"level":2},
 	"w_lucia":{"title":"Lucia","model":"female","price":420,"level":4},
+	"w_aisha":{"title":"Aisha","model":"female","price":260,"level":2},
 	"w_ravi":{"title":"Ravi","model":"male","price":320,"level":3},
 	"w_lars":{"title":"Lars","model":"male","price":150},
 	"w_jamal":{"title":"Jamal","model":"male","price":190,"level":2},
-	"w_hiro":{"title":"Hiro","model":"male","price":420,"level":4}}
+	"w_hiro":{"title":"Hiro","model":"male","price":420,"level":4},
+	"w_noah":{"title":"Noah","model":"male","price":150}}
 const Palette := preload("res://actor/palette.gd")
 const Data := preload("res://actor/whole_data.gd")
 ## What can be changed on a whole person, "" everywhere is as they were made.
@@ -41,7 +43,8 @@ static func clean(value: Dictionary, model: String) -> Dictionary:
 	if Outfits.fits(value.get("outfit"),model,value.face) and value.outfit.substr(2) != value.face.substr(2):
 		result.outfit = value.outfit
 	for key: String in COLOURS:
-		if value.get(key) is String and COLOURS[key].has(value[key]):
+		var known: Dictionary = Palette.hair_of(value.face.substr(2)) if key == "hair" else COLOURS[key]
+		if value.get(key) is String and known.has(value[key]):
 			result[key] = value[key]
 	if value.get("build") is String and BUILDS.has(value.build):
 		result.build = value.build
@@ -55,7 +58,7 @@ static func stranger(dice: RandomNumberGenerator) -> Array:
 	var ids := ITEMS.keys()
 	var id: String = ids[dice.randi()%ids.size()]
 	var who := person(id)
-	if dice.randf() < .5:
+	if dice.randf() < .5 and not id.substr(2) in Palette.SCARF:
 		who.hair = Palette.NATURAL[dice.randi()%Palette.NATURAL.size()]
 	if dice.randf() < .5 and not preload("res://actor/whole.gd").PRINTS.has(id.substr(2)):
 		who.top = Palette.CLOTH.keys()[dice.randi()%Palette.CLOTH.size()]

@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cl0v8sxi3fxsb"
-path.s3tc="res://.godot/imported/theo_m.png-6330606f4c0d7c8ac99de658b74e4e70.s3tc.ctex"
-path.etc2="res://.godot/imported/theo_m.png-6330606f4c0d7c8ac99de658b74e4e70.etc2.ctex"
+path.bptc="res://.godot/imported/theo_m.png-6330606f4c0d7c8ac99de658b74e4e70.bptc.ctex"
+path.astc="res://.godot/imported/theo_m.png-6330606f4c0d7c8ac99de658b74e4e70.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/people/whole/theo_m.png"
-dest_files=["res://.godot/imported/theo_m.png-6330606f4c0d7c8ac99de658b74e4e70.s3tc.ctex", "res://.godot/imported/theo_m.png-6330606f4c0d7c8ac99de658b74e4e70.etc2.ctex"]
+dest_files=["res://.godot/imported/theo_m.png-6330606f4c0d7c8ac99de658b74e4e70.bptc.ctex", "res://.godot/imported/theo_m.png-6330606f4c0d7c8ac99de658b74e4e70.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

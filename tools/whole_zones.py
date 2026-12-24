@@ -3,7 +3,7 @@ Heights in units of the mesh (feet 0, hair about .96). w: the top ends, l: trous
 dress end, s: shoes begin, a: the sleeve ends (0 shoulder, 1 wrist), n and b: lowest bare
 skin in front and behind, h: lowest hair. boxes: [region, side, y0, y1, z0, z1, how];
 z counts from the middle, negative z0 means her left is meant; how: "maybe", "not" or
-nothing (certainly). lend: the clothes are lent to others although long hair lies on them. For side "arm" y is the way along the arm."""
+nothing (certainly). scarf: a headscarf instead of hair. lend: the clothes are lent to others although long hair lies on them. For side "arm" y is the way along the arm."""
 ZONES = dict(
     bella=dict(loose=1, w=.635, l=.135, s=.137, a=1.0, a0=.35, n=.735, b=.66, h=.655),
     amara=dict(lend=1, dress=1, l=.33, s=.115, a=0, n=.70, b=.68, h=.66, sandal=1),
@@ -44,4 +44,6 @@ ZONES = dict(
     jamal=dict(beard=1, w=(.468, .487), l=.29, s=.145, a=0, n=.768, b=.80, h=.88, boxes=[["skin", "back", .795, .818, .045, .085, "not"], ["bottom", "front", .30, .479, 0, .3], ["top", "back", .474, .53, 0, .3], ["other", "all", .08, .15, 0, .3, "maybe"]]),
     lucia=dict(w=(.645, .665), l=.03, s=.045, a=0, n=.715, b=.665, h=.83, boxes=[["other", "all", .648, .662, 0, .12, "maybe"]]),
     hiro=dict(w=(.465, .50), l=.045, s=.055, a=1.0, n=.9, b=.82, h=.845, high="under", under=1, boxes=[["under", "front", .66, .78, 0, .014], ["under", "front", .785, .812, 0, .022]]),
+    aisha=dict(scarf=1, lend=1, w=(.372, .392), l=.045, s=.055, a=1.0, n=.9, b=.9, h=.79, boxes=[["bottom", "all", .10, .36, 0, .3], ["top", "all", .41, .74, 0, .3], ["hair", "all", .895, .97, 0, .3, "maybe"], ["skin", "all", .70, .826, 0, .12, "not"], ["skin", "back", .70, .97, 0, .3, "not"], ["skin", "all", .80, .97, .039, .3, "not"]]),
+    noah=dict(w=(.508, .528), l=.04, s=.045, a=1.0, sleeves="under", n=.775, b=.84, h=.845, under=1, boxes=[["under", "arm", .12, .9, 0, 1], ["top", "all", .55, .76, 0, .05], ["under", "front", .55, .68, .052, .11, "maybe"]]),
 )

@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://e2kq14monat8"
-path.s3tc="res://.godot/imported/tomas_m.png-2dca0bcbb445b5e3b1bbf85477b76d71.s3tc.ctex"
-path.etc2="res://.godot/imported/tomas_m.png-2dca0bcbb445b5e3b1bbf85477b76d71.etc2.ctex"
+path.bptc="res://.godot/imported/tomas_m.png-2dca0bcbb445b5e3b1bbf85477b76d71.bptc.ctex"
+path.astc="res://.godot/imported/tomas_m.png-2dca0bcbb445b5e3b1bbf85477b76d71.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/people/whole/tomas_m.png"
-dest_files=["res://.godot/imported/tomas_m.png-2dca0bcbb445b5e3b1bbf85477b76d71.s3tc.ctex", "res://.godot/imported/tomas_m.png-2dca0bcbb445b5e3b1bbf85477b76d71.etc2.ctex"]
+dest_files=["res://.godot/imported/tomas_m.png-2dca0bcbb445b5e3b1bbf85477b76d71.bptc.ctex", "res://.godot/imported/tomas_m.png-2dca0bcbb445b5e3b1bbf85477b76d71.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drvhtflq0fl24"
-path.s3tc="res://.godot/imported/bea_m.png-efb17463829a9dd61c4eb6f59b0e6db3.s3tc.ctex"
-path.etc2="res://.godot/imported/bea_m.png-efb17463829a9dd61c4eb6f59b0e6db3.etc2.ctex"
+path.bptc="res://.godot/imported/bea_m.png-efb17463829a9dd61c4eb6f59b0e6db3.bptc.ctex"
+path.astc="res://.godot/imported/bea_m.png-efb17463829a9dd61c4eb6f59b0e6db3.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/people/whole/bea_m.png"
-dest_files=["res://.godot/imported/bea_m.png-efb17463829a9dd61c4eb6f59b0e6db3.s3tc.ctex", "res://.godot/imported/bea_m.png-efb17463829a9dd61c4eb6f59b0e6db3.etc2.ctex"]
+dest_files=["res://.godot/imported/bea_m.png-efb17463829a9dd61c4eb6f59b0e6db3.bptc.ctex", "res://.godot/imported/bea_m.png-efb17463829a9dd61c4eb6f59b0e6db3.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

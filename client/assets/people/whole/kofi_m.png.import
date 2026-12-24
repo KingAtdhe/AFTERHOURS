@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cta22p787rpbs"
-path.s3tc="res://.godot/imported/kofi_m.png-618d2131bddb1377554e2a8072f0e7f4.s3tc.ctex"
-path.etc2="res://.godot/imported/kofi_m.png-618d2131bddb1377554e2a8072f0e7f4.etc2.ctex"
+path.bptc="res://.godot/imported/kofi_m.png-618d2131bddb1377554e2a8072f0e7f4.bptc.ctex"
+path.astc="res://.godot/imported/kofi_m.png-618d2131bddb1377554e2a8072f0e7f4.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/people/whole/kofi_m.png"
-dest_files=["res://.godot/imported/kofi_m.png-618d2131bddb1377554e2a8072f0e7f4.s3tc.ctex", "res://.godot/imported/kofi_m.png-618d2131bddb1377554e2a8072f0e7f4.etc2.ctex"]
+dest_files=["res://.godot/imported/kofi_m.png-618d2131bddb1377554e2a8072f0e7f4.bptc.ctex", "res://.godot/imported/kofi_m.png-618d2131bddb1377554e2a8072f0e7f4.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

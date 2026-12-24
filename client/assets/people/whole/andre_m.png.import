@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwkfnmw7ecp0u"
-path.s3tc="res://.godot/imported/andre_m.png-cd021b59b1a108ce2bcfa8c2798a1cc6.s3tc.ctex"
-path.etc2="res://.godot/imported/andre_m.png-cd021b59b1a108ce2bcfa8c2798a1cc6.etc2.ctex"
+path.bptc="res://.godot/imported/andre_m.png-cd021b59b1a108ce2bcfa8c2798a1cc6.bptc.ctex"
+path.astc="res://.godot/imported/andre_m.png-cd021b59b1a108ce2bcfa8c2798a1cc6.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/people/whole/andre_m.png"
-dest_files=["res://.godot/imported/andre_m.png-cd021b59b1a108ce2bcfa8c2798a1cc6.s3tc.ctex", "res://.godot/imported/andre_m.png-cd021b59b1a108ce2bcfa8c2798a1cc6.etc2.ctex"]
+dest_files=["res://.godot/imported/andre_m.png-cd021b59b1a108ce2bcfa8c2798a1cc6.bptc.ctex", "res://.godot/imported/andre_m.png-cd021b59b1a108ce2bcfa8c2798a1cc6.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

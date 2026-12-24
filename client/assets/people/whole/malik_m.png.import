@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cv1ylk0j8xaeo"
-path.s3tc="res://.godot/imported/malik_m.png-9c7b4067657df175d4ab1e4c76160045.s3tc.ctex"
-path.etc2="res://.godot/imported/malik_m.png-9c7b4067657df175d4ab1e4c76160045.etc2.ctex"
+path.bptc="res://.godot/imported/malik_m.png-9c7b4067657df175d4ab1e4c76160045.bptc.ctex"
+path.astc="res://.godot/imported/malik_m.png-9c7b4067657df175d4ab1e4c76160045.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://assets/people/whole/malik_m.png"
-dest_files=["res://.godot/imported/malik_m.png-9c7b4067657df175d4ab1e4c76160045.s3tc.ctex", "res://.godot/imported/malik_m.png-9c7b4067657df175d4ab1e4c76160045.etc2.ctex"]
+dest_files=["res://.godot/imported/malik_m.png-9c7b4067657df175d4ab1e4c76160045.bptc.ctex", "res://.godot/imported/malik_m.png-9c7b4067657df175d4ab1e4c76160045.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

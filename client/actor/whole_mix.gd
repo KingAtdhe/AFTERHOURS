@@ -60,6 +60,7 @@ class Table:
 	var slim: PackedFloat32Array   # the bare neck, whatever stands round it
 	var bare: Vector3              # its colour, zero if there is none
 	var under: PackedByteArray     # what lies under their own long hair (whole_parts.py), or empty
+	var scarf := false             # a headscarf counts as hair, but lies round the neck
 	var centre: Vector3
 	var neck: Vector3
 	var head: Vector3
@@ -132,6 +133,7 @@ class Table:
 static func _make(head: String, clothes: String, a_mesh: ArrayMesh, b_mesh: ArrayMesh) -> Dictionary:
 	var a := Table.new(a_mesh)
 	var b := Table.new(b_mesh)
+	a.scarf = head in Palette.SCARF
 	var line := _line(a,b)
 	# What the skin of the clothes' body becomes by its material; the rest is done at the line.
 	var rows := Palette.skin(skin_of(clothes,b_mesh),wanted(head,a_mesh))
@@ -266,7 +268,9 @@ static func _head(mesh: ArrayMesh, body: ArrayMesh, a: Table, b: Table, made: Ar
 			var turn := flat.angle()/TAU
 			var seam := _at(line,turn)
 			above = y-seam
-			if not hair and flat.length() >= .075 and y < .058 and absf(flat.angle()) > 1.1:
+			if hair and a.scarf:
+				pass # laid over the clothes below
+			elif not hair and flat.length() >= .075 and y < .058 and absf(flat.angle()) > 1.1:
 				above = -.06
 			elif flat.length() < .075:
 				var before := Vector2(p.x-a.middle(p.y),p.z)
@@ -309,7 +313,7 @@ static func _head(mesh: ArrayMesh, body: ArrayMesh, a: Table, b: Table, made: Ar
 					var mine := a.tone(here,clampf(seam+ya-y,a.low,a.high))
 					var theirs := _through(rows,b.tone(turn,seam))
 					mend = Vector3.ONE.lerp(_divide(mine.lerp(theirs,.3),mine),near)
-		var beard := p.x > a.middle(p.y)+.012 and absf(p.z) < .045 and p.y > a.neck.y-.01
+		var beard := not a.scarf and p.x > a.middle(p.y)+.012 and absf(p.z) < .045 and p.y > a.neck.y-.01
 		if hair and not beard and q.y < b.head.y+.012:
 			# As far over the new clothes as it lay over the old ones.
 			var way := p-a.centre
@@ -317,7 +321,14 @@ static func _head(mesh: ArrayMesh, body: ArrayMesh, a: Table, b: Table, made: Ar
 			way /= maxf(long,.001)
 			var over := maxf(long-a.surface(way),.0015)
 			var laid := centre+way*(b.surface(way)+over)
-			q = q.lerp(laid,1.0-smoothstep(b.neck.y+.018,b.head.y+.012,q.y))
+			q = q.lerp(laid,1.0-smoothstep(b.neck.y+.018,b.head.y+.012,q.y) if not a.scarf else 1.0-smoothstep(b.neck.y-.006,b.neck.y+.016,q.y))
+			if a.scarf and q.y < b.neck.y+b.high: # round a collar, never inside it
+				var round := Vector2(q.x-b.middle(q.y),q.z)
+				var least := b.radius(round.angle()/TAU,maxf(q.y-b.neck.y,b.low))+.004
+				if round.length() < least:
+					round = round.normalized()*least
+					q.x = b.middle(q.y)+round.x
+					q.z = round.y
 		v[i] = q
 		var code := _code(mend,above+under)
 		for k in 4:
