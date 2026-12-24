@@ -33,5 +33,7 @@ const ITEMS := {
 	"o_lars":{"title":"Star knit and padded vest","slot":"outfit","for":["male"],"set":"winter","price":190},
 	"o_jamal":{"title":"Basketball kit","slot":"outfit","for":["male"],"set":"sport","price":130}}
 
-static func fits(id: Variant, model: String) -> bool:
-	return id is String and ITEMS.has(id) and model in ITEMS[id]["for"]
+## Whose head cannot be without their own clothes: Finn's hood is all there is of his hair.
+const STAYS := ["w_finn"]
+static func fits(id: Variant, model: String, face := "") -> bool:
+	return id is String and ITEMS.has(id) and model in ITEMS[id]["for"] and not face in STAYS

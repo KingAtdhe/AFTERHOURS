@@ -179,7 +179,7 @@ static func clean_look(value: Variant) -> Dictionary:
 		person = first[1]
 	var clothes: Variant = value.wear.get("outfits")
 	var outfit: Variant = clothes.get("outfit", "") if clothes is Dictionary else ""
-	person.outfit = outfit if Outfits.fits(outfit, model) and outfit.substr(2) != String(person.face).substr(2) else ""
+	person.outfit = outfit if Outfits.fits(outfit, model, person.face) and outfit.substr(2) != String(person.face).substr(2) else ""
 	var result := look_from(model, person, {})
 	result.wear = {"outfits": {"outfit": person.outfit}, "accessories": Accessories.sanitize(value.wear.get("accessories"))}
 	return result

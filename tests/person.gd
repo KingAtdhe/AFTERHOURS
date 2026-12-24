@@ -44,7 +44,7 @@ func _data() -> String:
 	var wild := Person.sanitize({"face":"w_yuna","outfit":"o_dante","skin":99,"eyes":"../../x","hair":{},"lips":"Mud","top":4,"build":"cube","height":-1e300,"more":"x"},"female")
 	if wild.keys() != Person.KEYS or wild != Looks.person("w_yuna").merged({"height":-3},true):
 		return "Wild data was not tamed: %s"%[wild]
-	if Person.sanitize({"face":"w_yuna","outfit":"o_bella"},"female").outfit != "":
+	if Person.sanitize({"face":"w_yuna","outfit":"o_bella"},"female").outfit != "" or Person.sanitize({"face":"w_finn","outfit":"o_malik"},"male").outfit != "":
 		return "An outfit that is not offered was put on"
 	if Person.clean_name("  <b>Zoë\n  Anne-Marie of the Hills</b>") != "bZoë Anne-Marie" or Person.clean_name(4) != "" or Person.clean_name("{}[]") != "":
 		return "Names are not cleaned: "+Person.clean_name("  <b>Zoë\n  Anne-Marie of the Hills</b>")
@@ -130,7 +130,7 @@ func _mixed() -> String:
 		for face: String in Person.FACES[model]:
 			var id := face.substr(2)
 			turn += 1
-			if id == clothes or (turn%5 and OS.get_environment("AFTERHOURS_ALL_PAIRS") != "1"):
+			if id == clothes or face in Outfits.STAYS or (turn%5 and OS.get_environment("AFTERHOURS_ALL_PAIRS") != "1"):
 				continue
 			var since := Time.get_ticks_msec()
 			var pair := Mix.pair(id,clothes,load(Person.Whole.file(id)),load(Person.Whole.file(clothes)))

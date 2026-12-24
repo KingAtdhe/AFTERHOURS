@@ -369,14 +369,14 @@ func _show_page() -> void:
 			var grid := _grid()
 			if _shelf == "":
 				_card(grid,{"kind":"person","model":_model,"person":_plain_clothes(""),"frame":"outfit"},"Own clothes",_person.outfit == "",choose_outfit.bind(""))
-			for id: String in _sorted(Outfits.ITEMS.keys().filter(func(id): return Outfits.fits(id,_model))):
+			for id: String in _sorted(Outfits.ITEMS.keys().filter(func(id): return Outfits.fits(id,_model,_person.face))):
 				if id.substr(2) == String(_person.face).substr(2) or (_shelf == "liked" and not id in _profile.favourites) or (_shelf and _shelf != "liked" and Outfits.ITEMS[id].set != _shelf):
 					continue
 				_card(grid,Thumbs.request_for(id,_model,_person),Outfits.ITEMS[id].title,_person.outfit == id,choose_outfit.bind(id),id)
 			if _person.outfit:
 				_item_bar(_person.outfit,entry(_person.outfit).title)
 			else:
-				_note("Own clothes","What %s was made with"%entry(_person.face).title)
+				_note("Own clothes",("%s never takes the hood off. Everybody else can change"%entry(_person.face).title) if _person.face in Outfits.STAYS else "What %s was made with"%entry(_person.face).title)
 		"colours":
 			var body := _clothes_of()
 			var own: Dictionary = Data.COLOURS.get(body,{})
@@ -560,7 +560,7 @@ func choose_person(id: String) -> void:
 	_person = Looks.person(id)
 	_person.height = before.height
 	_person.build = before.build
-	if Outfits.fits(before.outfit,_model) and before.outfit.substr(2) != id.substr(2):
+	if Outfits.fits(before.outfit,_model,id) and before.outfit.substr(2) != id.substr(2):
 		_person.outfit = before.outfit
 		for part: String in REGIONS:
 			_person[part] = before[part]
@@ -589,7 +589,7 @@ func random() -> void:
 	_person = Looks.person(id)
 	_person.build = Looks.BUILDS.keys().pick_random()
 	_person.height = randi_range(-2,2)
-	var clothes: Array = Outfits.ITEMS.keys().filter(func(o): return Outfits.fits(o,_model) and owns(o) and o.substr(2) != id.substr(2))
+	var clothes: Array = Outfits.ITEMS.keys().filter(func(o): return Outfits.fits(o,_model,id) and owns(o) and o.substr(2) != id.substr(2))
 	if clothes and randf() < .6:
 		_person.outfit = clothes.pick_random()
 	if randf() < .7:

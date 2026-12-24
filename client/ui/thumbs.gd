@@ -51,7 +51,7 @@ static func request_for(id: String, model: String, person: Dictionary) -> Dictio
 		return {"kind":"person","model":Looks.ITEMS[id].model,"person":Looks.person(id),"frame":"people"}
 	if Outfits.ITEMS.has(id):
 		var who: String = Outfits.ITEMS[id]["for"][0]
-		var on: Dictionary = person.duplicate() if who == model and not person.is_empty() else preload("res://actor/person.gd").DEFAULT[who].duplicate()
+		var on: Dictionary = person.duplicate() if Outfits.fits(id,model,person.get("face","")) and not person.is_empty() else preload("res://actor/person.gd").DEFAULT[who].duplicate()
 		on.outfit = id if id.substr(2) != String(on.face).substr(2) else ""
 		for part: String in Looks.CLOTHES: # as it is sold
 			on[part] = ""

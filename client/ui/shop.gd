@@ -266,7 +266,7 @@ func open_tab(id: String) -> void:
 ## Can the player's person of now use it? Another person of theirs perhaps can.
 func _fits(entry: Dictionary, id := "") -> bool:
 	if entry.get("slot", "") in ["", "outfit"]:
-		return not entry.has("for") or model in entry["for"]
+		return not entry.has("for") or model in entry["for"] and not (entry.slot == "outfit" and profile.person.face in Outfits.STAYS)
 	return id == "" or Wear.fits(id, String(profile.person.face).substr(2))
 
 func _owns(id: String) -> bool:
@@ -398,6 +398,8 @@ func _about(entry: Dictionary) -> String:
 
 func _why_not(entry: Dictionary) -> String:
 	if entry.get("slot", "") == "outfit":
+		if model in entry["for"]:
+			return "%s always keeps the hood on. Others can wear it." % Life.item(profile.person.face).title
 		return "For %s. Choose one of them in the Wardrobe." % PEOPLE[entry["for"][0]]
 	return "%s cannot wear it, another person can." % Life.item(profile.person.face).title
 

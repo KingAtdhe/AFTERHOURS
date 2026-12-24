@@ -37,7 +37,7 @@ static func person(id: String) -> Dictionary:
 ## Any value from a save or another player; face has been checked already.
 static func clean(value: Dictionary, model: String) -> Dictionary:
 	var result := person(value.face)
-	if Outfits.fits(value.get("outfit"),model) and value.outfit.substr(2) != value.face.substr(2):
+	if Outfits.fits(value.get("outfit"),model,value.face) and value.outfit.substr(2) != value.face.substr(2):
 		result.outfit = value.outfit
 	for key: String in COLOURS:
 		if value.get(key) is String and COLOURS[key].has(value[key]):
