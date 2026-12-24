@@ -67,6 +67,13 @@ func _run() -> void:
 	check(outside.cutoff < 600 and inside.cutoff > 15000 and outside.music.club < .35 and inside.music.club > .9,"The club is not muffled outside")
 	check(Audio.mix("downtown","game",Vector3(-9,0,-13),17.5).ambience.get("cafe",0) > .9 and not Audio.mix("downtown","game",Vector3(8,0,6),17.5).ambience.has("cafe"),"Café murmur is in the wrong place")
 	check(Audio.ground("coast",Vector3(9,0,6)) == "sand" and Audio.ground("coast",Vector3(0,0,6)) == "wood" and Audio.ground("downtown",Vector3(0,0,6)) == "stone" and Audio.ground("roof",Vector3(0,0,0)) == "wood" and Audio.ground("roof",Vector3(9,0,3)) == "stone" and Audio.ground("coast",Vector3(4,0,-32)) == "wood" and Audio.ground("downtown",Vector3(0,0,-14)) == "wood","Wrong ground")
+	var places = load("res://world/places.gd")
+	for id: String in places.LIST:
+		var heard := Audio.mix(id,"game",Vector3(0,0,6),12.0)
+		check(heard.tune == places.LIST[id].tune and heard.ambience.get(places.LIST[id].ambience,0) > .9 and Audio.MUSIC.has(heard.tune),id+" has no sound of its own")
+		check(Audio.SOUNDS.has("step_"+Audio.ground(id,Vector3(0,0,6))),id+" has no footsteps")
+	check(Audio.ground("village",Vector3(0,0,-13)) == "wood" and Audio.ground("village",Vector3(0,0,6)) == "snow" and Audio.ground("park",Vector3(5,0,-3)) == "wood","Wrong ground in the newer places")
+	check(Audio.mix("village","game",Vector3(-8,0,11),12.0).ambience.get("fire",0) > .5 and not Audio.mix("village","game",Vector3(12,0,-3),12.0).ambience.has("fire"),"The fire crackles in the wrong place")
 	check(Audio.mix("roof","game",Vector3(-9,0,-7),22.0).ambience.get("cafe",0) > .2 and not Audio.mix("roof","game",Vector3(9,0,3),22.0).ambience.has("cafe"),"The roof bar is in the wrong place")
 	var city = load("res://world/city.gd").new()
 	root.add_child(city)

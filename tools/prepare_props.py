@@ -42,7 +42,7 @@ DEPTH = {"bar_counter": .62, "back_bar": .5, "clothes_rail": .7}
 # height is lengthened, so people and the camera fit underneath.
 TRUNK = {"palm": (.20, 4.6)}
 # Extra turn in degrees for models that did not arrive facing +X.
-TURN = {"record_console": -90, "bathtub": 90, "gaming_chair": 90, "ball_chair": 90}
+TURN = {"record_console": -90, "snow_bench": -90, "fair_bench": -90, "swan_boat": 90, "sleigh": 90, "carousel_horse": 90, "duck": -90, "sled": 90, "telescope": -90, "bathtub": 90, "gaming_chair": 90, "ball_chair": 90}
 
 def clean(obj):
     bm = bmesh.new(); bm.from_mesh(obj.data)
@@ -162,6 +162,22 @@ PROPS |= {
     "gaming_desk": ("x", 1.6, None, .4), "gaming_chair": ("z", 1.3, None, .5), "fridge": ("z", 1.82, None, .25), "stove": ("x", 1.0, None, .3),
     "ladder_shelf": ("z", 2.0, None, .5), "washstand": ("x", 1.1, None, .3), "shell_chair": ("x", .94, 0, .6), "fireplace": ("x", 1.5, 0, .6), "glam_bed": ("x", 1.9, 0, .6),
     "snow_fir": ("z", 6.5, 0, .7), "xmas_tree": ("z", 2.1, None, .35), "orange_sofa": ("x", 2.4, 0, .75), "drum_kit": ("x", 1.6, None, .3), "ball_chair": ("x", 1.0, 0, .3), "sleeping_dog": ("x", .62, 0, .8), "sleeping_cat": ("x", .42, 0, .8), "egg_chair": ("z", 1.95, 0, .6), "hammock": ("x", 2.6, 0, .7), "guitar": ("z", 1.12, None, .3), "monstera": ("z", 1.28, 0, .5), "bonsai": ("z", .46, 0, .6)}
+# ---- new places (round four): winter village, funfair, park. These arrive as finished low-poly meshes.
+PROPS |= {
+    "chalet_a": ("z", 7.6, 0, .55), "chalet_b": ("x", 10.2, 0, .55), "town_tree": ("z", 8.6, 0, .5), "clock_tower": ("z", 11.5, 0, .5),
+    "winter_stall": ("x", 2.9, 0, .5), "sleigh": ("y", 2.35, 0, .35), "snowman": ("z", 1.75, 0, .6), "village_lamp": ("z", 3.15, 0, .4),
+    "snow_bench": ("x", 1.75, 0, .6), "light_deer": ("z", 1.95, 0, .6), "gift_pile": ("x", 1.25, 0, .4), "telescope": ("z", 1.55, None, .3),
+    "sled": ("y", 1.35, 0, .5), "firewood": ("x", 1.7, 0, .6),
+    "wheel_cabin": ("z", 2.3, 0, .45), "carousel_horse": ("y", 1.55, 0, .35), "carousel_top": ("x", 7.6, None, .35), "ticket_booth": ("z", 3.3, 0, .4),
+    "popcorn_cart": ("z", 2.3, None, .35), "prize_stall": ("x", 3.4, 0, .45), "moon_seat": ("x", 3.0, 0, .4), "fair_lamp": ("z", 3.5, 0, .4), "fair_bench": ("x", 1.7, 0, .45), "candy_stall": ("x", 3.2, 0, .45),
+    "swan_boat": ("y", 2.6, 0, .4), "balloons": ("z", 2.6, 0, .3), "fish_gear": ("x", 1.5, 0, .55), "lighthouse": ("z", 13, 0, .6), "plush_bear": ("z", 1.5, 0, .85),
+    "pavilion": ("x", 5.4, 0, .5), "willow": ("z", 7.2, 0, .7), "park_oak": ("z", 7.4, 0, .75), "blossom_tree": ("z", 5.2, 0, .7), "rowing_boat": ("y", 3.3, 0, .45),
+    "picnic_set": ("x", .95, 0, .4), "flower_bed": ("x", 1.9, 0, .65), "duck": ("y", .52, 0, .5), "running_dog": ("y", .92, 0, .75), "spar_dummy": ("z", 1.75, 0, .5),
+    "punch_bag": ("z", 2.2, None, .4), "water_lilies": ("x", 1.7, 0, .45), "reeds": ("z", 1.5, 0, .65), "rose_arch": ("z", 2.7, 0, .55), "swan": ("y", 1.15, 0, .5),
+    "park_figure": ("z", 2.6, None, .35), "park_kiosk": ("z", 3.3, 0, .5)}
+# Lamps, windows and fairy lights painted on a model really shine: the picture parts that are
+# this bright and this warm go into a second picture, which the places turn up at dusk.
+SHINE = {"chalet_a": (.72, .22), "chalet_b": (.72, .22), "town_tree": (.80, .30), "clock_tower": (.72, .25), "village_lamp": (.72, .22), "light_deer": (.86, .30), "fair_lamp": (.86, .30), "lighthouse": (.86, .35)}
 # Invented lettering and emblems go: boxes (x0, x1, y0, y1, z0, z1) in finished metres, y < 0 is the front.
 PLAIN = {"piano": ((-.30, .30, -1, .30, .02, .14),)}
 # Woven panels with holes get a sheet between their two faces, seen from these sides.
@@ -261,7 +277,34 @@ def mahogany(obj):
     image = picture_of(obj); w, h = image.size; px = np.array(image.pixels[:], np.float32).reshape(h, w, 4); blue = px[..., 2] - px[..., 0]; k = np.clip((blue + .10) / .12, 0, 1)[..., None]; light = px[..., :3].max(-1, keepdims=True); yy, xx = np.mgrid[0:h, 0:w]; grain = .9 + .1 * np.sin(xx * .55 + 2.2 * np.sin(yy * .021) + np.sin(yy * .007) * 5)[..., None]
     px[..., :3] = px[..., :3] * (1 - k) + np.array([.42, .19, .10]) * (.62 + .45 * light) * grain * k; image.pixels[:] = px.ravel(); image.update(); image.pack()
 
+def shine(obj, name, bright, warm):
+    """A small emission picture of the warm bright spots in the colour picture."""
+    from PIL import Image, ImageFilter
+    image = picture_of(obj); w, h = image.size; px = np.array(image.pixels[:], np.float32).reshape(h, w, 4)[..., :3]
+    lit = (px[..., 0] > bright) & (px[..., 0] - px[..., 2] > warm) & (px[..., 1] > px[..., 0] * .55); side = 512
+    if name not in ("light_deer",):  # pure yellow panes become lamplight
+        value = px.max(-1, keepdims=True); full = np.array(image.pixels[:], np.float32).reshape(h, w, 4); full[..., :3] = np.where(lit[..., None], value * np.array((1., .80, .50)), px); px = full[..., :3]; image.pixels[:] = full.ravel(); image.update(); image.pack()
+    glow = Image.fromarray((np.where(lit[..., None], px, 0) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).resize((side, side), Image.LANCZOS)
+    out = bpy.data.images.new(obj.name + "_glow", side, side); data = np.ones((side, side, 4), np.float32); data[..., :3] = np.asarray(glow) / 255; out.pixels[:] = data.ravel(); out.update(); out.pack()
+    nodes = obj.data.materials[0].node_tree; node = nodes.nodes.new("ShaderNodeTexImage"); node.image = out; bsdf = next(n for n in nodes.nodes if n.type == "BSDF_PRINCIPLED")
+    nodes.links.new(node.outputs["Color"], bsdf.inputs["Emission Color"]); bsdf.inputs["Emission Strength"].default_value = 1.0; print("  shines", round(float(lit.mean()) * 100, 1), "% of the picture")
+
+# Holes in a snowy roof get a drift of snow on top: middle, size, degrees of the slope.
+DRIFT = {"chalet_b": (((-2.25, -1.0, 5.93), (1.9, 1.15, .40), 33),)}
+def drift(obj, places):
+    me = obj.data; uv = np.array([d.uv for d in me.uv_layers.active.data]); bm = bmesh.new(); bm.from_mesh(me); layer = bm.loops.layers.uv.active
+    for c, size, slope in places:
+        like = min((p for p in me.polygons if p.normal.z > .6 and (Vector(p.center) - Vector(c)).length > .9), key=lambda p: (Vector(p.center) - Vector(c)).length); t = uv[like.loop_start]
+        turn = Matrix.Translation(c) @ Matrix.Rotation(np.radians(slope), 4, "X") @ Matrix.Diagonal((*size, 1)); new = bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=8, radius=.5)["verts"]
+        for v in new: v.co = turn @ v.co
+        for face in {f for v in new for f in v.link_faces}:
+            face.smooth = True
+            for l in face.loops: l[layer].uv = t
+    bm.to_mesh(me); bm.free(); me.update()
+
 def finish_furniture(name, obj):
+    if name in DRIFT and "--gaps" not in sys.argv: drift(obj, DRIFT[name])
+    if name in SHINE: shine(obj, name, *SHINE[name])
     if name == "guitar": mahogany(obj)
     if name in HIGH: obj.data.transform(Matrix.Diagonal((1, 1, HIGH[name], 1)))
     if name == "drum_kit": round_rug(obj, .74)

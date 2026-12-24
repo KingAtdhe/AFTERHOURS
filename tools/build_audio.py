@@ -5,7 +5,8 @@ python tools/build_audio.py <raw folder> [output folder]
 Raw files are named m_* (music), a_* (ambience) and s_* (effects). Music is cut
 to a whole number of bars: every downbeat is scored on how well the bars before
 and after the join match, then the last half beat is crossfaded into the audio
-that leads up to the start, so the loop has no click and no missing beat. Small
+that leads up to the start, so the loop has no click and no missing beat. Only what is in the
+raw folder is made, so a new set does not need the old takes. Small
 interface tones are synthesised here so that they form one family.
 """
 import subprocess, sys
@@ -16,10 +17,12 @@ from scipy.signal import butter, sosfiltfilt
 SR = 44100
 MUSIC = {  # name: (tempo, bars to try, loudness)
     "downtown": (108, (32, 28), -18.5), "night": (92, (24,), -19.5), "coast": (100, (28, 24), -18.5),
-    "club": (120, (32, 40), -17), "home": (80, (20,), -20), "menu": (112, (28, 24), -18)}
-AMBIENCE = {"city": -30, "waves": -26, "cafe": -29, "night": -32, "crowd": -28, "fountain": -26}
+    "club": (120, (32, 40), -17), "home": (80, (20,), -20), "menu": (112, (28, 24), -18),
+    "village": (90, (24,), -19.5), "fair": (116, (32, 28), -18.5), "park": (84, (20,), -19.5)}
+AMBIENCE = {"city": -30, "waves": -26, "cafe": -29, "night": -32, "crowd": -28, "fountain": -26,
+    "winter": -31, "fair": -29, "park": -29, "fire": -28, "skate": -27}
 RMS = -20     # loudest 50 ms of every effect, dBFS
-LEVEL = {"cloth": -26, "door": -25, "cheer": -21, "espresso": -26, "step_stone": -27, "step_wood": -27, "step_sand": -29, "clap": -22, "camera": -22}
+LEVEL = {"cloth": -26, "door": -25, "cheer": -21, "espresso": -26, "step_stone": -27, "step_wood": -27, "step_sand": -29, "clap": -22, "camera": -22, "step_snow": -28, "step_grass": -30, "firework": -21, "bell": -21, "bark": -23, "win": -23, "oar": -25}
 
 def load(f):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
@@ -104,15 +107,21 @@ UI = {"tap": ([(0, 740, 1, .028)], .12, -29), "confirm": ([(0, 587.3, .8, .06), 
 
 def main(raw, out):
     raw, out = Path(raw), Path(out); out.mkdir(parents=True, exist_ok=True)
+    here = lambda name: (raw / f"{name}.mp3").exists()
     for name, (bpm, bars, loud) in MUSIC.items():
+        if not here(f"m_{name}"): continue
         print("music", name); level(loop(load(raw / f"m_{name}.mp3"), bpm, bars), loud, out / f"music_{name}.ogg", 3)
     for name, loud in AMBIENCE.items():
-        print("ambience", name); y = ambience(load(raw / f"a_{name}.mp3")); level(y.mean(1)[:, None] if name == "fountain" else y, loud, out / f"amb_{name}.ogg", 2)
+        if not here(f"a_{name}"): continue
+        print("ambience", name); y = ambience(load(raw / f"a_{name}.mp3")); level(y.mean(1)[:, None] if name in ("fountain", "fire", "skate") else y, loud, out / f"amb_{name}.ogg", 2)
     print("effects")
-    for name in ("stone", "wood", "sand"):
-        for i, m in enumerate(hits(load(raw / f"s_{name}.mp3").mean(1), 4, .26 if name != "sand" else .34)): finish(m, f"step_{name}_{i + 1}", out, .12)
-    for i, m in enumerate(hits(load(raw / "s_clap.mp3").mean(1), 3, .2)): finish(m, f"clap_{i + 1}", out, .1)
-    for name in ("coin", "levelup", "purchase", "camera", "door", "espresso", "cloth", "cheer"): finish(trim(load(raw / f"s_{name}.mp3").mean(1)), name, out, .25 if name in ("levelup", "cheer", "espresso", "door") else .08)
+    for name in ("stone", "wood", "sand", "snow", "grass"):
+        if not here(f"s_{name}"): continue
+        for i, m in enumerate(hits(load(raw / f"s_{name}.mp3").mean(1), 4, .26 if name in ("stone", "wood") else .34)): finish(m, f"step_{name}_{i + 1}", out, .12)
+    for i, m in enumerate([] if not here("s_clap") else hits(load(raw / "s_clap.mp3").mean(1), 3, .2)): finish(m, f"clap_{i + 1}", out, .1)
+    for name in ("coin", "levelup", "purchase", "camera", "door", "espresso", "cloth", "cheer", "firework", "bell", "bark", "win", "oar"):
+        if here(f"s_{name}"): finish(trim(load(raw / f"s_{name}.mp3").mean(1)), name, out, .25 if name in ("levelup", "cheer", "espresso", "door", "firework") else 1.2 if name == "bell" else .08)
+    if not here("s_stone"): return
     for name, (notes, length, loud) in UI.items(): finish(tone(notes, length), name, out, .05, loud)
 
 if __name__ == "__main__": main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else Path(__file__).parent.parent / "client/assets/audio")

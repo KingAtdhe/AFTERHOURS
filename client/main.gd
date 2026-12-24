@@ -8,6 +8,7 @@ const Emotes:=preload("res://actor/emotes.gd")
 const SPOTS={"Café Sol":Vector3(-9,0,-8),"Luma":Vector3(10,0,-8),"West Pier":Vector3(-11,0,6),"After Dark":Vector3(0,0,-14)}
 const BEACH={"Tide Club":Vector3(-10,0,-4),"Coral Beach":Vector3(10,0,-5),"Sun Deck":Vector3(0,0,-11)}
 const ROOF={"Glass Pool":Vector3(0,0,-5.1),"Fire Lounge":Vector3(-6.4,0,1.2),"Lantern Garden":Vector3(9.4,0,3.4)}
+const Places:=preload("res://world/places.gd")
 var locals=preload("res://game/locals.gd").new()
 var district:="downtown"
 var atlas
@@ -142,7 +143,7 @@ func _travel(destination:String):
 		room.free()
 	district=destination
 	home=district=="home"
-	stops=BEACH if district=="coast" else (ROOF if district=="roof" else SPOTS)
+	stops=Places.stops(district) if Places.has(district) else (BEACH if district=="coast" else (ROOF if district=="roof" else SPOTS))
 	match district:
 		"home":
 			room=Home.new()
@@ -153,11 +154,12 @@ func _travel(destination:String):
 			room.piece_tapped.connect(_use_piece)
 		"coast": room=load("res://world/coast.gd").new()
 		"roof": room=load("res://world/roof.gd").new()
-		_: room=City.new()
+		_: room=load(Places.LIST[district].scene).new() if Places.has(district) else City.new()
 	add_child(room)
 	room.set_hour(hour)
 	_spawn()
 	locals.enter(district,room)
+	if room.has_method("enter"): room.enter(self)
 	previous_hint=""
 	_play()
 	if home and not told_home:
@@ -203,6 +205,9 @@ func _pause(id:String):
 	sheet.clear()
 
 func command(id:String):
+	if id.begins_with("do:"): # things to do in the newer places, see world/place.gd
+		if screen=="game" and room.has_method("do"): room.do(id.trim_prefix("do:"))
+		return
 	if play.command(id): return
 	match id:
 		"play": _play()
@@ -298,6 +303,7 @@ func _track():
 	var area:String=room.HOMES[room.home_id].title+"  /  Home" if home else ("Downtown   ·   Online" if net.connected else "Downtown   ·   Solo")
 	if district=="coast": area="Coastline   ·   Solo"
 	if district=="roof": area="Halcyon Roof   ·   Solo"
+	if Places.has(district): area=Places.LIST[district].title+"   ·   Solo"
 	if net.connected and net.room: area=link.title()
 	if previous_hint!=area+hint:
 		hud.status(area,hint)
@@ -318,7 +324,7 @@ func _journal():
 			var v:Vector3=stops[place]-player.position
 			var direction:=("East" if v.x>0 else "West") if abs(v.x)>abs(v.z) else ("South" if v.z>0 else "North")
 			sheet.label(place+"     /     "+("Collected" if place in profile.stamps else "%s · %d m"%[direction,ceili(v.length())]))
-		sheet.label("Title   /   "+("City guide" if profile.stamps.size()>=SPOTS.size()+BEACH.size()+ROOF.size() else ("Local" if profile.stamps.size()>=3 else "New arrival")),20,sheet.LIME)
+		sheet.label("Title   /   "+("City guide" if profile.stamps.size()>=SPOTS.size()+BEACH.size()+ROOF.size()+Places.badges().size() else ("Local" if profile.stamps.size()>=3 else "New arrival")),20,sheet.LIME)
 	if not home:
 		sheet.button(sheet.column,"Dance challenge   /   Best %d"%profile.best_score,_dance_game,true)
 	shots=PackedStringArray()
@@ -644,9 +650,9 @@ func _process(delta):
 	wave_time-=delta
 	if speed>0.15 or (wave_time<0 and action!="" and not Emotes.ITEMS.get(action,{"loop":true}).loop):
 		action=""
-	if screen!="sit" and not together.holds():
+	if screen not in ["sit","ride"] and not together.holds():
 		avatar.rotation.y=PI+turn-0.18 if screen in ["wardrobe","menu","fitting"] else player.facing
-	if not together.holds(): avatar.animate(speed,action,delta)
+	if not together.holds(): avatar.animate(room.pace(speed) if room.has_method("pace") else speed,action,delta)
 	audio.follow(self,delta)
 	link.step()
 

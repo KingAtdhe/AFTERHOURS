@@ -79,7 +79,7 @@ func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
 			var stand := grid.get_point_position(cell)
 			s.stand = Vector3(stand.x,0,stand.y)
 			_spots.append(s)
-	for data: Dictionary in Cast.PLACES[place]:
+	for data: Dictionary in Cast.of(place):
 		var one := Resident.new()
 		add_child(one)
 		one.setup(data)
@@ -105,7 +105,10 @@ func open(where: String, in_room: Node3D, who: Node3D = null) -> void:
 
 # ---------------------------------------------------------------- the ground
 func _survey() -> AStarGrid2D:
-	var area: Rect2 = BOUNDS[place]
+	var area: Rect2 = BOUNDS.get(place,Rect2())
+	if not BOUNDS.has(place):
+		var edge: Array = preload("res://world/places.gd").LIST[place].bounds
+		area = Rect2(edge[0],edge[1],edge[2]-edge[0],edge[3]-edge[1])
 	var made := AStarGrid2D.new()
 	made.region = Rect2i(0,0,int(area.size.x/CELL),int(area.size.y/CELL))
 	made.cell_size = Vector2.ONE*CELL

@@ -48,6 +48,8 @@ var _orbit_pitch := -0.19
 ## Hand in hand (game/together.gd): slower, with wider turns.
 var limit := INF
 var turning := 16.0
+## Less than 1 on skates: slow to start, slow to stop (world/village.gd).
+var grip := 1.0
 var active := false:
 	set(value):
 		active = value
@@ -211,7 +213,7 @@ func _physics_process(delta: float) -> void:
 	var target := Vector3(motion.x, 0, motion.y).rotated(Vector3.UP, _boom.rotation.y) * minf(speed, limit)
 	if motion != Vector2.ZERO:
 		facing = lerp_angle(facing, atan2(-target.x, -target.z), 1 - exp(-turning * delta))
-	var rate := BRAKING if motion == Vector2.ZERO else ACCELERATION
+	var rate := (BRAKING if motion == Vector2.ZERO else ACCELERATION)*grip
 	var planar := Vector3(velocity.x, 0, velocity.z).move_toward(target, rate * delta)
 	velocity = Vector3(planar.x, 0 if is_on_floor() else maxf(-30, velocity.y - 16 * delta), planar.z)
 	move_and_slide()

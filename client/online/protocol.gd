@@ -21,6 +21,7 @@ const PARTY := {"title": {"house": "House party", "warming": "House warming", "d
 	"music": {"club": "After Dark", "downtown": "Downtown", "night": "City night", "coast": "Coastline", "home": "Home"},
 	"mood": {"lights": "Dance floor", "warm": "Warm and low", "day": "As it is"}}
 const BADGES := ["Café Sol", "Luma", "West Pier", "After Dark", "Tide Club", "Coral Beach", "Sun Deck", "Glass Pool", "Fire Lounge", "Lantern Garden"]
+const Places := preload("res://world/places.gd")
 const QUICK := ["Hi!", "Follow me", "Nice outfit!", "Want to dance?", "See you later"]
 const LOOK_KEYS := ["skin", "style", "hair", "top", "bottom", "eyes", "face"]
 const Garments := preload("res://actor/garments.gd")
@@ -102,7 +103,7 @@ static func catalogue() -> Dictionary:
 		kinds[path.get_file().get_basename()] = kind
 	var districts := {}
 	for id: String in places():
-		districts[id] = {"title": places()[id], "bounds": BOUNDS.get(id, OPEN)}
+		districts[id] = {"title": places()[id], "bounds": Places.LIST[id].bounds if Places.has(id) else BOUNDS.get(id, OPEN)}
 	var homes := {}
 	for id: String in Home.HOMES:
 		homes[id] = {"x": Home.HOMES[id].x, "z": Home.HOMES[id].z}
@@ -111,7 +112,7 @@ static func catalogue() -> Dictionary:
 		duets[id] = {"way": Duets.ITEMS[id].way, "gap": Duets.ITEMS[id].gap, "loop": Duets.ITEMS[id].loop, "length": Duets.ITEMS[id].length}
 		if Duets.ITEMS[id].has("walk"):
 			duets[id]["walk"] = true
-	return {"protocol": VERSION, "duets": duets, "duet_models": Duets.MODELS, "party": PARTY, "statuses": STATUSES, "badges": BADGES, "person": person_rules(), "models": MODELS, "actions": actions(), "districts": districts, "hair": palette("hair"),
+	return {"protocol": VERSION, "duets": duets, "duet_models": Duets.MODELS, "party": PARTY, "statuses": STATUSES, "badges": BADGES + Places.badges(), "person": person_rules(), "models": MODELS, "actions": actions(), "districts": districts, "hair": palette("hair"),
 		"home_bounds": BOUNDS.home, "homes": homes, "home_version": HOME_VERSION, "home_pieces": Home.MAX_PIECES,
 		"home_copies": Furniture.MAX_COPIES, "kinds": kinds}
 

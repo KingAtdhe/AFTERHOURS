@@ -19,6 +19,15 @@ func _fail(reason: String) -> void:
 func _run() -> void:
 	if OS.get_environment("AFTERHOURS_TEST") != "1":
 		return _fail("Set AFTERHOURS_TEST=1 with an isolated XDG_DATA_HOME")
+	# The newer places take their turn alone (tests/check.sh), each in a run of its own.
+	var only := OS.get_environment("WORLD_PLACE")
+	if only:
+		var places := load("res://world/places.gd")
+		await _place(only,places.LIST[only].stops,places.LIST[only].scene)
+		if not failed:
+			print("WORLD PASS "+only)
+			quit()
+		return
 	_cast()
 	var stops: Dictionary = load("res://main.gd").get_script_constant_map()
 	for place: String in SCENES:
@@ -51,8 +60,8 @@ func _cast() -> void:
 	if cast.level(0) != 0 or cast.level(3) != 1 or cast.level(99) != 3 or cast.part_of_day(23.0) != "night" or cast.part_of_day(6.0) != "morning":
 		_fail("Friendship levels or parts of the day are wrong")
 
-func _place(place: String, stops: Dictionary) -> void:
-	var room: Node3D = load("res://world/%s.gd"%SCENES[place]).new()
+func _place(place: String, stops: Dictionary, scene := "") -> void:
+	var room: Node3D = load(scene if scene else "res://world/%s.gd"%SCENES[place]).new()
 	root.add_child(room)
 	room.cycling = false
 	var crowd: Node3D = load("res://world/residents.gd").new()
@@ -76,6 +85,23 @@ func _place(place: String, stops: Dictionary) -> void:
 			return _fail("Seat %d (%s) in %s is walled in"%[i,room.seats[i].title,place])
 		if crowd._route(Vector3(0,0,6),room.seat_exit(i)).is_empty():
 			return _fail("Seat %d (%s) in %s cannot be reached"%[i,room.seats[i].title,place])
+	if "ANCHORS" in room:
+		for title: String in room.ANCHORS:
+			var spot: Vector3 = room.ANCHORS[title]
+			if crowd._route(Vector3(0,0,6),spot).is_empty() or crowd._route(Vector3(0,0,6),spot)[-1].distance_to(spot) > 1.0:
+				return _fail("Anchor %s in %s cannot be reached"%[title,place])
+		for one: Dictionary in room._things:
+			var open := false
+			for i in 16:
+				var beside: Vector3 = one.at+Vector3(one.reach*.85,0,0).rotated(Vector3.UP,TAU*i/16.0)
+				open = open or crowd.walkable(beside) and not crowd._route(Vector3(0,0,6),beside).is_empty()
+			if not open:
+				return _fail("Nobody can get to %s in %s"%[one.id,place])
+		var gone := 0
+		for one: Dictionary in room.hangouts():
+			gone += int(crowd._open_cell(one.at) == Vector2i.MAX or crowd._route(Vector3(0,0,6),one.at).is_empty())
+		if gone > 0:
+			return _fail("%d hangouts in %s are out of reach"%[gone,place])
 	if room.seats.size() < 10:
 		return _fail("%s has only %d seats"%[place,room.seats.size()])
 	# Three minutes of life, evening first, then noon.

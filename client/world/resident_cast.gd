@@ -164,6 +164,18 @@ const ROOF := [
 	{"title":"Mistakes","need":2,"say":"I burned the wedding cake for Marcus's sister. We served it as 'smoked'. She still asks for it.","ask":[["That's how classics happen.","Every classic is an accident with good manners.",2],["Did you confess?","At the anniversary. She'd known all along.",1]]}]}]
 
 const PLACES := {"downtown":DOWNTOWN, "coast":COAST, "roof":ROOF}
+## Who of them can be met in the newer places (world/places.gd) on a day out.
+const GUESTS := {
+	"village":["priya","lena","rafael","noor","kofi","celeste","elio"],
+	"fair":["theo","ines","salome","yuki","andre","mara","juno"],
+	"park":["bea","tomas","juno","marcus","dario","owen","ines"]}
+
+
+## Everybody who is about in a place.
+static func of(place: String) -> Array:
+	if PLACES.has(place):
+		return PLACES[place]
+	return GUESTS.get(place,[]).map(find)
 ## Friendship points that open the next level, its name and its one-time gift.
 const LEVELS := [3, 8, 15]
 const TITLES := ["New face", "Familiar face", "Good company", "Close friend"]

@@ -627,6 +627,8 @@ func _check_style() -> void:
 		did("outfit")
 
 func _offers() -> Array:
+	if main.room.has_method("offers"):
+		return main.room.offers(main.player.position)
 	if not solo() or main.district != "downtown" or is_instance_valid(delivery):
 		return []
 	var at := Vector2(main.player.position.x, main.player.position.z)

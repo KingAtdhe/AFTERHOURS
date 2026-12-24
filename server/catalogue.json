@@ -159,7 +159,19 @@
     "Sun Deck",
     "Glass Pool",
     "Fire Lounge",
-    "Lantern Garden"
+    "Lantern Garden",
+    "Countdown Square",
+    "Mirror Lake",
+    "Warm Springs",
+    "Star Lookout",
+    "Big Wheel",
+    "Carousel",
+    "Catwalk",
+    "Paper Moon",
+    "Rose Pavilion",
+    "Rowing Pier",
+    "Training Yard",
+    "Picnic Meadow"
   ],
   "districts": {
     "coast": {
@@ -180,6 +192,24 @@
       ],
       "title": "Downtown"
     },
+    "fair": {
+      "bounds": [
+        -20,
+        -19,
+        20,
+        18
+      ],
+      "title": "Merrylight Quay"
+    },
+    "park": {
+      "bounds": [
+        -20,
+        -19,
+        20,
+        18
+      ],
+      "title": "Alderwater Park"
+    },
     "roof": {
       "bounds": [
         -14,
@@ -188,6 +218,15 @@
         13
       ],
       "title": "Halcyon Roof"
+    },
+    "village": {
+      "bounds": [
+        -20,
+        -19,
+        20,
+        18
+      ],
+      "title": "Tannfell"
     }
   },
   "duet_models": [

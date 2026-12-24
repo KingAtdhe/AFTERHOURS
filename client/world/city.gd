@@ -17,7 +17,7 @@ const SURFACES := {
 	"394664": ["plaster","8fa3bd"], "e7c4a4": ["plaster","f3e3d0"], "777486": ["plaster","b9b8c2"],
 	"a87859": ["wood","ffffff"], "a86a46": ["wood","f0d2b8"], "854d33": ["wood","c79a78"],
 	"c99060": ["wood","fff0e0"], "d29969": ["wood","ffffff"], "e5c290": ["sand","ffffff"],
-	"3a2b38": ["wood","6d4c5c"], "dcb98a": ["sand","efe0cc"], "4a4560": ["plaster","6d667e"], "efe4d6": ["plaster","fbf2e6"], "d9cfc4": ["paving","efe8df"],
+	"3a2b38": ["wood","6d4c5c"], "b98a66": ["wood","dccfc2"], "a98268": ["wood","cbbdb2"], "9c7a60": ["wood","b8aca4"], "dcb98a": ["sand","efe0cc"], "4a4560": ["plaster","6d667e"], "efe4d6": ["plaster","fbf2e6"], "d9cfc4": ["paving","efe8df"],
 	"e8bc83": ["sand","fff4e4"], "654f60": ["facade","ffffff"], "655259": ["plaster","8a8480"]}
 const SCALE := {"paving":Vector2(4.8,4.8),"brick":Vector2(1.9,1.0),"plaster":Vector2(3,3),
 	"wood":Vector2(1.6,2.4),"sand":Vector2(3.5,3.5),"facade":Vector2(12,12)}

@@ -206,6 +206,12 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
     async def test_catalogue_is_complete(self):
         self.assertTrue(set(SHARED.kinds) >= {"garments", "accessories"})
         self.assertTrue(set(SHARED.districts) >= {"downtown", "coast", "roof"})
+        # Newer places: a sane walkable box each, and their stamps can be shown as badges.
+        for place, badge in (("village", "Mirror Lake"), ("fair", "Big Wheel"), ("park", "Rowing Pier")):
+            x0, z0, x1, z1 = SHARED.districts[place]["bounds"]
+            self.assertTrue(-60 <= x0 < 0 < x1 <= 60 and -60 <= z0 < 6 < z1 <= 60, place)
+            self.assertTrue(SHARED.districts[place]["title"])
+            self.assertIn(badge, SHARED.badges)
         self.assertEqual(SHARED.actions["clap"], {"loop": False, "length": 3.1, "for": ["female", "male"]})
         self.assertNotIn("sofa_cloud", SHARED.prices)
         self.assertIn(PAID, SHARED.prices)
@@ -446,6 +452,8 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await b.get("dm"), dict(type="dm", text="Private hello", id=a.id, outgoing=False))
         self.assertTrue((await a.get("dm"))["outgoing"])
         # Friends can follow each other to another district.
+        await b.send("enter", place="village")
+        await b.until(lambda: b.room["place"] == "village")
         await b.send("enter", place="coast")
         await b.until(lambda: b.room["place"] == "coast")
         await a.until(lambda: [m for m in a.inbox if m["type"] == "contacts" and m["contacts"].get(b.id, {}).get("join")])

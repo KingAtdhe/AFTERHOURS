@@ -736,7 +736,7 @@ func _card_page() -> void:
 	if _net.card.badges.is_empty():
 		_note("Stamps from your solo passport can be shown here as badges.", list)
 	_small(_ui.button(_entry(list, "Status", Protocol.STATUSES[_net.card.status] if _net.card.status else "None"), "Change", _open_part.bind("status")), 120)
-	_small(_ui.button(_entry(list, "Badges", "Your passport: %d of %d places" % [_game.profile.stamps.size(), Protocol.BADGES.size()]), "Hide" if not _net.card.badges.is_empty() else "Show", func() -> void:
+	_small(_ui.button(_entry(list, "Badges", "Your passport: %d of %d places" % [_game.profile.stamps.size(), Protocol.BADGES.size()+Protocol.Places.badges().size()]), "Hide" if not _net.card.badges.is_empty() else "Show", func() -> void:
 		_save_card("badges", [] if not _net.card.badges.is_empty() else _game.profile.stamps.duplicate())), 120)
 	_text(list, "Who may ask you to hug, dance or pose", 17, _ui.LIME)
 	var row := _line(list)

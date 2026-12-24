@@ -6,9 +6,19 @@ signal closed
 const INK:=Color("10131d")
 const LIME:=Color("d5ff61")
 const MILK:=Color("fff9eb")
-const NAMES:={"downtown":"Downtown", "home":"Atelier 06", "coast":"Coastline", "roof":"Halcyon Roof"}
-const PINS:={"downtown":Vector2(460,408), "home":Vector2(850,224), "coast":Vector2(968,560), "roof":Vector2(296,268)}
-const STOPS:={"downtown":["Café Sol","Luma","West Pier","After Dark"], "coast":["Tide Club","Coral Beach","Sun Deck"], "roof":["Glass Pool","Fire Lounge","Lantern Garden"]}
+const Places:=preload("res://world/places.gd")
+const PICTURE:="res://assets/ui/places/%s.jpg"
+static var NAMES:=_gather("title",{"downtown":"Downtown", "home":"Atelier 06", "coast":"Coastline", "roof":"Halcyon Roof"})
+static var PINS:=_gather("pin",{"downtown":Vector2(470,420), "home":Vector2(760,380), "coast":Vector2(1080,520), "roof":Vector2(196,330)})
+static var STOPS:=_gather("stops",{"downtown":["Café Sol","Luma","West Pier","After Dark"], "coast":["Tide Club","Coral Beach","Sun Deck"], "roof":["Glass Pool","Fire Lounge","Lantern Garden"]})
+## Lines from the middle of the city to everywhere else.
+const LINES:=[["downtown",Vector2(610,430),"home"],["home",Vector2(790,300),"park"],["park",Vector2(980,170),"glasshouse"],["downtown",Vector2(500,300),"village"],["downtown",Vector2(330,410),"roof"],["downtown",Vector2(600,520),"fair"],["fair",Vector2(900,600),"coast"]]
+
+static func _gather(key:String,first:Dictionary)->Dictionary:
+	for id in Places.LIST:
+		var value=Places.LIST[id][key]
+		first[id]=value.keys() if key=="stops" else value
+	return first
 var _panel:=Control.new()
 var _current:=""
 var _buttons:={}
@@ -29,7 +39,28 @@ func _ready():
 	_panel.offset_bottom=360
 	_panel.draw.connect(_paint)
 	for id in PINS:
-		_buttons[id]=_button(PINS[id]-Vector2(121,117),Vector2(242,88),_go.bind(id))
+		var btn:=_button(PINS[id]-Vector2(118,117),Vector2(236,88),_go.bind(id))
+		_buttons[id]=btn
+		btn.add_theme_font_size_override("font_size",17)
+		btn.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		if ResourceLoader.exists(PICTURE%id):
+			var frame:=Panel.new()
+			var round:=_style(INK)
+			round.shadow_size=0
+			round.set_corner_radius_all(12)
+			frame.add_theme_stylebox_override("panel",round)
+			frame.clip_children=CanvasItem.CLIP_CHILDREN_AND_DRAW
+			frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			btn.add_child(frame)
+			frame.position=Vector2(6,6)
+			frame.size=Vector2(84,76)
+			var picture:=TextureRect.new()
+			picture.texture=load(PICTURE%id)
+			picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			frame.add_child(picture)
+			picture.size=frame.size
 	var back:=_button(Vector2(1088,36),Vector2(145,60),closed.emit)
 	back.text="Back"
 
@@ -74,8 +105,11 @@ func configure(current:String,stamps:Array):
 			subtitle="%d / %d stamps"%[n,STOPS[id].size()]
 		var active:bool=id==current
 		var btn:Button=_buttons[id]
-		btn.text=NAMES[id]+"\n"+("You are here" if active else subtitle+"   ›")
-		btn.add_theme_stylebox_override("normal",_style(LIME if active else INK))
+		btn.text=NAMES[id]+"\n"+("You are here" if active else subtitle+"  ›")
+		for state in [["normal",LIME if active else INK],["hover",LIME if active else Color("394657")],["pressed",Color("b4d95a") if active else Color("597280")]]:
+			var face:=_style(state[1])
+			face.content_margin_left=100
+			btn.add_theme_stylebox_override(state[0],face)
 		btn.add_theme_color_override("font_color",INK if active else MILK)
 	_panel.queue_redraw()
 
@@ -109,12 +143,23 @@ func _paint():
 		for i in wave.size():
 			wave[i]+=Vector2(-maxf(0,1.0-i*.13)*k*18,k*16)
 		_panel.draw_polyline(wave,Color("235462"),1.5,true)
-	var route:=PackedVector2Array([PINS.home,Vector2(695,261),Vector2(620,367),PINS.downtown,Vector2(472,464),Vector2(605,436),Vector2(742,555),Vector2(810,582),PINS.coast])
-	_panel.draw_polyline(route,INK,10,true)
-	_panel.draw_polyline(route,Color("ffb894"),4,true)
-	var lift:=PackedVector2Array([PINS.downtown,Vector2(398,352),Vector2(330,336),PINS.roof])
-	_panel.draw_polyline(lift,INK,10,true)
-	_panel.draw_polyline(lift,Color("ffb894"),4,true)
+	# The mountains to the north, with snow on them.
+	for peak in [[Vector2(392,64),46],[Vector2(676,52),60],[Vector2(640,92),40],[Vector2(372,120),34]]:
+		var at:Vector2=peak[0]
+		var high:float=peak[1]
+		_panel.draw_colored_polygon(PackedVector2Array([at+Vector2(-high,high),at,at+Vector2(high,high)]),Color("5b6478"))
+		_panel.draw_colored_polygon(PackedVector2Array([at+Vector2(-high*.42,high*.42),at,at+Vector2(high*.42,high*.42),at+Vector2(high*.16,high*.34),at+Vector2(-high*.05,high*.50),at+Vector2(-high*.2,high*.32)]),Color("e8eefa"))
+	for line in LINES:
+		if not PINS.has(line[0]) or not PINS.has(line[2]):
+			continue
+		var from:Vector2=PINS[line[0]]
+		var to:Vector2=PINS[line[2]]
+		var route:=PackedVector2Array()
+		for i in 21:
+			var u:=i/20.0
+			route.append(from.lerp(line[1],u).lerp((line[1] as Vector2).lerp(to,u),u))
+		_panel.draw_polyline(route,INK,10,true)
+		_panel.draw_polyline(route,Color("ffb894"),4,true)
 	for id in PINS:
 		var pt:Vector2=PINS[id]
 		var color:=LIME if id==_current else MILK

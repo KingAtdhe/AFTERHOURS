@@ -84,7 +84,7 @@ func enter(district: String, room: Node3D) -> void:
 	_bar.hide()
 	if district == "home":
 		_guest(room)
-	if not Cast.PLACES.has(district):
+	if Cast.of(district).is_empty():
 		return
 	residents = Residents.new()
 	room.add_child(residents)

@@ -18,14 +18,19 @@ const SOUNDS := {
 	"espresso": {"files":["espresso"]}, "cheer": {"files":["cheer"], "duck":1.6}, "clap": {"files":["clap_1","clap_2","clap_3"], "vary":.05},
 	"purr": {"files":["purr"], "vary":.05},
 	"piano": {"files":["piano_1","piano_2","piano_3"], "duck":5.5},
+	"firework": {"files":["firework"], "vary":.12}, "bell": {"files":["bell"], "duck":1.2}, "bark": {"files":["bark"], "vary":.05}, "win": {"files":["win"], "duck":.8},
+	"oar": {"files":["oar"], "vary":.08}, "log": {"files":["step_wood_2","step_wood_3"], "vary":.1},
 	"step": {"files":[]},
+	"step_snow": {"files":["step_snow_1","step_snow_2","step_snow_3","step_snow_4"], "vary":.07},
+	"step_grass": {"files":["step_grass_1","step_grass_2","step_grass_3","step_grass_4"], "vary":.07},
 	"step_stone": {"files":["step_stone_1","step_stone_2","step_stone_3","step_stone_4"], "vary":.06},
 	"step_wood": {"files":["step_wood_1","step_wood_2","step_wood_3","step_wood_4"], "vary":.06},
 	"step_sand": {"files":["step_sand_1","step_sand_2","step_sand_3","step_sand_4"], "vary":.08}}
 ## Loops of whole four-beat bars; the first beat is FIRST_BEAT seconds in.
-const MUSIC := {"menu":112.0, "downtown":108.0, "night":92.0, "coast":100.0, "home":80.0, "club":120.0}
+const MUSIC := {"menu":112.0, "downtown":108.0, "night":92.0, "coast":100.0, "home":80.0, "club":120.0, "village":90.0, "fair":116.0, "park":84.0}
 const FIRST_BEAT := .018
-const AMBIENCE := ["city", "night", "waves", "cafe", "crowd"]
+const AMBIENCE := ["city", "night", "waves", "cafe", "crowd", "winter", "fair", "park", "fire", "skate"]
+const Places := preload("res://world/places.gd")
 const DEFAULTS := {"music":.8, "ambience":.8, "effects":.9, "mute":false}
 const BUSES := {"music":"Music", "ambience":"Ambience", "effects":"Effects"}
 const Emotes := preload("res://actor/emotes.gd")
@@ -201,12 +206,20 @@ static func ground(district: String, p: Vector3) -> String:
 			# The teak walk and the boards around the fire.
 			var boards := Rect2(-1.5,-6,3,16).has_point(Vector2(p.x,p.z)) or Rect2(-12,-.9,5.6,5.8).has_point(Vector2(p.x,p.z))
 			return "wood" if boards else "stone"
+	if Places.has(district):
+		for deck: Rect2 in Places.LIST[district].get("wood",[]):
+			if deck.has_point(Vector2(p.x,p.z)):
+				return "wood"
+		for path: Rect2 in Places.LIST[district].get("stone",[]):
+			if path.has_point(Vector2(p.x,p.z)):
+				return "stone"
+		return Places.LIST[district].ground
 	return "stone"
 
 ## Wanted loudness of every loop in a place: {"music": {...}, "ambience": {...}, "cutoff": Hz}.
 static func mix(district: String, screen: String, p: Vector3, hour: float) -> Dictionary:
 	var dark := hour >= 20.0 or hour < 6.0
-	var tune := "menu" if screen == "menu" else {"home":"home","coast":"coast","roof":"night" if dark else "home"}.get(district,"night" if dark else "downtown") as String
+	var tune := "menu" if screen == "menu" else {"home":"home","coast":"coast","roof":"night" if dark else "home", "village":"village","fair":"fair","park":"park"}.get(district,"night" if dark else "downtown") as String
 	var result := {"tune":tune, "music":{tune:1.0}, "ambience":{}, "cutoff":480.0, "fountain":false}
 	var beds: Dictionary = result.ambience
 	match district:
@@ -228,6 +241,12 @@ static func mix(district: String, screen: String, p: Vector3, hour: float) -> Di
 			var fire := clampf(1.0-Vector2(p.x+9.2,p.z-2.0).length()/7.0,0,1)
 			if maxf(bar,fire*.7) > 0:
 				beds["cafe"] = .4*maxf(bar,fire*.7)
+		_ when Places.has(district):
+			beds[Places.LIST[district].ambience] = 1.0
+			for spot: Array in Places.LIST[district].get("sounds",[]):   # [loop, x, z, reach, loudness]
+				var near := clampf(1.0-Vector2(p.x-spot[1],p.z-spot[2]).length()/spot[3],0,1)
+				if near > 0:
+					beds[spot[0]] = maxf(beds.get(spot[0],0.0),near*spot[4])
 		_:
 			beds["night" if dark else "city"] = 1.0
 			if district == "downtown":
@@ -265,6 +284,8 @@ func follow(game: Node, delta: float) -> void:
 		want.music = {game.room.tune:1.0} if game.room.tune else {}
 		if want.tune == "club":
 			want.cutoff = 20000.0
+	if "beds" in game.room:   # loops of what the player is doing there
+		want.ambience.merge(game.room.beds,true)
 	var party: Dictionary = game.link.party()
 	if party and game.screen != "rhythm":
 		want.tune = party.music

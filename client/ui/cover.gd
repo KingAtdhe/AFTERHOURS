@@ -7,10 +7,13 @@ const IVORY := Color("fff9eb")
 const LIME := Color("d5ff61")
 const TITLES := {"downtown":"Downtown", "home":"Your home", "coast":"Coastline", "roof":"Halcyon Roof"}
 
+const Places := preload("res://world/places.gd")
+
 var busy := false
 var _back := ColorRect.new()
 var _title := Label.new()
 var _bar := ColorRect.new()
+var _picture := TextureRect.new()
 var _eye := Camera3D.new()
 
 
@@ -21,6 +24,12 @@ func _ready() -> void:
 	_back.color = INK
 	add_child(_back)
 	_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_picture.modulate = Color(.42,.42,.48)
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_back.add_child(_picture)
+	_picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size",34)
 	_title.add_theme_color_override("font_color",IVORY)
@@ -61,7 +70,9 @@ func ride(game: Node, place: String, build := func(): pass) -> void:
 	if busy:
 		return
 	busy = true
-	_title.text = TITLES.get(place,"AFTERHOURS")
+	_title.text = TITLES.get(place,Places.LIST[place].title if Places.has(place) else "AFTERHOURS")
+	var path := "res://assets/ui/places/%s.jpg"%place
+	_picture.texture = load(path) if ResourceLoader.exists(path) else null
 	_fill(.12)
 	_back.modulate.a = 1.0
 	show()

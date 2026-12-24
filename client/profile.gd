@@ -72,7 +72,7 @@ func restore() -> void:
 		if data.get("homes") is Dictionary:
 			homes=data.homes
 		if data.get("stamps") is Array:
-			for id in ["Café Sol","Luma","West Pier","After Dark","Tide Club","Coral Beach","Sun Deck","Glass Pool","Fire Lounge","Lantern Garden"]:
+			for id in ["Café Sol","Luma","West Pier","After Dark","Tide Club","Coral Beach","Sun Deck","Glass Pool","Fire Lounge","Lantern Garden"]+preload("res://world/places.gd").badges():
 				if id in data.stamps:
 					stamps.append(id)
 		if typeof(data.get("best")) in [TYPE_FLOAT,TYPE_INT]:

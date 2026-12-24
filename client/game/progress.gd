@@ -34,6 +34,11 @@ const GOALS := {
 	"downtown": ["Stamp every stop Downtown", "stamps_downtown", 4, 40, 20],
 	"coast": ["Stamp every stop on the Coastline", "stamps_coast", 3, 50, 20],
 	"roof": ["Stamp every stop on Halcyon Roof", "stamps_roof", 3, 50, 20],
+	"village": ["Stamp every stop in Tannfell", "stamps_village", 4, 50, 20],
+	"fair": ["Stamp every stop on Merrylight Quay", "stamps_fair", 4, 50, 20],
+	"park": ["Stamp every stop in Alderwater Park", "stamps_park", 4, 50, 20],
+	"first_trip": ["Take a ride: wheel, carousel, sled or boat", "trips", 1, 20, 10],
+	"trips": ["Take 12 rides", "trips", 12, 70, 30],
 	"first_chat": ["Have a chat with a resident", "chat", 1, 20, 10],
 	"friends": ["Have 12 chats with residents", "chat", 12, 80, 35],
 	"homecoming": ["Go home to Atelier 06", "home_visit", 1, 20, 10],
@@ -61,6 +66,7 @@ const GOALS := {
 	"streak_7": ["Collect the daily bonus 7 days in a row", "streak", 7, 200, 50]}
 
 const DOWNTOWN := ["Café Sol", "Luma", "West Pier", "After Dark"]
+const Places := preload("res://world/places.gd")
 const ROOF := ["Glass Pool", "Fire Lounge", "Lantern Garden"]
 const COAST := ["Tide Club", "Coral Beach", "Sun Deck"]
 
@@ -109,6 +115,9 @@ func value(key: String) -> int:
 		"stamps_downtown": return DOWNTOWN.filter(func(id): return id in profile.stamps).size()
 		"stamps_coast": return COAST.filter(func(id): return id in profile.stamps).size()
 		"stamps_roof": return ROOF.filter(func(id): return id in profile.stamps).size()
+		"stamps_village", "stamps_fair", "stamps_park", "stamps_glasshouse":
+			var place := key.trim_prefix("stamps_")
+			return Places.stops(place).keys().filter(func(id): return id in profile.stamps).size() if Places.has(place) else 0
 		"skill": return JOBS.keys().map(skill).max()
 	return int(life.stats.get(key, 0))
 
