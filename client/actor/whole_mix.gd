@@ -110,7 +110,7 @@ static func _make(head: String, clothes: String, a_mesh: ArrayMesh, b_mesh: Arra
 	var b := Table.new(b_mesh)
 	var line := _line(a,b)
 	# What the skin of the clothes' body becomes by its material; the rest is done at the line.
-	var rows := Palette.skin(skin_of(clothes,b_mesh),skin_of(head,a_mesh))
+	var rows := Palette.skin(skin_of(clothes,b_mesh),wanted(head,a_mesh))
 	return {"head":_head(a_mesh,b_mesh,a,b,line,rows), "body":_body(b_mesh,a,b,line,rows)}
 
 ## The usual colour of the skin below the face: hands and arms, and the neck.
@@ -118,7 +118,12 @@ static func skin_of(id: String, mesh: Mesh) -> Vector3:
 	var own: Dictionary = Data.COLOURS[id]
 	var limbs := Palette.vec(own.get("skin",own.face))
 	var bare: Vector3 = mesh.get_meta("parts").tone
-	return limbs if bare == Vector3.ZERO else (limbs+bare)*.5
+	return limbs if bare == Vector3.ZERO else limbs.lerp(bare,.3)
+
+## What the skin of another body has to become under this head: hands in a picture are
+## often darker than the face, so all that is known of somebody's skin counts.
+static func wanted(id: String, mesh: Mesh) -> Vector3:
+	return skin_of(id,mesh).lerp(Palette.vec(Data.COLOURS[id].face)*.92,.5)
 
 static func _through(rows: Array, v: Vector3) -> Vector3:
 	return Vector3(v.x*rows[0].x+rows[0].w,v.y*rows[1].y+rows[1].w,v.z*rows[2].z+rows[2].w)
@@ -149,13 +154,14 @@ static func _line(a: Table, b: Table) -> Array:
 				cloth = step
 			elif b.what(side,step) == 1:
 				top = step
-		if cloth > top or cloth >= 0 and b.height(cloth) > LINE-.006:
+		var strap := top > cloth+1 and cloth >= 0 and b.height(cloth) < .022 # skin shows above it
+		if cloth > top or cloth >= 0 and b.height(cloth) > LINE-.006 and not strap:
 			line.append(b.height(cloth)-.012)
 			collar.append(1)
 			continue
 		var wanted := minf(maxf(LINE,least+.006),.030)
 		if top >= 0:
-			wanted = minf(wanted,b.height(top)-.004)
+			wanted = minf(maxf(wanted,b.height(cloth)+.008) if strap else wanted,b.height(top)-.004)
 		else:
 			wanted = minf(wanted,-.01)
 		line.append(wanted)

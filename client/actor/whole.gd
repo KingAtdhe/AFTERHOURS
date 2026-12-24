@@ -111,7 +111,7 @@ static func paint(look: ShaderMaterial, id: String, person: Dictionary, skin_lik
 				row = Palette.skin(Palette.vec(face_.face),Palette.root(Palette.SKIN[name]))
 				any = true
 			if skin_like: # the body takes the colour which the head's own arms would have
-				var arms := Mix.skin_of(skin_like,load(file(skin_like)))
+				var arms := Mix.wanted(skin_like,load(file(skin_like)))
 				if name:
 					arms = Mix._through(row,arms)
 				row = Palette.skin(Mix.skin_of(id,load(file(id))),arms)
