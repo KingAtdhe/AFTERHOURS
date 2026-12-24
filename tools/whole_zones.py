@@ -48,4 +48,5 @@ ZONES = dict(
     noah=dict(w=(.508, .528), l=.04, s=.045, a=1.0, sleeves="under", n=.775, b=.84, h=.845, under=1, boxes=[["under", "arm", .12, .9, 0, 1], ["top", "all", .55, .76, 0, .05], ["under", "front", .55, .68, .052, .11, "maybe"]]),
     carmen=dict(w=(.582, .605), l=.285, s=.055, a=0, n=.728, b=.665, h=.79, sandal=1, boxes=[["bottom", "all", .36, .55, 0, .3], ["skin", "front", .26, .36, 0, .08, "maybe"], ["top", "front", .63, .72, 0, .05], ["bottom", "all", .50, .585, 0, .12]]),
     diego=dict(beard=1, w=(.448, .465), l=.32, s=.045, a=.38, n=.715, b=.83, h=.84, sandal=1, boxes=[["top", "front", .50, .69, 0, .06], ["bottom", "all", .35, .43, 0, .12], ["skin", "front", .745, .80, 0, .008]]),
+    hana=dict(w=(.512, .60), l=.045, s=.05, a=1.0, n=.9, b=.9, h=.84, high="under", under=1, boxes=[["top", "arm", .88, 1.10, 0, 1, "maybe"], ["under", "front", .61, .815, 0, .028], ["under", "all", .79, .84, 0, .05, "maybe"], ["bottom", "front", .50, .585, 0, .022], ["top", "back", .53, .78, 0, .09], ["bottom", "all", .40, .505, 0, .3]]),
 )
