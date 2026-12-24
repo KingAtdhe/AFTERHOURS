@@ -316,6 +316,9 @@ func _spots() -> Array:
 	var room = game.room
 	var spec: Dictionary = room.HOMES[room.home_id]
 	var result := [{"at":Vector3(_rng.randf_range(spec.x[0]+2,spec.x[1]-1),0,spec.z[0]+.75),"y":0.0,"pose":"sit","look":Vector3(0,1.5,-30),"why":"window"}]
+	if spec.has("yard"): # the garden is theirs too
+		for i in 2:
+			result.append({"at":Vector3(_rng.randf_range(spec.x[0]+1,spec.x[1]-1),0,_rng.randf_range(spec.yard+1,spec.z[0]-1.6)),"y":0.0,"pose":["lie","sit","belly"][_rng.randi()%3] if entry.kind != "tortoise" else "stand","why":"grass"})
 	var rows: Array = room.save_layout()
 	for i in rows.size():
 		var row: Array = rows[i]

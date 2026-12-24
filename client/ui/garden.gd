@@ -48,7 +48,7 @@ static func seeds(game: Node, number: int, place: int) -> void:
 	sheet.label("%d Credits"%game.profile.life.credits,17,Kit.MUTED)
 	for id: String in garden.CROPS:
 		var data: Dictionary = garden.CROPS[id]
-		sheet.button(sheet.column,"%s   ·   %d Credits"%[data.title,data.price],func() -> void:
+		sheet.button(sheet.column,"%s   ·   %s   ·   %d Credits"%[data.title,"1 day" if data.days == 1.0 else "%d days"%int(data.days),data.price],func() -> void:
 			var problem: String = garden.sow(number,place,id,game.profile.life)
 			if problem:
 				sheet.flash(problem)

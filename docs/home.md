@@ -10,6 +10,12 @@ A row is `[id, x, z, turn]`: half-metre cells and quarter turns, front towards +
 
 Rules: inside the walls, no overlap, entrance and kitchen free, legroom in front of sofas and armchairs, rugs under furniture but not under each other, small things only on tables (they travel with the table), no pictures on glass, over the kitchen, across the door or behind tall furniture, and a decoration step may not close off the way to the door.
 
+## Style, fine places and layouts
+A row may have a fifth value: `{a: extra degrees, s: size in %, h: height on the wall in cm, l: shelf, f/w/m/p: colour of fabric/wood/metal/paint, k: cloth, photo: file}`; everything at its usual value is left out. `profile.homes[home].style` holds wall, panel, ceiling, curtain, view, season, light and frame choices (`client/world/style.gd`, `Style.sanitize`), `plans` up to five saved layouts, `book` the guest book, `beds` the garden. Pieces are tested as turned boxes; a piece that is let go in a bad place settles in the nearest free one. The server checks rows and style in `server/rules.py` (`clean_more`, `clean_style`); photos are never sent.
+
+## Garden
+Orchard House (`yard`, `door`, `fixed`, `with` in `Home.HOMES`) has a walled garden and two raised beds. `client/world/garden.gd` holds what grows: three places in each bed, real days, water once a day as a help, nothing wilts. `client/ui/garden.gd` is the page of a bed.
+
 ## Seats
 `seats` lists `[x, cushion height, z]`, measured on the model; tests/home.gd compares them with the mesh. A tap on a piece picks the nearest cushion with legroom and emits `seat_tapped`. `seat_transform(piece, seat)` and `seat_camera(piece, seat)` place the avatar and camera.
 
@@ -19,4 +25,6 @@ Rules: inside the walls, no overlap, entrance and kitchen free, legroom in front
 - `tools/prepare_props.py`: cleaned Tripo pieces in `client/assets/props`.
 - `tools/render_icons.gd`: tray and shop pictures. Run it again after changing a piece.
 
-Test: `godot --headless --path client -s ../tests/home.gd`.
+- `tools/build_paint.py`: which parts of a piece can be coloured; run it after adding a model.
+
+Tests: `tests/home.gd`, `tests/party.gd`, `tests/garden.gd`, `tests/pets.gd`.
