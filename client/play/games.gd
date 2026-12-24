@@ -17,8 +17,13 @@ const Residents := preload("res://world/residents.gd")
 ## with: needs a resident. minutes: about how long. sport: nobody plays it worn out.
 ## motion: needs the Woman or the Man. room: free metres around the middle.
 const KINDS := {
-	"spar":{"title":"Sparring match","line":"A friendly bout on the mat. Strike, guard, dodge.","with":true,"minutes":2,"sport":true,"motion":true,"room":1.55,"mark":"glove"}}
-const SCRIPTS := {"spar":"res://play/spar.gd"}
+	"spar":{"title":"Sparring match","line":"A friendly bout on the mat. Strike, guard, dodge.","with":true,"minutes":2,"sport":true,"motion":true,"room":1.55,"mark":"glove"},
+	"dance":{"title":"Dance battle","line":"Answer their moves on the beat, then lead with yours.","with":true,"minutes":2,"sport":true,"motion":true,"room":1.5,"mark":"dance","best":"%d"},
+	"arm":{"title":"Arm wrestling","line":"Find the rhythm, push when they tire, hold on.","with":true,"minutes":1,"motion":true,"room":1.0,"mark":"arm"},
+	"rps":{"title":"Rock, paper, scissors","line":"Quick, first to three. People have habits.","with":true,"minutes":1,"motion":true,"room":.75,"mark":"hand"},
+	"race":{"title":"City race","line":"Through every gate before the other one.","with":true,"minutes":2,"sport":true,"roams":true,"mark":"race","best":"%.2f metres a second","unit":.01},
+	"fish":{"title":"Fishing","line":"Five casts. Strike when the float goes under.","with":false,"minutes":3,"motion":true,"water":true,"mark":"fish","best":"%d points","extra":["Book","open_book"]}}
+const SCRIPTS := {"spar":"res://play/spar.gd","dance":"res://play/dance.gd","arm":"res://play/arm.gd","rps":"res://play/rps.gd","race":"res://play/race.gd","fish":"res://play/fishing.gd"}
 
 var game
 var now: Node                     # the game that is on
@@ -183,7 +188,7 @@ func _told(own: Dictionary, what: Array) -> Array[Transform3D]:
 
 
 func snowy() -> bool:
-	return is_instance_valid(game.room) and (not anchors(["snow"]).is_empty() or bool(game.room.get("snowy")) or bool(game.room.get_script().get_script_constant_map().get("SNOW",false)))
+	return is_instance_valid(game.room) and (not anchors(["snow"]).is_empty() or game.room.get("snowy") == true or game.room.get_script().get_script_constant_map().has("SNOW"))
 
 
 func free_at(at: Vector3, radius := .24) -> bool:
@@ -191,7 +196,7 @@ func free_at(at: Vector3, radius := .24) -> bool:
 
 
 ## An open place with this much room around it: where the world has one, or near the player.
-func open_place(radius: float, what := ["open","mat","play"]) -> Array:
+func open_place(radius: float, what := ["open","mat","play","spar"]) -> Array:
 	var start := Vector3(game.player.global_position.x,0,game.player.global_position.z)
 	var tries: Array[Vector3] = []
 	for spot in anchors(what):
@@ -452,6 +457,9 @@ func command(id: String) -> bool:
 
 ## The phone's back button.
 func back() -> bool:
+	if game.screen == "book":
+		open_page()
+		return true
 	if busy() and (game.screen == "playing" or now.roaming and game.screen == "game" and now.get("quits_on_back") != false):
 		now.leave()
 		return true
@@ -460,6 +468,7 @@ func back() -> bool:
 
 ## main._play() is the way back to the world from anywhere.
 func leave_screen() -> void:
+	_drop_book()
 	if busy() and not now.over and not now.roaming and game.screen == "playing":
 		game.screen = "game"
 		now.leave()
@@ -471,7 +480,22 @@ func clear() -> void:
 	_send_home()
 
 
+var _book: CanvasLayer
+
+func _drop_book() -> void:
+	if is_instance_valid(_book): _book.queue_free()
+	_book = null
+
+func open_book() -> void:
+	game._pause("book")
+	_book = load("res://play/book.gd").new()
+	add_child(_book)
+	_book.open(game.profile.life)
+	_book.closed.connect(open_page)
+
+
 ## Every game with its line, best result and a button.
 func open_page() -> void:
+	_drop_book()
 	game._pause("games")
 	load("res://play/page.gd").open(self)

@@ -276,6 +276,9 @@ func follow(game: Node, delta: float) -> void:
 		want.tune = party.music
 		want.music = {party.music:1.0}
 		want.cutoff = 20000.0
+	if game.games.busy() and game.games.now.get("own_music") == true:
+		want.music = {}        # a dance battle brings its own track
+		want.tune = "club"
 	_targets = {}
 	for id: String in want.music:
 		_targets["music_"+id] = want.music[id]

@@ -116,8 +116,8 @@ func _touch() -> void:
 	time = 0.0
 	face_off(1.16)
 	for role in 2:
-		people[role].hold(Props.make("glove_blue" if role == 0 else "glove_red"),"Right",.62,.0)
-		people[role].hold(Props.make("glove_blue" if role == 0 else "glove_red"),"Left",.62,.0)
+		for side: String in ["Right","Left"]:
+			people[role].hold(Props.glove(side,Color("3f7be8") if role == 0 else Color("e0483c")),side,.0,.0)
 		people[role].play("fist_bump_a_"+people[1-role].avatar.get_model(),1.15,.25)
 	say(["Go easy on me!","Ready when you are.","Show me what you have."][strength])
 

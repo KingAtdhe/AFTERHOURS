@@ -93,6 +93,56 @@ static func make(id: String) -> Node3D:
 	return _shape(_made[id])
 
 
+static var _leather := {}
+
+static var _left := {}
+
+## The same thing for the other hand: turned over along Z, with its faces outside.
+static func _mirrored(mesh: Mesh) -> Mesh:
+	if not _left.has(mesh):
+		var arrays := mesh.surface_get_arrays(0)
+		var places: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		for i in places.size():
+			places[i].z = -places[i].z
+			normals[i].z = -normals[i].z
+		var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for i in range(0,order.size(),3):
+			var keep := order[i+1]
+			order[i+1] = order[i+2]
+			order[i+2] = keep
+		arrays[Mesh.ARRAY_VERTEX] = places
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_INDEX] = order
+		if arrays[Mesh.ARRAY_TANGENT] != null:
+			var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+			for i in range(0,tangents.size(),4):
+				tangents[i+2] = -tangents[i+2]
+				tangents[i+3] = -tangents[i+3]
+			arrays[Mesh.ARRAY_TANGENT] = tangents
+		var made := ArrayMesh.new()
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		made.surface_set_material(0,mesh.surface_get_material(0))
+		_left[mesh] = made
+	return _left[mesh]
+
+
+## A training glove around a hand: hold it with along 0 and out 0 (figure.gd hold()).
+static func glove(side: String, tint: Color) -> Node3D:
+	var made := model("training_glove")
+	if not made:
+		return make("glove_red" if tint.r > tint.b else "glove_blue")
+	for mesh: MeshInstance3D in made.find_children("*","MeshInstance3D",true,false):
+		if not _leather.has(tint):
+			_leather[tint] = mesh.mesh.surface_get_material(0).duplicate()
+			_leather[tint].albedo_color = tint
+		mesh.material_override = _leather[tint]
+		if side == "Left":
+			mesh.mesh = _mirrored(mesh.mesh)
+	made.transform = Transform3D(Basis.from_scale(Vector3.ONE*.86),Vector3(0,-.075,0))
+	return made
+
+
 ## Fingers point along +Y, the thumb along +X. The palm looks to +Z on the right hand and
 ## to -Z on the left.
 static func _build(id: String) -> ArrayMesh:
@@ -134,8 +184,8 @@ static func _build(id: String) -> ArrayMesh:
 			parts.append([rod(.046,.054,.085,16),at(Vector3(0,-.065,0)),leather.darkened(.12)])
 			parts.append([rod(.0495,.0535,.034,16),at(Vector3(0,-.066,0)),Color("fff4dc")])
 		"rod":
-			parts.append([rod(.0125,.0115,.26,10),at(Vector3(-.03,0,0),Vector3.ONE,Vector3(0,0,-PI/2)),Color("c79a63")])
-			parts.append([rod(.0075,.0022,1.75,8),at(Vector3(.96,0,0),Vector3.ONE,Vector3(0,0,-PI/2)),Color("2f3b52")])
+			parts.append([rod(.017,.015,.26,10),at(Vector3(-.03,0,0),Vector3.ONE,Vector3(0,0,-PI/2)),Color("c79a63")])
+			parts.append([rod(.011,.0042,1.75,8),at(Vector3(.96,0,0),Vector3.ONE,Vector3(0,0,-PI/2)),Color("e8a03c")])
 			for k in 5:
 				var ring := TorusMesh.new()
 				ring.inner_radius = .006
@@ -187,6 +237,32 @@ static func _build(id: String) -> ArrayMesh:
 			parts.append([rod(.17,.17,.52,20),at(Vector3(0,0,.17),Vector3(1,1,.62),Vector3(0,0,PI/2)),Color("a86a40")])
 			for x in [-.21,0.0,.21]:
 				parts.append([rod(.1745,.1745,.045,20),at(Vector3(x,0,.17),Vector3(1,1,.62),Vector3(0,0,PI/2)),Color("ffcf66")])
+		"find_boot":
+			parts.append([rod(.045,.05,.20,14),at(Vector3(-.05,.10,0)),Color("8a5a3a")])
+			parts.append([ball(14),at(Vector3(.035,.005,0),Vector3(.23,.09,.09)),Color("8a5a3a")])
+			parts.append([block(Vector3(.25,.022,.085)),at(Vector3(.02,-.042,0)),Color("3a2c22")])
+		"find_bottle":
+			parts.append([rod(.035,.035,.16,14),at(Vector3(0,0,0),Vector3.ONE,Vector3(0,0,PI/2)),Color("6fb8a0")])
+			parts.append([rod(.013,.013,.08,10),at(Vector3(.11,0,0),Vector3.ONE,Vector3(0,0,PI/2)),Color("6fb8a0")])
+			parts.append([rod(.016,.016,.022,10),at(Vector3(.155,0,0),Vector3.ONE,Vector3(0,0,PI/2)),Color("c79a63")])
+		"find_key":
+			var bow := TorusMesh.new()
+			bow.inner_radius = .012
+			bow.outer_radius = .022
+			parts.append([bow,at(Vector3(-.04,0,0)),Color("ffcf66")])
+			parts.append([block(Vector3(.075,.007,.007)),at(Vector3(.015,0,0)),Color("ffcf66")])
+			parts.append([block(Vector3(.008,.007,.022)),at(Vector3(.045,0,.011)),Color("ffcf66")])
+		"find_umbrella":
+			parts.append([rod(.008,.008,.70,8),at(Vector3.ZERO,Vector3.ONE,Vector3(0,0,PI/2)),Color("d9dfe8")])
+			parts.append([rod(.06,.012,.46,8),at(Vector3(.10,0,0),Vector3.ONE,Vector3(0,0,-PI/2)),Color("5a4fcf")])
+		"find_gem": parts.append([ball(6),at(Vector3.ZERO,Vector3(.055,.03,.04)),Color("7fd6c0")])
+		"find_globe":
+			parts.append([ball(16),at(Vector3(0,.03,0),Vector3.ONE*.09),Color("cfe8ff")])
+			parts.append([rod(.045,.036,.035,16),at(Vector3(0,-.02,0)),Color("a0432e")])
+		"find_pearl": parts.append([ball(14),at(Vector3.ZERO,Vector3.ONE*.022),Color("dfe2ec")])
+		"find_box":
+			parts.append([block(Vector3(.11,.05,.08)),at(Vector3.ZERO),Color("a0432e")])
+			parts.append([block(Vector3(.11,.008,.08)),at(Vector3(0,.045,-.034),Vector3.ONE,Vector3(-.9,0,0)),Color("ffcf66")])
 		_:
 			push_error("Unknown thing: "+id)
 	return join(parts)

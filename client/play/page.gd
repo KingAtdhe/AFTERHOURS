@@ -73,7 +73,7 @@ static func _card(games: Node, list: Control, kind: String) -> void:
 		if int(life.stats.get("g_%s_won"%kind,0)):
 			record += "   ·   won %d"%int(life.stats["g_%s_won"%kind])
 		if games.best(kind) and item.has("best"):
-			record += "   ·   best "+item.best%games.best(kind)
+			record += "   ·   best "+item.best%(games.best(kind)*item.get("unit",1))
 	Kit.text(words,record,16,Kit.GOLD if played else Kit.MUTED)
 	if item.has("extra"):
 		var more := Kit.button(row,item.extra[0],func() -> void: games.call(item.extra[1]),false,17)

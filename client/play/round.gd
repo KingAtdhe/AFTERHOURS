@@ -23,6 +23,7 @@ var strength := 1                 # 0 easy, 1 even, 2 strong
 var temper := "calm"              # calm, lively, competitive
 var roaming := false
 var over := false
+var alone := false               # a roaming game that hides the buttons of the city meanwhile
 var clock := 0.0
 var centre := Transform3D.IDENTITY  # the open place that was found
 var dice := RandomNumberGenerator.new()
@@ -283,6 +284,9 @@ func _process(delta: float) -> void:
 		return
 	if not roaming and game.screen != "playing":
 		return
+	if alone and game.screen == "game":
+		game.hud.show_screen("hidden")
+		game.play._dock_layer.hide()
 	tick(minf(delta,.1))
 
 
@@ -335,3 +339,6 @@ func close(back := true) -> void:
 		one.release(back)
 	people.clear()
 	set_.hide()
+	if alone:
+		game.play._dock_layer.show()
+		if game.screen == "game": game.hud.show_screen("game")
