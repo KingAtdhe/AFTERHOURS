@@ -1,4 +1,4 @@
-# AFTERHOURS · 0.10.0
+# AFTERHOURS · 0.10.1
 
 A playable Godot 4.8 Android-first development build. Downtown with a 20-minute day cycle, a daytime beach district, a private studio apartment, optional multiplayer through a separately operated test server. No purchase service or public deployment.
 

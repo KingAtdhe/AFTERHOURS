@@ -1,7 +1,7 @@
 # Handover, 23 December 2026
 
 Read this first, then docs/agent_guide.md (rules for everybody), docs/status.md, docs/asset_pipeline.md.
-Newest build: 0.10.0 (version code 21). `main` has everything.
+Newest build: 0.10.1 (version code 22), the first meant to carry the permanent key ANDROID_DEBUG_KEYSTORE; the game is the same as 0.10.0. `main` has everything.
 
 ## Round three, as it stands
 - Only one session works on this now. Fetch main and read this list before generating or pushing. Garment ids must be unique: the ids below are taken.
