@@ -56,13 +56,14 @@ func restore() -> void:
 		if not FileAccess.file_exists(path):
 			continue
 		var data = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if not data is Dictionary or data.get("schema")!=1 or not valid(migrate(data.get("look"))):
+		# Comparing two kinds of values stops the script, and with it the rest of the save.
+		if not data is Dictionary or typeof(data.get("schema")) not in [TYPE_FLOAT,TYPE_INT] or data.schema!=1 or not valid(migrate(data.get("look"))):
 			continue
 		for k in DEFAULT:
 			look[k]=int(data.look[k])
 		# Builds before the merge stored Street 01 as a flag and showed it by default.
 		# Those saves move to the main character; older ones keep the editable avatar.
-		var saved_model:Variant=data.get("model_id", "female" if data.get("street")==true else "")
+		var saved_model:Variant=data.get("model_id", "female" if data.get("street") is bool and data.street else "")
 		model_id=saved_model if saved_model is String and saved_model in ["", "female", "male", "street"] else ""
 		if data.get("outfits") is Array:
 			outfits=data.outfits.map(migrate).filter(valid).slice(0,3)
@@ -76,7 +77,7 @@ func restore() -> void:
 					stamps.append(id)
 		if typeof(data.get("best")) in [TYPE_FLOAT,TYPE_INT]:
 			best_score=clampi(int(data.best),0,3200)
-		low=data.get("low")==true
+		low=data.get("low") is bool and data.low
 		# Up to 0.5.1 there was one switch: battery mode, which also meant 30 frames.
 		var mode:Variant=data.get("quality","low" if low else "auto")
 		quality=mode if mode is String and mode in ["auto","low","medium","high"] else "auto"

@@ -20,6 +20,14 @@ func _initialize():
 		profile=load("res://profile.gd").new()
 		profile.restore()
 		assert(profile.model_id==saved[1])
+	# A value of the wrong kind costs that value, never the rest of the save.
+	for wrong in [{"low":"x"},{"low":[]},{"street":5}]:
+		file=FileAccess.open("user://life.json",FileAccess.WRITE)
+		file.store_string(JSON.stringify({"schema":1,"look":before,"name":"Ana","life":{"credits":77}}.merged(wrong)))
+		file.close()
+		profile=load("res://profile.gd").new()
+		profile.restore()
+		assert(profile.life.credits==77 and profile.name=="Ana" and not profile.fresh)
 	DirAccess.remove_absolute("user://life.json")
 	var life=load("res://game/life.gd").new()
 	assert(life.credits==life.START and life.level()==1 and not life.owns("hoodie"))

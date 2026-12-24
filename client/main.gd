@@ -183,6 +183,7 @@ func _play():
 		social.close()
 	_close_closet()
 	_close_creator()
+	_tidy()
 	if screen in ["wardrobe","edit"]:
 		_save()
 	screen="game"
@@ -536,6 +537,17 @@ func _close_closet():
 		closet.revert()
 		closet.queue_free()
 		closet=null
+
+## Every combination tried on leaves meshes that were cut to fit each other. What is
+## worn stays in use by the people who wear it; the rest is made again when needed.
+func _tidy():
+	if Garments._bodies.size()>40:
+		Garments._bodies.clear()
+	if avatar.Person._meshes.size()>40:
+		avatar.Person._meshes.clear()
+	var shaped:Dictionary=preload("res://actor/shape.gd")._meshes
+	if shaped.size()>40:
+		shaped.clear()
 
 func _wardrobe():
 	if avatar.get_model()!="":

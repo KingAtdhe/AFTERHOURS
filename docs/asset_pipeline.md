@@ -86,7 +86,7 @@ The fitting tool now also straightens drooping sleeves and splayed trouser legs 
 | fountain | `01a29d5e-cd21-7a74-a480-38b6131a0fd5` |
 | arcade_machine | `01a29d5e-58ba-7491-9d1d-499a187cc770` |
 
-Standard geometry, 2K masters, baked low poly at 1024. The arcade picture is drawn by `tools/prepare_props.py`; the water is `client/world/fountain.gdshader`. Metal/roughness maps of props and garments import at 512.
+Standard geometry, 2K masters, baked low poly at 1024. The arcade picture is drawn by `tools/prepare_props.py`; the water is `client/world/fountain.gdshader`. Metal/roughness maps of props and garments import at 256 and 128.
 
 `tools/fix_motion.py <original export> <output>` rebuilds three clips in the character GLBs: the run (trunk lean reduced, calmer arms, same legs), the wave (standing idle with a waving right arm instead of the seated gesture) and sitting (upright loop with hands on the thighs). For a new export, apply `tools/repair_weights.py` first; never run fix_motion on its own output. `imported_model.gd` plays walk and run at the pace of the planted foot (1.18 and 4.25 m/s at normal playback) and keeps the stride in step when changing between them. Walking speed is 1.75 m/s; the old 2.15 made the feet skate.
 
@@ -114,7 +114,7 @@ Colours: `ITEMS[id].cloth` is the colour a garment was made in and `colors` its 
 
 ## Size and memory
 
-`python tools/optimise_assets.py` runs after every new model, then import again; `tests/check.sh` runs it with `--check`. GLBs name the picture files beside them instead of carrying a copy, both fits of a garment share one set of pictures, everything seen in 3D is ETC2 on phones, relief and metal/roughness are 512 (relief 1024 on the Studio characters), colour stays full size.
+`python tools/optimise_assets.py` runs after every new model, then import again; `tests/check.sh` runs it with `--check`. GLBs name the picture files beside them instead of carrying a copy, both fits of a garment share one set of pictures, everything seen in 3D is ETC2 on phones, relief is 256 (1024 on the Studio characters, 512 on the sofa), metal/roughness 256, on garments 128. Colour gets the size in `tools/picture_sizes.json`; run `python tools/optimise_assets.py --measure` after adding garments or props (needs numpy and Pillow), then the tool again without it. People made in one piece (`people/whole`) import at 1536. The files in the repository stay at full size, only the import is smaller.
 
 Measured on 22 Dec 2026 with `godot --headless --path client --export-pack Android out.zip`: 256.7 MB of game data before, 134.2 MB after; compressed as in an APK 223.7 MB before, 88.5 MB after. Texture memory in Downtown (desktop driver, S3TC instead of ETC2, same sizes) 382 MB before, 104 MB after. The APK adds the engine for two processor types on top of this.
 
