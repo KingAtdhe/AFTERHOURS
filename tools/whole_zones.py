@@ -33,7 +33,7 @@ ZONES = dict(
     tomas=dict(beard=1, w=.49, l=.045, s=.05, a=.7, n=.81, h=.86, boxes=[["other", "all", .905, .97, 0, .1], ["hair", "front", .824, .842, 0, .02]]),
     andre=dict(beard=1, w=.475, l=.04, s=.045, a=.5, n=.72, h=.9, bald=1, boxes=[["hair", "front", .80, .872, 0, .05, "maybe"], ["hair", "front", .824, .838, 0, .016], ["top", "all", .795, .9, 0, .034, "not"], ["skin", "front", .79, .845, -.040, -.026, "not"]]),
     elio=dict(beard=1, w=(.445, .52), l=.11, s=.0, a=.6, n=.76, h=.81, under=1, boxes=[["under", "front", .53, .72, 0, .014]]),
-    marcus=dict(beard=1, w=(.525, .57), l=.055, s=.06, a=.6, sleeves="under", n=.9, h=.87, high="under", under=1, boxes=[["other", "front", .715, .815, 0, .014, "maybe"]]),
+    marcus=dict(beard=1, w=(.525, .57), l=.055, s=.06, a=.6, sleeves="under", n=.9, h=.87, high="under", under=1, boxes=[["under", "front", .725, .81, 0, .012], ["under", "all", .70, .83, .08, .2, "maybe"]]),
     dario=dict(beard=1, glasses=1, w=(.46, .49), l=.055, s=.06, a=1.0, n=.9, h=.87, high="under", under=1, boxes=[["under", "front", .68, .80, 0, .012], ["top", "front", .78, .86, 0, .02, "not"]]),
     owen=dict(w=.585, l=.045, s=.055, a=.6, n=.80, h=.87, under=1, boxes=[["under", "all", .39, .57, 0, .2], ["top", "all", .37, .58, 0, .2, "not"], ["bottom", "all", .39, .58, 0, .2, "not"]]),
     ada=dict(dress=1, l=.33, s=.10, a=1.0, n=.772, b=.80, h=.87, sandal=1),
@@ -43,4 +43,5 @@ ZONES = dict(
     mei=dict(w=(.50, .555), l=.05, s=.06, a=.95, n=.755, b=.82, h=.83, boxes=[["other", "all", .640, .662, 0, .12], ["other", "front", .46, .645, -.035, .005, "maybe"], ["skin", "front", .70, .79, .03, .3, "not"]]),
     jamal=dict(beard=1, w=(.468, .487), l=.29, s=.145, a=0, n=.768, b=.80, h=.88, boxes=[["skin", "back", .795, .818, .045, .085, "not"], ["bottom", "front", .30, .479, 0, .3], ["top", "back", .474, .53, 0, .3], ["other", "all", .08, .15, 0, .3, "maybe"]]),
     lucia=dict(w=(.645, .665), l=.03, s=.045, a=0, n=.715, b=.665, h=.83, boxes=[["other", "all", .648, .662, 0, .12, "maybe"]]),
+    hiro=dict(w=(.465, .50), l=.045, s=.055, a=1.0, n=.9, b=.82, h=.845, high="under", under=1, boxes=[["under", "front", .66, .78, 0, .014], ["under", "front", .785, .812, 0, .022]]),
 )

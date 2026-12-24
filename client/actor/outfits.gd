@@ -31,7 +31,8 @@ const ITEMS := {
 	"o_owen":{"title":"Chef's jacket","slot":"outfit","for":["male"],"set":"work","price":130},
 	"o_ravi":{"title":"Velvet festive coat","slot":"outfit","for":["male"],"set":"festive","price":340},
 	"o_lars":{"title":"Star knit and padded vest","slot":"outfit","for":["male"],"set":"winter","price":190},
-	"o_jamal":{"title":"Basketball kit","slot":"outfit","for":["male"],"set":"sport","price":130}}
+	"o_jamal":{"title":"Basketball kit","slot":"outfit","for":["male"],"set":"sport","price":130},
+	"o_hiro":{"title":"Ivory dinner jacket","slot":"outfit","for":["male"],"set":"elegant","price":420}}
 
 ## Whose head cannot be without their own clothes: Finn's hood is all there is of his hair.
 const STAYS := ["w_finn"]

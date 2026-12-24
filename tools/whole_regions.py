@@ -151,9 +151,9 @@ def sums(names):
         face = t["face"]; row["face"] = np.median(v[face & (r == 0)], 0).round(3).tolist(); ids = t["h"]["names"]; limbs = (r == 0) & (y < J["Neck"][1])
         if limbs.sum() > 300: row["skin"] = np.median(v[limbs], 0).round(3).tolist()
         for i, k in enumerate(NAMES):
-            on = r == i
+            on = r == i   # with a white shirt and black lapels in one region it is the shirt that takes the colour
             if k in ("skin", "other") or on.mean() < .004: continue
-            g = v[on] @ [.3, .59, .11]; mid = (g > np.percentile(g, 20)) & (g < np.percentile(g, 85)); row[k] = v[on][mid].mean(0).round(3).tolist() + [round(float(np.percentile(g, 90) - np.percentile(g, 10)), 3)]
+            g = v[on] @ [.3, .59, .11]; wide = np.percentile(g, 90) - np.percentile(g, 10) > .6; mid = (g > np.percentile(g, 60 if wide else 20)) & (g < np.percentile(g, 95 if wide else 85)); row[k] = v[on][mid].mean(0).round(3).tolist() + [round(float(np.percentile(g, 90) - np.percentile(g, 10)), 3)]
         P = np.array(Image.open(V.BUILD / f"paint_{n}.png")).astype(float) / 255; s = P.shape[0]; f = P[:, :s]; f = f @ [.3, .59, .11]
         row["face_light"] = [round(float((f * P[:, s:2 * s, c]).sum() / max(P[:, s:2 * s, c].sum(), 1e-6)), 3) for c in (0, 1)]; all_[n] = row; print(n, row)
     store.write_text("{" + ",\n".join(f'"{k}":' + json.dumps(all_[k], separators=(",", ":")) for k in sorted(all_)) + "}\n")
