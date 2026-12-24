@@ -27,19 +27,14 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 		item.skeleton = body.skeleton
 	item.mesh = mesh
 	item.set_meta("whole",id)
-	var look := StandardMaterial3D.new()
-	look.albedo_texture = load("res://assets/people/whole/%s.jpg"%id)
-	look.albedo_color = Color(.93,.93,.93) # white cloth keeps its folds in the sun
-	look.normal_enabled = true
-	look.normal_texture = load("res://assets/people/whole/%s_n.jpg"%id)
-	look.roughness = .72
-	look.metallic_specular = .35
-	# As on the painted faces: a little light of its own keeps people readable at night.
-	look.emission_enabled = true
-	look.emission_texture = look.albedo_texture
-	look.emission = Color.BLACK
-	look.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	look.emission = Color(.17,.15,.135)
+	var look := ShaderMaterial.new()
+	look.shader = preload("res://actor/whole.gdshader")
+	look.set_shader_parameter("albedo",load("res://assets/people/whole/%s.jpg"%id))
+	look.set_shader_parameter("relief",load("res://assets/people/whole/%s_n.jpg"%id))
+	if mesh.has_meta("face"):
+		look.set_shader_parameter("shape",mesh.get_meta("face").shape)
+		if mesh.get_meta("face").mended:
+			look.set_shader_parameter("front",front(id))
 	item.material_override = look
 	preload("res://actor/build.gd").fit(rig,key)
 	for build in rig.find_children("Build*","SkeletonModifier3D",false,false):
@@ -51,6 +46,16 @@ static func wear(root: Node3D, rig: Skeleton3D, body: MeshInstance3D, id: String
 		if other != item and other.skin and other.visible:
 			other.visible = false
 			other.set_meta("under_whole",true)
+
+## The front picture of the face, made when somebody first sees it move.
+static var _fronts := {}
+static func front(id: String) -> Texture2D:
+	if not _fronts.has(id):
+		var picture := Image.new()
+		picture.load_webp_from_buffer((load(file(id)) as Mesh).get_meta("face").picture)
+		picture.generate_mipmaps()
+		_fronts[id] = ImageTexture.create_from_image(picture)
+	return _fronts[id]
 
 static func take_off(root: Node3D) -> void:
 	var item := _item(root)

@@ -40,6 +40,10 @@ func _initialize() -> void:
 		arrays[Mesh.ARRAY_BONES] = bones
 		arrays[Mesh.ARRAY_WEIGHTS] = weights
 		arrays[Mesh.ARRAY_INDEX] = index
+		var face := _face(folder.path_join("face_%s.bin"%id),n)
+		if face:
+			arrays[Mesh.ARRAY_TEX_UV2] = face.places
+			arrays[Mesh.ARRAY_COLOR] = face.marks
 		var tool := SurfaceTool.new()
 		tool.create_from_arrays(arrays)
 		tool.generate_tangents()
@@ -51,10 +55,33 @@ func _initialize() -> void:
 		for bone: String in head.joints:
 			joints[bone] = Vector3(head.joints[bone][0],head.joints[bone][1],head.joints[bone][2])
 		mesh.set_meta("joints",joints)
+		if face:
+			mesh.set_meta("face",{"shape":face.shape,"picture":face.picture,"across":face.across,"mended":face.mended})
 		var out := "res://assets/people/whole/%s.res"%id
 		assert(ResourceSaver.save(mesh,out,ResourceSaver.FLAG_COMPRESS) == OK)
 		print(out," ",FileAccess.get_file_as_bytes(out).size()/1024," KB, levels ",made.get_surface_lod_count(0))
 	quit()
+
+## Eyes and mouth (tools/whole_faces.py): where each point lies in the front picture of
+## the face, whether it is seen there (red) and how far it goes with the jaw
+## (green), and where the front picture is the better one (blue).
+func _face(file: String, points: int) -> Dictionary:
+	if not FileAccess.file_exists(file):
+		return {}
+	var data := FileAccess.open(file,FileAccess.READ)
+	var head: Dictionary = JSON.parse_string(data.get_buffer(data.get_32()).get_string_from_utf8())
+	assert(int(head.points) == points,file)
+	var places := data.get_buffer(points*8).to_vector2_array()
+	var raw := data.get_buffer(points*12).to_float32_array()
+	var marks := PackedColorArray()
+	var mended := false
+	for i in points:
+		mended = mended or raw[i*3+2] > 0.0
+		marks.append(Color(raw[i*3],raw[i*3+1],raw[i*3+2]))
+	var shape := PackedVector4Array()
+	for row: Array in head.shape:
+		shape.append(Vector4(row[0],row[1],row[2],row[3]))
+	return {"places":places, "marks":marks, "shape":shape, "picture":data.get_buffer(int(head.picture)), "across":float(head.across), "mended":mended}
 
 func _plain(name: String) -> String:
 	return name.replace("mixamorig","").trim_prefix(":").trim_prefix("_")

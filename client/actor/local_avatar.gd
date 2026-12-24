@@ -133,6 +133,25 @@ func _live(delta: float, action: String) -> void:
 	if absf(_face_mesh.get_blend_shape_value(1)-_smile) > .004:
 		_face_mesh.set_blend_shape_value(1,_smile)
 
+func face_test(key: String, value: float) -> void:
+	var item: MeshInstance3D = _imported.find_children("Whole","MeshInstance3D",true,false)[0]
+	var m: ShaderMaterial = item.material_override
+	m.set_shader_parameter("moves",1.0)
+	m.set_shader_parameter("front",load("res://actor/whole.gd").front(item.get_meta("whole")))
+	var a: Vector4 = item.get_meta("a",Vector4.ZERO); var b: Vector4 = item.get_meta("b",Vector4.ZERO)
+	match key:
+		"blink": a.x = value; a.y = value
+		"wink": a.x = value
+		"squint": a.z = value
+		"brow": a.w = value
+		"open": b.x = value
+		"smile": b.y = value
+		"narrow": b.z = value
+		"gaze": m.set_shader_parameter("gaze",Vector2(value,0))
+		"none": a = Vector4.ZERO; b = Vector4.ZERO
+	item.set_meta("a",a); item.set_meta("b",b)
+	m.set_shader_parameter("lids",a); m.set_shader_parameter("lips",b)
+
 func set_street(enabled: bool) -> void:
 	if enabled and not street:
 		street = preload("res://actor/street.glb").instantiate()

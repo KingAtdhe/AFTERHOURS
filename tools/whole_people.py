@@ -45,6 +45,22 @@ def free_hems(v, f, W, names, J):
 def turn(a, b):
     a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); v, c = np.cross(a, b), a @ b; K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / (1 + c)
 
+def straight_hands(V, N, M, W, names, S):
+    """In some pictures the palms look forward. The clips want them the way the Studio hands lie in
+    the modelled pose, or every finger bends sideways: the forearm is wound a little at a time, the
+    hand as a whole."""
+    at = {x: i for i, x in enumerate(names)}
+    for side in ("Left", "Right"):
+        def across(J): h = J("Hand"); a = J("HandMiddle1") - h; a = a / np.linalg.norm(a); b = J("HandIndex1") - J("HandPinky1"); b = b - a * (b @ a); return a, b / np.linalg.norm(b)
+        a, b = across(lambda x: M[at[side + x]]); _, B = across(lambda x: S[side + x]); B = B - a * (B @ a); B /= np.linalg.norm(B); roll = np.arctan2(np.cross(b, B) @ a, b @ B)
+        elbow, wrist = M[at[side + "ForeArm"]], M[at[side + "Hand"]]; arm = wrist - elbow; long = np.linalg.norm(arm); arm = arm / long
+        hand = [i for i, x in enumerate(names) if x.startswith(side + "Hand")]; wh = W[:, hand].sum(1); wf = W[:, at[side + "ForeArm"]]; t = np.clip((V - elbow) @ arm / long, 0, 1); t = t * t * (3 - 2 * t)
+        def wind(x, angle, axis, centre): c, s = np.cos(angle)[:, None], np.sin(angle)[:, None]; y = x - centre; return centre + y * c + np.cross(axis, y) * s + (y @ axis)[:, None] * axis * (1 - c)
+        full = np.full(len(V), roll); V1, N1 = wind(V, full * t, arm, elbow), wind(N, full * t, arm, 0 * arm); V2, N2 = wind(V, full, a, wrist), wind(N, full, a, 0 * a); rest = (1 - wh - wf)[:, None]
+        V = V * rest + V1 * wf[:, None] + V2 * wh[:, None]; N = N * rest + N1 * wf[:, None] + N2 * wh[:, None]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9; M = M.copy(); M[hand] = wind(M[hand], full[:len(hand)], a, wrist)
+        if abs(np.degrees(roll)) > 15: print("  %s palm turned by %.0f degrees" % (side.lower(), np.degrees(roll)))
+    return V, N, M
+
 def main(name, who):
     g = Glb(SOURCE / "whole" / f"dec_{name}.glb"); p = g.j["meshes"][0]["primitives"][0]; a = p["attributes"]; v = g.acc(a["POSITION"]).astype(float); n = g.acc(a["NORMAL"]).astype(float); uv = g.acc(a["TEXCOORD_0"]).astype(float); f = g.acc(p["indices"]).reshape(-1, 3).astype(int)
     names, J, up = skeleton(g); j, w = g.acc(a["JOINTS_0"]).astype(int), g.acc(a["WEIGHTS_0"]).astype(float); w /= np.maximum(w.sum(1, keepdims=True), 1e-9); at = {x: i for i, x in enumerate(names)}
@@ -61,9 +77,10 @@ def main(name, who):
     R = np.stack([Q[x] for x in names]); M = np.stack([T[x] for x in names])
     V = np.einsum("vb,bij,vbj->vi", W, R, v[:, None] - J[None]) + W @ M; N = np.einsum("vb,bij,vj->vi", W, R, n); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
     k = TALL[who] / np.ptp(V[:, 1]); low = V[:, 1].min(); mid = M[at["Hips"]][[0, 2]]; put = lambda x: (x - [0, low, 0]) * k
-    V, M = put(V), put(M); shift = np.array([S["Hips"][0] - M[at["Hips"]][0], 0, -M[at["Hips"]][2]]); V += shift; M += shift
+    V, M = put(V), put(M); shift = np.array([S["Hips"][0] - M[at["Hips"]][0], 0, -M[at["Hips"]][2]]); V += shift; M += shift; V, N, M = straight_hands(V, N, M, W, names, S)
     keep = np.argsort(-W, 1)[:, :4]; ww = np.take_along_axis(W, keep, 1); ww /= ww.sum(1, keepdims=True)
-    OUT.mkdir(parents=True, exist_ok=True); tex = lambda t: g.img(g.j["textures"][t["index"]]["source"]); m = g.j["materials"][0]; tex(m["pbrMetallicRoughness"]["baseColorTexture"]).resize((2048, 2048), Image.LANCZOS).save(OUT / f"{name}.jpg", quality=88); tex(m["normalTexture"]).resize((1024, 1024), Image.LANCZOS).save(OUT / f"{name}_n.jpg", quality=88)
+    OUT.mkdir(parents=True, exist_ok=True); tex = lambda t: g.img(g.j["textures"][t["index"]]["source"]); m = g.j["materials"][0]
+    if not (OUT / f"{name}_n.jpg").exists(): tex(m["pbrMetallicRoughness"]["baseColorTexture"]).resize((2048, 2048), Image.LANCZOS).save(OUT / f"{name}.jpg", quality=88); tex(m["normalTexture"]).resize((1024, 1024), Image.LANCZOS).save(OUT / f"{name}_n.jpg", quality=88)
     head = dict(who=who, names=names, joints={x: M[i].tolist() for i, x in enumerate(names)}, points=len(V), faces=len(f)); h = json.dumps(head).encode()
     (SOURCE / "build" / f"whole_{name}.bin").write_bytes(struct.pack("<I", len(h)) + h + b"".join(np.ascontiguousarray(x, t).tobytes() for x, t in ((V, "f4"), (N, "f4"), (uv, "f4"), (keep, "i4"), (ww, "f4"), (f[:, ::-1], "i4"))))
     print(name, who, len(V), "points", len(f), "faces, hip joint %.3f, ankle %.3f, arm %.3f" % (M[at["RightUpLeg"]][1], M[at["RightFoot"]][1], np.linalg.norm(M[at["RightHand"]] - M[at["RightArm"]])))
