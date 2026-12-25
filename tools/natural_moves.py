@@ -23,11 +23,16 @@ SITTING = {"sit_talk": ["t01_talk", 14.43, 21.03, {"wide": 1.1}], "sit_talk_b": 
 def source(name, a, b, o):
     s = Source(SOURCES / f"{name}.glb").face(); s = mirrored(s) if o.get("mirror") else s; s = seam(s, a, b, .7, o.get("rate", 1.0)); return livelier(s, o["wide"]) if "wide" in o else s
 
+def upright(body, t, q, p):
+    """A loop may begin anywhere: here with the weight on both feet, which is what pictures of people show."""
+    P = body.place(q, p)[1]; k = int(np.abs(P[body.id["Head"]][:-1, 2] - np.median(P[body.id["LeftFoot"]][:, 2] + P[body.id["RightFoot"]][:, 2]) / 2).argmin())
+    turn = lambda v: np.concatenate([v[k:-1], v[:k + 1]]); return t, {i: turn(v) for i, v in q.items()}, {i: turn(v) for i, v in p.items()}
+
 def clips(body, only=()):
     from manner_moves import MOVES
     want = lambda n: not only or n in only
     for n, (name, a, b, o) in STANDING.items():
-        if want(n): yield n, *lay(body, source(name, a, b, o), {**PINNED, **{k: v for k, v in o.items() if k not in ("mirror", "wide", "rate")}})
+        if want(n): yield n, *upright(body, *lay(body, source(name, a, b, o), {**PINNED, **{k: v for k, v in o.items() if k not in ("mirror", "wide", "rate")}}))
     for n, e in MOVES.items():
         if want(n): yield n, *solve(body, {**e, "name": n})
     base = solve(body, {**MOVES["sit"], "Right": None, "Left": None, "name": "sit", "life": .5, "look": 0, "cock": 0, "side": 0, "bend": 4})

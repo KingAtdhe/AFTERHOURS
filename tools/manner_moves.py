@@ -20,7 +20,7 @@ def wave(L, *parts):
 # --- standing: the weight on one leg, the other knee soft; then over to the other side
 L = 13.0
 over = lambda t: ramp(t, 5.4, 6.7) - ramp(t, 11.6, 12.9)              # 0 on the right leg, 1 on the left
-move("idle_b", length=L, life=.75, pz=lambda t: .075 - .145 * over(t), py=lambda t: -.004 - .010 * np.sin(PI * over(t)), hiproll=lambda t: 5.5 - 10.5 * over(t), side=lambda t: -5.5 + 10.5 * over(t - .08), hipyaw=lambda t: -4 + 8 * over(t), twist=lambda t: 5 - 9 * over(t - .1),
+move("idle_b", length=L, life=.7, pz=lambda t: .050 - .100 * over(t), py=lambda t: -.004 - .010 * np.sin(PI * over(t)), hiproll=lambda t: 5.5 - 10.5 * over(t), side=lambda t: -5.5 + 10.5 * over(t - .08), hipyaw=lambda t: -4 + 8 * over(t), twist=lambda t: 5 - 9 * over(t - .1),
      bend=-1.5, cock=lambda t: 3 - 6 * over(t - .15), nod=2, Lheel=lambda t: 9 * (1 - over(t)), Rheel=lambda t: 8 * over(t), knees=2)
 
 # --- standing: hands together low in front, then one goes to the hip for a while

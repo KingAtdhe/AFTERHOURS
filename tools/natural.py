@@ -158,6 +158,8 @@ def lay(body, src, e):
         lay_flat = R.from_rotvec(np.outer(a_yaw + yaws, UP)) * flat; sole[s] = slerp(spun, lay_flat, steady * e.get("flat", 1.0)); move[s] = goal; foot[s] = goal
     mean = (np.mean([move[s] - feet[s] for s in feet], 0)) * [1, 0, 1]
     place = place + (gaussian_filter1d(mean, e.get("follow", 6), axis=0, mode="nearest") if not e.get("plant") else mean.mean(0) + (mean - mean.mean(0)) * 0 + 0); place[:, 0] += e.get("px", 0) * body.leg; place[:, 1] += e.get("py", 0) * body.leg; p[B["Hips"]] = place
+    if e.get("plant"):  # nobody leans out over shoes that stand closer together than those of the source
+        wide = np.mean(np.linalg.norm((at["RightFoot"] - at["LeftFoot"]) * [1, 0, 1], axis=1)) * k; near = min(1.0, np.linalg.norm((pins["Right"][0] - pins["Left"][0]) * [1, 0, 1]) / wide); c = middle[2]; p[B["Hips"]][:, 2] = c + (p[B["Hips"]][:, 2] - c) * near * .92
     if e.get("still_hips"): p[B["Hips"]] = place - (gaussian_filter1d(place, 60, axis=0) - place.mean(0)) * [1, 0, 1]
     P = body.place(q, p)[1]; drop = np.zeros(T)
     for s in foot:
