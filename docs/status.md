@@ -1,3 +1,12 @@
+# 0.12.0 natural movements, Milo, Samir, Tane
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| Walk, run, talk_c, talk_d, idle_e, idle_f, wave, laugh, laugh_hard, cheer, think, point, dance_hiphop, dance_latin (docs/round4_motion.md) | strips of every clip on a man and a woman, a film in the square, speed of the standing shoe measured (walk .80 of .79 m/s, run 2.17 of 2.21) | Feet on slopes; how it looks at 30 frames on a phone |
+| Milo, Samir, Tane (docs/round4_people.md) | all their outfits on all men and all men's outfits on them, other trousers, earrings, other colours | Small dark patches at the collar of Andre's and Elio's outfits on other heads are older and still there |
+
+Kept from before because the generated ones were worse: clapping, sparring, falling. Nothing of this has run on a real phone.
+
 # 0.11.0 bodies and motion
 
 | Area | Checked by | Not proven |

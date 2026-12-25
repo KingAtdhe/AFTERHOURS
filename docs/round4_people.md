@@ -130,6 +130,7 @@ account shows no sums): about 95 for each person.
 On 25 December the download server of Tripo (tripo-data.rg1.data.tripo3d.com) answered the
 workspace with 403, "Sorry, you have been blocked" (Cloudflare), also over HTTP/2 as their
 guide advises. Uploads and all tools worked. Do not work around it: ask for the files, which
-the owner can open on her phone. Exports waiting in the account: milo.glb, samir.glb,
-tane.glb, moves.glb. To rebuild `build/` in a fresh workspace: decode every raw file
+the owner can download on her phone and attach; that is how milo, samir, tane and moves came. `late=[...]` boxes
+in tools/whole_zones.py are applied after everything else: for beards and collars that the
+automatic borders put on the wrong side. To rebuild `build/` in a fresh workspace: decode every raw file
 (`w` is bella, `m` is dante), then whole_people, whole_regions mark, whole_parts measure.

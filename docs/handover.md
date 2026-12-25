@@ -1,7 +1,7 @@
 # Handover, 23 December 2026
 
 Read this first, then docs/agent_guide.md (rules for everybody), docs/status.md, docs/asset_pipeline.md.
-Newest build: 0.11.0 (version code 23), signed with the permanent key (certificate SHA-256 78:E3:AE:81...A0:E4:03; check every release for it). `main` has everything.
+Newest build: 0.12.0 (version code 24), signed with the permanent key (certificate SHA-256 78:E3:AE:81...A0:E4:03; check every release for it). `main` has everything.
 
 ## Round three, as it stands
 - Only one session works on this now. Fetch main and read this list before generating or pushing. Garment ids must be unique: the ids below are taken.
@@ -18,7 +18,7 @@ Newest build: 0.11.0 (version code 23), signed with the permanent key (certifica
 - **The style the owner wants (23 December): whole characters made from a picture.** She compared ours with a well-known avatar world: "night and day". Way that works, and that she asked for: one realistic full-body picture per person on ElevenLabs (gpt-image-2.5-sunburst, 2:3, 2K, about 595 credits, arms 45 degrees away, plain grey ground), then Tripo image_to_model HD v3.5-20261108 (geometry and texture detailed), smart low poly 20000 with bake, rig (biped, mixamo), export glb 4096. Same bone names as the Studio characters. The clips are carried over by world turns from the Studio skeleton (src3d/glamour/move.gd on source/3d-originals); idle, stance, walk, run, wave and sit look right. Never feed pictures of other games into the generator. The parts made one by one (faces f10/m11, "glam" hair, four garments, commit 7dc3ece) were a step on the way. It became 0.8.0; 0.7.2 was never published by itself. Rigged models: woman 01a2a4f5-eabf-72dc-a122-e16c7c156292, man 01a2a4f5-8a3c-7821-bd91-09dff7658347.
 - **0.10.0 round four.** Read docs/round4.md, then docs/round4_people.md, _worlds.md, _games.md, _home.md. Everything about single garments, the creator, shape.gd or Studio characters further down is history: only whole people exist.
 - **0.10.0 bonds.** client/game/bonds.gd, saved as profile.bonds. love and rival 0 to 100 per resident; no_date() and no_couple() hold the reasons for a no; a date is a chain _say -> _two -> _say with _turn as its number. talk.gd answers with "do" date, challenge, gift, favour or couple and locals.gd opens the page. Everybody is an adult; evenings stay tasteful (a hug is the most that happens).
-- **Tripo is empty** since 24 December, ElevenLabs has 5,593 credits left (read account_get_usage).
+- **Tripo was topped up on 25 December** (three people and 21 motions made since; the tools do not show the balance), ElevenLabs has 5,593 credits left (read account_get_usage).
 - **0.9.0 minds.** lore.gd: one line per thing in every resident's life ("*" = opinion, "news" = today's event | how others tell it). phrases.gd: everything shared (questions they ask, comfort, plans, riddles, guide, spelling). talk.gd `_part` reads one sentence; the order of the steps matters and tests/minds.gd guards it. New lines need no code. Friendship ("level") opens fear, regret (1) and secret (2). DANGER and THREAT answers stay serious for six turns; keep it that way.
 - **0.9.0 faces.** resident.avatar: speak(s), listen(s), react("nod"...), look_at_point(), feel(). See docs/asset_pipeline.md.
 - **0.9.0 size.** tools/picture_sizes.json holds the import size of pictures; tools/shrink_apk.py applies it. Open choices for the owner: dropping 32-bit phones (about 28 MB), a release template.
