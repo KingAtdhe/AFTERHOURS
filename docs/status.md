@@ -1,3 +1,13 @@
+# 0.11.0 bodies and motion
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| Weights, posture (tools/whole_weights.py, client/actor/build.gd) | all 48 people measured in every clip, before and after (tools/check_bodies); 13 people looked at standing, walking, sitting | Of the mixed outfits ten were looked at after the last change, not all |
+| Motions (docs/round4_motion.md) | strips of 15 clips on three bodies; shoes of 156 clips measured | Steps of walking and running, dances and sparring blows are the old ones |
+| Nine people, trousers of other outfits (docs/round4_people.md) | about 560 pairs of head and outfit and all trousers looked at from the front | Milo, Samir and Tane are missing: Tripo ran out of credits again on 25 December |
+
+Nothing of this has run on a real phone.
+
 # 0.10.0 change, places, games, love, home
 
 | Area | Checked by | Not proven |

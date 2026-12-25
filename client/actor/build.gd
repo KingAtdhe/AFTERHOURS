@@ -81,6 +81,7 @@ func _measure(rig: Skeleton3D, model: String) -> void:
 		for row: PackedInt32Array in _legs:
 			sole += .5*(shape.joint(rig,model,row[2]).y-rig.get_bone_global_rest(row[2]).origin.y)
 	_measure_soles(rig,model,shape)
+	_measure_hang(rig,model,shape)
 	var own := 0.0
 	var usual := 0.0
 	for pair: Array in [["LeftUpLeg","LeftLeg"],["LeftLeg","LeftFoot"]]:
@@ -92,8 +93,16 @@ func _measure(rig: Skeleton3D, model: String) -> void:
 	if usual > 0.0:
 		legs = own/usual
 
+## "whole:lena+noor": the clothes of Lena over the trousers and shoes of Noor.
+static func _mesh(model: String, below: bool) -> Mesh:
+	var who := model.trim_prefix("whole:").split("+")
+	return load("res://assets/people/whole/%s.res"%who[-1 if below else 0]) as Mesh
+
+static func _points(model: String, below: bool) -> PackedVector3Array:
+	return _mesh(model,below).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+
 func _measure_soles(rig: Skeleton3D, model: String, shape: Script) -> void:
-	var points: PackedVector3Array = (load("res://assets/people/whole/%s.res"%model.trim_prefix("whole:")) as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var points := _points(model,true)
 	for i in _legs.size():
 		var foot: int = _legs[i][2]
 		var toe := rig.find_bone("mixamorig_"+["LeftToeBase","RightToeBase"][i])
@@ -102,7 +111,9 @@ func _measure_soles(rig: Skeleton3D, model: String, shape: Script) -> void:
 			_soles0.clear()
 			return
 		var at := [rig.get_bone_global_rest(foot),rig.get_bone_global_rest(toe)]
-		var own := [shape.joint(rig,model,foot),shape.joint(rig,model,toe)]
+		var joints: Dictionary = _mesh(model,true).get_meta("joints")
+		var side_of: String = ["Left","Right"][i]
+		var own := [joints[side_of+"Foot"],joints[side_of+"ToeBase"]] # where the shoes were made
 		var back: float = own[0].x-.02
 		var tip: float = own[1].x+.02
 		var side := signf(own[0].z)
@@ -177,6 +188,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		rig.set_bone_pose_position(move[0],move[1])
 	if knees:
 		_close_knees(rig)
+	_ease(rig,on,delta)
 	var after := INF
 	for i in _legs.size():
 		after = minf(after,_lowest(rig,i,_soles1))
@@ -323,6 +335,93 @@ func _reach(rig: Skeleton3D, row: PackedInt32Array, goal: Vector3) -> void:
 	_turn(rig,row[0],Basis(Quaternion((fore.origin-arm.origin).normalized(),(elbow-arm.origin).normalized()))*arm.basis.orthonormalized())
 	_turn(rig,row[1],Basis(Quaternion((hand.origin-fore.origin).normalized(),(wrist-elbow).normalized()))*fore.basis.orthonormalized())
 	_turn(rig,row[2],hand.basis)
+
+# ------------------------------------------------------------------------ posture
+## The clips stand with bent knees and hold the arms away from the body, as somebody does
+## who is about to lift something. Standing, the knees are nearly straight and the arms
+## hang close to the sides; arm_room.gd then moves them out again where a coat or a hip is.
+const LEAST := .07            # radians between the upper arm and the vertical, seen from the front
+var _hang := PackedVector2Array([Vector2(.12,.03),Vector2(.12,.03)]) # for this body: upper arm, forearm
+var _stands := 0.0
+
+## How far out elbow and hand have to hang so that they lie beside the waist and the hip,
+## with whatever this person wears. In the modelled pose the arms are stretched out to the
+## sides, so everything below them is trunk, coat or leg.
+func _measure_hang(rig: Skeleton3D, model: String, shape: Script) -> void:
+	var points := _points(model,false)
+	for i in _arms.size():
+		var from: Vector3 = shape.joint(rig,model,_arms[i][0])
+		var upper: float = from.distance_to(shape.joint(rig,model,_arms[i][1]))
+		var lower: float = (shape.joint(rig,model,_arms[i][1]) as Vector3).distance_to(shape.joint(rig,model,_arms[i][2]))
+		var palm: float = (shape.joint(rig,model,_arms[i][2]) as Vector3).distance_to(shape.joint(rig,model,_arms[i][3]))
+		var side := signf(from.z)
+		var waist := 0.0
+		var hip := 0.0
+		for p in points:
+			var down := from.y-p.y
+			if p.z*side <= 0.0 or absf(p.x-from.x) > .07:
+				continue
+			if absf(down-upper) < .035:
+				waist = maxf(waist,p.z*side)
+			if down > upper+lower*.55 and down < upper+lower+palm*1.6:
+				hip = maxf(hip,p.z*side)
+		if "+" in model: # wide trousers of somebody else
+			for p in _points(model,true):
+				var down := from.y-p.y
+				if p.z*side > 0.0 and absf(p.x-from.x) < .07 and down > upper+lower*.55 and down < upper+lower+palm*1.6:
+					hip = maxf(hip,p.z*side)
+		var elbow := maxf(waist+.019,absf(from.z)+upper*sin(LEAST))
+		var out := clampf(asin(clampf((elbow-absf(from.z))/upper,-1.0,1.0)),LEAST,.34)
+		elbow = absf(from.z)+upper*sin(out)
+		_hang[i] = Vector2(out,clampf(asin(clampf((hip+.026-elbow)/(lower+palm),-1.0,1.0)),-.12,.27))
+
+func _ease(rig: Skeleton3D, on: String, delta: float) -> void:
+	var paired: bool = _driver and _driver.paired
+	_stands = move_toward(_stands,0.0 if on in ["walk","run","sit","sit_ground"] or paired else 1.0,delta*4.0)
+	if _stands > 0.0 and _legs.size() == 2:
+		_straighten(rig)
+	if paired or _arms.size() != 2 or on in ["sit","sit_ground"] or _seated > 0.0:
+		return
+	for i in 2:
+		var row: PackedInt32Array = _arms[i]
+		var arm := rig.get_bone_global_pose(row[0])
+		var way := (rig.get_bone_global_pose(row[2]).origin-arm.origin).normalized()
+		# Only arms that hang; whatever is lifted, stretched or on the hip is meant so.
+		var hanging := smoothstep(.70,.88,-way.y)*(1.0-_on_face[i])*(1.0-_on_knee[i])*(1.0-_on_hand)
+		if hanging <= 0.0:
+			continue
+		var side := -1.0 if i == 0 else 1.0       # z is to the side, x ahead
+		for part: Array in [[row[0],row[1],_hang[i].x],[row[1],row[2],_hang[i].y]]:
+			var from := rig.get_bone_global_pose(part[0])
+			var line := (rig.get_bone_global_pose(part[1]).origin-from.origin).normalized()
+			var out := atan2(line.z*side,-line.y)
+			var turn := maxf(0.0,out-float(part[2]))*hanging
+			_turn(rig,part[0],Basis(Vector3.RIGHT,turn*side)*from.basis)
+
+## Longer legs under the same feet: the hips rise until the knees are almost straight.
+func _straighten(rig: Skeleton3D) -> void:
+	var rise := INF
+	var feet: Array[Vector3] = []
+	for row: PackedInt32Array in _legs:
+		var hip := rig.get_bone_global_pose(row[0]).origin
+		var knee := rig.get_bone_global_pose(row[1]).origin
+		var foot := rig.get_bone_global_pose(row[2]).origin
+		var a := hip.distance_to(knee)
+		var b := knee.distance_to(foot)
+		var bent := (knee-hip).angle_to(foot-knee)
+		feet.append(foot)
+		# A real crouch, a bow or a lifted leg stays as it is.
+		var want := lerpf(minf(bent,.10),bent,smoothstep(.42,.75,bent))
+		var far := sqrt(a*a+b*b+2.0*a*b*cos(want))
+		var flat := Vector2(hip.x-foot.x,hip.z-foot.z).length()
+		rise = minf(rise,sqrt(maxf(far*far-flat*flat,0.0))-(hip.y-foot.y))
+	if rise <= 0.0 or absf(feet[0].y-feet[1].y) > .05:
+		return
+	rise *= _stands
+	var above := Transform3D.IDENTITY if rig.get_bone_parent(_hips) < 0 else rig.get_bone_global_pose(rig.get_bone_parent(_hips))
+	rig.set_bone_pose_position(_hips,rig.get_bone_pose_position(_hips)+above.basis.inverse()*Vector3(0,rise,0))
+	for i in 2:
+		_reach(rig,_legs[i],feet[i])
 
 func _close_knees(rig: Skeleton3D) -> void:
 	for side: String in ["Left","Right"]:

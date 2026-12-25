@@ -16,6 +16,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 sys.path.insert(0, str(Path(__file__).parent))
 from glb import Glb
+from whole_weights import mend
 SOURCE = Path(os.environ.get("PEOPLE_SOURCE", "/home/claude/src3d/people")); OUT = Path("client/assets/people/whole"); RIGS = Path("client/assets/people")
 TALL = {"female": .968, "male": .960}   # of the woman and the man with her heels and his boots, in model units
 CHAIN = {"Shoulder": "Arm", "Arm": "ForeArm", "ForeArm": "Hand", "Hand": "HandMiddle1", "UpLeg": "Leg", "Leg": "Foot"} | {f"Hand{f}{i}": f"Hand{f}{i + 1}" for f in ("Thumb", "Index", "Middle", "Ring", "Pinky") for i in (1, 2, 3)}
@@ -76,6 +77,7 @@ def main(name, who):
     snames, SJ, _ = skeleton(Glb(RIGS / f"{who}.glb")); S = {x: SJ[i] for i, x in enumerate(snames)}
     assert J[at["RightArm"]][2] > 0 and J[at["RightToeBase"]][0] > J[at["RightFoot"]][0], "faces the wrong way"
     W = free_hems(v, f, w_all(len(v), len(names), j, w), names, J)
+    W = mend(v, f, W, names, J)
     order = []
     while len(order) < len(names): order += [x for x in names if x not in order and (up[x] is None or up[x] in order)]
     Q, T = {}, {}

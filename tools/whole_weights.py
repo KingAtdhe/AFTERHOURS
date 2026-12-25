@@ -1,21 +1,16 @@
-"""Whole people: which bones move which point, put right.
+"""Whole people: which bones move which point, put right. Used by tools/whole_people.py
+on the model as it arrives, before its limbs are turned into the shared pose: the same
+weights must turn them there and back, or the body changes its shape on the way.
 
 The automatic rig ties points in the middle of the belly and the back to the arms and
 the thighs, so that a crouch or a raised arm drags the waist along. Here every point may
 follow an arm only as far as it lies round that arm, a thigh only below the hip, and a
 collar bone only near the shoulder; what is taken away goes to the spine at its height.
-Then the borders are smoothed along the surface, more where poses still tear them.
-
-    python3 tools/whole_weights.py [name ...]        # /home/claude/src3d/people/build/whole_<name>.bin
-Run it after tools/whole_people.py and before tools/pack_whole.gd. What whole_people.py
-made is kept as raw_whole_<name>.bin and is always the starting point.
+Then the borders are smoothed along the surface, more for thick sleeves.
 """
-import json, os, shutil, struct, sys
 import numpy as np
 from scipy.sparse import coo_matrix, diags
 
-BUILD = os.environ.get("PEOPLE_SOURCE", "/home/claude/src3d/people") + "/build/"
-MARK = b"WEIGHTS PUT RIGHT"
 SPINE = ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"]
 
 def smooth(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -24,20 +19,9 @@ def segment(p, a, b):
     """Distance to a line from a to b, and where along it."""
     d = b - a; t = np.clip(((p - a) @ d) / max(d @ d, 1e-9), 0, 1); return np.linalg.norm(p - a - t[:, None] * d, axis=1), t
 
-def read(name):
-    path = BUILD + "whole_%s.bin" % name; raw = BUILD + "raw_whole_%s.bin" % name
-    # A file without the mark at its end is fresh from whole_people.py.
-    if not open(path, "rb").read().endswith(MARK): shutil.copy(path, raw)
-    data = open(raw, "rb").read(); size = struct.unpack("<I", data[:4])[0]; head = json.loads(data[4:4 + size]); n = int(head["points"]); at = 4 + size
-    v = np.frombuffer(data, np.float32, n * 3, at).reshape(-1, 3).astype(float); begin = at + n * 32
-    b = np.frombuffer(data, np.int32, n * 4, begin).reshape(-1, 4); w = np.frombuffer(data, np.float32, n * 4, begin + n * 16).reshape(-1, 4)
-    i = np.frombuffer(data, np.int32, int(head["faces"]) * 3, begin + n * 32).reshape(-1, 3)
-    return path, data, begin, head, v, b, w, i
-
-def work(name):
-    path, data, begin, head, v, b, w, i = read(name); names = [x.replace("mixamorig", "").lstrip(":_") for x in head["names"]]; n = len(v); k = len(names); at = {x: j for j, x in enumerate(names)}
-    W = np.zeros((n, k)); np.add.at(W, (np.arange(n)[:, None], b), w); W /= W.sum(1, keepdims=True); before = W.copy()
-    J = {x.replace("mixamorig", "").lstrip(":_"): np.array(p, float) for x, p in head["joints"].items()}
+def mend(v, i, W, names, joints):
+    """v points, i faces, W points x bones, joints one row per name; the height of a person is about 1."""
+    tall = np.ptp(v[:, 1]); v = v / tall; joints = np.asarray(joints) / tall; n = len(v); k = len(names); at = {x: j for j, x in enumerate(names)}; W = W / W.sum(1, keepdims=True); before = W.copy(); J = {x: joints[j] for x, j in at.items()}
     # Points at the same place (edges of the picture) are one point here.
     _, one, same = np.unique(np.round(v, 5), axis=0, return_index=True, return_inverse=True); same = same.ravel(); m = len(one); P = v[one]
     M = np.zeros((m, k)); np.add.at(M, same, W); M /= M.sum(1, keepdims=True)
@@ -71,9 +55,6 @@ def work(name):
     for _ in range(4): near = np.maximum(near, .85 * (A @ near))
     for _ in range(int(14 * bulk ** 2)): M = M + (near * .55)[:, None] * (A @ M - M)
     M /= M.sum(1, keepdims=True); W = M[same]; W[(np.abs(W - before).max(1) < .004)] = before[(np.abs(W - before).max(1) < .004)]
-    order = np.argsort(-W, 1)[:, :4]; q = np.take_along_axis(W, order, 1); q /= q.sum(1, keepdims=True)
-    out = bytearray(data); out[begin:begin + n * 16] = order.astype("<i4").tobytes(); out[begin + n * 16:begin + n * 32] = q.astype("<f4").tobytes(); open(path, "wb").write(bytes(out) + MARK)
-    print("%-9s %4.1f %% of the points moved to other bones" % (name, 100 * (lost > .05).mean()))
-
-if __name__ == "__main__":
-    for name in sys.argv[1:] or sorted(f[6:-4] for f in os.listdir(BUILD) if f.startswith("whole_") and f.endswith(".bin")): work(name)
+    print("  %.1f %% of the points moved to other bones" % (100 * (lost > .05).mean()))
+    order = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, order, 0, 1)  # four bones a point, as in the game
+    return W / W.sum(1, keepdims=True)
