@@ -1,4 +1,4 @@
-# AFTERHOURS · 0.12.0
+# AFTERHOURS · 0.12.1
 
 A playable Godot 4.8 Android-first development build. Downtown with a 20-minute day cycle, a daytime beach district, a private studio apartment, optional multiplayer through a separately operated test server. No purchase service or public deployment.
 
@@ -11,6 +11,10 @@ Open client/project.godot in Godot 4.8 and press F5, or run `godot --path client
 - The strip at the top left opens the journal: today's tasks, jobs, goals, the people you know and the passport.
 - Map: Downtown, your home, Coastline, Halcyon Roof, Tannfell, Merrylight Quay, Alderwater Park and Moonfern House.
 - Social connects to a server that somebody you trust is running, see [server setup](server/README.md). Never use a real name. The game has no public server of its own.
+
+## New in 0.12.1
+
+Men and women walk and run in ways of their own. The five other ways to walk are new for both, with hands that really are in the pockets. Men have their own Latin dance, lively talking and one standing pose.
 
 ## New in 0.12.0
 

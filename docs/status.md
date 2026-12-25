@@ -1,3 +1,11 @@
+# 0.12.1 men and women move differently
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| Walk, run, five walk styles, idle_e, talk_c, dance_latin: own clips per sex (docs/round4_motion.md) | strips from the front and the side on five people, a film in the square, tests/emotes.gd (sliding shoes, toes in the floor) | Hands in pockets on every outfit: five were looked at |
+
+Still one clip for both sexes: wave, laugh, laugh_hard, cheer, think, point, dance_hiphop, idle_f and the older emotes. Nothing of this has run on a real phone.
+
 # 0.12.0 natural movements, Milo, Samir, Tane
 
 | Area | Checked by | Not proven |

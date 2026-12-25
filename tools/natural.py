@@ -10,7 +10,7 @@ natural_moves.py for the list of clips and how each is cut.
 import sys
 from pathlib import Path
 import numpy as np
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.spatial.transform import Rotation as R, Slerp
 sys.path.insert(0, str(Path(__file__).parent))
 from fix_motion import Rig, smooth
@@ -18,6 +18,7 @@ from make_emotes import Body, SHAPE, FINGERS, fingers, unit
 
 FPS = 30; UP = np.array([0, 1.0, 0])
 WORDS = {"Hips": "Hips", "Spine": "Spine1", "Spine1": "Spine2", "Spine2": "Chest", "Neck": "Neck1", "Head": "Head"} | {s + a: s + b for s in ("Left", "Right") for a, b in (("Shoulder", "Shoulder"), ("Arm", "Arm"), ("ForeArm", "ForeArm"), ("Hand", "Hand"), ("UpLeg", "Leg"), ("Leg", "Shin"), ("Foot", "Foot"), ("ToeBase", "ToeBase"))}
+UE = {"Hips": "pelvis", "Spine": "spine_02", "Spine1": "spine_03", "Spine2": "spine_05", "Neck": "neck_01", "Head": "head"} | {s + a: b + "_" + s[0].lower() for s in ("Left", "Right") for a, b in [("Shoulder", "clavicle"), ("Arm", "upperarm"), ("ForeArm", "lowerarm"), ("Hand", "hand"), ("UpLeg", "thigh"), ("Leg", "calf"), ("Foot", "foot"), ("ToeBase", "ball")] + [(f"Hand{f}{k}", f"{f.lower()}_0{k}") for f in ("Thumb", "Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3)]}
 NEXT = {"Arm": "ForeArm", "ForeArm": "Hand", "Hand": "HandMiddle1", "UpLeg": "Leg", "Leg": "Foot"}
 
 def least(a, b):
@@ -34,7 +35,9 @@ def calm(rot, sigma):
 class Source:
     """Turns of all joints against the rest pose, in our axes (+x ahead, +z to the right)."""
     def __init__(self, path, clip=0):
-        rig = Rig(path); words = "Chest" in rig.id; clip = list(rig.clips)[clip]; T = int(round(rig.length(clip) * FPS)) + 1; q, p = rig.sample(clip, np.arange(T) / FPS)
+        rig = Rig(path)
+        if "pelvis" in rig.id: return self.unreal(rig)
+        words = "Chest" in rig.id; clip = list(rig.clips)[clip]; T = int(round(rig.length(clip) * FPS)) + 1; q, p = rig.sample(clip, np.arange(T) / FPS)
         G0, P0 = rig.place(rig.rest(1), {i: np.array([n.get("translation", [0, 0, 0])], float) for i, n in enumerate(rig.nodes)}); G, P = rig.place(q, p)
         C = R.from_euler("y", 90, degrees=True) if words else R.identity(); name = (lambda b: WORDS.get(b)) if words else (lambda b: b); self.words, self.T = words, T
         self.turn, self.at, self.rest = {}, {}, {}
@@ -45,6 +48,15 @@ class Source:
                 i = rig.id[s + "HandMiddleEnd"]; h = self.rest[s + "Hand"]; self.rest[s + "HandMiddle1"] = h + .52 * (C.apply(P0[i][0]) - h); self.at[s + "HandMiddle1"] = self.at[s + "Hand"] + .52 * (C.apply(P[i]) - self.at[s + "Hand"])
         else:
             self.finger = {b: (G[i] * G0[i].inv()) for b, i in rig.id.items() if "Hand" in b and b[-1] in "123"}; self.tips = {b: P0[rig.id[b]][0] for b in rig.id if "Hand" in b}
+        self.leg = sum(np.linalg.norm(self.rest[a] - self.rest[b]) for a, b in (("LeftUpLeg", "LeftLeg"), ("LeftLeg", "LeftFoot"))); self.arm = sum(np.linalg.norm(self.rest[a] - self.rest[b]) for a, b in (("LeftArm", "LeftForeArm"), ("LeftForeArm", "LeftHand")))
+        self.floor = min(np.percentile(self.at[s + "ToeBase"][:, 1], 4) for s in ("Left", "Right")); self.ankle = np.mean([self.rest[s + "Foot"][1] - self.rest[s + "ToeBase"][1] for s in ("Left", "Right")])
+
+    def unreal(self, rig):
+        """Uthana: the skeleton of the Unreal mannequin, centimetres, arms half down, facing +z."""
+        clip = list(rig.clips)[0]; T = int(round(rig.length(clip) * FPS)) + 1; q, p = rig.sample(clip, np.arange(T) / FPS); C = R.from_euler("y", 90, degrees=True); G, P = rig.place(q, p)
+        G0, P0 = rig.place(rig.rest(1), {i: np.array([n.get("translation", [0, 0, 0])], float) for i, n in enumerate(rig.nodes)}); its = {b: rig.id[n] for b, n in UE.items()}; self.words, self.T = False, T
+        whole = {b: C * (G[i] * G0[i].inv()) * C.inv() for b, i in its.items()}; hands = [b for b in its if "Hand" in b and b[-1] in "123"]; self.turn = {b: v for b, v in whole.items() if b not in hands or b.endswith("Middle1")}; self.finger = {b: whole[b] for b in hands}
+        self.at = {b: C.apply(P[i]) / 100 for b, i in its.items() if b in self.turn}; self.rest = {b: C.apply(P0[i][0]) / 100 for b, i in its.items() if b in self.turn}; self.tips = {b: C.apply(P0[i][0]) / 100 for b, i in its.items() if "Hand" in b}
         self.leg = sum(np.linalg.norm(self.rest[a] - self.rest[b]) for a, b in (("LeftUpLeg", "LeftLeg"), ("LeftLeg", "LeftFoot"))); self.arm = sum(np.linalg.norm(self.rest[a] - self.rest[b]) for a, b in (("LeftArm", "LeftForeArm"), ("LeftForeArm", "LeftHand")))
         self.floor = min(np.percentile(self.at[s + "ToeBase"][:, 1], 4) for s in ("Left", "Right")); self.ankle = np.mean([self.rest[s + "Foot"][1] - self.rest[s + "ToeBase"][1] for s in ("Left", "Right")])
 
@@ -159,7 +171,7 @@ def lay(body, src, e):
         goal = goal + fix; goal[:, 1] = np.maximum(goal[:, 1], pins[s][0][1]); steady = smooth(np.clip(gaussian_filter1d(steady, 2.5), 0, 1)); spun = R.from_rotvec(np.outer(yaws, UP)) * own
         lay_flat = R.from_rotvec(np.outer(a_yaw + yaws, UP)) * flat; sole[s] = slerp(spun, lay_flat, steady * e.get("flat", 1.0)); move[s] = goal; foot[s] = goal
     for s in feet:  # no toe below the ground, also when the heel is up
-        o = body.offset[B[s + "ToeBase"]]; least_ = pins[s][0][1] + foot_flat(pins[s][1]).apply(o)[1]; foot[s][:, 1] += gaussian_filter1d(np.maximum(least_ - (foot[s][:, 1] + sole[s].apply(o)[:, 1]), 0), .7)
+        o = body.offset[B[s + "ToeBase"]]; least_ = pins[s][0][1] + foot_flat(pins[s][1]).apply(o)[1]; foot[s][:, 1] += gaussian_filter1d(maximum_filter1d(np.maximum(least_ - (foot[s][:, 1] + sole[s].apply(o)[:, 1]), 0), 3), .7)
     mean = (np.mean([move[s] - feet[s] for s in feet], 0)) * [1, 0, 1]
     place = place + (gaussian_filter1d(mean, e.get("follow", 6), axis=0, mode="nearest") if not e.get("plant") else mean.mean(0) + (mean - mean.mean(0)) * 0 + 0); place[:, 0] += e.get("px", 0) * body.leg; place[:, 1] += e.get("py", 0) * body.leg; p[B["Hips"]] = place
     if e.get("plant"):  # nobody leans out over shoes that stand closer together than those of the source

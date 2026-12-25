@@ -33,7 +33,7 @@ class Rig:
         for i in range(len(self.nodes)):
             if i not in self.parent: walk(i)
         self.id = {n.get("name", "").replace("mixamorig:", ""): i for i, n in enumerate(self.nodes)}
-        self.clips = {a["name"]: a for a in j["animations"]}
+        self.clips = {a.get("name", str(k)): a for k, a in enumerate(j["animations"])}
     def rest(self, T): return {i: np.tile(n.get("rotation", [0, 0, 0, 1]), (T, 1)).astype(float) for i, n in enumerate(self.nodes)}
     def length(self, clip): return max(float(self.g.acc(s["input"]).max()) for s in self.clips[clip]["samplers"])
     def sample(self, clip, times):

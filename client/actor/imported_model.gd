@@ -30,10 +30,11 @@ const SIT_DOWN := 0.65 # build.gd bends the body and sets the feet meanwhile
 const SEAT_ADJUST := {"female": -0.115, "male": -0.04}
 # Ground speed of each clip's planted foot at normal playback (metres per second,
 # measured on both characters). Playback follows it, so the feet do not slide.
-const WALK_PACE := 1.45
-const STYLE_PACE := 1.18 # of the other ways to walk (emotes.gd STYLES)
-const STEP := {"female":1.0, "male":.925} # his step in both clips is a little shorter
-const RUN_PACE := 4.0
+const WALK_PACE := 1.35
+const STYLE_PACE := 1.19 # of the other ways to walk (emotes.gd STYLES)
+const SLOW_PACE := {"walk_tired":1.03}
+const STEP := {"female":1.0, "male":.968} # his step in the clips, in metres, against hers
+const RUN_PACE := 3.72
 # Both clips hold two full strides. This is where a run stride lies in a walk stride.
 const RUN_PHASE := 0.0
 var _model: Node3D
@@ -382,7 +383,7 @@ func drive(speed: float, action: String) -> bool:
 	show()
 	var playback := 1.0
 	if role == "walk":
-		playback = clampf(speed / ((STYLE_PACE if styles.get("walk", "") else WALK_PACE) * _legs * STEP.get(_asset_id, 1.0)), 0.5, 1.9)
+		playback = clampf(speed / ((SLOW_PACE.get(styles.walk, STYLE_PACE) if styles.get("walk", "") else WALK_PACE) * _legs * STEP.get(_asset_id, 1.0)), 0.5, 1.9)
 	elif role == "run":
 		playback = clampf(speed / (RUN_PACE * _legs * STEP.get(_asset_id, 1.0)), 0.68, 1.4)
 	elif role in ["idle", "sit"]:
@@ -485,9 +486,9 @@ func _follow_music(role: String) -> float:
 ## Where the current step is, 0 to 1 over the clip, and when shoes land in it.
 func footfall() -> Array:
 	if _role == "walk":
-		return [_player.current_animation_position / _player.current_animation_length, [0.14, 0.38, 0.63, 0.87] if styles.get("walk", "") else [0.11, 0.40, 0.64, 0.86]]
+		return [_player.current_animation_position / _player.current_animation_length, [0.11, 0.36, 0.62, 0.86]]
 	if _role == "run":
-		return [_player.current_animation_position / _player.current_animation_length, [0.17, 0.44, 0.69, 0.93]]
+		return [_player.current_animation_position / _player.current_animation_length, [0.16, 0.40, 0.66, 0.89]]
 	return []
 
 func suspend() -> void:
