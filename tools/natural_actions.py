@@ -18,13 +18,14 @@ from scipy.signal import find_peaks
 from scipy.spatial.transform import Rotation as R
 sys.path.insert(0, str(Path(__file__).parent))
 from make_emotes import Body, solve, FPS, unit
-from natural import Source, lay, seam, seated, mirrored, livelier
+from natural import Source, lay, seam, seated, mirrored, livelier, least, NEXT
 FILE = Path(os.environ.get("MOTION_SOURCE", "/home/claude/src3d/motion6")) / "moves.glb"; AVATARS = Path("/home/claude/src3d/avatars")
 CLIPS = "walk_w walk_m run_w run_m lively_w lively_m listen_wait wave_clap laugh_cheer think_point dance_groove dance_hiphop dance_latin spar knockdown p_clap p_cheer p_laugh p_look p_hit p_wave".split()
 _read = {}
 OWN = Path(os.environ.get("MOTION_OWN", "/home/claude/src3d/motion7"))  # <name>.glb, one clip each: made for a woman or for a man (Uthana)
+PEOPLE = Path(os.environ.get("MOTION_PEOPLE", "/home/claude/src3d/motion8"))  # <subject>_<take>.bvh: recordings of real people (CMU)
 def source(name):
-    if name not in _read: _read[name] = Source(FILE, CLIPS.index(name)) if name in CLIPS else Source(OWN / (name + ".glb"))
+    if name not in _read: _read[name] = Source(FILE, CLIPS.index(name)) if name in CLIPS else Source(PEOPLE / (name + ".bvh")) if name[0].isdigit() else Source(OWN / (name + ".glb"))
     s = _read[name]; return s.cut(0, (s.T - 1) / FPS)
 PINNED = dict(plant=True, home=True)
 
@@ -35,14 +36,14 @@ def crossing(s, near):
 
 def ahead(s, a, b):
     """Turned so that seconds a to b lead along +x."""
-    way = s.at["Hips"][min(int(b * FPS), s.T - 1)] - s.at["Hips"][int(a * FPS)]; C = R.from_euler("y", np.degrees(np.arctan2(way[2], way[0])), degrees=True); s.turn = {k: C * v for k, v in s.turn.items()}; s.at = {k: C.apply(v) for k, v in s.at.items()}; s.finger = {k: C * v for k, v in s.finger.items()}; return s
+    way = s.at["Hips"][min(int(b * FPS), s.T - 1)] - s.at["Hips"][int(a * FPS)]; C = R.from_euler("y", np.degrees(np.arctan2(way[2], way[0])), degrees=True); s.turn = {k: C * v for k, v in s.turn.items()}; s.at = {k: C.apply(v) for k, v in s.at.items()}; s.finger = {k: C * v for k, v in getattr(s, "finger", {}).items()}; return s
 
 UPPER = ["Spine", "Spine1", "Spine2", "Neck", "Head"] + [a + b for a in ("Left", "Right") for b in ("Shoulder", "Arm", "ForeArm", "Hand")]
-def strides(name, near, count, stride, fade):
+def strides(name, near, count, stride, fade, rate=1.0):
     """`count` whole strides, from the right foot passing the left one to the same again."""
     s = ahead(source(name), near, near + 2.5); a = crossing(s, near); b = a
     for _ in range(count): b = crossing(s, b + stride)
-    s.at = {k: v - s.at["Hips"][int(a * FPS)] * [1, 0, 1] for k, v in s.at.items()}; return seam(s, a, b, fade)
+    s.at = {k: v - s.at["Hips"][int(a * FPS)] * [1, 0, 1] for k, v in s.at.items()}; return seam(s, a, b, fade, rate)
 
 def pockets(body, q, p, x, y, z, deep):
     """Hands in the trousers: wrists at the rim of the pocket, fingers down inside the thigh, where nothing shows."""
@@ -60,7 +61,7 @@ def going(body, name, near, count, e):
         e = dict(e); pace = e.pop("pace"); e["stretch"] = 1.0
         for _ in range(3): *made, v = going(body, name, near, count, {**e, "_speed": 1}); e["stretch"] *= pace / v
         print("   stretched %.2f" % e["stretch"]); return going(body, name, near, count, e)
-    c = strides(name, near, count, e["_stride"], e.get("_fade", .3)); s = source(name)
+    c = strides(name, near, count, e["_stride"], e.get("_fade", .3), e.get("_rate", 1.0)); s = source(name)
     if "upper" in e:  # her own legs and hips, the trunk and arms of another way to walk, step by step
         u = strides(*e["upper"][:2], count, e["upper"][2], .3); u = u.cut(0, (u.T - 1) / FPS, (u.T - 1) / (c.T - 1))
         for k in UPPER: c.turn[k] = c.turn["Hips"] * u.turn["Hips"].inv() * u.turn[k]
@@ -98,28 +99,32 @@ def going(body, name, near, count, e):
 # Everybody has a walk and a run of their own sex; never give one body the clip of the other.
 MOVING = {"walk": {"female": ["walk_female", 1.1, 2, dict(_stride=1.0, stretch=1.12)], "male": ["walk_male", 1.1, 2, dict(_stride=1.0, stretch=1.12, apart=.025)]},
           "run": {"female": ["run_female", .6, 2, dict(_stride=.5, stretch=1.24)], "male": ["run_male", .6, 2, dict(_stride=.5, stretch=1.3, apart=.012)]}}
-# Other ways to walk (emotes.gd STYLES). Women keep the legs of their own walk where the clip is a man's.
-HERS = lambda upper, near, stride, **e: ["walk_female", 1.1, 2, {**dict(_stride=1.0, pace=.65, upper=(upper, near, stride)), **e}]
-HIS = lambda name, near, stride, **e: [name, near, 2, {**dict(_stride=stride, pace=.60, apart=.025), **e}]
-STYLES = {"walk_easy": {"female": HERS("pockets", 1.2, 1.1, pocket=(.012, .03, .042, .42), hand="fist"), "male": HIS("pockets", 1.2, 1.1, pocket=(.022, .03, .042, .42), hand="fist")},
-          "walk_proud": {"female": HERS("proud", 1.1, 1.0, swing=.8), "male": HIS("proud", 1.1, 1.0, swing=.85)},
-          "walk_model": {"female": ["hips", 1.0, 2, dict(_stride=.85, pace=.65)], "male": HIS("strut", .9, .8)},
-          "walk_bouncy": {"female": HERS("elated", 1.1, 1.0, swing=.7), "male": HIS("shoulders", 1.0, 1.0)},
-          "walk_tired": {"female": HERS("depressed", 1.1, 1.0, pace=.563), "male": HIS("depressed", 1.1, 1.0, pace=.52)}}
+# Other ways to walk (emotes.gd STYLES): real people, a man's and a woman's each.
+WAY = lambda name, near, stride, pace, **e: [name, near, 2, dict(_stride=stride, pace=pace, **e)]
+STYLES = {"walk_easy": {"female": ["walk_female", 1.1, 2, dict(_stride=1.0, pace=.65, upper=("pockets", 1.2, 1.1), pocket=(.012, .03, .042, .42), hand="fist")],
+                        "male": WAY("pockets", 1.2, 1.1, .60, apart=.025, pocket=(.022, .03, .042, .42), hand="fist")},
+          "walk_proud": {"female": WAY("142_13", 3.67, 1.35, .65, _rate=1.2, lean=-2, chin=-4), "male": WAY("104_44", 3.03, 1.2, .60, _rate=1.1, apart=.02)},
+          "walk_model": {"female": WAY("142_18", 35.37, 1.45, .65, _rate=1.25), "male": WAY("142_04", 16.67, .9, .60, apart=.015)},
+          "walk_bouncy": {"female": WAY("142_08", 13.97, .9, .65), "male": WAY("132_31", 2.07, 1.1, .60, apart=.02)},
+          "walk_tired": {"female": WAY("91_13", 14.93, 1.6, .563, _rate=1.25), "male": WAY("142_15", 37.63, 1.25, .52, _rate=1.05, apart=.02)}}
 
 # --- standing, talking: loops on planted shoes
 LOOPS = {
-    "idle_e": {"female": ["p_look", .7, 14.9, {}], "male": ["idle_male", 3.0, 9.8, {}]}, "idle_f": ["listen_wait", 12.6, 22.9, {}],
-    "talk_c": {"female": ["lively_w", 1.0, 9.8, {"chin": 4}], "male": ["lively_m", 9.8, 19.6, {"mirror": 1, "wide": 1.2, "chin": 3}]}, "talk_d": {"female": ["lively_w", 10.4, 19.6, {"chin": 4}], "male": ["lively_m", 9.8, 19.6, {"wide": 1.35, "chin": 3}]}}
-SEATED = {"sit_talk_c": {"female": ["lively_w", 10.4, 19.6, {}], "male": ["lively_m", 9.8, 19.6, {"wide": 1.3}]}}
+    "idle_e": {"female": ["p_look", .7, 14.9, {}], "male": ["139_02", .3, 5.17, {}]}, "idle_f": ["listen_wait", 12.6, 22.9, {}],
+    "talk_c": {"female": ["19_08", 13.2, 17.1, {"wide": .7, "low": .5}], "male": ["19_08", 1.07, 5.04, {"wide": .75, "low": .5}]}, "talk_d": {"female": ["19_08", 1.07, 5.04, {"mirror": 1, "wide": .6, "low": .55}], "male": ["19_08", 13.2, 17.1, {"mirror": 1, "wide": .9, "low": .35}]}}
+# Emotes that go on: stretches of real people that end as they begin.
+KEPT = {"stance": {"female": ["137_37", .1, 3.0, {"rate": .75}], "male": ["137_41", 29.8, 36.6, {}]},
+        "sulk": {"female": ["139_02", .83, 5.33, {"lean": 16, "chin": 30, "mirror": 1}], "male": ["139_02", .3, 5.17, {"lean": 16, "chin": 30}]}}
+SEATED = {"sit_talk_c": {"female": ["19_08", 13.2, 17.1, {"wide": .7, "low": .5}], "male": ["19_08", 1.07, 5.04, {"wide": .75, "low": .5}]}}
 
 # --- gestures: from, to, options for lay(). Not used: clapping (uneven), the sparring and the
 # knock-down (nobody gets up again; those of play_moves.py meet the other person), walk_m (goes sideways).
 ONCE = {"wave": ["wave_clap", 2.15, 5.35, dict(handR=((0, "relax"), (.4, "open"), (2.5, "open"), (2.9, "relax")), onface=0, out=28)],
-        "laugh": ["laugh_cheer", 1.95, 6.15, dict(chin=4)], "laugh_hard": ["p_laugh", .15, 5.45, {}], "cheer": ["laugh_cheer", 8.95, 11.35, dict(plant=False, hand=((0, "relax"), (.35, "fist"), (1.6, "fist"), (2.1, "relax")))],
+        "laugh": {"female": ["80_44", .1, 7.7, dict(rate=7.6 / 5.8, less=.8)], "male": ["79_70", .4, 6.2, dict(less=.78)]}, "curtsy": {"female": ["113_03", .2, 3.0, dict(plant=False, straight=1)], "male": ["113_02", .1, 3.26, dict(rate=3.16 / 2.8, plant=False, less=.52, straight=1)]}, "laugh_hard": ["p_laugh", .15, 5.45, {}], "cheer": ["laugh_cheer", 8.95, 11.35, dict(plant=False, hand=((0, "relax"), (.35, "fist"), (1.6, "fist"), (2.1, "relax")))],
         "think": ["think_point", 2.15, 7.75, dict(handL=((0, "relax"), (.5, "chin"), (4.6, "chin"), (5.2, "relax")))], "point": ["think_point", 10.55, 13.15, dict(handR=((0, "relax"), (.4, "point"), (1.8, "point"), (2.2, "relax")))]}
 # --- dances: from about, beats, beats a minute of the source
-DANCES = {"dance_hiphop": ["dance_hiphop", (2.4, 3.4), 16, (140, 158), {}], "dance_latin": {"female": ["dance_latin", (1.0, 4.2), 16, (165, 180), {}], "male": ["latin_male", (2.9, 3.8), 8, (114, 121), dict(lean=-23, chin=-8, hand="cup", first=4, twice=1, py=.02, apart=.035)]}}
+DANCES = {"dance_hiphop": ["15_04", (117.4, 117.6), 4, (97.2, 97.2), dict(_long=2.47, times=4)], "dance_latin": {"female": ["61_03", (.0, .1), 8, (160, 160), dict(_long=3.0, times=2, lean=-4, _arms=.75)], "male": ["60_15", (9.7, 9.8), 8, (110, 110), dict(_long=4.37, times=2, apart=.02, _arms=1.0)]},
+          "dance": ["15_04", (110.9, 110.9), 8, (158.4, 158.4), dict(_long=3.03, _rate=1.0, first=2, times=2)]}
 
 def beats(s, low, high, a, b):
     """Tempo and first beat: the moments at which hands, feet and head come to rest."""
@@ -127,31 +132,58 @@ def beats(s, low, high, a, b):
     w = v[int(a * FPS):int(b * FPS)]; t = find_peaks(-w, prominence=np.std(w) * .25)[0] / FPS + a; f = np.arange(low, high, .25) / 60; z = np.array([np.exp(2j * np.pi * x * t).mean() for x in f]); k = np.abs(z).argmax(); return f[k] * 60, (np.angle(z[k]) / (2 * np.pi * f[k])) % (1 / f[k])
 
 def dancing(body, name, start, count, tempo, e):
-    s = source(name).face(); bpm, first = beats(s, *tempo, start[0], start[0] + count * 60 / tempo[0] + 1); beat = 60 / bpm; long = count * beat; best = (9e9, 0)
+    s = source(name)
+    if "_long" in e:
+        a, long = start[0], e["_long"]; s = s.face(at=int((a + .2) * FPS)); rate = e.get("_rate", long / (count * .5)); c = seam(s, a, a + long, .5, rate); return danced(body, name, c, e)
+    s = s.face(); bpm, first = beats(s, *tempo, start[0], start[0] + count * 60 / tempo[0] + 1); beat = 60 / bpm; long = count * beat; best = (9e9, 0)
     J = [j for j in s.at if j != "Hips"]
     for k in range(200):
         a = first + k * beat
         if a < start[0] or a > start[1] or a + long > (s.T - 2) / FPS: continue
         i, j = int(round(a * FPS)), int(round((a + long) * FPS)); d = np.sqrt(np.mean([((s.at[x][j] - s.at["Hips"][j] * [1, 0, 1] - s.at[x][i] + s.at["Hips"][i] * [1, 0, 1]) ** 2).sum() for x in J])) / s.leg; best = min(best, (d, a))
-    a = best[1]; rate = long / (count * .5); c = seam(s, a, a + long, .55, rate); c.at = {k: v - np.outer(np.linspace(0, 1, c.T), (c.at["Hips"][-1] - c.at["Hips"][0]) * [1, 0, 1]) for k, v in c.at.items()}
+    a = best[1]; rate = long / (count * .5); print("   %s: %.1f beats a minute, from %.2f, ends %.2f apart, played %.2f as fast" % (name, bpm, a, best[0], rate)); return danced(body, name, seam(s, a, a + long, .55, rate), e)
+
+def free_arms(c, much):
+    """The partner's hands are gone: arms of somebody who dances alone, in step with these feet."""
+    a = seam(source("latin_male").face(), 3.44, 7.5, .5); a = a.cut(0, (a.T - 1) / FPS, (a.T - 1) / (c.T - 1)); a = livelier(a, much); n = c.T - 1
+    ahead_ = lambda v, h: h.inv().apply(v)[:, 0]; feet = ahead_(c.at["LeftFoot"] - c.at["RightFoot"], c.turn["Hips"])[:-1]; hands = ahead_(a.at["RightHand"] - a.at["LeftHand"], a.turn["Hips"])[:-1]
+    k = int(np.argmax([np.corrcoef(feet, np.roll(hands, i))[0, 1] for i in range(n)])); at = np.append((np.arange(n) - k) % n, -k % n)
+    for s in ("Left", "Right"):
+        for part in ("Shoulder", "Arm", "ForeArm", "Hand"):  # their rest poses differ: arms level here, half down there
+            A = least(c.rest[s + NEXT[part]] - c.rest[s + part], a.rest[s + NEXT[part]] - a.rest[s + part]) if part in NEXT else R.identity(); c.turn[s + part] = c.turn["Spine2"] * (a.turn["Spine2"].inv() * a.turn[s + part])[at] * A
+    return c
+
+def danced(body, name, c, e):
+    if "_arms" in e: c = free_arms(c, e["_arms"])
+    c.at = {k: v - np.outer(np.linspace(0, 1, c.T), (c.at["Hips"][-1] - c.at["Hips"][0]) * [1, 0, 1]) for k, v in c.at.items()}
     mid = (c.at["LeftFoot"] + c.at["RightFoot"]).mean(0) / 2 * [1, 0, 1]; c.at = {k: v - mid for k, v in c.at.items()}
     for side, z in (("Left", -1), ("Right", 1)):
         for part in ("Foot", "ToeBase"): c.at[side + part] = c.at[side + part] + [0, 0, z * e.get("apart", 0)]
-    print("   %s: %.1f beats a minute, from %.2f, ends %.2f apart, played %.2f as fast" % (name, bpm, a, best[0], rate)); t, q, p = lay(body, c, {"home": False, "loop": True, "calm": 1.0, "onface": 0, **{k: v for k, v in e.items() if k not in ("twice", "apart", "first")}})
+    t, q, p = lay(body, c, {"home": False, "loop": True, "calm": 1.0, "onface": 0, **{k: v for k, v in e.items() if k not in ("times", "apart", "first") and k[0] != "_"}})
     if "first" in e:  # begins this many beats later, where the feet are close together
         k = e["first"] * FPS // 2; q, p = ({i: np.concatenate([v[k:-1], v[:k + 1]]) for i, v in x.items()} for x in (q, p))
-    if "twice" in e: q, p = ({i: np.concatenate([v[:-1], v]) for i, v in x.items()} for x in (q, p)); t = np.arange(len(q[0])) / FPS
+    if "times" in e: q, p = ({i: np.concatenate([v[:-1]] * (e["times"] - 1) + [v]) for i, v in x.items()} for x in (q, p)); t = np.arange(len(q[0])) / FPS
     return t, q, p
 
 def cut(name, a, b, o, loop):
     s = source(name).face(at=int((a + .1) * FPS)) if not loop else source(name).face(); s = mirrored(s) if o.get("mirror") else s; s = seam(s, a, b, .7, o.get("rate", 1.0)) if loop else s.cut(a, b, o.get("rate", 1.0)); s = livelier(s, o["wide"]) if "wide" in o else s
+    if "straight" in o:  # the markers of this head sat askew: how it is held at first counts as upright
+        for k in ("Neck", "Head"): s.turn[k] = s.turn[k] * s.turn[k][0].inv()
+    if "less" in o:  # only this much of the way from how it begins
+        for k in s.turn: s.turn[k] = s.turn[k][0] * R.from_rotvec((s.turn[k][0].inv() * s.turn[k]).as_rotvec() * (o["less"] if not k.endswith(("Foot", "ToeBase", "Leg")) else 1))
+        s.at["Hips"] = s.at["Hips"][:1] + (s.at["Hips"] - s.at["Hips"][:1]) * o["less"]
+    if "low" in o:  # the higher an upper arm goes, the more of it is taken back: talk, not theatre
+        for side in ("Left", "Right"):
+            d = s.turn[side + "Arm"].apply(unit(s.rest[side + "ForeArm"] - s.rest[side + "Arm"])); axis = unit(np.cross(d, [0, -1.0, 0])); high = np.arccos(np.clip(-d[:, 1], -1, 1)); less = high * o["low"] * np.clip(high / 1.2, 0, 1)
+            back = R.from_rotvec(axis * less[:, None])
+            for part in ("Arm", "ForeArm", "Hand"): s.turn[side + part] = back * s.turn[side + part]
     if "out" in o:  # a raised right arm further away from the face
         up = np.clip((s.at["RightHand"][:, 1] - s.at["Hips"][:, 1]) / s.leg / .6, 0, 1); up = up * up * (3 - 2 * up)
         for part in ("Arm", "ForeArm", "Hand"): s.turn["Right" + part] = R.from_euler("y", (-o["out"] * up)[:, None], degrees=True) * s.turn["Right" + part]
     return s
 
 def make(body, only):
-    want = lambda n: not only or n in only; own = lambda x: x[body.who] if isinstance(x, dict) else x; bare = lambda o: {k: v for k, v in o.items() if k not in ("mirror", "wide", "rate", "out")}
+    want = lambda n: not only or n in only; own = lambda x: x[body.who] if isinstance(x, dict) else x; bare = lambda o: {k: v for k, v in o.items() if k not in ("mirror", "wide", "rate", "out", "low", "less", "straight")}
     for n, x in MOVING.items():
         if want(n): name, near, n_, e = own(x); yield "manners", n, 1, True, *going(body, name, near, n_, dict(e))
     for n, x in STYLES.items():
@@ -162,8 +194,10 @@ def make(body, only):
         from manner_moves import MOVES
         base = solve(body, {**MOVES["sit"], "Right": None, "Left": None, "name": "sit", "life": .5, "look": 0, "cock": 0, "side": 0, "bend": 4})
         for n, x in SEATED.items(): name, a, b, o = own(x); yield "manners", n, 2, True, *seated(body, cut(name, a, b, o, True), base, lift=o.get("lift", 24), chin=-12)
-    for n, (name, a, b, o) in ONCE.items():
-        if want(n): yield "emotes", n, 1, False, *lay(body, cut(name, a, b, o, False), {**PINNED, **bare(o)})
+    for n, x in KEPT.items():
+        if want(n): name, a, b, o = own(x); yield "emotes", n, 2, True, *lay(body, cut(name, a, b, o, True), {**PINNED, "loop": True, **bare(o)})
+    for n, x in ONCE.items():
+        if want(n): name, a, b, o = own(x); yield "emotes", n, 1, False, *lay(body, cut(name, a, b, o, False), {**PINNED, **bare(o)})
     for n, x in DANCES.items():
         if want(n): name, start, count, tempo, e = own(x); yield "emotes", n, 1, True, *dancing(body, name, start, count, tempo, e)
 

@@ -35,6 +35,7 @@ def calm(rot, sigma):
 class Source:
     """Turns of all joints against the rest pose, in our axes (+x ahead, +z to the right)."""
     def __init__(self, path, clip=0):
+        if str(path).endswith(".bvh"): return self.recorded(path)
         rig = Rig(path)
         if "pelvis" in rig.id: return self.unreal(rig)
         words = "Chest" in rig.id; clip = list(rig.clips)[clip]; T = int(round(rig.length(clip) * FPS)) + 1; q, p = rig.sample(clip, np.arange(T) / FPS)
@@ -48,6 +49,30 @@ class Source:
                 i = rig.id[s + "HandMiddleEnd"]; h = self.rest[s + "Hand"]; self.rest[s + "HandMiddle1"] = h + .52 * (C.apply(P0[i][0]) - h); self.at[s + "HandMiddle1"] = self.at[s + "Hand"] + .52 * (C.apply(P[i]) - self.at[s + "Hand"])
         else:
             self.finger = {b: (G[i] * G0[i].inv()) for b, i in rig.id.items() if "Hand" in b and b[-1] in "123"}; self.tips = {b: P0[rig.id[b]][0] for b in rig.id if "Hand" in b}
+        self.leg = sum(np.linalg.norm(self.rest[a] - self.rest[b]) for a, b in (("LeftUpLeg", "LeftLeg"), ("LeftLeg", "LeftFoot"))); self.arm = sum(np.linalg.norm(self.rest[a] - self.rest[b]) for a, b in (("LeftArm", "LeftForeArm"), ("LeftForeArm", "LeftHand")))
+        self.floor = min(np.percentile(self.at[s + "ToeBase"][:, 1], 4) for s in ("Left", "Right")); self.ankle = np.mean([self.rest[s + "Foot"][1] - self.rest[s + "ToeBase"][1] for s in ("Left", "Right")])
+
+    def recorded(self, path):
+        """Real people: the motion library of Carnegie Mellon University (mocap.cs.cmu.edu, free for games) as
+        BVH of cgspeed. 120 a second, facing +z; the first picture is the T-pose and serves as the rest."""
+        head, data = open(path).read().split("MOTION", 1); names, parent, offset, stack, end = [], [], [], [], False
+        for line in head.splitlines():
+            w = line.split()
+            if not w: continue
+            if w[0] in ("ROOT", "JOINT"): names.append(w[1]); parent.append(stack[-1] if stack else -1); stack.append(len(names) - 1)
+            elif w[0] == "End": end = True; stack.append(-2)
+            elif w[0] == "OFFSET" and not (stack and stack[-1] == -2): offset.append([float(x) for x in w[1:4]])
+            elif w[0] == "}": stack.pop()
+        rows = data.strip().splitlines(); V = np.array([r.split() for r in rows[2:]], float); step = max(1, int(round(1 / FPS / float(rows[1].split(":")[1])))); move = gaussian_filter1d(V[1:, :3], step / 2.5, axis=0)[::step]
+        def turns(row): return R.from_euler("ZYX", row.reshape(-1, 3), degrees=True)
+        G, P, Z, Y = {}, {}, {}, {}; T = len(move); C = R.from_euler("y", 90, degrees=True); unit_ = .0565
+        for i, n in enumerate(names):
+            c = 3 + 3 * i; mine = turns(V[1:, c:c + 3][::step]); zero = turns(V[:1, c:c + 3])
+            if parent[i] < 0: G[n], Z[n] = mine, zero; P[n], Y[n] = move, V[:1, :3]
+            else: u = names[parent[i]]; G[n], Z[n] = G[u] * mine, Z[u] * zero; P[n], Y[n] = P[u] + G[u].apply(offset[i]), Y[u] + Z[u].apply(offset[i])
+        its = {"Hips": "Hips", "Spine": "LowerBack", "Spine1": "Spine", "Spine2": "Spine1", "Neck": "Neck", "Head": "Head"} | {a + b: a + b for a in ("Left", "Right") for b in ("Shoulder", "Arm", "ForeArm", "Hand", "UpLeg", "Leg", "Foot", "ToeBase")}; self.words, self.T = True, T; ground = min(Y["LeftToeBase"][0, 1], Y["RightToeBase"][0, 1])
+        self.turn = {b: C * (G[n] * Z[n][0].inv()) * C.inv() for b, n in its.items()}; self.at = {b: C.apply(P[n]) * unit_ for b, n in its.items()}; self.rest = {b: C.apply(Y[n][0] - [0, ground, 0]) * unit_ for b, n in its.items()}
+        for a in ("Left", "Right"): d = unit(self.rest[a + "Hand"] - self.rest[a + "ForeArm"]) * .09; self.rest[a + "HandMiddle1"] = self.rest[a + "Hand"] + d; self.at[a + "HandMiddle1"] = self.at[a + "Hand"] + self.turn[a + "Hand"].apply(d)
         self.leg = sum(np.linalg.norm(self.rest[a] - self.rest[b]) for a, b in (("LeftUpLeg", "LeftLeg"), ("LeftLeg", "LeftFoot"))); self.arm = sum(np.linalg.norm(self.rest[a] - self.rest[b]) for a, b in (("LeftArm", "LeftForeArm"), ("LeftForeArm", "LeftHand")))
         self.floor = min(np.percentile(self.at[s + "ToeBase"][:, 1], 4) for s in ("Left", "Right")); self.ankle = np.mean([self.rest[s + "Foot"][1] - self.rest[s + "ToeBase"][1] for s in ("Left", "Right")])
 

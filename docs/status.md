@@ -1,3 +1,10 @@
+# 0.12.2 real people
+
+| Area | Checked by | Not proven |
+|---|---|---|
+| All 41 emotes, 22 manners, 15 duets and a part of the game moves (12 of 23) looked at on a man and a woman | strips of 8 to 10 pictures | Every body and outfit |
+| New from recordings: walk_proud, walk_model, walk_bouncy, walk_tired, laugh, curtsy, stance, sulk, dance, dance_hiphop, dance_latin, talk_c, talk_d, sit_talk_c, idle_e of the men | strips, a film in the square, tests/emotes.gd | A real phone |
+
 # 0.12.1 men and women move differently
 
 | Area | Checked by | Not proven |

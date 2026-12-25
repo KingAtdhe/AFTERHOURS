@@ -61,11 +61,11 @@
         "female",
         "male"
       ],
-      "length": 3.0,
+      "length": 2.8,
       "loop": false
     },
     "dance": {
-      "length": 23.2,
+      "length": 6.07,
       "loop": true
     },
     "dance_disco": {
@@ -169,7 +169,7 @@
         "female",
         "male"
       ],
-      "length": 4.2,
+      "length": 5.8,
       "loop": false
     },
     "laugh_hard": {
