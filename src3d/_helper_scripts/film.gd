@@ -12,11 +12,11 @@ func go():
 	var eye=Camera3D.new(); eye.projection=Camera3D.PROJECTION_ORTHOGONAL; var F=env("FOCUS","0.95 2.05").split(" "); eye.size=float(F[1]); root.add_child(eye); eye.make_current(); eye.position=Vector3(0,float(F[0])+.35,-5); eye.look_at(Vector3(0,float(F[0]),0)); root.size=cell
 	var fps=float(env("FPS","0"))
 	for n in list.size():
-		var p=list[n].split("|"); var a=Avatar.new(); root.add_child(a); var more={"face":p[1]}; more.merge(JSON.parse_string(p[4]) if p.size()>4 and p[4]!="" else {}); a.dress(Person.DEFAULT[p[0]].merged(more,true),{}); a.rotation.y=deg_to_rad(float(p[3])); a.life.amount=0.0 if a.life else 0.0
+		var p=list[n].split("|"); var a=Avatar.new(); root.add_child(a); var more={"face":p[1]}; more.merge(JSON.parse_string(p[4]) if p.size()>4 and p[4]!="" else {}); a.dress(Person.DEFAULT[p[0]].merged(more,true),{}); a.rotation.y=deg_to_rad(float(p[3])+float(env("TURN","0"))); a.life.amount=0.0 if a.life else 0.0
 		var pl: AnimationPlayer=a._imported._player; pl.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		var speed=0.0; var act=""; var clip=""
 		if ":" in p[2]: speed=float(p[2].get_slice(":",1)) 
-		elif "/" in p[2] or p[2] in ["run","walk"]: clip=p[2]
+		elif "/" in p[2] or p[2] in ["run","walk"] or p[2].begins_with("walk_") or p[2].begins_with("talk") or p[2].begins_with("idle_"): clip=p[2]
 		elif p[2]!="idle": act=p[2]
 		for k in 40: a.animate(speed if speed else 0.0,"",1.0/30); pl.advance(1.0/30)
 		if act: a.animate(0,act,1.0/30)
