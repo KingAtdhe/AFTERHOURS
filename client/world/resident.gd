@@ -6,7 +6,7 @@ const Avatar := preload("res://actor/local_avatar.gd")
 const Cast := preload("res://world/resident_cast.gd")
 const PACE := 1.12
 const Emotes := preload("res://actor/emotes.gd")
-const STEPS := ["dance_two_step","dance_hands_up","dance_two_step"]
+const STEPS := ["dance_two_step","dance_hiphop","dance_latin","dance_hands_up"]
 
 var person: Dictionary
 var avatar := Avatar.new()

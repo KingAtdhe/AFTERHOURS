@@ -13,7 +13,8 @@ const GIVE_UP := 2.0
 ## The face that goes with an emote: smile, brows, squint, mouth open, lips narrow.
 const FACES := {"wave":[.8,.3,.1,.12,0.0], "clap":[.8,.1,.2,.1,0.0], "laugh":[1.0,.1,.8,.55,0.0], "cheer":[1.0,.5,.2,.6,0.0], "heart_hands":[.8,.2,.2,0.0,0.0],
 	"blow_kiss":[.2,.2,.1,0.0,.9], "thumbs_up":[.7,.3,.1,0.0,0.0], "point":[.2,.3,0.0,.1,0.0], "shrug":[0.0,.7,0.0,0.0,.2], "think":[0.0,.2,.3,0.0,.3], "facepalm":[0.0,-.5,1.0,0.0,0.0],
-	"bow":[.4,0.0,.5,0.0,0.0], "selfie":[.9,.2,.1,0.0,0.0], "stretch":[0.0,.3,1.0,.5,0.0], "dance":[.6,.1,.1,0.0,0.0], "dance_two_step":[.7,.1,.1,0.0,0.0], "dance_hands_up":[.9,.3,.2,.2,0.0]}
+	"bow":[.4,0.0,.5,0.0,0.0], "selfie":[.9,.2,.1,0.0,0.0], "stretch":[0.0,.3,1.0,.5,0.0], "dance":[.6,.1,.1,0.0,0.0], "dance_two_step":[.7,.1,.1,0.0,0.0], "dance_hands_up":[.9,.3,.2,.2,0.0],
+	"dance_hiphop":[.5,.1,.1,0.0,0.0], "dance_latin":[.8,.2,.1,.05,0.0], "laugh_hard":[1.0,.2,.9,.7,0.0]}
 
 var driver: Node3D          # imported_model.gd
 var target := Vector3.INF   # what they look at, in the world

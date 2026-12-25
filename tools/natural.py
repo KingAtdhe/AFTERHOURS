@@ -33,8 +33,8 @@ def calm(rot, sigma):
 
 class Source:
     """Turns of all joints against the rest pose, in our axes (+x ahead, +z to the right)."""
-    def __init__(self, path):
-        rig = Rig(path); words = "Chest" in rig.id; clip = next(iter(rig.clips)); T = int(round(rig.length(clip) * FPS)) + 1; q, p = rig.sample(clip, np.arange(T) / FPS)
+    def __init__(self, path, clip=0):
+        rig = Rig(path); words = "Chest" in rig.id; clip = list(rig.clips)[clip]; T = int(round(rig.length(clip) * FPS)) + 1; q, p = rig.sample(clip, np.arange(T) / FPS)
         G0, P0 = rig.place(rig.rest(1), {i: np.array([n.get("translation", [0, 0, 0])], float) for i, n in enumerate(rig.nodes)}); G, P = rig.place(q, p)
         C = R.from_euler("y", 90, degrees=True) if words else R.identity(); name = (lambda b: WORDS.get(b)) if words else (lambda b: b); self.words, self.T = words, T
         self.turn, self.at, self.rest = {}, {}, {}
@@ -104,6 +104,8 @@ def stands(src, s, still=.16, low=.045):
     k = 1 / src.leg * .85; toe = src.at[s + "ToeBase"] * k; heel = src.at[s + "Foot"] * k; v = np.linalg.norm(np.gradient(gaussian_filter1d(toe, 1.5, axis=0), axis=0) * FPS, axis=1); on = (v < still) & (toe[:, 1] - src.floor * k < low); on = gaussian_filter1d(on.astype(float), 1.5) > .5
     edge = np.flatnonzero(np.diff(np.concatenate([[0], on.astype(int), [0]]))); return [(a, b - 1) for a, b in edge.reshape(-1, 2) if b - a >= 4]
 
+def foot_flat(r): return r if isinstance(r, R) else R.from_quat(r)
+
 FACEOF = {"words": np.array([.075, .035, 0]), "ours": {"female": (.047, .880), "male": (.055, .838)}}
 
 def lay(body, src, e):
@@ -133,7 +135,7 @@ def lay(body, src, e):
     pins = {s: body.pin[s] for s in feet}; middle = (pins["Left"][0] + pins["Right"][0]) / 2 * [1, 0, 1]
     for s in feet:
         goal = feet[s].copy(); goal[:, 1] = body.pin[s][0][1] + (at[s + "Foot"][:, 1] - ground) * k; flat = R.from_quat(np.tile(body.pin[s][1].as_quat() if isinstance(body.pin[s][1], R) else body.pin[s][1], (T, 1))); own = turn[s + "Foot"] * body.F0[B[s + "Foot"]][0]
-        rests = stands(src, s, e.get("still", .16)); fix = np.zeros((T, 3)); yaw = np.zeros(T); keys, vals = [], []; level = np.zeros(T); heading = lambda r: np.arctan2(-r.apply(np.linalg.inv(np.eye(3)) @ [1, 0, 0])[..., 2], r.apply([1.0, 0, 0])[..., 0])
+        rests = stands(src, s, e.get("still", .16)) if e.get("pin", True) else []; fix = np.zeros((T, 3)); yaw = np.zeros(T); keys, vals = [], []; level = np.zeros(T); heading = lambda r: np.arctan2(-r.apply(np.linalg.inv(np.eye(3)) @ [1, 0, 0])[..., 2], r.apply([1.0, 0, 0])[..., 0])
         delta = turn[s + "Foot"]; a_yaw = np.unwrap(np.arctan2(-delta.apply([1.0, 0, 0])[:, 2], delta.apply([1.0, 0, 0])[:, 0]))
         for n, (a, b) in enumerate(rests):
             spot = np.median(goal[a:b + 1], 0); y = np.median(a_yaw[a:b + 1])
@@ -156,6 +158,8 @@ def lay(body, src, e):
         else: yaws = np.zeros(T)
         goal = goal + fix; goal[:, 1] = np.maximum(goal[:, 1], pins[s][0][1]); steady = smooth(np.clip(gaussian_filter1d(steady, 2.5), 0, 1)); spun = R.from_rotvec(np.outer(yaws, UP)) * own
         lay_flat = R.from_rotvec(np.outer(a_yaw + yaws, UP)) * flat; sole[s] = slerp(spun, lay_flat, steady * e.get("flat", 1.0)); move[s] = goal; foot[s] = goal
+    for s in feet:  # no toe below the ground, also when the heel is up
+        o = body.offset[B[s + "ToeBase"]]; least_ = pins[s][0][1] + foot_flat(pins[s][1]).apply(o)[1]; foot[s][:, 1] += gaussian_filter1d(np.maximum(least_ - (foot[s][:, 1] + sole[s].apply(o)[:, 1]), 0), .7)
     mean = (np.mean([move[s] - feet[s] for s in feet], 0)) * [1, 0, 1]
     place = place + (gaussian_filter1d(mean, e.get("follow", 6), axis=0, mode="nearest") if not e.get("plant") else mean.mean(0) + (mean - mean.mean(0)) * 0 + 0); place[:, 0] += e.get("px", 0) * body.leg; place[:, 1] += e.get("py", 0) * body.leg; p[B["Hips"]] = place
     if e.get("plant"):  # nobody leans out over shoes that stand closer together than those of the source

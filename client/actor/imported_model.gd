@@ -30,11 +30,12 @@ const SIT_DOWN := 0.65 # build.gd bends the body and sets the feet meanwhile
 const SEAT_ADJUST := {"female": -0.115, "male": -0.04}
 # Ground speed of each clip's planted foot at normal playback (metres per second,
 # measured on both characters). Playback follows it, so the feet do not slide.
-const WALK_PACE := 1.18
-const STEP := {"female":1.0, "male":.94} # his step in both clips is a little shorter
-const RUN_PACE := 4.05
+const WALK_PACE := 1.45
+const STYLE_PACE := 1.18 # of the other ways to walk (emotes.gd STYLES)
+const STEP := {"female":1.0, "male":.925} # his step in both clips is a little shorter
+const RUN_PACE := 4.0
 # Both clips hold two full strides. This is where a run stride lies in a walk stride.
-const RUN_PHASE := -0.35
+const RUN_PHASE := 0.0
 var _model: Node3D
 var _player: AnimationPlayer
 var _clips: Dictionary = {}
@@ -45,12 +46,12 @@ var _factor := 1.0
 var _rig: Skeleton3D
 var _spread := 1.0 # 0 while two people hold hands: there the clip decides
 var _tall := 0.0 # height in model units when it is not measured
-## Other ways to stand, to talk and to listen (tools/manner_moves.py), all on the same
+## Other ways to stand, to talk and to listen (tools/natural_moves.py, natural_actions.py), all on the same
 ## planted shoes as the idle. Only for people of one's own.
 const MANNERS := "res://assets/avatars/%s-manners.res"
-const WAYS := {"":["idle","idle_b","idle_c","idle_d"], "talk":["talk_a","talk_b"], "excited":["talk_c","talk_d"], "listen":["listen","listen_b"]}
+const WAYS := {"":["idle","idle_b","idle_c","idle_d","idle_e","idle_f"], "talk":["talk_a","talk_b"], "excited":["talk_c","talk_d"], "listen":["listen","listen_b"]}
 ## The same on a chair; "" is the usual seat or the style somebody has.
-const SEATS := {"":["sit","sit_back","sit_forward"], "talk":["sit_talk","sit_talk_b"], "excited":["sit_talk_b","sit_talk"], "listen":["sit_listen","sit_back"]}
+const SEATS := {"":["sit","sit_back","sit_forward"], "talk":["sit_talk","sit_talk_b"], "excited":["sit_talk_c","sit_talk_b"], "listen":["sit_listen","sit_back"]}
 ## Emotes that leave the head free to look about; in all others the clip decides.
 const FREE := {"idle":1.0, "walk":1.0, "run":.6, "sit":1.0, "wave":.6, "clap":.5, "cheer":.3, "thumbs_up":.5, "stance":.6, "sit_ground":.7, "dance_two_step":.3, "dance_hands_up":.3, "dance":.2}
 var styles := {}       # other clips for "walk" and "sit" (emotes.gd STYLES), from local_avatar.gd
@@ -381,7 +382,7 @@ func drive(speed: float, action: String) -> bool:
 	show()
 	var playback := 1.0
 	if role == "walk":
-		playback = clampf(speed / (WALK_PACE * _legs * STEP.get(_asset_id, 1.0)), 0.5, 1.9)
+		playback = clampf(speed / ((STYLE_PACE if styles.get("walk", "") else WALK_PACE) * _legs * STEP.get(_asset_id, 1.0)), 0.5, 1.9)
 	elif role == "run":
 		playback = clampf(speed / (RUN_PACE * _legs * STEP.get(_asset_id, 1.0)), 0.68, 1.4)
 	elif role in ["idle", "sit"]:
@@ -484,9 +485,9 @@ func _follow_music(role: String) -> float:
 ## Where the current step is, 0 to 1 over the clip, and when shoes land in it.
 func footfall() -> Array:
 	if _role == "walk":
-		return [_player.current_animation_position / _player.current_animation_length, [0.14, 0.38, 0.63, 0.87]]
+		return [_player.current_animation_position / _player.current_animation_length, [0.14, 0.38, 0.63, 0.87] if styles.get("walk", "") else [0.11, 0.40, 0.64, 0.86]]
 	if _role == "run":
-		return [_player.current_animation_position / _player.current_animation_length, [0.23, 0.48, 0.72, 0.96]]
+		return [_player.current_animation_position / _player.current_animation_length, [0.17, 0.44, 0.69, 0.93]]
 	return []
 
 func suspend() -> void:

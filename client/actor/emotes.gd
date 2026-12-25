@@ -1,22 +1,23 @@
 extends RefCounted
 ## Every emote, by the id used in main.command(id) and in the network action.
-## The motion lives in assets/avatars/<character>-emotes.res (tools/make_emotes.py).
+## The motion lives in assets/avatars/<character>-emotes.res (tools/make_emotes.py,
+## and tools/natural_actions.py for those that come from recorded motions).
 ##   length  seconds of a one-shot, or of one cycle of a loop
 ##   bpm     a dance written at this tempo; it follows the music that is playing
 ##   jumps   the shoes leave the ground; all others stay planted unless "steps"
 ##   sounds  [seconds, name in audio.gd]
 ##   prop    something held while it plays
 const ITEMS := {
-	"wave": {"title":"Wave", "loop":false, "length":2.3},
+	"wave": {"title":"Wave", "loop":false, "length":3.2},
 	"clap": {"title":"Clap", "loop":false, "length":3.1, "sounds":[[.52,"clap"],[.88,"clap"],[1.24,"clap"],[1.6,"clap"],[1.96,"clap"],[2.32,"clap"]]},
-	"laugh": {"title":"Laugh", "loop":false, "length":3.6},
-	"cheer": {"title":"Cheer", "loop":false, "length":2.9, "jumps":true, "sounds":[[.58,"cloth"],[1.08,"step"]]},
+	"laugh": {"title":"Laugh", "loop":false, "length":4.2},
+	"cheer": {"title":"Cheer", "loop":false, "length":2.4, "jumps":true, "sounds":[[.45,"cloth"],[1.25,"step"]]},
 	"heart_hands": {"title":"Heart", "loop":false, "length":3.4},
 	"blow_kiss": {"title":"Kiss", "loop":false, "length":3.0},
 	"thumbs_up": {"title":"Thumbs up", "loop":false, "length":2.4},
 	"point": {"title":"Point", "loop":false, "length":2.6},
 	"shrug": {"title":"Shrug", "loop":false, "length":2.4},
-	"think": {"title":"Think", "loop":false, "length":4.2},
+	"think": {"title":"Think", "loop":false, "length":5.6},
 	"facepalm": {"title":"Facepalm", "loop":false, "length":3.4},
 	"bow": {"title":"Bow", "loop":false, "length":3.3},
 	"selfie": {"title":"Selfie", "loop":false, "length":4.4, "prop":"phone", "sounds":[[2.05,"camera"],[3.1,"camera"]]},
@@ -43,6 +44,9 @@ const ITEMS := {
 	"dance_robot": {"title":"Robot", "loop":true, "length":4.0, "bpm":120.0},
 	"dance_wave": {"title":"Arm wave", "loop":true, "length":4.0, "bpm":120.0},
 	"dance_stomp": {"title":"Stomp", "loop":true, "length":4.0, "bpm":120.0, "steps":true, "sounds":[[.5,"clap"],[1.5,"clap"],[2.5,"clap"],[3.5,"clap"]]},
+	"dance_hiphop": {"title":"Hip-hop", "loop":true, "length":8.0, "bpm":120.0, "steps":true},
+	"dance_latin": {"title":"Latin", "loop":true, "length":8.0, "bpm":120.0, "steps":true},
+	"laugh_hard": {"title":"Crack up", "loop":false, "length":5.3, "steps":true},
 	"lean_rail": {"title":"Lean on the railing", "loop":true, "length":8.0, "steps":true, "near":"rail"}}
 ## Emotes that need a thing beside them; the picker leaves them out, client/play/games.gd offers them.
 const PLACED := ["lean_rail"]
