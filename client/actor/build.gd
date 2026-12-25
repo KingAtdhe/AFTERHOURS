@@ -27,9 +27,18 @@ var _place := PackedVector3Array([Vector3.ZERO,Vector3.ZERO]) # the knuckles und
 ## How much higher the ankle lies over the sole than in the clips: heels, bare feet.
 var sole := 0.0
 var _seated := 0.0
-## On a chair the clip of the women has its soles this much under the floor.
-const CHAIR := .038
-var _chair := 0.0
+## Heel and ball under the ankle, tip of the shoe under the toes: of the clip's body and
+## of this one. The lowest of them touches the ground, whatever way the foot is turned.
+var _soles0 := []
+var _soles1 := []
+var _toes := PackedInt32Array()
+## Sitting down and getting up the shoes stay where they stand in the room and step over
+## one after the other: [seconds from, until] for the left and the right one.
+const STEPS := [[.26,.58],[.44,.80]]
+var _was_on := ""
+var _since := 9.0
+var _planted := [Transform3D.IDENTITY,Transform3D.IDENTITY]
+var _step_from := [Transform3D.IDENTITY,Transform3D.IDENTITY]
 var _legs := []       # per side: thigh, shin, foot
 ## Length of the legs, 1 is the skeleton of the clips.
 var legs := 1.0
@@ -71,6 +80,7 @@ func _measure(rig: Skeleton3D, model: String) -> void:
 	if _legs.size() == 2:
 		for row: PackedInt32Array in _legs:
 			sole += .5*(shape.joint(rig,model,row[2]).y-rig.get_bone_global_rest(row[2]).origin.y)
+	_measure_soles(rig,model,shape)
 	var own := 0.0
 	var usual := 0.0
 	for pair: Array in [["LeftUpLeg","LeftLeg"],["LeftLeg","LeftFoot"]]:
@@ -81,6 +91,39 @@ func _measure(rig: Skeleton3D, model: String) -> void:
 			usual += rig.get_bone_global_rest(a).origin.distance_to(rig.get_bone_global_rest(b).origin)
 	if usual > 0.0:
 		legs = own/usual
+
+func _measure_soles(rig: Skeleton3D, model: String, shape: Script) -> void:
+	var points: PackedVector3Array = (load("res://assets/people/whole/%s.res"%model.trim_prefix("whole:")) as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for i in _legs.size():
+		var foot: int = _legs[i][2]
+		var toe := rig.find_bone("mixamorig_"+["LeftToeBase","RightToeBase"][i])
+		_toes.append(toe)
+		if toe < 0:
+			_soles0.clear()
+			return
+		var at := [rig.get_bone_global_rest(foot),rig.get_bone_global_rest(toe)]
+		var own := [shape.joint(rig,model,foot),shape.joint(rig,model,toe)]
+		var back: float = own[0].x-.02
+		var tip: float = own[1].x+.02
+		var side := signf(own[0].z)
+		for p in points:
+			if p.y < .012 and p.z*side > 0.0:
+				back = minf(back,p.x)
+				tip = maxf(tip,p.x)
+		back = maxf(back,own[0].x-.05)
+		tip = minf(tip,own[1].x+.075)
+		var turn0: Basis = at[0].basis.orthonormalized().inverse()
+		var turn1: Basis = at[1].basis.orthonormalized().inverse()
+		_soles0.append([turn0*(Vector3(at[0].origin.x-.035,0,at[0].origin.z)-at[0].origin),turn0*(Vector3(at[1].origin.x,0,at[1].origin.z)-at[0].origin),turn1*(Vector3(at[1].origin.x+.045,0,at[1].origin.z)-at[1].origin)])
+		_soles1.append([turn0*(Vector3(back,0,own[0].z)-own[0]),turn0*(Vector3(own[1].x,0,own[1].z)-own[0]),turn1*(Vector3(tip,0,own[1].z)-own[1])])
+
+## Height of the lowest point of one shoe, with the measures of the clip or this person's.
+func _lowest(rig: Skeleton3D, i: int, soles: Array) -> float:
+	var foot := rig.get_bone_global_pose(_legs[i][2])
+	if soles.size() < 2:
+		return foot.origin.y
+	var toe := rig.get_bone_global_pose(_toes[i])
+	return minf(minf((foot*(soles[i][0] as Vector3)).y,(foot*(soles[i][1] as Vector3)).y),(toe*(soles[i][2] as Vector3)).y)
 
 func _measure_arms(rig: Skeleton3D, model: String, shape: Script) -> void:
 	_head = rig.find_bone("mixamorig_Head")
@@ -121,32 +164,62 @@ func _process_modification_with_delta(delta: float) -> void:
 	if not _arms.is_empty():
 		holding = _touching(rig,delta)
 	var before := INF
-	for foot: int in _feet:
-		before = minf(before,rig.get_bone_global_pose(foot).origin.y)
+	for i in _legs.size():
+		_soles[i] = _lowest(rig,i,_soles0)
+		before = minf(before,_soles[i])
 	# On a chair or on the ground the hips stay where the clip has them, on the seat,
 	# and the feet look for the floor.
 	var on: String = _driver.active_role() if _driver else ""
-	_seated = move_toward(_seated,1.0 if on == "sit" or on == "sit_ground" else 0.0,delta/.35)
-	_chair = move_toward(_chair,CHAIR if on == "sit" and rig.get_bone_global_rest(_head).origin.y > .844 else 0.0,delta*CHAIR/.35)
-	if _seated > 0.0:
-		for i in _legs.size():
-			_soles[i] = rig.get_bone_global_pose(_legs[i][2]).origin.y
+	_seated = move_toward(_seated,1.0 if on == "sit" or on == "sit_ground" else 0.0,delta/(.75 if on == "sit" or _was_on == "sit" else .35))
 	for move: Array in _moves:
 		rig.set_bone_pose_position(move[0],move[1])
 	if knees:
 		_close_knees(rig)
 	var after := INF
-	for foot: int in _feet:
-		after = minf(after,rig.get_bone_global_pose(foot).origin.y)
+	for i in _legs.size():
+		after = minf(after,_lowest(rig,i,_soles1))
 	var above := Transform3D.IDENTITY if rig.get_bone_parent(_hips) < 0 else rig.get_bone_global_pose(rig.get_bone_parent(_hips))
-	var up := lerpf(before-after+sole,0.0,smoothstep(0.0,1.0,_seated))
+	var up := lerpf(before-after,0.0,smoothstep(0.0,1.0,_seated)) if before < INF else 0.0
 	rig.set_bone_pose_position(_hips,rig.get_bone_pose_position(_hips)+above.basis.inverse()*(Vector3(room*together*(_driver.leaning if _driver else 0.0),up,0)+_aside))
 	if _seated > 0.0:
 		for i in _legs.size():
 			var foot := rig.get_bone_global_pose(_legs[i][2]).origin
-			_reach(rig,_legs[i],Vector3(foot.x,_soles[i]+sole+_chair,foot.z))
+			_reach(rig,_legs[i],foot+Vector3.UP*(_soles[i]-_lowest(rig,i,_soles1)))
+	_step_over(rig,on,delta)
 	if holding:
 		_hold(rig)
+
+## Between standing and sitting the body slides to its seat; the shoes do not.
+func _step_over(rig: Skeleton3D, on: String, delta: float) -> void:
+	if on != _was_on:
+		_since = 0.0 if (on == "sit" and _was_on in ["idle","walk"]) or (_was_on == "sit" and on == "idle") else 9.0
+		_step_from[0] = _planted[0]
+		_step_from[1] = _planted[1]
+		_was_on = on
+	_since += delta
+	if _since < 1.0 and _arms.size() == 2: # the weight goes forward over the feet
+		var spine := rig.get_bone_parent(rig.get_bone_parent(rig.get_bone_parent(rig.get_bone_parent(_arms[0][0]))))
+		if spine > 0:
+			var bow := sin(PI*smoothstep(0.0,1.0,_since))
+			_turn(rig,spine,Basis(Vector3.FORWARD,.52*bow)*rig.get_bone_global_pose(spine).basis)
+			_turn(rig,_head,Basis(Vector3.FORWARD,-.30*bow)*rig.get_bone_global_pose(_head).basis)
+			if on != "sit": # the arms hang down while the body leans
+				for row: PackedInt32Array in _arms:
+					_turn(rig,row[0],Basis(Vector3.FORWARD,-.45*bow)*rig.get_bone_global_pose(row[0]).basis)
+	var there := rig.global_transform
+	for i in _legs.size():
+		var place := rig.get_bone_global_pose(_legs[i][2])
+		if _since < STEPS[i][1]:
+			var t := clampf((_since-STEPS[i][0])/(STEPS[i][1]-STEPS[i][0]),0.0,1.0)
+			var old: Transform3D = there.affine_inverse()*(_step_from[i] as Transform3D)
+			if old.origin.distance_to(place.origin) < .6: # not somebody who was moved elsewhere
+				t = smoothstep(0.0,1.0,t)
+				var goal := old.origin.lerp(place.origin,t)+Vector3.UP*.035*sin(PI*t)
+				var turn := old.basis.get_rotation_quaternion().slerp(place.basis.get_rotation_quaternion(),t)
+				_reach(rig,_legs[i],goal)
+				_turn(rig,_legs[i][2],Basis(turn))
+				continue
+		_planted[i] = there*place
 
 # What the hands of the clip are near to, noted before the joints move. The strengths come and go with the distance, so nothing jumps.
 var _face := PackedVector3Array([Vector3.ZERO,Vector3.ZERO])

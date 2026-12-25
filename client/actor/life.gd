@@ -131,6 +131,10 @@ func listen(seconds: float) -> void:
 	_listen = seconds
 	_talk = 0.0
 
+## Who talks with both hands: when the words are strong, and some people nearly always.
+func eager() -> bool:
+	return _force > 1.1 or (_force > .7 and fposmod(_seed,1.0) > .62)
+
 func listening() -> bool:
 	return _listen > 0.0
 

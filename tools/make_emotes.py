@@ -17,6 +17,7 @@ from scipy.interpolate import PchipInterpolator
 from scipy.spatial.transform import Rotation as R
 sys.path.insert(0, str(Path(__file__).parent))
 from fix_motion import Rig, mix, smooth
+from natural_life import layer, NAMES as LIVING
 
 FPS, STANCE = 30, 9.6            # seconds into the idle where the emotes begin
 FACE = {"female": dict(chin=.842, mouth=.861, nose=.884, eyes=.898, brow=.922, x=.047), "male": dict(chin=.797, mouth=.820, nose=.842, eyes=.862, brow=.886, x=.055)}
@@ -86,10 +87,14 @@ def solve(body, e):
     base = STANCE + (.45 * np.sin(2 * np.pi * t / e["length"]) if loop else e.get("rate", .6) * t); q, p = body.sample("idle", base); L, A = body.leg, body.arm; hips = B["Hips"]
     if "clip" in e: q, p = body.sample(e["clip"], t)      # an existing clip, only with the shoes planted
     hands0 = {s: None for s in ("Left", "Right")}
-    ch = lambda n, lag=0.0: curve((t - lag) % e["length"] if loop else np.clip(t - lag, 0, e["length"]), e.get(n, 0.0))
+    alive = e.get("life", 0); kind, seed = e.get("from", "stand"), sum(map(ord, e.get("name", ""))) % 23
+    def ch(n, lag=0.0):
+        v = curve((t - lag) % e["length"] if loop else np.clip(t - lag, 0, e["length"]), e.get(n, 0.0))
+        return v + alive * layer(kind, n, t, e["length"], loop, seed) if alive and n in LIVING else v
     # Pelvis: position and tilt first, then the spine shares the bend, then neck and head.
     mid = (body.pin["Left"][0] + body.pin["Right"][0]) / 2
-    if e.get("seat"): p[hips][:, 1] += dict(female=-.07 / 1.81874, male=-.04 / 1.91525)[body.who]      # SEAT_ADJUST of imported_model.gd
+    if e.get("seat"): p[hips][:, 1] += dict(female=-.115 / 1.81874, male=-.04 / 1.91525)[body.who]     # the height of the cushions
+    if e.get("seat"): settle(body, e, q, p, ch)
     if e.get("free"): return hands(body, e, t, q, p, ch, mid)       # legs and pelvis stay as in the clip
     p[hips] = np.column_stack([np.full(T, mid[0]), p[hips][:, 1] if "clip" in e else np.zeros(T), np.zeros(T)])
     still = body.sample("idle", np.arange(0, 15, .5))[1][hips][:, 1].max(); p[hips][:, 1] = still if "clip" not in e else p[hips][:, 1]; p[hips][:, 0] += .035 * L  # weight over the middle of the shoe
@@ -117,6 +122,16 @@ def solve(body, e):
         G[B[s + "Foot"]] = ground * body.pin[s][1]; q[B[s + "Foot"]] = body.local(G, B[s + "Foot"]); rot = R.from_quat(np.tile(body.pin[s][2], (T, 1))); q[B[s + "ToeBase"]] = rot.as_quat()
         if np.abs(heel).max() > .5: body.turn(q, s + "ToeBase", R.from_rotvec(np.outer(np.radians(heel * .85), np.cross(body.toe[s], UP))))
     return hands(body, e, t, q, p, ch, mid)
+
+def settle(body, e, q, p, ch):
+    """On a chair: the hips stir a little on the seat, both soles stay flat on the floor."""
+    B = body.id; hips = B["Hips"]; L = body.leg; T = len(p[hips]); eul = lambda pitch, yaw, roll: R.from_euler("yxz", np.column_stack([yaw, roll, -np.asarray(pitch)]), degrees=True)
+    P = body.place(q, p)[1]; foot = {}
+    for s, z in (("Left", -1), ("Right", 1)): a = P[B[s + "Foot"]].mean(0); foot[s] = np.column_stack([a[0] + dict(female=.055, male=.03)[body.who] + ch(s[0] + "x") * L, body.pin[s][0][1] + ch(s[0] + "y") * L, a[2] + ch(s[0] + "z") * L])
+    p[hips] = p[hips] + np.column_stack([ch("px") * .15, 0 * ch("px"), np.clip(ch("pz"), -.1, .1) * .2]) * L; body.turn(q, "Hips", eul(ch("tilt") * .4 + e.get("slump", 0), ch("hipyaw") * .3, ch("hiproll") * .4))
+    for s, z in (("Left", -1), ("Right", 1)):
+        out = R.from_rotvec(np.outer(np.radians(-ch("knees") * z), UP)); pole = out.apply([1.0, 0, 0]) + UP * 1.3 + np.array([0, 0, z * .12]); G, tip, _ = body.limb(q, p, s + "UpLeg", s + "Leg", s + "Foot", foot[s], pole)
+        q[B[s + "UpLeg"]] = body.local(G, B[s + "UpLeg"]); q[B[s + "Leg"]] = body.local(G, B[s + "Leg"]); heel = ch(s[0] + "heel"); G[B[s + "Foot"]] = R.from_rotvec(np.outer(np.radians(ch(s[0] + "yaw")), UP)) * R.from_rotvec(np.outer(np.radians(-heel), np.cross(body.toe[s], UP))) * body.pin[s][1]; q[B[s + "Foot"]] = body.local(G, B[s + "Foot"]); q[B[s + "ToeBase"]] = np.tile(body.pin[s][2], (T, 1))
 
 def hands(body, e, t, q, p, ch, mid):
     """The arms of solve(), on a finished body."""
@@ -189,14 +204,16 @@ def self_or(body, i, s):
 def clips(manners=False, play=False):
     if manners: from manner_moves import MOVES       # standing, talking, listening
     elif play: from play_moves import MOVES          # what the games need
-    else: from emote_moves import MOVES
+    else:
+        from emote_moves import MOVES, ELSEWHERE
+        return {n: e for n, e in MOVES.items() if n not in ELSEWHERE}
     return MOVES
 
 def main(path, who, out, only):
     body = Body(path, who); moves = clips("manners" in only, "play" in only); step = 2 if "manners" in only else 1; only = [n for n in only if n not in ("manners", "play")]; head, blob = [], bytearray(); names = [n.get("name", "") for n in body.nodes]
     for name, e in moves.items():
         if only and name not in only: continue
-        t, q, p = solve(body, e); by = 2 if e.get("coarse") else step; t = t[::by]; q = {i: q[i][::by] for i in q}; p = {i: p[i][::by] for i in p}; tracks = []
+        t, q, p = solve(body, {**e, "name": name}); by = 2 if e.get("coarse") else step; t = t[::by]; q = {i: q[i][::by] for i in q}; p = {i: p[i][::by] for i in p}; tracks = []
         for n, i in body.id.items():
             if not names[i].startswith("mixamorig:") or n.endswith(("4", "_End")): continue
             v = q[i].copy()

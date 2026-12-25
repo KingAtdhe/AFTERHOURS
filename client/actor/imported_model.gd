@@ -23,6 +23,7 @@ const CROSSFADE := 0.22
 ## Longer where the feet stay or the whole body changes: into a dance, out of a walk.
 const SOFT := 0.34
 const SEAT_FADE := 0.35
+const SIT_DOWN := 0.65 # build.gd bends the body and sets the feet meanwhile
 # Measurements from the two actual seated skin poses at gameplay scale. Lower
 # the female/male pelvis respectively to approach the apartment cushion while
 # preserving clearance at the shoes (build.gd CHAIR lifts the feet of the women again). These are visual, not player translations.
@@ -47,11 +48,13 @@ var _tall := 0.0 # height in model units when it is not measured
 ## Other ways to stand, to talk and to listen (tools/manner_moves.py), all on the same
 ## planted shoes as the idle. Only for people of one's own.
 const MANNERS := "res://assets/avatars/%s-manners.res"
-const WAYS := {"":["idle","idle_b","idle_c"], "talk":["talk_a","talk_b"], "listen":["listen","idle_b"]}
+const WAYS := {"":["idle","idle_b","idle_c","idle_d"], "talk":["talk_a","talk_b"], "excited":["talk_c","talk_d"], "listen":["listen","listen_b"]}
+## The same on a chair; "" is the usual seat or the style somebody has.
+const SEATS := {"":["sit","sit_back","sit_forward"], "talk":["sit_talk","sit_talk_b"], "excited":["sit_talk_b","sit_talk"], "listen":["sit_listen","sit_back"]}
 ## Emotes that leave the head free to look about; in all others the clip decides.
 const FREE := {"idle":1.0, "walk":1.0, "run":.6, "sit":1.0, "wave":.6, "clap":.5, "cheer":.3, "thumbs_up":.5, "stance":.6, "sit_ground":.7, "dance_two_step":.3, "dance_hands_up":.3, "dance":.2}
 var styles := {}       # other clips for "walk" and "sit" (emotes.gd STYLES), from local_avatar.gd
-var manner := ""       # "", "talk" or "listen", from local_avatar.gd
+var manner := ""       # "", "talk", "excited" or "listen", from local_avatar.gd
 var leeway := 1.0        # how much life.gd may add to the clip now
 var paired := false     # an emote for two: the hands meet somebody else's
 var leaning := 0.0      # in a hug a fuller figure stands back (-1), back to back it stands forward
@@ -381,7 +384,7 @@ func drive(speed: float, action: String) -> bool:
 		playback = clampf(speed / (WALK_PACE * _legs * STEP.get(_asset_id, 1.0)), 0.5, 1.9)
 	elif role == "run":
 		playback = clampf(speed / (RUN_PACE * _legs * STEP.get(_asset_id, 1.0)), 0.68, 1.4)
-	elif role == "idle":
+	elif role in ["idle", "sit"]:
 		playback = _tempo
 	# Use an actual AnimationPlayer blend when switching clips; don't restart
 	# an ongoing or completed one-shot clip on every process frame.
@@ -394,10 +397,10 @@ func drive(speed: float, action: String) -> bool:
 			_player.play(_clips["sit_ground_up"], CROSSFADE)
 			_player.queue(_clips["idle"])
 		else:
-			_player.play(_clips.get(styles.get(role, role), _clips[role]), SEAT_FADE if "sit" in [role, _role] or _role == "sit_ground" else SOFT if _role != "" and (_role in ["walk", "run"] and not moving or role.begins_with("dance") or _role.begins_with("dance")) else CROSSFADE)
+			_player.play(_clips.get(styles.get(role, role), _clips[role]), SIT_DOWN if "sit" in [role, _role] and _tall > 0.0 and not moving else SEAT_FADE if "sit" in [role, _role] or _role == "sit_ground" else SOFT if _role != "" and (_role in ["walk", "run"] and not moving or role.begins_with("dance") or _role.begins_with("dance")) else CROSSFADE)
 		if role == "sit_ground":
 			_player.queue(_clips["sit_ground_loop"])
-		_standing = role
+		_standing = styles.get(role, role) if styles.get(role, "") and role == "sit" else role
 		_for = ""
 		_spent = 0.0
 		_seen = 0.0
@@ -409,9 +412,12 @@ func drive(speed: float, action: String) -> bool:
 			_player.seek(stride * _player.current_animation_length)
 		elif role == "walk" and _tall > 0.0 and randf() < .5: # not all with the same foot
 			_player.seek(_player.current_animation_length * .25)
+		elif role in ["idle", "sit"] and _role != "" and _clips.has("idle_b"): # nobody in step with the neighbour
+			_player.seek(randf() * .6 * _player.current_animation_length)
+			_seen = _player.current_animation_position
 		_player.advance(0.0)
 		_role = role
-	elif role == "idle" and _clips.has("idle_b"):
+	elif role in ["idle", "sit"] and _clips.has("idle_b"):
 		_change_stance()
 	if Emotes.ITEMS.get(role, {}).has("bpm"):
 		playback = _follow_music(role)
@@ -421,24 +427,29 @@ func drive(speed: float, action: String) -> bool:
 ## Standing people shift their weight and find another way to stand after a while;
 ## who starts to talk or to listen does so at once.
 func _change_stance() -> void:
-	if _player.current_animation != _clips[_standing]: # still getting up
+	if _player.current_animation != _clips.get(_standing, _clips[_role]): # still getting up or sitting down
 		return
 	var at := _player.current_animation_position
 	_spent += fposmod(at - _seen, _player.current_animation_length)
 	_seen = at
 	if _for == manner and _spent < _patience:
 		return
-	var ways: Array = WAYS[manner]
+	var ways: Array = (SEATS if _role == "sit" else WAYS)[manner]
+	if _role == "sit" and manner == "" and styles.get("sit", ""):
+		ways = [styles.sit]
 	var next: String = ways[randi() % ways.size()]
 	if next == _standing:
 		next = ways[(ways.find(next) + 1) % ways.size()]
+	if next == _standing: # the only way they sit
+		_spent = 0.0
+		return
 	_player.play(_clips[next], .55 if _for != manner else 1.2)
 	_player.seek(randf() * .8 * _player.current_animation_length)
 	_seen = _player.current_animation_position
 	_standing = next
 	_for = manner
 	_spent = 0.0
-	_patience = randf_range(4.0, 7.0) if manner else randf_range(7.0, 16.0)
+	_patience = randf_range(5.0, 9.0) if manner else randf_range(14.0, 32.0) if _role == "sit" else randf_range(9.0, 18.0)
 
 ## Own legs against those of the clips, so that a step covers the ground it should.
 func _leg_length() -> float:
