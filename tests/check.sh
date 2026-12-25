@@ -5,7 +5,8 @@ XDG_DATA_HOME="$(mktemp -d)"
 export AFTERHOURS_TEST=1 AFTERHOURS_REQUIRE_STUDIO=1 XDG_DATA_HOME
 trap 'rm -rf -- "$XDG_DATA_HOME"' EXIT
 python3 tools/optimise_assets.py --check
-timeout 120 godot --headless --path client --import 2>&1 | tee "$XDG_DATA_HOME/import.log"
+# A fresh machine reads every picture first; that alone took more than two minutes on GitHub.
+timeout 600 godot --headless --path client --import 2>&1 | tee "$XDG_DATA_HOME/import.log"
 if grep -q 'ERROR:' "$XDG_DATA_HOME/import.log"; then exit 1; fi
 timeout 45 godot --headless --path client -s ../tests/tripo_asset.gd -- "$PWD/client/assets/furniture/cloud-sofa-mobile.glb" --mobile-textures 2>&1 | tee "$XDG_DATA_HOME/asset.log"
 if grep -q 'ERROR:' "$XDG_DATA_HOME/asset.log"; then exit 1; fi
