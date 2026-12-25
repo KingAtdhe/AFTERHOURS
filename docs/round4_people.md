@@ -27,6 +27,9 @@ Owning a person (`w_x`) includes their outfit (`o_x`), see `profile.owns_outfit(
   unchanged. Lips, eyes, lids, cheeks and brows are painted in the front picture of the face.
 - The region maps are imported in high quality (ASTC, BPTC): the smaller formats blur the
   borders between regions over whole blocks of four pixels, which showed as fringes.
+  Graphics chips read them at no extra cost, but the software renderer here (llvmpipe) does
+  not: a mixed person takes about ten times as long to draw. For many pictures set
+  high_quality=false in the *_m.png.import files, import, and put it back afterwards.
 - The Compatibility renderer works in screen colours, so all colour sums do as well.
 - `whole_mix.gd` makes a pair of a head and the clothes of somebody else when it is first
   needed (about 0.1 s on this machine) and keeps the last eight. Two meshes: hair and skin
@@ -54,7 +57,7 @@ the hips of the other, standing on their own soles (`joints()` mixes the two bod
 above the hem is pressed inside the upper clothes. If the trousers end a little lower than the
 hem, a short band in their colour goes on up. `tools/whole_parts.py` measures hem, rim and the
 room inside; `tools/whole_legs.py` lists the pairs that fit in `whole_legs_data.gd` (HANGS: the
-upper clothes that hang over the waist, NOT: pairs that did not look right, empty so far).
+upper clothes that hang over the waist, NOT: pairs that did not look right).
 Buying trousers means buying their outfit, except `slot: "legs"` in `outfits.gd`: trousers of
 people whose upper clothes are not lent. Online they are `wear.outfits.legs`.
 

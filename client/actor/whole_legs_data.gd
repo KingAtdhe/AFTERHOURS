@@ -1,7 +1,7 @@
 extends RefCounted
 ## Written by tools/whole_legs.py: under whose upper clothes whose trousers can be worn.
 const UNDER := {
-	"aisha":["bea","carmen","mara","salome","tess","yuki","zuri"],
+	"aisha":["bea","mara","salome","zuri"],
 	"andre":["dante","diego","elio","george","jamal","kai","kofi","lars","malik","marcus","noah","rafael","rio","tomas"],
 	"dante":["george","rio"],
 	"dario":["andre","dante","diego","elio","george","hiro","jamal","kai","kofi","lars","leon","malik","marcus","noah","rafael","rio","tomas"],
