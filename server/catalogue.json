@@ -1961,6 +1961,9 @@
       "w_mei": {
         "price": 260
       },
+      "w_milo": {
+        "price": 260
+      },
       "w_nadia": {
         "price": 190
       },
@@ -1973,11 +1976,17 @@
       "w_rio": {
         "price": 190
       },
+      "w_samir": {
+        "price": 260
+      },
       "w_scarlet": {
         "price": 320
       },
       "w_selene": {
         "price": 480
+      },
+      "w_tane": {
+        "price": 190
       },
       "w_tess": {
         "price": 150
@@ -2193,6 +2202,13 @@
         "price": 260,
         "slot": "outfit"
       },
+      "o_milo": {
+        "for": [
+          "male"
+        ],
+        "price": 300,
+        "slot": "outfit"
+      },
       "o_nadia": {
         "for": [
           "female"
@@ -2249,6 +2265,13 @@
         "price": 60,
         "slot": "legs"
       },
+      "o_samir": {
+        "for": [
+          "male"
+        ],
+        "price": 360,
+        "slot": "outfit"
+      },
       "o_scarlet": {
         "for": [
           "female"
@@ -2261,6 +2284,13 @@
           "female"
         ],
         "price": 340,
+        "slot": "outfit"
+      },
+      "o_tane": {
+        "for": [
+          "male"
+        ],
+        "price": 220,
         "slot": "outfit"
       },
       "o_tess": {
@@ -2429,7 +2459,10 @@
           "w_hiro",
           "w_diego",
           "w_george",
-          "w_noah"
+          "w_noah",
+          "w_milo",
+          "w_samir",
+          "w_tane"
         ]
       }
     },

@@ -119,7 +119,7 @@ const Data := preload("res://actor/whole_data.gd")
 ## Regions in the order of the shader.
 const ORDER := ["skin","hair","top","bottom","shoes","under"]
 ## Clothes whose print keeps its pattern when it gets another colour.
-const PRINTS := {"zuri":["top"],"diego":["top"],"carmen":["bottom"],"andre":["top"],"kofi":["top"],"mei":["top"],"lars":["under"]}
+const PRINTS := {"zuri":["top"],"diego":["top"],"carmen":["bottom"],"andre":["top"],"kofi":["top"],"mei":["top"],"lars":["under"],"tane":["top"]}
 
 ## The colours somebody chose, on the material of this picture. Nothing chosen costs
 ## nothing. skin_like: whose skin the body has when head and clothes are of two people.

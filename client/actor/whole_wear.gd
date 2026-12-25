@@ -7,7 +7,7 @@ const Shape := preload("res://actor/shape.gd")
 const Mix := preload("res://actor/whole_mix.gd")
 const UNIT := .5498          ## model units in a metre
 ## Glasses, or a hat, are part of these people.
-const NOT := {"eyes":["nadia","priya","rafael","dario"], "head":["finn","tomas","selene","aisha"], "ears":["aisha","finn"]}
+const NOT := {"eyes":["nadia","priya","rafael","dario"], "head":["finn","tomas","selene","aisha","tane"], "ears":["aisha","finn"]}
 ## Rim above the brows, size, how far back, pitch in degrees; then the room inside for the
 ## hair: half as wide, as deep, how high, and how far above the rim it begins (metres).
 const LOWER := .0095 ## all hats sit on the forehead, not on top of the hair

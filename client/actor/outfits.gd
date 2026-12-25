@@ -51,7 +51,10 @@ const ITEMS := {
 	"o_hiro":{"title":"Ivory dinner jacket","lower":"Dress trousers and patent shoes","slot":"outfit","for":["male"],"set":"elegant","price":420},
 	"o_diego":{"title":"Palm shirt and swim shorts","lower":"Coral shorts and sandals","slot":"outfit","for":["male"],"set":"beach","price":120},
 	"o_george":{"title":"Workshop denim and braces","lower":"Work trousers and boots","slot":"outfit","for":["male"],"set":"work","price":150},
-	"o_noah":{"title":"Varsity jacket","lower":"Washed jeans and white trainers","slot":"outfit","for":["male"],"set":"street","price":170}}
+	"o_noah":{"title":"Varsity jacket","lower":"Washed jeans and white trainers","slot":"outfit","for":["male"],"set":"street","price":170},
+	"o_milo":{"title":"Silver satin bomber","lower":"Black jeans and platform boots","slot":"outfit","for":["male"],"set":"party","price":300},
+	"o_samir":{"title":"Forest green three-piece suit","lower":"Green suit trousers and brogues","slot":"outfit","for":["male"],"set":"elegant","price":360},
+	"o_tane":{"title":"Golden leaf shirt","lower":"Black trousers and Chelsea boots","slot":"outfit","for":["male"],"set":"party","price":220}}
 
 ## Bare arms, legs or back: Random does not put these on somebody with a headscarf; the
 ## player may.

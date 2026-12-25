@@ -30,7 +30,10 @@ const ITEMS := {
 	"w_hiro":{"title":"Hiro","model":"male","price":420,"level":4},
 	"w_diego":{"title":"Diego","model":"male","price":150},
 	"w_george":{"title":"George","model":"male","price":150},
-	"w_noah":{"title":"Noah","model":"male","price":150}}
+	"w_noah":{"title":"Noah","model":"male","price":150},
+	"w_milo":{"title":"Milo","model":"male","price":260,"level":2},
+	"w_samir":{"title":"Samir","model":"male","price":260,"level":2},
+	"w_tane":{"title":"Tane","model":"male","price":190,"level":2}}
 const Palette := preload("res://actor/palette.gd")
 const Data := preload("res://actor/whole_data.gd")
 ## What can be changed on a whole person, "" everywhere is as they were made.

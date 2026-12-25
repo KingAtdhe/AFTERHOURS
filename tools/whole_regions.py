@@ -70,11 +70,13 @@ def allowed(name, t):
     A[head & (p[:, 0] < J["Head"][0] - .035) & (y > J["Head"][1] + .035), L["skin"]] = z.get("bald", False) or z.get("shaved", False)
     if z.get("glasses"):
         eyes = np.array(MARKS[name])[[33, 263, 159, 386, 168]]; g = head & (p[:, 0] > J["Head"][0] + .005) & (np.abs(y - eyes[:, 1].mean()) < .022); f_ = g & (np.abs(p[:, 2] - eyes[:, 0].mean()) < abs(eyes[0, 0] - eyes[1, 0]) * .5 + .012); A[f_] = 0; A[f_, L["skin"]] = 1; dark = f_ & (t["c"][:, 0] < 27) & (np.hypot(t["c"][:, 1], t["c"][:, 2]) < 14); A[dark] = 0; A[dark, L["other"]] = 1
-    for region, f, y0, y1, z0, z1, *hard in z.get("boxes", []):   # f: front, back, all, arm (then y is the way along the arm)
-        a = np.abs(p[:, 2]) if z0 >= 0 else p[:, 2]; q = armed & (s > y0) & (s < y1) if f == "arm" else (a > z0) & (a < z1) & (y > y0) & (y < y1) & (~armed | (region == "hair")) & ({"front": t["n"][:, 0] > -.05, "back": t["n"][:, 0] < .05, "all": True}[f])
-        if hard and hard[0] == "maybe": A[q, L[region]] = 1
-        elif hard and hard[0] == "not": A[q, L[region]] = 0
-        else: A[q] = 0; A[q, L[region]] = 1
+    def boxes(key):
+        for region, f, y0, y1, z0, z1, *hard in z.get(key, []):   # f: front, back, all, arm (then y is the way along the arm)
+            a = np.abs(p[:, 2]) if z0 >= 0 else p[:, 2]; q = armed & (s > y0) & (s < y1) if f == "arm" else (a > z0) & (a < z1) & (y > y0) & (y < y1) & (~armed | (region == "hair")) & ({"front": t["n"][:, 0] > -.05, "back": t["n"][:, 0] < .05, "all": True}[f])
+            if hard and hard[0] == "maybe": A[q, L[region]] = 1
+            elif hard and hard[0] == "not": A[q, L[region]] = 0
+            else: A[q] = 0; A[q, L[region]] = 1
+    boxes("boxes")
     chin = np.array(MARKS[name])[152, 1]; far = np.hypot(p[:, 0] - J["Neck"][0], p[:, 2]); throat = ~armed & ~head & (y > J["Neck"][1] + .004) & (far < .062); A[throat, L["skin"]] = 1
     if z.get("tall"): k = head & (y < J["Head"][1] + .05) & ((far > .046) | (p[:, 0] < J["Head"][0] - .03)) & (p[:, 0] < J["Head"][0] + .02); A[k, L["top"]] = 1; A[k, L["under"]] |= z.get("tall") == "under"
     if not z.get("hood"): f_ = (y > chin - .004) & (p[:, 0] > J["Head"][0]) & (np.abs(p[:, 2]) < .036) & ~armed; A[f_, L["skin"]] = 1; A[f_ & (y > chin), L["hair"]] |= bool(z.get("beard"))
@@ -82,6 +84,7 @@ def allowed(name, t):
     if z.get("beard") and z.get("bald"): A[head & (y > mouth + .022), L["hair"]] = 0   # a white beard, and the light on a bald head
     if z.get("scarf"): # a headscarf counts as hair, down to where it lies on the clothes
         q = ~armed & ~head & (y > z["h"] - .008) & (y < chin) & (far < .053); A[q, L["hair"]] = 1; A[q, L["skin"]] = 0; q &= (y > z["h"] + .012) & (far < .046); A[q] = 0; A[q, L["hair"]] = 1; q = head & (y < chin - .001) | head & ~face & (y < J["Head"][1] + .05); A[q] = 0; A[q, L["hair"]] = 1
+    boxes("late")   # after the rules for face and throat: collars and chins that these get wrong
     A[~A.any(1), L["top"]] = 1; return A
 
 def colours(c, on, k=5, seed=0):
