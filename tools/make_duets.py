@@ -49,6 +49,7 @@ def perform(bodies, name, duet, who):
     frames = {r: Frame(duet, r, who[r]) for r in "ab"}; T = int(round(duet["length"] * FPS)) + 1; t = np.arange(T) / FPS; plan = {}
     for r in "ab":
         e = dict(length=duet["length"], loop=duet.get("loop", False), sink=1, metre=SIZE[who[r]]); e.update(duet.get("both", {})); e.update(duet.get(r, {})); plan[r] = {k: (v(who[r]) if getattr(v, "per", False) else v) for k, v in e.items()}
+    for r in "ab": plan[r].setdefault("life", .55 if name.startswith("pose") or name.endswith("stand") else 0 if name.startswith(("dance", "arm_", "hug")) or name.endswith("walk") else .35); plan[r]["name"] = r if duet.get("loop") else ""
     if "tune" in duet: duet["tune"](plan, who)
     bare = {r: solve(bodies[who[r]], {k: v for k, v in plan[r].items() if k not in ("Left", "Right", "Left+", "Right+")}) for r in "ab"}; result = {}
     for r in "ab":
@@ -72,7 +73,7 @@ def main(folder, out, only):
                 done = perform(bodies, name, duet, {"a": a, "b": b})
                 for role, me, other in (("a", a, b), ("b", b, a)):
                     if duet.get("same") and role == "b": continue   # both do the same: one clip
-                    t, q, p = done[role]; by = 2 if duet.get("coarse") else 1; t = t[::by]; q = {i: q[i][::by] for i in q}; p = {i: p[i][::by] for i in p}; body = bodies[me]; tracks = []
+                    t, q, p = done[role]; by = 2 if duet.get("coarse") or name.startswith("pose") or name.endswith("stand") else 1; t = t[::by]; q = {i: q[i][::by] for i in q}; p = {i: p[i][::by] for i in p}; body = bodies[me]; tracks = []
                     for n, i in body.id.items():
                         full = body.nodes[i].get("name", "")
                         if not full.startswith("mixamorig:") or n.endswith(("4", "_End")): continue

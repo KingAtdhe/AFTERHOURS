@@ -160,20 +160,7 @@ func _wholes() -> String:
 		actor.life.amount = 0.0
 		# Standing: the lowest point of the shoes lies on the ground.
 		await _play(actor,player,0.0,"",.5)
-		var arrays := item.mesh.surface_get_arrays(0)
-		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var per: int = arrays[Mesh.ARRAY_BONES].size()/points.size()
-		var low := 9.0
-		for i in points.size():
-			if points[i].y > .03:
-				continue
-			var at := Vector3.ZERO
-			for q in per:
-				var bind: int = arrays[Mesh.ARRAY_BONES][i*per+q]
-				var bone := item.skin.get_bind_bone(bind)
-				var name := String(item.skin.get_bind_name(bind)) if bone < 0 else String(rig.get_bone_name(bone))
-				at += arrays[Mesh.ARRAY_WEIGHTS][i*per+q]*((_joints[name.trim_prefix("mixamorig_")] as Transform3D)*item.skin.get_bind_pose(bind)*points[i])
-			low = minf(low,at.y)
+		var low := _ground(item,rig)
 		if absf(low) > .018:
 			return "%s stands %.3f m from the ground"%[who[1],low]
 		# Walking: the shoe on the ground travels back as fast as the body goes forward.
@@ -207,9 +194,52 @@ func _wholes() -> String:
 		await _play(actor,player,0.0,"sit",1.2)
 		if absf(_joints.Hips.origin.y-(rig.global_transform*rig.get_bone_pose_position(rig.find_bone("mixamorig_Hips"))).y) > .03:
 			return "%s does not sit on the seat"%who[1]
+		# They talk and listen on a chair too, and the shoes stay on the floor in every way to sit.
+		actor.speak(2.0)
+		await _play(actor,player,0.0,"sit",.3)
+		if not String(actor._imported._standing).begins_with("sit_talk") or actor._imported.active_role() != "sit":
+			return "%s talks on a chair like somebody made of wood: %s"%[who[1],actor._imported._standing]
+		actor.hush()
+		for clip: String in ["run","manners/sit","manners/sit_crossed","manners/sit_back","emotes/sit_ground_loop","emotes/dance_two_step"]:
+			actor._imported._role = "sit" if clip.begins_with("manners/sit") else "sit_ground" if "ground" in clip else "idle"
+			for part in 6:
+				for again in (50 if part == 0 else 2):
+					player.play(clip,0.0)
+					player.seek(player.get_animation(clip).length*part/6.0,true)
+					await process_frame
+				var under := _ground(item,rig)
+				if under < -.022 or (under > .03 and clip != "run"):
+					return "%s has the shoes at %.3f m in %s"%[who[1],under,clip]
+		# Sitting down: the shoes wait where they stand while the body goes to the seat.
+		actor._imported._role = ""
+		await _play(actor,player,0.0,"",.5)
+		var stood: Vector3 = _joints.LeftFoot.origin
+		for frame in 14:
+			actor.position.z += .5/42
+			await _play(actor,player,0.0,"sit",1.0/60)
+		if Vector2(stood.x,stood.z).distance_to(Vector2(_joints.LeftFoot.origin.x,_joints.LeftFoot.origin.z)) > .03:
+			return "%s drags the shoes to the seat: %.3f m"%[who[1],stood.distance_to(_joints.LeftFoot.origin)]
 		actor.free()
 		print("%s: ground %.3f m, shoe %.2f m/s"%[who[1],low,speeds[speeds.size()/2]])
 	return ""
+
+## The lowest point of the shoes as they are drawn.
+func _ground(item: MeshInstance3D, rig: Skeleton3D) -> float:
+	var arrays := item.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var per: int = arrays[Mesh.ARRAY_BONES].size()/points.size()
+	var low := 9.0
+	for i in points.size():
+		if points[i].y > .03:
+			continue
+		var at := Vector3.ZERO
+		for q in per:
+			var bind: int = arrays[Mesh.ARRAY_BONES][i*per+q]
+			var bone := item.skin.get_bind_bone(bind)
+			var name := String(item.skin.get_bind_name(bind)) if bone < 0 else String(rig.get_bone_name(bone))
+			at += arrays[Mesh.ARRAY_WEIGHTS][i*per+q]*((_joints[name.trim_prefix("mixamorig_")] as Transform3D)*item.skin.get_bind_pose(bind)*points[i])
+		low = minf(low,at.y)
+	return low
 
 func _play(actor: Node3D, player: AnimationPlayer, speed: float, action: String, seconds: float) -> void:
 	for frame in maxi(1,roundi(seconds*60)):

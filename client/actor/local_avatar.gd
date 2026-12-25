@@ -99,15 +99,15 @@ func animate(speed: float, action: String, delta: float) -> void:
 		return
 	if is_instance_valid(life):
 		life.doing(action if speed <= .15 else "")
-		_imported.manner = "talk" if life.speaking() else "listen" if life.listening() else ""
+		_imported.manner = ("excited" if life.eager() else "talk") if life.speaking() else "listen" if life.listening() else ""
 	if not _imported.drive(speed,action): # nobody knows this movement while walking
 		_imported.drive(speed,"")
 
 # --------------------------------------------- what other parts of the game ask for
 # All of it is safe at any time; on somebody far away nothing happens.
 
-## They talk: lips, head, brows and, standing, their hands. Again before it ends: longer.
-## force .4 is a murmur, 1 ordinary, 1.3 excited.
+## They talk: lips, head, brows and, standing or on a chair, their hands. Again before it
+## ends: longer. force .4 is a murmur, 1 ordinary, 1.3 excited, with wider gestures.
 func speak(seconds: float, force := 1.0) -> void:
 	if is_instance_valid(life):
 		life.speak(seconds,force)

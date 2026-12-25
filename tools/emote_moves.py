@@ -11,21 +11,24 @@ S = np.sin; PI = np.pi
 def ramp(t, a, b): x = np.clip((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
 def within(t, a, b, soft=.2): return ramp(t, a, a + soft) * (1 - ramp(t, b - soft, b))
 def outward(f): return lambda t: np.column_stack([0 * t, 0 * t, f(t)])
-MOVES = {}
+MOVES = {}; ELSEWHERE = ("idle", "sit_forward", "sit_crossed", "sit_back")      # now in manner_moves.py
 def move(name, **e): MOVES[name] = e
 
 # --- the standing idle with both shoes planted and the weight drifting between them
 move("idle", length=15 + 11 / 30, clip="idle", loop=True, pz=lambda t: .034 * S(2 * PI * t / 15.36 + .4) + .012 * S(6 * PI * t / 15.36), hiproll=lambda t: 1.6 * S(2 * PI * t / 15.36 + .4),
      side=lambda t: -1.9 * S(2 * PI * t / 15.36 + .2), Lheel=0, Rheel=0)
 
-move("wave", length=2.3, clip="wave", pz=((0, 0), (.6, .03), (1.7, .03), (2.3, 0)))
+move("wave", length=2.3, clip="wave", pz=((0, 0), (.6, .045), (1.7, .04), (2.3, 0)), hiproll=((0, 0), (.6, 3), (1.7, 3), (2.3, 0)), side=((0, 0), (.6, -5), (1.7, -4), (2.3, 0)), bend=((0, 0), (.5, 4), (1.6, 2), (2.3, 0)), twist=((0, 0), (.5, 6), (1.7, 4), (2.3, 0)), cock=((0, 0), (.6, 8), (1.3, 5), (1.8, 7), (2.3, 0)), nod=((0, 0), (.45, -4), (.8, 3), (1.3, -1), (2.3, 0)), shrugR=((0, 0), (.4, 8), (1.8, 7), (2.3, 0)))
 BEAT = .36; CLAPS = [.52 + BEAT * k for k in range(6)]
 def gap(t): return np.where((t > CLAPS[0] - BEAT / 2) & (t < CLAPS[-1] + BEAT / 2), np.abs(S(PI * (t - CLAPS[0]) / BEAT)) ** .85, 1.0)
-CLAP = lambda z: [(0, "idle"), (.34, "chest", (.56, -.20, 0), (.62, .76, -.10), (0, .05, -1), dict(hand="flat", pole=(-.3, -1, .75))), (2.52, "chest", (.56, -.20, 0), (.62, .76, -.10), (0, .05, -1), dict(hand="flat", pole=(-.3, -1, .75))), (3.1, "idle")]
+CLAP_L = ("chest", (.40, -.40, .02), (.72, .52, -.30), (-.10, .55, -.85), dict(hand="flat", pole=(-.45, -1, .55)))
+CLAP_R = ("chest", (.41, -.385, .02), (.66, .55, -.40), (.05, -.45, -.9), dict(hand="flat", pole=(-.45, -1, .60)))
 bounce = lambda t: within(t, .3, 2.6) * np.cos(2 * PI * (t - CLAPS[0]) / BEAT)
-move("clap", length=3.1, Right=CLAP(1), Left=CLAP(-1), **{"Right+": lambda t: np.column_stack([.0 * t, .05 * gap(t), .44 * gap(t)]), "Left+": lambda t: np.column_stack([0 * t, -.03 * gap(t), .20 * gap(t)])},
-     py=lambda t: -.012 * within(t, .2, 2.8) - .008 * bounce(t), pz=((0, 0), (.6, .03), (1.6, -.02), (2.5, .02), (3.1, 0)), bend=((0, 0), (.25, -2), (.7, 5), (2.2, 6), (3.1, 0)), nod=lambda t: 3 * within(t, .3, 2.7) + 2.2 * bounce(t),
-     cock=((0, 0), (.7, 5), (1.6, -3), (2.4, 4), (3.1, 0)), shrug=lambda t: 3 * within(t, .3, 2.7))
+# The right hand claps, the left one holds still and gives way a little; every clap is a bit different.
+force = lambda t: 1 + .22 * S(2.1 * t + .6) - .14 * S(5.3 * t)
+move("clap", length=3.1, Right=[(0, "idle"), (.34,) + CLAP_R, (2.50,) + CLAP_R, (3.1, "idle")], Left=[(0, "idle"), (.36,) + CLAP_L, (2.54,) + CLAP_L, (3.1, "idle")], **{"Right+": lambda t: np.column_stack([-.03 * gap(t), .11 * gap(t) * force(t), .27 * gap(t) * force(t)]), "Left+": lambda t: np.column_stack([.01 * gap(t), -.045 * gap(t), .085 * gap(t)])},
+     py=lambda t: -.010 * within(t, .2, 2.8) - .006 * bounce(t), pz=((0, 0), (.6, .035), (1.6, -.03), (2.5, .02), (3.1, 0)), hiproll=((0, 0), (.6, 2.5), (1.6, -2), (2.5, 1.5), (3.1, 0)), bend=((0, 0), (.25, -2), (.7, 6), (1.5, 2), (2.2, 6), (3.1, 0)), twist=((0, 0), (.7, 5), (1.7, -4), (2.4, 3), (3.1, 0)), nod=lambda t: 1 * within(t, .3, 2.7) + 1.6 * bounce(t - .04),
+     cock=((0, 0), (.7, 6), (1.6, -4), (2.4, 5), (3.1, 0)), look=((0, 0), (.8, 5), (1.8, -7), (2.6, 0)), shrug=lambda t: 3 * within(t, .3, 2.7) + 1.4 * bounce(t))
 
 shake = lambda t: within(t, .55, 2.75, .35) * S(2 * PI * 4.4 * t) * (.75 + .25 * S(2 * PI * .9 * t))
 BELLY = (.10, -.66, .0)
@@ -96,15 +99,21 @@ move("thumbs_up", length=2.4, Right=[(0, "idle"), (.32, "sh", (.20, -.66, .05), 
      bend=((0, 0), (.3, -3), (.65, 5), (1.65, 4), (2.4, 0)), nod=((0, 0), (.3, -3), (.75, 5), (1.0, 0), (1.3, 5), (1.6, 0), (2.4, 0)), cock=((0, 0), (.8, 6), (1.65, 5), (2.4, 0)), twist=((0, 0), (.3, -7), (.68, 9), (1.65, 8), (2.4, 0)), px=((0, 0), (.3, -.02), (.7, .035), (1.65, .03), (2.4, 0)), pz=((0, 0), (.7, .04), (1.65, .04), (2.4, 0)), hiproll=((0, 0), (.7, 2.5), (1.65, 2.5), (2.4, 0)), py=((0, 0), (.3, -.02), (.7, -.01), (2.4, 0)))
 
 # --- sitting on the ground: down, a breathing loop, up again
-ON = lambda dx=0, dy=0: ("knee", (.02 + dx, .055 + dy, -.01), (.86, -.42, -.18), (-.40, -.9, 0), dict(hand="soft", pole=(-.3, -.35, 1)))
-SEAT = dict(px=-.70, py=-1.035, tilt=-14, bend=26, nod=-9)
-PROP = ("world", (-1.02, .075, .42), (-.55, -.15, .75), (0, -1, 0), dict(hand="open", pole=(-.8, .2, .6)))
-down = dict(px=((0, 0), (.25, .02), (.65, -.36), (1.25, -.70), (1.7, -.70)), py=((0, 0), (.2, -.03), (.65, -.55), (1.22, -1.035), (1.32, -1.02), (1.45, -1.035), (1.7, -1.035)), tilt=((0, 0), (.6, 22), (1.2, -10), (1.7, -14)), bend=((0, 0), (.6, 26), (1.2, 24), (1.7, 26)), nod=((0, 0), (.6, -14), (1.2, 4), (1.7, -9)), twist=((0, 0), (.8, -9), (1.2, -8), (1.6, 0)), knees=((0, 0), (.7, 16), (1.7, 9)), side=((0, 0), (.9, 7), (1.6, 0)))
-move("sit_ground", sink=1, length=1.75, Right=[(0, "idle"), (.45, "world", (-.55, .85, .62), (-.2, -1, .3), (0, 0, -1), dict(hand="open", pole=(-.6, .1, .8))), (.85,) + PROP, (1.20,) + PROP, (1.70,) + ON()], Left=[(0, "idle"), (.45, "sh", (.62, -.45, .15), (.9, -.2, 0), (0, -1, -.2), dict(hand="soft")), (.72, "knee", (.06, .26, .02), (.86, -.3, -.1), (-.3, -.9, 0), dict(hand="soft", pole=(-.3, -.35, 1))), (1.05,) + ON(.0, .05), (1.35,) + ON(), (1.75,) + ON()], **down)
-move("sit_ground_loop", sink=1, length=5.0, loop=True, Right=[(0,) + ON(), (5.0,) + ON()], Left=[(0,) + ON(), (5.0,) + ON()], px=-.70, py=-1.035, tilt=-14, knees=9, bend=lambda t: 26 + 1.3 * S(4 * PI * t / 5), nod=lambda t: -9 - 1.4 * S(4 * PI * t / 5 - .4), look=lambda t: 11 * S(2 * PI * t / 5), cock=lambda t: 3 * S(2 * PI * t / 5 + 1) - 3 * S(1), shrug=lambda t: 1.5 * S(4 * PI * t / 5))
-rev = lambda keys, L: tuple((round(L - a, 4), v) for a, v in reversed(keys)); up = {k: rev(v, 1.75) for k, v in down.items()}
-up["py"] = ((0, -1.035), (.15, -1.035), (.55, -.92), (1.05, -.42), (1.5, -.02), (1.75, 0)); up["px"] = ((0, -.70), (.15, -.70), (.55, -.48), (1.0, -.20), (1.5, 0), (1.75, 0)); up["tilt"] = ((0, -14), (.5, 18), (1.0, 20), (1.5, 0), (1.75, 0)); up["bend"] = ((0, 26), (.5, 28), (1.0, 24), (1.6, 0), (1.75, 0)); up["nod"] = ((0, -9), (.5, -16), (1.0, -12), (1.75, 0))
-move("sit_ground_up", sink=1, length=1.75, Right=[(0,) + ON(), (.4,) + ON(.05, .09), (.75, "knee", (.0, .16, .02), (.92, -.12, -.1), (-.1, -1, 0), dict(hand="soft", pole=(-.4, -.2, 1))), (1.05, "knee", (.0, .20, .02), (.85, -.45, 0), (-.4, -.9, 0), dict(hand="soft", pole=(-.6, -.2, 1))), (1.72, "idle")], Left=[(0,) + ON(), (.4,) + ON(.05, .09), (.75, "knee", (.0, .16, .02), (.92, -.12, -.1), (-.1, -1, 0), dict(hand="soft", pole=(-.4, -.2, 1))), (1.05, "knee", (.0, .20, .02), (.85, -.45, 0), (-.4, -.9, 0), dict(hand="soft", pole=(-.6, -.2, 1))), (1.72, "idle")], **up)
+# One hand stays behind on the ground, the other forearm lies on the knee.
+ON = lambda dx=0, dy=0: ("knee", (.03 + dx, .075 + dy, -.01), (.90, -.12, -.20), (-.15, -.98, 0), dict(hand="cup", pole=(-.35, -1, .35)))
+PROP = ("world", (-1.00, .075, .36), (-.62, -.12, .62), (0, -1, 0), dict(hand="open", pole=(-.9, .1, .35)))
+REST_ = dict(px=-.70, py=-1.035, tilt=-20, bend=20, nod=-2, side=5, twist=-5, knees=9)
+SWINGL = ("sh", (.55, -.55, .10), (.9, -.25, 0), (0, -1, -.3), dict(hand="soft", pole=(-.5, -1, .4)))
+down = dict(px=((0, 0), (.25, .03), (.70, -.34), (1.25, -.66), (1.42, -.71), (1.75, -.70), (2.0, -.70)), py=((0, 0), (.22, -.035), (.70, -.50), (1.18, -.98), (1.27, -1.045), (1.42, -1.02), (1.60, -1.035), (2.0, -1.035)), tilt=((0, 0), (.30, 6), (.70, 20), (1.15, 2), (1.35, -16), (2.0, -20)), bend=((0, 0), (.30, 6), (.70, 26), (1.15, 28), (1.40, 15), (2.0, 20)), nod=((0, 0), (.4, 8), (.8, -10), (1.25, -4), (1.5, 6), (2.0, -2)),
+     look=((0, 0), (.35, -16), (.9, -14), (1.4, 0), (2.0, 0)), twist=((0, 0), (.35, -9), (.85, -15), (1.3, -9), (2.0, -5)), side=((0, 0), (.6, 5), (1.0, 11), (1.4, 5), (2.0, 5)), knees=((0, 0), (.7, 14), (2.0, 9)))
+move("sit_ground", sink=1, length=2.0, Right=[(0, "idle"), (.42, "sh", (-.18, -.80, .30), (-.35, -.9, .2), (0, 0, -1), dict(hand="soft", pole=(-1, -.3, .3))), (.80, "world", (-.80, .30, .46), (-.45, -.75, .3), (0, -1, -.2), dict(hand="open", pole=(-1, .1, .4))), (1.02,) + PROP, (2.0,) + PROP], Left=[(0, "idle"), (.55,) + SWINGL, (1.05, "sh", (.62, -.50, .06), (.9, -.2, 0), (0, -1, -.2), dict(hand="soft", pole=(-.5, -1, .4))), (1.62,) + ON(.0, .03), (2.0,) + ON()], **down)
+FLOOR = 9.0
+move("sit_ground_loop", sink=1, length=FLOOR, loop=True, life=.9, Right=[(0,) + PROP, (FLOOR,) + PROP], Left=[(0,) + ON(), (FLOOR,) + ON()], **REST_, look=((0, 0), (1.6, 14), (3.2, 12), (5.0, -14), (7.4, -10), (FLOOR, 0)), cock=((0, 0), (3, -4), (6, 5), (FLOOR, 0)), Rheel=lambda t: -7 * within(t, 3.4, 6.0, .3) * (.5 - .5 * np.cos(2 * PI * 1.8 * (t - 3.4))))
+# Up again: a swing forward over the feet, the hand leaves the ground last, the other pushes on the knee.
+PUSH = ("knee", (-.14, .11, .0), (.80, -.50, -.30), (-.3, -.9, 0), dict(hand="soft", pole=(-1, -.1, .5)))
+move("sit_ground_up", sink=1, length=2.1, px=((0, -.70), (.30, -.72), (.72, -.40), (1.05, -.17), (1.45, .0), (1.8, .02), (2.1, 0)), py=((0, -1.035), (.32, -1.03), (.50, -.97), (.78, -.80), (1.10, -.45), (1.45, -.13), (1.75, -.02), (2.1, 0)), tilt=((0, -20), (.30, -22), (.62, 14), (.95, 26), (1.35, 13), (1.8, 0), (2.1, 0)), bend=((0, 20), (.30, 18), (.62, 32), (.98, 30), (1.4, 14), (1.85, -2), (2.1, 0)), nod=((0, -2), (.30, 6), (.65, -14), (1.05, -16), (1.5, -4), (2.1, 0)),
+     side=((0, 5), (.6, 8), (1.1, 4), (1.6, 0), (2.1, 0)), twist=((0, -5), (.6, -10), (1.1, -4), (1.6, 3), (2.1, 0)), knees=((0, 9), (.8, 14), (1.5, 4), (2.1, 0)), Rheel=((0, 0), (.6, 10), (1.0, 12), (1.35, 0), (2.1, 0)),
+     Right=[(0,) + PROP, (.60,) + PROP, (.86, "world", (-.62, .34, .50), (-.10, -.9, .2), (-.2, -.3, -1), dict(hand="soft", pole=(-1, -.2, .5))), (1.20, "sh", (.22, -.86, .20), (.35, -.9, .1), (0, -.2, -1), dict(hand="soft", pole=(-1, -.3, .4))), (2.05, "idle")], Left=[(0,) + ON(), (.40,) + ON(-.04, .02), (.72,) + PUSH, (1.12,) + PUSH, (1.42, "sh", (.24, -.84, .10), (.45, -.85, 0), (-.1, -.2, -1), dict(hand="soft", pole=(-1, -.4, .3))), (2.05, "idle")])
 
 # --- dances at 120 beats a minute, two bars each. Beat 1 is time 0.
 B = 2 * PI / .5                       # one cycle a beat
@@ -153,8 +162,8 @@ move("celebrate", sink=1, length=2.9, Right=[(0, "idle"), (.30,) + TOPFIST(.45),
      Left=[(0, "idle"), (.30, "sh", (.30, -.50, .20), (.8, .4, 0), (0, .3, -1), dict(hand="fist")), (.50, "sh", (.12, -.60, .16), (.8, .3, 0), (0, .3, -1), dict(hand="fist", pole=(-1, -.6, .35))), (1.05, "sh", (.16, -.50, .22), (.8, .5, 0), (0, .3, -1), dict(hand="fist", pole=(-1, -.6, .35))), (1.55, "sh", (.22, .74, .50), (.1, .95, .30), (.6, 0, -.8), dict(hand="open", pole=(-.1, -.3, 1))), (2.05, "sh", (.22, .70, .54), (.1, .95, .34), (.6, 0, -.8), dict(hand="open", pole=(-.1, -.3, 1))), (2.85, "idle")],
      py=((0, 0), (.30, -.02), (.50, -.15), (.72, -.03), (.90, -.17), (1.20, 0), (1.55, -.02), (1.8, 0), (2.9, 0)), bend=((0, 0), (.30, -4), (.52, 17), (.72, 0), (.92, 19), (1.25, -9), (2.05, -8), (2.9, 0)), tilt=((0, 0), (.5, 6), (.9, 7), (1.3, 0), (2.9, 0)), px=((0, 0), (.5, -.04), (.9, -.05), (1.3, .01), (2.9, 0)), nod=((0, 0), (.3, -7), (.55, 9), (.72, 0), (.95, 10), (1.3, -14), (2.05, -12), (2.9, 0)), twist=((0, 0), (.30, 9), (.5, -9), (.72, 7), (.9, -9), (1.3, 0), (2.9, 0)), shrug=((0, 0), (1.3, 10), (2.05, 10), (2.9, 0)), look=((0, 0), (1.4, 8), (1.9, -8), (2.9, 0)),
      Lheel=((0, 0), (.95, 0), (1.25, 18), (1.9, 16), (2.4, 0)), Rheel=((0, 0), (.95, 0), (1.25, 18), (1.9, 16), (2.4, 0)))
-FOLDED_R = ("chest", (.20, -.50, -.13), (-.22, .22, -1), (-1, -.1, .2), dict(hand="flat", pole=(-.1, -.8, 1)))
-FOLDED_L = ("chest", (.36, -.46, -.10), (-.30, .10, -1), (-1, -.1, .3), dict(hand="flat", pole=(-.1, -.8, 1)))
+FOLDED_R = ("chest", (.20, -.52, -.08), (-.30, .22, -1), (-1, -.1, .2), dict(hand="cup", pole=(-.1, -.8, 1)))
+FOLDED_L = ("chest", (.34, -.44, -.035), (-.62, .16, -.80), (-.85, -.1, .5), dict(hand="grip", pole=(-.1, -.8, 1)))
 move("arms_crossed", length=7.0, loop=True, Left=[(0,) + FOLDED_R, (7.0,) + FOLDED_R], Right=[(0,) + FOLDED_L, (7.0,) + FOLDED_L], pz=.075, hiproll=6, side=-5, bend=lambda t: -3 + .8 * S(4 * PI * t / 7), look=lambda t: 12 * S(2 * PI * t / 7), cock=lambda t: 6 + 3 * S(2 * PI * t / 7 + 1), nod=lambda t: -2 + 3 * S(4 * PI * t / 7), Lheel=lambda t: 5 + 9 * within(t, 3.2, 5.6, .3) * (.5 - .5 * np.cos(2 * PI * 1.5 * (t - 3.2))), shrug=lambda t: .8 * S(4 * PI * t / 7))
 LIMP = lambda y=-.94, x=.12: ("sh", (x, y, .05), (.18, -1, -.04), (-.1, 0, -1), dict(hand="relax", pole=(-1, 0, .25)))
 move("sulk", sink=1, length=8.0, loop=True, Right=[(0,) + LIMP(), (8.0,) + LIMP()], Left=[(0,) + LIMP(), (8.0,) + LIMP()], bend=lambda t: 17 + 1.6 * S(2 * PI * t / 4) - 4 * within(t, 5.2, 7.0, .7), nod=lambda t: 23 + 2 * S(2 * PI * t / 4 + 1) - 8 * within(t, 5.2, 7.0, .7), look=lambda t: 15 * S(2 * PI * t / 8 + .4) - 15 * S(.4), cock=lambda t: 8 + 3 * S(2 * PI * t / 8), shrug=lambda t: -6 + 9 * within(t, 5.2, 7.0, .6), reachL=6, reachR=6, px=-.02, py=lambda t: -.035 + .01 * S(2 * PI * t / 4), pz=-.05, hiproll=-4, side=3,
@@ -245,3 +254,8 @@ LAP = ("knee", (-.30, .13, .02), (.86, -.25, -.40), (-.2, -.95, 0), dict(hand="s
 seated("sit_back", bend=lambda t: -10 + 1.0 * slowly(t, 2), nod=lambda t: 5 + 2 * slowly(t, 1), look=lambda t: 12 * slowly(t, 1, .4), cock=lambda t: 5 * slowly(t, 1, 1.5), Right=[(0,) + LAP, (SIT,) + LAP], Left=[(0,) + LAP, (SIT,) + LAP], side=lambda t: 3 + slowly(t, 1))
 
 for name in ("sulk", "beckon", "salute", "flex", "mind_blown", "yawn", "curtsy", "plead", "look_out", "dance_wave", "lean_rail", "sit_forward", "sit_crossed", "sit_back"): MOVES[name]["coarse"] = True   # slow ones need fewer keys
+
+# Nobody holds still: the small movements of living people on top of all of it (natural_life.py).
+for name, e in MOVES.items():
+    e.setdefault("life", (.30 if name.startswith("dance") else .9) if e.get("loop") else .5)
+    if e.get("free"): e["life"] = 0        # walks: the step itself is recorded

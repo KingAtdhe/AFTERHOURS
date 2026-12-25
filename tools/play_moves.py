@@ -8,7 +8,7 @@ They are packed with the paired emotes, because games drive them by the same clo
 client/play/moves.gd.
 """
 import numpy as np
-from emote_moves import S, PI, ramp, within, MOVES as EMOTES
+from emote_moves import S, PI, ramp, within, PUSH, MOVES as EMOTES
 MOVES = {}
 
 def curve(t, keys):
@@ -84,7 +84,7 @@ MOVES["spar_down"] = dict(length=1.35, sink=1, px=((0, 0), (.22, -.24), (.55, -.
 SEATED = dict(px=-.70, py=-1.035, Lx=.04, Rx=0, Lyaw=4, Ryaw=-6, knees=12)
 MOVES["spar_floor"] = dict(length=3.2, loop=True, sink=1, **SEATED, tilt=lambda t: -20 + .6 * S(2 * PI * t * 3.75), bend=lambda t: 20 + 5 * S(2 * PI * t / 3.2) + 1.6 * S(2 * PI * t * 3.75), nod=lambda t: -4 - 12 * S(2 * PI * t / 3.2 - .5) + 2.0 * S(2 * PI * t * 3.75 - .5), look=lambda t: 9 * S(2 * PI * t / 3.2 + 1), cock=lambda t: 7 * S(2 * PI * t / 3.2), shrug=lambda t: 10 + 3 * S(2 * PI * t * 3.75),
       Right=[(0,) + BEHIND(), (3.2,) + BEHIND()], Left=[(0,) + BEHIND(), (3.2,) + BEHIND()])
-MOVES["spar_up"] = {**EMOTES["sit_ground_up"], "Lx": ((0, .04), (1.0, .02), (1.75, 0)), "Lyaw": ((0, 4), (1.75, 0)), "Ryaw": ((0, -6), (1.75, 0))}
+MOVES["spar_up"] = {**EMOTES["sit_ground_up"], "tilt": ((0, -20), *EMOTES["sit_ground_up"]["tilt"][1:]), "Right": [(0,) + BEHIND(), (.60,) + BEHIND(), *EMOTES["sit_ground_up"]["Right"][2:]], "Left": [(0,) + BEHIND(), (.38,) + BEHIND(), (.74,) + PUSH, (1.12,) + PUSH, *EMOTES["sit_ground_up"]["Left"][4:]], "Lx": ((0, .04), (1.0, .02), (1.75, 0)), "Lyaw": ((0, 4), (1.75, 0)), "Ryaw": ((0, -6), (1.75, 0))}
 
 # Before and after: a bow with the arms at the sides, hands on the knees to catch a breath.
 SIDE = lambda y=-.93: ("sh", (.05, y, .07), (.10, -1, 0), (-.1, 0, -1), dict(hand="flat", pole=(-1, 0, .3)))
@@ -141,3 +141,6 @@ MOVES["card_up"] = dict(length=2.8, sink=1, Right=[(0, "idle"), (.35, "sh", (.42
 MOVES["race_ready"] = dict(length=2.0, loop=True, sink=1, Lx=.24, Rx=-.30, Ryaw=-10, Rheel=34, px=.07, py=lambda t: -.17 + .008 * sway(t, 1), tilt=13, bend=lambda t: 23 + 1.2 * sway(t, 1), nod=-26, twist=11, hipyaw=6, look=-12, Right=[(0, "sh", (.52, -.48, .02), (.75, .60, -.1), (0, .1, -1), dict(hand="fist", pole=(-.7, -.9, .4))), (2.0, "sh", (.52, -.48, .02), (.75, .60, -.1), (0, .1, -1), dict(hand="fist", pole=(-.7, -.9, .4)))], Left=[(0, "sh", (-.34, -.62, .16), (.30, -.80, 0), (0, .2, -1), dict(hand="fist", pole=(-1, .3, .3))), (2.0, "sh", (-.34, -.62, .16), (.30, -.80, 0), (0, .2, -1), dict(hand="fist", pole=(-1, .3, .3)))])
 
 for name in ("spar_guard", "spar_block", "spar_floor", "spar_up", "spar_bow", "spar_puff", "fish_wait", "fish_fight", "fish_show", "snow_duck", "card_up", "race_ready"): MOVES[name]["coarse"] = True   # slow ones need fewer keys
+
+# The small movements of living people on top (natural_life.py), less where a blow has to land.
+for name, e in MOVES.items(): e.setdefault("life", {"spar_guard": .35, "spar_block": .3, "spar_floor": .6, "spar_puff": .7}.get(name, .9 if e.get("loop") else 0 if name.startswith("spar") else .4))
