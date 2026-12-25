@@ -97,8 +97,8 @@ outfit travels in `wear.outfits.outfit` and has to be owned on the server, or it
 ## New people and credits
 Seventeen of the twenty planned people are finished. In the second round Tripo answered
 again "There are not enough credits for this operation" (insufficient_balance) when Milo
-was to be made. Milo, Samir and Tane are missing; their pictures are
-`/home/claude/src3d/people/pictures/look_<name>.png`, about 95 credits each. Prices
+was to be made. Milo, Samir and Tane were made on 25 December in the afternoon, after a new top-up (models
+below); their pictures are `src3d/people/pictures4/look_<name>.jpg` on source/3d-originals. Prices
 planned (person and outfit): Milo 260 and 300, Samir 260 and 360, Tane 190 and 220.
 
 | person | rigged model in Tripo |
@@ -120,6 +120,16 @@ planned (person and outfit): Milo 260 and 300, Samir 260 and 360, Tane 190 and 2
 | Tess | `01a2aa1a-13ef-75f8-b75b-d4af63982677` |
 | Zuri | `01a2aa2c-04bc-76a2-8b1c-69f255a9af7e` |
 | George | `01a2aa36-a734-7a7a-95ff-82d1f9e8d07b` |
+| Milo | `01a2ad70-4edb-70a1-971d-3d86554dea35` |
+| Samir | `01a2ad70-67d7-7d2c-95b9-a17cc198433f` |
+| Tane | `01a2ad76-2022-7321-bf45-e338c07556a3` |
 
 Pictures: 20 x 595 = 11,900 ElevenLabs credits. Tripo, estimated from the price rules (the
 account shows no sums): about 95 for each person.
+
+On 25 December the download server of Tripo (tripo-data.rg1.data.tripo3d.com) answered the
+workspace with 403, "Sorry, you have been blocked" (Cloudflare), also over HTTP/2 as their
+guide advises. Uploads and all tools worked. Do not work around it: ask for the files, which
+the owner can open on her phone. Exports waiting in the account: milo.glb, samir.glb,
+tane.glb, moves.glb. To rebuild `build/` in a fresh workspace: decode every raw file
+(`w` is bella, `m` is dante), then whole_people, whole_regions mark, whole_parts measure.
