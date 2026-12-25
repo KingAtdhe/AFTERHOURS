@@ -248,7 +248,7 @@ func _alive() -> String:
 		closed += 1 if one.life.open < .08 else 0
 	if open < .2 or closed < 5 or not String(one._imported._standing).begins_with("talk") or one._imported.active_role() != "idle":
 		return "Talking: mouth %.2f, closed %d times, %s"%[open,closed,one._imported._standing]
-	if not two._imported._standing in ["listen","idle_b"] or two.life.open > .05:
+	if not two._imported._standing in ["listen","listen_b"] or two.life.open > .05:
 		return "Nobody listens"
 	one.hush()
 	for frame in 40:
@@ -335,6 +335,8 @@ func _figures() -> String:
 				actor.animate(0,"",.03)
 				actor._imported._player.advance(.05)
 			var rig: Skeleton3D = actor.skeleton()
+			actor._imported._player.play(actor._imported._clips.idle,0.0) # the same moment for all
+			actor._imported._player.seek(1.0,true)
 			hands[shape] = absf(rig.get_bone_global_pose(rig.find_bone("mixamorig_LeftHand")).origin.z)
 		if hands.soft < hands.average+.003:
 			return "The arms make no room for a wider body: %s"%[hands]

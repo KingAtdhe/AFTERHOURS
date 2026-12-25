@@ -271,8 +271,10 @@ func _move(rig: Skeleton3D, delta: float) -> void:
 		var way := rig.global_transform.affine_inverse()*target-head.origin
 		var want := atan2(-way.z,way.x)
 		if absf(want) < GIVE_UP:
-			to_yaw = clampf(want,-TURN,TURN)
-			to_pitch = clampf(-atan2(way.y,maxf(Vector2(way.x,way.z).length(),.01)),-.5,.5)
+			# The clip turns the head as well: only what is missing is added.
+			var ahead := head.basis.orthonormalized()*_rest*Vector3.RIGHT
+			to_yaw = clampf(clampf(want,-TURN,TURN)-clampf(atan2(-ahead.z,ahead.x),-.9,.9),-TURN,TURN)
+			to_pitch = clampf(-atan2(way.y,maxf(Vector2(way.x,way.z).length(),.01))+asin(clampf(ahead.y,-.6,.6)),-.6,.6)
 	var ease_ := 1.0-exp(-delta*4.6)
 	_yaw += (to_yaw-_yaw)*ease_
 	_pitch += (to_pitch-_pitch)*ease_

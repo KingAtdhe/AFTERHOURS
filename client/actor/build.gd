@@ -165,7 +165,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		holding = _touching(rig,delta)
 	var before := INF
 	for i in _legs.size():
-		_soles[i] = _lowest(rig,i,_soles0)
+		_soles[i] = maxf(0.0,_lowest(rig,i,_soles0)) # some steps of the clips go into the ground
 		before = minf(before,_soles[i])
 	# On a chair or on the ground the hips stay where the clip has them, on the seat,
 	# and the feet look for the floor.
@@ -185,6 +185,12 @@ func _process_modification_with_delta(delta: float) -> void:
 		for i in _legs.size():
 			var foot := rig.get_bone_global_pose(_legs[i][2]).origin
 			_reach(rig,_legs[i],foot+Vector3.UP*(_soles[i]-_lowest(rig,i,_soles1)))
+		# Half way down the legs of some are too short for the hips of the clip.
+		var short := INF
+		for i in _legs.size():
+			short = minf(short,_lowest(rig,i,_soles1)-_soles[i])
+		if short > .002 and short < INF and on != "sit":
+			rig.set_bone_pose_position(_hips,rig.get_bone_pose_position(_hips)+above.basis.inverse()*Vector3(0,-short,0))
 	_step_over(rig,on,delta)
 	if holding:
 		_hold(rig)

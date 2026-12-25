@@ -412,7 +412,7 @@ func drive(speed: float, action: String) -> bool:
 			_player.seek(stride * _player.current_animation_length)
 		elif role == "walk" and _tall > 0.0 and randf() < .5: # not all with the same foot
 			_player.seek(_player.current_animation_length * .25)
-		elif role in ["idle", "sit"] and _role != "" and _clips.has("idle_b"): # nobody in step with the neighbour
+		elif role in ["idle", "sit"] and not _role in ["", "sit_ground"] and _clips.has("idle_b"): # nobody in step with the neighbour
 			_player.seek(randf() * .6 * _player.current_animation_length)
 			_seen = _player.current_animation_position
 		_player.advance(0.0)
