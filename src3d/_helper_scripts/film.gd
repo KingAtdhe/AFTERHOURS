@@ -1,35 +1,34 @@
 extends SceneTree
-var n:=0
+# SPEC lines: model|face|what|angle|{person}|from|to   what: walk:1.2, run:4, clip name in the player, or an emote
+const Person := preload("res://actor/person.gd")
+const Avatar := preload("res://actor/local_avatar.gd")
 func _initialize(): go.call_deferred()
-func shot():
-	await RenderingServer.frame_post_draw
-	var g=root.get_texture().get_image(); g.convert(Image.FORMAT_RGB8); g.save_jpg("/tmp/film/%04d.jpg"%n,.9); n+=1
+func env(k,d): return OS.get_environment(k) if OS.has_environment(k) else d
 func go():
-	var c=load("res://world/city.gd").new(); root.add_child(c); c.cycling=false; c.set_hour(16.6)
-	var cam=Camera3D.new(); root.add_child(cam); cam.make_current(); cam.fov=48
-	var L=load("res://actor/local_avatar.gd"); var A=[]
-	for m in ["female","male"]:
-		var a=L.new(); root.add_child(a); a.dress({}); a.set_model(m); A.append(a)
-	A[0].dress_studio({"top":"hoodie","bottom":"cargo_trousers"})
-	# across the plaza: stand, walk, run, walk, stop
-	var x=[-8.2,-9.0]; var z=[1.5,.35]; var v=0.0
-	for f in 300:
-		var goal=0.0 if f<15 else 1.75 if f<120 else 4.65 if f<180 else 1.75 if f<235 else 0.0
-		v=move_toward(v,goal,9.0/30)
-		for i in 2:
-			x[i]+=v/30; A[i].position=Vector3(x[i],0,z[i]); A[i].rotation.y=-PI/2; A[i].animate(v,"",1.0/30)
-		cam.position=Vector3(x[0]+3.3,1.35,z[0]+1.55); cam.look_at(Vector3(x[0]-.3,.92,z[0]-.55))
-		await process_frame; await shot()
-	# greeting
-	for i in 2: A[i].position=Vector3([-.55,.65][i],0,3.2); A[i].rotation.y=PI+[.12,-.12][i]
-	cam.position=Vector3(0,1.5,7.6); cam.look_at(Vector3(0,.98,3))
-	for f in 105:
-		for i in 2: A[i].animate(0,"wave" if f>=12+i*8 and f<12+i*8+69 else "",1.0/30)
-		await process_frame; await shot()
-	# seated on the plaza bench
-	for i in 2: A[i].position=Vector3(5.7+[-.55,.6][i],-.02,4.98); A[i].rotation.y=PI
-	cam.position=Vector3(7.6,1.35,9.0); cam.look_at(Vector3(5.7,.75,5))
-	for f in 85:
-		for i in 2: A[i].animate(0,"sit",1.0/30)
-		await process_frame; await shot()
-	quit()
+	var env_=WorldEnvironment.new(); env_.environment=Environment.new(); env_.environment.background_mode=Environment.BG_COLOR; env_.environment.background_color=Color("c9ccd2"); env_.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env_.environment.ambient_light_color=Color.WHITE; env_.environment.ambient_light_energy=.7; root.add_child(env_)
+	var sun=DirectionalLight3D.new(); sun.rotation_degrees=Vector3(-40,30,0); sun.light_energy=1.0; root.add_child(sun)
+	var floor_=MeshInstance3D.new(); floor_.mesh=PlaneMesh.new(); floor_.mesh.size=Vector2(6,6); var fm=StandardMaterial3D.new(); fm.albedo_color=Color("a9adb6"); floor_.material_override=fm; root.add_child(floor_)
+	var list=env("SPEC","").split("\n",false); var cols=int(env("COLS","10")); var cell=Vector2i(int(env("CELL_W","200")),int(env("CELL_H","380"))); var W=Image.create(cols*cell.x,list.size()*cell.y,false,Image.FORMAT_RGB8)
+	var eye=Camera3D.new(); eye.projection=Camera3D.PROJECTION_ORTHOGONAL; var F=env("FOCUS","0.95 2.05").split(" "); eye.size=float(F[1]); root.add_child(eye); eye.make_current(); eye.position=Vector3(0,float(F[0])+.35,-5); eye.look_at(Vector3(0,float(F[0]),0)); root.size=cell
+	var fps=float(env("FPS","0"))
+	for n in list.size():
+		var p=list[n].split("|"); var a=Avatar.new(); root.add_child(a); var more={"face":p[1]}; more.merge(JSON.parse_string(p[4]) if p.size()>4 and p[4]!="" else {}); a.dress(Person.DEFAULT[p[0]].merged(more,true),{}); a.rotation.y=deg_to_rad(float(p[3])); a.life.amount=0.0 if a.life else 0.0
+		var pl: AnimationPlayer=a._imported._player; pl.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		var speed=0.0; var act=""; var clip=""
+		if ":" in p[2]: speed=float(p[2].get_slice(":",1)) 
+		elif "/" in p[2] or p[2] in ["run","walk"]: clip=p[2]
+		elif p[2]!="idle": act=p[2]
+		for k in 40: a.animate(speed if speed else 0.0,"",1.0/30); pl.advance(1.0/30)
+		if act: a.animate(0,act,1.0/30)
+		if clip: pl.play(clip,0)
+		var long=pl.current_animation_length; var from=float(p[5]) if p.size()>5 else 0.0; var to=float(p[6]) if p.size()>6 else long; var total=cols if fps==0 else int((to-from)*fps)
+		if n==0: print(p[2]," ",pl.current_animation," ",long)
+		for c in total:
+			var at=from+(to-from)*c/(total if fps==0 else float(total)); 
+			pl.speed_scale=1.0; pl.seek(fposmod(at,long) if at!=long else at,true); await process_frame; await process_frame; await RenderingServer.frame_post_draw
+			var im=root.get_texture().get_image(); im.convert(Image.FORMAT_RGB8)
+			if fps==0: W.blit_rect(im,Rect2i(Vector2i.ZERO,cell),Vector2i(c*cell.x,n*cell.y))
+			else: im.save_jpg("%s/%02d_%04d.jpg"%[env("OUT",""),n,c],.92)
+		a.free()
+	if fps==0: W.save_png(env("OUT",""))
+	print("# done"); quit()
